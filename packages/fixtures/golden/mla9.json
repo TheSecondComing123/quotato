@@ -1,0 +1,140 @@
+{
+  "about": "MLA 9 goldens copied from works-cited lists in MLA-selected student essays (Writing with MLA Style). The essay PDFs carry no italics, so italic placement is derived from MLA's rule: titles of standalone works and of containers are italic. Modes the source doesn't show are absent.",
+  "sources": {
+    "kumar": "https://style.mla.org/app/uploads/sites/6/2024/08/Kumar_McCarthyism-at-the-Movies.pdf",
+    "mao": "https://style.mla.org/app/uploads/sites/6/2024/09/Mao_Beauty-Standards.pdf"
+  },
+  "cases": [
+    {
+      "id": "mla-ball-book",
+      "source": "kumar, Works Cited p. 9; in-text p. 4",
+      "input": {
+        "id": "ball",
+        "type": "book",
+        "author": [{ "family": "Ball", "given": "Lucille" }],
+        "title": "Love, Lucy",
+        "publisher": "Berkley",
+        "issued": { "date-parts": [[1996]] }
+      },
+      "entry": "Ball, Lucille. <i>Love, Lucy</i>. Berkley, 1996.",
+      "inText": { "locator": { "label": "page", "value": "188" }, "html": "(Ball 188)" },
+      "derived": ["entry italics"]
+    },
+    {
+      "id": "mla-frost-journal-season",
+      "source": "kumar, Works Cited p. 9",
+      "input": {
+        "id": "frost",
+        "type": "article-journal",
+        "author": [{ "family": "Frost", "given": "Jennifer" }],
+        "title": "Hollywood Gossip as Public Sphere: Hedda Hopper, Reader-Respondents, and the Red Scare, 1947–65",
+        "container-title": "Cinema Journal",
+        "volume": "50",
+        "issue": "2",
+        "issued": { "date-parts": [[2011]], "season": 4 },
+        "page": "84-103"
+      },
+      "entry": "Frost, Jennifer. “Hollywood Gossip as Public Sphere: Hedda Hopper, Reader-Respondents, and the Red Scare, 1947–65.” <i>Cinema Journal</i>, vol. 50, no. 2, winter 2011, pp. 84–103.",
+      "derived": ["entry italics"]
+    },
+    {
+      "id": "mla-schrecker-journal-page-range",
+      "source": "kumar, Works Cited p. 9",
+      "input": {
+        "id": "schrecker",
+        "type": "article-journal",
+        "author": [{ "family": "Schrecker", "given": "Ellen" }],
+        "title": "McCarthyism: Political Repression and the Fear of Communism",
+        "container-title": "Social Research",
+        "volume": "71",
+        "issue": "4",
+        "issued": { "date-parts": [[2004]], "season": 4 },
+        "page": "1041-1086"
+      },
+      "entry": "Schrecker, Ellen. “McCarthyism: Political Repression and the Fear of Communism.” <i>Social Research</i>, vol. 71, no. 4, winter 2004, pp. 1041–86.",
+      "derived": ["entry italics"]
+    },
+    {
+      "id": "mla-pontikes-three-authors",
+      "source": "kumar, Works Cited p. 9 (co-authors from Crossref 10.1177/0003122410368929)",
+      "input": {
+        "id": "pontikes",
+        "type": "article-journal",
+        "author": [
+          { "family": "Pontikes", "given": "Elizabeth" },
+          { "family": "Negro", "given": "Giacomo" },
+          { "family": "Rao", "given": "Hayagreeva" }
+        ],
+        "title": "Stained Red: A Study of Stigma by Association to Blacklisted Artists during the \"Red Scare\" in Hollywood, 1945 to 1960",
+        "container-title": "American Sociological Review",
+        "volume": "75",
+        "issue": "3",
+        "issued": { "date-parts": [[2010, 6]] },
+        "page": "456-478"
+      },
+      "entry": "Pontikes, Elizabeth, et al. “Stained Red: A Study of Stigma by Association to Blacklisted Artists during the ‘Red Scare’ in Hollywood, 1945 to 1960.” <i>American Sociological Review</i>, vol. 75, no. 3, June 2010, pp. 456–78.",
+      "derived": ["entry italics"]
+    },
+    {
+      "id": "mla-red-menace-film",
+      "source": "kumar, Works Cited p. 9",
+      "input": {
+        "id": "redmenace",
+        "type": "motion_picture",
+        "title": "The Red Menace",
+        "director": [{ "family": "Springsteen", "given": "Robert G." }],
+        "publisher": "Republic Pictures",
+        "issued": { "date-parts": [[1949]] }
+      },
+      "entry": "<i>The Red Menace</i>. Directed by Robert G. Springsteen, Republic Pictures, 1949.",
+      "derived": ["entry italics"]
+    },
+    {
+      "id": "mla-spencer-multivolume",
+      "source": "mao, Works Cited p. 12",
+      "input": {
+        "id": "spencer",
+        "type": "book",
+        "author": [{ "family": "Spencer", "given": "Herbert" }],
+        "title": "The Principles of Biology",
+        "volume": "1",
+        "publisher": "D. Appleton",
+        "issued": { "date-parts": [[1864]] }
+      },
+      "entry": "Spencer, Herbert. <i>The Principles of Biology</i>. Vol. 1, D. Appleton, 1864.",
+      "derived": ["entry italics"]
+    },
+    {
+      "id": "mla-cartwright-web-article",
+      "source": "mao, Works Cited p. 11; in-text",
+      "input": {
+        "id": "cartwright",
+        "type": "webpage",
+        "author": [{ "family": "Cartwright", "given": "Mark" }],
+        "title": "Foot-Binding",
+        "container-title": "World History Encyclopedia",
+        "issued": { "date-parts": [[2017, 9, 27]] },
+        "URL": "https://www.worldhistory.org/Foot-Binding/"
+      },
+      "entry": "Cartwright, Mark. “Foot-Binding.” <i>World History Encyclopedia</i>, 27 Sept. 2017, www.worldhistory.org/Foot-Binding/.",
+      "inText": { "html": "(Cartwright)" },
+      "derived": ["entry italics"]
+    },
+    {
+      "id": "mla-guilford-web-article",
+      "source": "mao, Works Cited p. 11; in-text",
+      "input": {
+        "id": "guilford",
+        "type": "webpage",
+        "author": [{ "family": "Guilford", "given": "Gwynn" }],
+        "title": "It Was Normal for Women in Eighteenth and Nineteenth Century China to Have Two Husbands",
+        "container-title": "Quartz",
+        "issued": { "date-parts": [[2015, 10, 3]] },
+        "URL": "https://qz.com/519572/"
+      },
+      "entry": "Guilford, Gwynn. “It Was Normal for Women in Eighteenth and Nineteenth Century China to Have Two Husbands.” <i>Quartz</i>, 3 Oct. 2015, qz.com/519572/.",
+      "inText": { "html": "(Guilford)" },
+      "derived": ["entry italics"]
+    }
+  ]
+}

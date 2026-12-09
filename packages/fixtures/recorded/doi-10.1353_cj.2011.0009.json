@@ -1,0 +1,15 @@
+{
+  "id": "10.1353/cj.2011.0009",
+  "recordedAt": "2026-12-09T18:22:34.657Z",
+  "requests": [
+    {
+      "url": "https://api.crossref.org/works/10.1353/cj.2011.0009/transform",
+      "headers": {
+        "Accept": "application/vnd.citationstyles.csl+json"
+      },
+      "status": 200,
+      "contentType": "application/vnd.citationstyles.csl+json",
+      "body": "{\"indexed\":{\"date-parts\":[[2026,10,4]],\"date-time\":\"2026-10-04T23:21:18Z\",\"timestamp\":1791156078375,\"version\":\"4.1.0\"},\"reference-count\":0,\"publisher\":\"Project MUSE\",\"issue\":\"2\",\"content-domain\":{\"domain\":[],\"crossmark-restriction\":false},\"published-print\":{\"date-parts\":[[2011,12]]},\"abstract\":\"<jats:p xml:lang=\\\"en\\\">\\\"Golden Age\\\" Hollywood gossip columnist and political conservative Hedda Hopper used her journalistic platform to promote anticommunist campaigns during the cold war. Analysis of letters to Hopper demonstrates her success in mobilizing her readers to participate and how, together, they made her column part of the public sphere in the United States.<\\/jats:p>\",\"DOI\":\"10.1353\\/cj.2011.0009\",\"type\":\"journal-article\",\"created\":{\"date-parts\":[[2011,3,13]],\"date-time\":\"2011-03-13T13:00:29Z\",\"timestamp\":1300021229000},\"page\":\"84-103\",\"source\":\"Crossref\",\"is-referenced-by-count\":3,\"title\":\"Hollywood Gossip as Public Sphere: Hedda Hopper, Reader-Respondents, and the Red Scare, 1947\\u20131965\",\"prefix\":\"10.1353\",\"volume\":\"50\",\"author\":[{\"given\":\"Jennifer\",\"family\":\"Frost\",\"sequence\":\"first\",\"affiliation\":[],\"role\":[{\"vocabulary\":\"crossref\",\"role\":\"author\"}]}],\"member\":\"147\",\"container-title\":\"Cinema Journal\",\"original-title\":[],\"language\":\"en\",\"deposited\":{\"date-parts\":[[2024,1,20]],\"date-time\":\"2024-01-20T05:06:08Z\",\"timestamp\":1705727168000},\"score\":1,\"resource\":{\"primary\":{\"URL\":\"https:\\/\\/muse.jhu.edu\\/article\\/420650\"}},\"subtitle\":[],\"short-title\":[],\"issued\":{\"date-parts\":[[2011,12]]},\"references-count\":0,\"journal-issue\":{\"issue\":\"2\",\"published-print\":{\"date-parts\":[[2011,12]]}},\"URL\":\"http:\\/\\/dx.doi.org\\/10.1353\\/cj.2011.0009\",\"relation\":{},\"ISSN\":[\"1527-2087\"],\"subject\":[],\"container-title-short\":\"cj\",\"published\":{\"date-parts\":[[2011,12]]}}"
+    }
+  ]
+}

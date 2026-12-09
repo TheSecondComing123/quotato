@@ -1,0 +1,15 @@
+{
+  "id": "10.1353/sor.2004.0067",
+  "recordedAt": "2026-12-09T18:22:34.740Z",
+  "requests": [
+    {
+      "url": "https://api.crossref.org/works/10.1353/sor.2004.0067/transform",
+      "headers": {
+        "Accept": "application/vnd.citationstyles.csl+json"
+      },
+      "status": 200,
+      "contentType": "application/vnd.citationstyles.csl+json",
+      "body": "{\"indexed\":{\"date-parts\":[[2026,9,20]],\"date-time\":\"2026-09-20T15:56:30Z\",\"timestamp\":1789919790119,\"version\":\"4.0.1\"},\"reference-count\":0,\"publisher\":\"Project MUSE\",\"issue\":\"4\",\"content-domain\":{\"domain\":[],\"crossmark-restriction\":false},\"published-print\":{\"date-parts\":[[2004,12]]},\"DOI\":\"10.1353\\/sor.2004.0067\",\"type\":\"journal-article\",\"created\":{\"date-parts\":[[2022,4,8]],\"date-time\":\"2022-04-08T18:07:28Z\",\"timestamp\":1649441248000},\"page\":\"1041-1086\",\"source\":\"Crossref\",\"is-referenced-by-count\":17,\"title\":\"McCarthyism: Political Repression and the Fear of Communism\",\"prefix\":\"10.1353\",\"volume\":\"71\",\"author\":[{\"given\":\"Ellen\",\"family\":\"Schrecker\",\"sequence\":\"first\",\"affiliation\":[],\"role\":[{\"vocabulary\":\"crossref\",\"role\":\"author\"}]}],\"member\":\"147\",\"container-title\":\"Social Research: An International Quarterly\",\"original-title\":[],\"language\":\"en\",\"deposited\":{\"date-parts\":[[2022,4,8]],\"date-time\":\"2022-04-08T18:07:46Z\",\"timestamp\":1649441266000},\"score\":1,\"resource\":{\"primary\":{\"URL\":\"https:\\/\\/muse.jhu.edu\\/article\\/527373\"}},\"subtitle\":[],\"short-title\":[],\"issued\":{\"date-parts\":[[2004,12]]},\"references-count\":0,\"journal-issue\":{\"issue\":\"4\",\"published-print\":{\"date-parts\":[[2004,12]]}},\"URL\":\"http:\\/\\/dx.doi.org\\/10.1353\\/sor.2004.0067\",\"relation\":{},\"ISSN\":[\"1944-768X\"],\"subject\":[],\"container-title-short\":\"Social Research\",\"published\":{\"date-parts\":[[2004,12]]}}"
+    }
+  ]
+}
