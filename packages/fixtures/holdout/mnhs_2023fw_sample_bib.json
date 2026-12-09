@@ -1,0 +1,188 @@
+{
+  "source": "https://sites.mnhs.org/sites/default/files/historyday/teachers/curriculum-and-timeline/teacher-framework/2023fw_sample_bib.pdf",
+  "style": "chicago",
+  "entries": [
+    {
+      "asWritten": "The Day Before Yesterday. Introduction by Peter Querrell. New York: Charles Scribner’s Sons, 1978.",
+      "csl": {
+        "type": "book",
+        "title": "The Day Before Yesterday",
+        "contributor": [
+          {
+            "family": "Querrell",
+            "given": "Peter"
+          }
+        ],
+        "publisher-place": "New York",
+        "publisher": "Charles Scribner’s Sons",
+        "issued": {
+          "date-parts": [
+            [
+              1978
+            ]
+          ]
+        }
+      },
+      "proposed": [],
+      "otherMistakes": []
+    },
+    {
+      "asWritten": "Shaw, George Bernard. “To the Editor: Blood Money to Whitechapel.” The Star (London). 24 Sep. 1888.",
+      "csl": {
+        "type": "article-newspaper",
+        "author": [
+          {
+            "family": "Shaw",
+            "given": "George Bernard"
+          }
+        ],
+        "title": "To the Editor: Blood Money to Whitechapel",
+        "container-title": "The Star (London)",
+        "issued": {
+          "date-parts": [
+            [
+              1888,
+              9,
+              24
+            ]
+          ]
+        }
+      },
+      "proposed": [],
+      "otherMistakes": [
+        "day-month-year date order is MLA-style, not Chicago (Sept. 24, 1888)"
+      ]
+    },
+    {
+      "asWritten": "“Sir Charles Warren Resigns.” New York Times. 13 Nov. 1888: Page 1. ProQuest Historical Newspapers. <http://proquest.com>",
+      "csl": {
+        "type": "article-newspaper",
+        "title": "Sir Charles Warren Resigns",
+        "container-title": "New York Times",
+        "issued": {
+          "date-parts": [
+            [
+              1888,
+              11,
+              13
+            ]
+          ]
+        },
+        "page": "1",
+        "source": "ProQuest Historical Newspapers",
+        "URL": "http://proquest.com"
+      },
+      "proposed": [],
+      "otherMistakes": [
+        "MLA 7-style date and angle-bracket URL in a Chicago bibliography",
+        "URL is only the database home page"
+      ]
+    },
+    {
+      "asWritten": "Colby-Newton, Katie. Jack the Ripper: Opposing Viewpoints. San Diego: Greenhaven Press, 1990.",
+      "csl": {
+        "type": "book",
+        "author": [
+          {
+            "family": "Colby-Newton",
+            "given": "Katie"
+          }
+        ],
+        "title": "Jack the Ripper: Opposing Viewpoints",
+        "publisher-place": "San Diego",
+        "publisher": "Greenhaven Press",
+        "issued": {
+          "date-parts": [
+            [
+              1990
+            ]
+          ]
+        }
+      },
+      "proposed": [],
+      "otherMistakes": []
+    },
+    {
+      "asWritten": "“Events in 1901.” Exhibitions and Learning Online. The British National Archives. Feb. 17 2005. <http://nationalarchives.gov.uk/pathways/census/events>",
+      "csl": {
+        "type": "webpage",
+        "title": "Events in 1901",
+        "container-title": "Exhibitions and Learning Online",
+        "publisher": "The British National Archives",
+        "issued": {
+          "date-parts": [
+            [
+              2005,
+              2,
+              17
+            ]
+          ]
+        },
+        "URL": "http://nationalarchives.gov.uk/pathways/census/events"
+      },
+      "proposed": [],
+      "otherMistakes": [
+        "date 'Feb. 17 2005' missing comma before year"
+      ]
+    },
+    {
+      "asWritten": "Hunt For Jack the Ripper. Dir. Sueann Fincke. Narr. David Ackroyd. Videocassette. A&E Home Video, 2000.",
+      "csl": {
+        "type": "motion_picture",
+        "title": "Hunt For Jack the Ripper",
+        "director": [
+          {
+            "family": "Fincke",
+            "given": "Sueann"
+          }
+        ],
+        "narrator": [
+          {
+            "family": "Ackroyd",
+            "given": "David"
+          }
+        ],
+        "medium": "Videocassette",
+        "publisher": "A&E Home Video",
+        "issued": {
+          "date-parts": [
+            [
+              2000
+            ]
+          ]
+        }
+      },
+      "proposed": [],
+      "otherMistakes": [
+        "'For' capitalized in title (headline style lowercases prepositions)",
+        "no place of publication for the video"
+      ]
+    },
+    {
+      "asWritten": "Sweet, Matthew. Inventing the Victorians: What We Think We Know About Them, Why We’re Wrong. New York: St. Martin’s Press, 2001",
+      "csl": {
+        "type": "book",
+        "author": [
+          {
+            "family": "Sweet",
+            "given": "Matthew"
+          }
+        ],
+        "title": "Inventing the Victorians: What We Think We Know About Them, Why We’re Wrong",
+        "publisher-place": "New York",
+        "publisher": "St. Martin’s Press",
+        "issued": {
+          "date-parts": [
+            [
+              2001
+            ]
+          ]
+        }
+      },
+      "proposed": [],
+      "otherMistakes": [
+        "entry missing final period"
+      ]
+    }
+  ]
+}

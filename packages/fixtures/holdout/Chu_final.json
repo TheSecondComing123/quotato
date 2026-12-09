@@ -1,0 +1,285 @@
+{
+  "source": "https://style.mla.org/app/uploads/sites/6/2022/09/Chu_final.pdf",
+  "style": "mla9",
+  "entries": [
+    {
+      "asWritten": "CharlieXBravo. Comment on “After crying nonstop about how ‘racist’ it is for the West to say ‘Chinese Virus’. . . ,” by lebbe. Reddit, 10 July 2020, www.reddit.com/r/China/comments/hosie8/after_crying_nonstop_about_how_racist_it_is_for/fxk1c0a/?utm_source=reddit&utm_medium=web2x&context=3.",
+      "csl": {
+        "type": "post",
+        "author": [
+          {
+            "literal": "CharlieXBravo"
+          }
+        ],
+        "genre": "Comment",
+        "reviewed-title": "After crying nonstop about how ‘racist’ it is for the West to say ‘Chinese Virus’. . . ,",
+        "reviewed-author": [
+          {
+            "literal": "lebbe"
+          }
+        ],
+        "container-title": "Reddit",
+        "issued": {
+          "date-parts": [
+            [
+              2020,
+              7,
+              10
+            ]
+          ]
+        },
+        "URL": "www.reddit.com/r/China/comments/hosie8/after_crying_nonstop_about_how_racist_it_is_for/fxk1c0a/?utm_source=reddit&utm_medium=web2x&context=3"
+      },
+      "proposed": [],
+      "otherMistakes": []
+    },
+    {
+      "asWritten": "Choi, Daejin, et al. “Rumor Propagation Is Amplified by Echo Chambers in Social Media.” Scientific Reports, vol. 10, no. 1, 2020. ProQuest, http://www.doi.org/10.1038/s41598-019-57272-3.",
+      "csl": {
+        "type": "article-journal",
+        "author": [
+          {
+            "family": "Choi",
+            "given": "Daejin"
+          }
+        ],
+        "title": "Rumor Propagation Is Amplified by Echo Chambers in Social Media",
+        "container-title": "Scientific Reports",
+        "volume": "10",
+        "issue": "1",
+        "issued": {
+          "date-parts": [
+            [
+              2020
+            ]
+          ]
+        },
+        "source": "ProQuest",
+        "URL": "http://www.doi.org/10.1038/s41598-019-57272-3"
+      },
+      "proposed": [],
+      "otherMistakes": [
+        "DOI written as http://www.doi.org/ (nonstandard form)"
+      ]
+    },
+    {
+      "asWritten": "Chou, Wen-Ying Sylvia, and Anna Gaysynsky. “Racism and Xenophobia in a Pandemic: Interactions of Online and Offline Worlds.” American Journal of Public Health, vol. 111, no. 5, May 2021, pp. 773–75, ajph.aphapublications.org/doi/pdf/10.2105/AJPH.2021.306230.",
+      "csl": {
+        "type": "article-journal",
+        "author": [
+          {
+            "family": "Chou",
+            "given": "Wen-Ying Sylvia"
+          },
+          {
+            "family": "Gaysynsky",
+            "given": "Anna"
+          }
+        ],
+        "title": "Racism and Xenophobia in a Pandemic: Interactions of Online and Offline Worlds",
+        "container-title": "American Journal of Public Health",
+        "volume": "111",
+        "issue": "5",
+        "issued": {
+          "date-parts": [
+            [
+              2021,
+              5
+            ]
+          ]
+        },
+        "page": "773–75",
+        "URL": "ajph.aphapublications.org/doi/pdf/10.2105/AJPH.2021.306230"
+      },
+      "proposed": [],
+      "otherMistakes": []
+    },
+    {
+      "asWritten": "Dhanani, Lindsay Y., and Berkeley Franz. “Why Public Health Framing Matters: An Experimental Study of the Effects of COVID-19 Framing on Prejudice and Xenophobia in the United States.” Social Science & Medicine, vol. 269, Jan. 2021. ScienceDirect, https://www.doi.org/10.1016/j.socscimed.2020.113572.",
+      "csl": {
+        "type": "article-journal",
+        "author": [
+          {
+            "family": "Dhanani",
+            "given": "Lindsay Y."
+          },
+          {
+            "family": "Franz",
+            "given": "Berkeley"
+          }
+        ],
+        "title": "Why Public Health Framing Matters: An Experimental Study of the Effects of COVID-19 Framing on Prejudice and Xenophobia in the United States",
+        "container-title": "Social Science & Medicine",
+        "volume": "269",
+        "issued": {
+          "date-parts": [
+            [
+              2021,
+              1
+            ]
+          ]
+        },
+        "source": "ScienceDirect",
+        "URL": "https://www.doi.org/10.1016/j.socscimed.2020.113572"
+      },
+      "proposed": [],
+      "otherMistakes": [
+        "DOI written as https://www.doi.org/ (nonstandard form)"
+      ]
+    },
+    {
+      "asWritten": "FutureisAsian. “AmeriKKKa also has ‘One Country Two Systems.’” Reddit, 2021, www.reddit.com/r/Sino/comments/grweza/amerikkka_also_has_one_country_two_systems/.",
+      "csl": {
+        "type": "post",
+        "author": [
+          {
+            "literal": "FutureisAsian"
+          }
+        ],
+        "title": "AmeriKKKa also has ‘One Country Two Systems.’",
+        "container-title": "Reddit",
+        "issued": {
+          "date-parts": [
+            [
+              2021
+            ]
+          ]
+        },
+        "URL": "www.reddit.com/r/Sino/comments/grweza/amerikkka_also_has_one_country_two_systems/"
+      },
+      "proposed": [],
+      "otherMistakes": []
+    },
+    {
+      "asWritten": "lebbe. “After crying nonstop about how ‘racist’ it is for the West to say ‘Chinese Virus’ . . .” Reddit, 10 July 2020, www.reddit.com/r/China/comments/hosie8/after_crying_nonstop_about_how_racist_it_is_for/.",
+      "csl": {
+        "type": "post",
+        "author": [
+          {
+            "literal": "lebbe"
+          }
+        ],
+        "title": "After crying nonstop about how ‘racist’ it is for the West to say ‘Chinese Virus’ . . .",
+        "container-title": "Reddit",
+        "issued": {
+          "date-parts": [
+            [
+              2020,
+              7,
+              10
+            ]
+          ]
+        },
+        "URL": "www.reddit.com/r/China/comments/hosie8/after_crying_nonstop_about_how_racist_it_is_for/"
+      },
+      "proposed": [],
+      "otherMistakes": []
+    },
+    {
+      "asWritten": "mkb213. “‘Xi Jinping’ upvote this so that people see it when they google Xi Jinping.” Reddit, 8 July 2018, www.reddit.com/r/China/comments/8x78nt/xi_jinping_upvote_this_so_that_people_see_it_when/.",
+      "csl": {
+        "type": "post",
+        "author": [
+          {
+            "literal": "mkb213"
+          }
+        ],
+        "title": "‘Xi Jinping’ upvote this so that people see it when they google Xi Jinping",
+        "container-title": "Reddit",
+        "issued": {
+          "date-parts": [
+            [
+              2018,
+              7,
+              8
+            ]
+          ]
+        },
+        "URL": "www.reddit.com/r/China/comments/8x78nt/xi_jinping_upvote_this_so_that_people_see_it_when/"
+      },
+      "proposed": [],
+      "otherMistakes": []
+    },
+    {
+      "asWritten": "Strict_Abroad. Comment on “After crying nonstop about how ‘racist’ it is for the West to say ‘Chinese Virus’. . . ,” by lebbe. Reddit, 10 July 2020, www.reddit.com/r/China/comments/hosie8/after_crying_nonstop_about_how_racist_it_is_for/fxk6a1g/?utm_source=reddit&utm_medium=web2x&context=3.",
+      "csl": {
+        "type": "post",
+        "author": [
+          {
+            "literal": "Strict_Abroad"
+          }
+        ],
+        "genre": "Comment",
+        "reviewed-title": "After crying nonstop about how ‘racist’ it is for the West to say ‘Chinese Virus’. . . ,",
+        "reviewed-author": [
+          {
+            "literal": "lebbe"
+          }
+        ],
+        "container-title": "Reddit",
+        "issued": {
+          "date-parts": [
+            [
+              2020,
+              7,
+              10
+            ]
+          ]
+        },
+        "URL": "www.reddit.com/r/China/comments/hosie8/after_crying_nonstop_about_how_racist_it_is_for/fxk6a1g/?utm_source=reddit&utm_medium=web2x&context=3"
+      },
+      "proposed": [],
+      "otherMistakes": []
+    },
+    {
+      "asWritten": "Wang, Xiaohui, et al. “Viral Misinformation and Echo Chambers: The Diffusion of Rumors about Genetically Modified Organisms on Social Media.” Internet Research, vol. 30, no. 5, 2020, pp. 1547–64. ProQuest, http://www.doi.org/10.1108/INTR-11-2019-0491.",
+      "csl": {
+        "type": "article-journal",
+        "author": [
+          {
+            "family": "Wang",
+            "given": "Xiaohui"
+          }
+        ],
+        "title": "Viral Misinformation and Echo Chambers: The Diffusion of Rumors about Genetically Modified Organisms on Social Media",
+        "container-title": "Internet Research",
+        "volume": "30",
+        "issue": "5",
+        "issued": {
+          "date-parts": [
+            [
+              2020
+            ]
+          ]
+        },
+        "page": "1547–64",
+        "source": "ProQuest",
+        "URL": "http://www.doi.org/10.1108/INTR-11-2019-0491"
+      },
+      "proposed": [],
+      "otherMistakes": [
+        "DOI written as http://www.doi.org/ (nonstandard form)"
+      ]
+    },
+    {
+      "asWritten": "“Western Hypocrisy At Its Finest.” Reddit, 29 Dec. 2020, www.reddit.com/r/Sino/comments/kmpt85/western_hypocrisy_at_its_finest/.",
+      "csl": {
+        "type": "post",
+        "title": "Western Hypocrisy At Its Finest",
+        "container-title": "Reddit",
+        "issued": {
+          "date-parts": [
+            [
+              2020,
+              12,
+              29
+            ]
+          ]
+        },
+        "URL": "www.reddit.com/r/Sino/comments/kmpt85/western_hypocrisy_at_its_finest/"
+      },
+      "proposed": [],
+      "otherMistakes": []
+    }
+  ]
+}

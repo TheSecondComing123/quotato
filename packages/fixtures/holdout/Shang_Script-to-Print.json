@@ -1,0 +1,605 @@
+{
+  "source": "https://style.mla.org/app/uploads/sites/6/2026/08/Shang_Script-to-Print.pdf",
+  "style": "mla9",
+  "entries": [
+    {
+      "asWritten": "Adams, Percy G. Travel Literature and the Evolution of the Novel. UP of Kentucky, 2014.",
+      "csl": {
+        "type": "book",
+        "author": [
+          {
+            "family": "Adams",
+            "given": "Percy G."
+          }
+        ],
+        "title": "Travel Literature and the Evolution of the Novel",
+        "publisher": "UP of Kentucky",
+        "issued": {
+          "date-parts": [
+            [
+              2014
+            ]
+          ]
+        }
+      },
+      "proposed": [],
+      "otherMistakes": []
+    },
+    {
+      "asWritten": "“Advertisement of the Editor.” Montagu, Letters, pp. xiii–xv.",
+      "csl": {
+        "type": "chapter",
+        "title": "Advertisement of the Editor",
+        "container-author": [
+          {
+            "family": "Montagu"
+          }
+        ],
+        "container-title": "Letters",
+        "page": "xiii–xv"
+      },
+      "proposed": [],
+      "otherMistakes": []
+    },
+    {
+      "asWritten": "Altman, Janet Gurkin. Epistolarity: Approaches to a Form. Ohio State UP, 1982.",
+      "csl": {
+        "type": "book",
+        "author": [
+          {
+            "family": "Altman",
+            "given": "Janet Gurkin"
+          }
+        ],
+        "title": "Epistolarity: Approaches to a Form",
+        "publisher": "Ohio State UP",
+        "issued": {
+          "date-parts": [
+            [
+              1982
+            ]
+          ]
+        }
+      },
+      "proposed": [],
+      "otherMistakes": []
+    },
+    {
+      "asWritten": "Astell, Mary. Preface. Montagu, Letters, pp. v–xii.",
+      "csl": {
+        "type": "chapter",
+        "author": [
+          {
+            "family": "Astell",
+            "given": "Mary"
+          }
+        ],
+        "genre": "Preface",
+        "container-author": [
+          {
+            "family": "Montagu"
+          }
+        ],
+        "container-title": "Letters",
+        "page": "v–xii"
+      },
+      "proposed": [],
+      "otherMistakes": []
+    },
+    {
+      "asWritten": "Behn, Aphra. Love-Letters between a Nobleman and His Sister: Viz. F——rd Lord Gr—––y of Werk, and the Lady Henrietta Berk—––ley, under the Borrow’d Names of Philander and Silvia. 2nd ed., London, 1734.",
+      "csl": {
+        "type": "book",
+        "author": [
+          {
+            "family": "Behn",
+            "given": "Aphra"
+          }
+        ],
+        "title": "Love-Letters between a Nobleman and His Sister: Viz. F——rd Lord Gr—––y of Werk, and the Lady Henrietta Berk—––ley, under the Borrow’d Names of Philander and Silvia",
+        "edition": "2",
+        "publisher-place": "London",
+        "issued": {
+          "date-parts": [
+            [
+              1734
+            ]
+          ]
+        }
+      },
+      "proposed": [],
+      "otherMistakes": []
+    },
+    {
+      "asWritten": "Burke, Edmund. Reflections on the Revolution in France, and on the Proceedings in Certain Societies in London Relative to That Event: In a Letter Intended to Have Been Sent to a Gentleman in Paris. By the Right Honourable Edmund Burke. London, 1790.",
+      "csl": {
+        "type": "book",
+        "author": [
+          {
+            "family": "Burke",
+            "given": "Edmund"
+          }
+        ],
+        "title": "Reflections on the Revolution in France, and on the Proceedings in Certain Societies in London Relative to That Event: In a Letter Intended to Have Been Sent to a Gentleman in Paris. By the Right Honourable Edmund Burke",
+        "publisher-place": "London",
+        "issued": {
+          "date-parts": [
+            [
+              1790
+            ]
+          ]
+        }
+      },
+      "proposed": [],
+      "otherMistakes": []
+    },
+    {
+      "asWritten": "Habermas, Jürgen. The Structural Transformation of the Public Sphere: An Inquiry into a Category of Bourgeois Society. Translated by Thomas Burger with Frederick Lawrence, MIT Press, 1989.",
+      "csl": {
+        "type": "book",
+        "author": [
+          {
+            "family": "Habermas",
+            "given": "Jürgen"
+          }
+        ],
+        "title": "The Structural Transformation of the Public Sphere: An Inquiry into a Category of Bourgeois Society",
+        "translator": [
+          {
+            "family": "Burger",
+            "given": "Thomas"
+          },
+          {
+            "family": "Lawrence",
+            "given": "Frederick"
+          }
+        ],
+        "publisher": "MIT Press",
+        "issued": {
+          "date-parts": [
+            [
+              1989
+            ]
+          ]
+        }
+      },
+      "proposed": [],
+      "otherMistakes": []
+    },
+    {
+      "asWritten": "Hunter, J. Paul. “Couplets and Conversation.” The Cambridge Companion to Eighteenth-Century Poetry, edited by John Sitter, Cambridge UP, 2001, pp. 11–35.",
+      "csl": {
+        "type": "chapter",
+        "author": [
+          {
+            "family": "Hunter",
+            "given": "J. Paul"
+          }
+        ],
+        "title": "Couplets and Conversation",
+        "container-title": "The Cambridge Companion to Eighteenth-Century Poetry",
+        "editor": [
+          {
+            "family": "Sitter",
+            "given": "John"
+          }
+        ],
+        "publisher": "Cambridge UP",
+        "issued": {
+          "date-parts": [
+            [
+              2001
+            ]
+          ]
+        },
+        "page": "11–35"
+      },
+      "proposed": [],
+      "otherMistakes": []
+    },
+    {
+      "asWritten": "Johns, Adrian. The Nature of the Book: Print and Knowledge in the Making. U of Chicago P, 1998.",
+      "csl": {
+        "type": "book",
+        "author": [
+          {
+            "family": "Johns",
+            "given": "Adrian"
+          }
+        ],
+        "title": "The Nature of the Book: Print and Knowledge in the Making",
+        "publisher": "U of Chicago P",
+        "issued": {
+          "date-parts": [
+            [
+              1998
+            ]
+          ]
+        }
+      },
+      "proposed": [],
+      "otherMistakes": []
+    },
+    {
+      "asWritten": "King, Rachael Scarborough. “Letters from the Highlands: Scribal Publication and Media Shift in Victorian Scotland.” Book History, vol. 17, 2014, pp. 298–320.",
+      "csl": {
+        "type": "article-journal",
+        "author": [
+          {
+            "family": "King",
+            "given": "Rachael Scarborough"
+          }
+        ],
+        "title": "Letters from the Highlands: Scribal Publication and Media Shift in Victorian Scotland",
+        "container-title": "Book History",
+        "volume": "17",
+        "issued": {
+          "date-parts": [
+            [
+              2014
+            ]
+          ]
+        },
+        "page": "298–320"
+      },
+      "proposed": [],
+      "otherMistakes": []
+    },
+    {
+      "asWritten": "Love, Harold. Scribal Publication in Seventeenth-Century England. Oxford UP, 1993.",
+      "csl": {
+        "type": "book",
+        "author": [
+          {
+            "family": "Love",
+            "given": "Harold"
+          }
+        ],
+        "title": "Scribal Publication in Seventeenth-Century England",
+        "publisher": "Oxford UP",
+        "issued": {
+          "date-parts": [
+            [
+              1993
+            ]
+          ]
+        }
+      },
+      "proposed": [],
+      "otherMistakes": []
+    },
+    {
+      "asWritten": "McDowell, Paula. The Women of Grub Street: Press, Politics, and Gender in the London Literary Marketplace, 1678–1730. Oxford UP, 1998.",
+      "csl": {
+        "type": "book",
+        "author": [
+          {
+            "family": "McDowell",
+            "given": "Paula"
+          }
+        ],
+        "title": "The Women of Grub Street: Press, Politics, and Gender in the London Literary Marketplace, 1678–1730",
+        "publisher": "Oxford UP",
+        "issued": {
+          "date-parts": [
+            [
+              1998
+            ]
+          ]
+        }
+      },
+      "proposed": [],
+      "otherMistakes": []
+    },
+    {
+      "asWritten": "McKenzie, D. F. Bibliography and the Sociology of Texts. Cambridge UP, 1999.",
+      "csl": {
+        "type": "book",
+        "author": [
+          {
+            "family": "McKenzie",
+            "given": "D. F."
+          }
+        ],
+        "title": "Bibliography and the Sociology of Texts",
+        "publisher": "Cambridge UP",
+        "issued": {
+          "date-parts": [
+            [
+              1999
+            ]
+          ]
+        }
+      },
+      "proposed": [],
+      "otherMistakes": []
+    },
+    {
+      "asWritten": "McKeon, Michael. The Secret History of Domesticity: Public, Private, and the Division of Knowledge. Johns Hopkins UP, 2005.",
+      "csl": {
+        "type": "book",
+        "author": [
+          {
+            "family": "McKeon",
+            "given": "Michael"
+          }
+        ],
+        "title": "The Secret History of Domesticity: Public, Private, and the Division of Knowledge",
+        "publisher": "Johns Hopkins UP",
+        "issued": {
+          "date-parts": [
+            [
+              2005
+            ]
+          ]
+        }
+      },
+      "proposed": [],
+      "otherMistakes": []
+    },
+    {
+      "asWritten": "Montagu, Lady Mary Wortley. The Complete Letters of Lady Mary Wortley Montagu, 1708–1720. Edited by Robert Halsband, Oxford UP, 1965. Vol. 1 of The Complete Letters of Lady Mary Wortley Montagu.",
+      "csl": {
+        "type": "book",
+        "author": [
+          {
+            "family": "Montagu",
+            "given": "Lady Mary Wortley"
+          }
+        ],
+        "title": "The Complete Letters of Lady Mary Wortley Montagu, 1708–1720",
+        "editor": [
+          {
+            "family": "Halsband",
+            "given": "Robert"
+          }
+        ],
+        "publisher": "Oxford UP",
+        "issued": {
+          "date-parts": [
+            [
+              1965
+            ]
+          ]
+        },
+        "volume": "1",
+        "collection-title": "The Complete Letters of Lady Mary Wortley Montagu"
+      },
+      "proposed": [],
+      "otherMistakes": []
+    },
+    {
+      "asWritten": "———. Letters of the Right Honourable Lady M——y W——y M——e: Written, during Her Travels in Europe, Asia and Africa, to Persons of Distinction, Men of Letters, etc. in Different Parts of Europe . . . . Vol. 1, London, 1763.",
+      "csl": {
+        "type": "book",
+        "author": [
+          {
+            "family": "Montagu",
+            "given": "Lady Mary Wortley"
+          }
+        ],
+        "title": "Letters of the Right Honourable Lady M——y W——y M——e: Written, during Her Travels in Europe, Asia and Africa, to Persons of Distinction, Men of Letters, etc. in Different Parts of Europe . . .",
+        "volume": "1",
+        "publisher-place": "London",
+        "issued": {
+          "date-parts": [
+            [
+              1763
+            ]
+          ]
+        }
+      },
+      "proposed": [],
+      "otherMistakes": []
+    },
+    {
+      "asWritten": "Montagu, Lady Mary Wortley, and John, Lord Hervey. Verses Address’d to the Imitator of the First Satire of the Second Book of Horace. London, 1733.",
+      "csl": {
+        "type": "book",
+        "author": [
+          {
+            "family": "Montagu",
+            "given": "Lady Mary Wortley"
+          },
+          {
+            "literal": "John, Lord Hervey"
+          }
+        ],
+        "title": "Verses Address’d to the Imitator of the First Satire of the Second Book of Horace",
+        "publisher-place": "London",
+        "issued": {
+          "date-parts": [
+            [
+              1733
+            ]
+          ]
+        }
+      },
+      "proposed": [],
+      "otherMistakes": []
+    },
+    {
+      "asWritten": "Pope, Alexander. An Epistle from Mr. Pope, to Dr. Arbuthnot. London, 1734.",
+      "csl": {
+        "type": "book",
+        "author": [
+          {
+            "family": "Pope",
+            "given": "Alexander"
+          }
+        ],
+        "title": "An Epistle from Mr. Pope, to Dr. Arbuthnot",
+        "publisher-place": "London",
+        "issued": {
+          "date-parts": [
+            [
+              1734
+            ]
+          ]
+        }
+      },
+      "proposed": [],
+      "otherMistakes": []
+    },
+    {
+      "asWritten": "Richardson, Samuel. Clarissa; or, The History of a Young Lady: Comprehending the Most Important Concerns of Private Life: And Particularly Shewing, the Distresses That May Attend the Misconduct Both of Parents and Children, in Relation to Marriage. London, 1748.",
+      "csl": {
+        "type": "book",
+        "author": [
+          {
+            "family": "Richardson",
+            "given": "Samuel"
+          }
+        ],
+        "title": "Clarissa; or, The History of a Young Lady: Comprehending the Most Important Concerns of Private Life: And Particularly Shewing, the Distresses That May Attend the Misconduct Both of Parents and Children, in Relation to Marriage",
+        "publisher-place": "London",
+        "issued": {
+          "date-parts": [
+            [
+              1748
+            ]
+          ]
+        }
+      },
+      "proposed": [],
+      "otherMistakes": []
+    },
+    {
+      "asWritten": "———. Pamela; or, Virtue Rewarded: In a Series of Familiar Letters from a Beautiful Young Damsel, to Her Parents . . . . London, 1741.",
+      "csl": {
+        "type": "book",
+        "author": [
+          {
+            "family": "Richardson",
+            "given": "Samuel"
+          }
+        ],
+        "title": "Pamela; or, Virtue Rewarded: In a Series of Familiar Letters from a Beautiful Young Damsel, to Her Parents . . .",
+        "publisher-place": "London",
+        "issued": {
+          "date-parts": [
+            [
+              1741
+            ]
+          ]
+        }
+      },
+      "proposed": [],
+      "otherMistakes": []
+    },
+    {
+      "asWritten": "Rose, Mark. Authors and Owners: The Invention of Copyright. Harvard UP, 1993.",
+      "csl": {
+        "type": "book",
+        "author": [
+          {
+            "family": "Rose",
+            "given": "Mark"
+          }
+        ],
+        "title": "Authors and Owners: The Invention of Copyright",
+        "publisher": "Harvard UP",
+        "issued": {
+          "date-parts": [
+            [
+              1993
+            ]
+          ]
+        }
+      },
+      "proposed": [],
+      "otherMistakes": []
+    },
+    {
+      "asWritten": "Smith, Amy Elizabeth. “Naming the Un-‘Familiar’: Formal Letters and Travel Narratives in Late Seventeenth- and Eighteenth-Century Britain.” The Review of English Studies, vol. 54, no. 214, 2003, pp. 178–202. Oxford Academic, https://doi.org/10.1093/res/54.214.178.",
+      "csl": {
+        "type": "article-journal",
+        "author": [
+          {
+            "family": "Smith",
+            "given": "Amy Elizabeth"
+          }
+        ],
+        "title": "Naming the Un-‘Familiar’: Formal Letters and Travel Narratives in Late Seventeenth- and Eighteenth-Century Britain",
+        "container-title": "The Review of English Studies",
+        "volume": "54",
+        "issue": "214",
+        "issued": {
+          "date-parts": [
+            [
+              2003
+            ]
+          ]
+        },
+        "page": "178–202",
+        "source": "Oxford Academic",
+        "URL": "https://doi.org/10.1093/res/54.214.178"
+      },
+      "proposed": [],
+      "otherMistakes": []
+    },
+    {
+      "asWritten": "Van Hensbergen, Claudine. “Towards an Epistolary Discourse: Receiving the Eighteenth‐Century Letter.” Literature Compass, vol. 7, no. 7, 2010, pp. 508–18. Wiley, https://doi.org/10.1111/j.1741-4113.2010.00703.x.",
+      "csl": {
+        "type": "article-journal",
+        "author": [
+          {
+            "family": "Van Hensbergen",
+            "given": "Claudine"
+          }
+        ],
+        "title": "Towards an Epistolary Discourse: Receiving the Eighteenth‐Century Letter",
+        "container-title": "Literature Compass",
+        "volume": "7",
+        "issue": "7",
+        "issued": {
+          "date-parts": [
+            [
+              2010
+            ]
+          ]
+        },
+        "page": "508–18",
+        "source": "Wiley",
+        "URL": "https://doi.org/10.1111/j.1741-4113.2010.00703.x"
+      },
+      "proposed": [],
+      "otherMistakes": []
+    },
+    {
+      "asWritten": "Williams, Abigail. “Epistolary Forms: Published Correspondence, Letter-Journals and Books.” Jonathan Swift and the Eighteenth-Century Book, edited by Paddy Bullard and James McLaverty, Cambridge UP, 2013, pp. 119–34.",
+      "csl": {
+        "type": "chapter",
+        "author": [
+          {
+            "family": "Williams",
+            "given": "Abigail"
+          }
+        ],
+        "title": "Epistolary Forms: Published Correspondence, Letter-Journals and Books",
+        "container-title": "Jonathan Swift and the Eighteenth-Century Book",
+        "editor": [
+          {
+            "family": "Bullard",
+            "given": "Paddy"
+          },
+          {
+            "family": "McLaverty",
+            "given": "James"
+          }
+        ],
+        "publisher": "Cambridge UP",
+        "issued": {
+          "date-parts": [
+            [
+              2013
+            ]
+          ]
+        },
+        "page": "119–34"
+      },
+      "proposed": [],
+      "otherMistakes": []
+    }
+  ]
+}

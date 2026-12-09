@@ -1,0 +1,506 @@
+{
+  "source": "https://style.mla.org/app/uploads/sites/6/2026/08/Garcia_Little-Prince.pdf",
+  "style": "mla9",
+  "entries": [
+    {
+      "asWritten": "Apter, Emily. Against World Literature: On the Politics of Untranslatability. Verso Books, 2014.",
+      "csl": {
+        "type": "book",
+        "author": [
+          {
+            "family": "Apter",
+            "given": "Emily"
+          }
+        ],
+        "title": "Against World Literature: On the Politics of Untranslatability",
+        "publisher": "Verso Books",
+        "issued": {
+          "date-parts": [
+            [
+              2014
+            ]
+          ]
+        }
+      },
+      "proposed": [],
+      "otherMistakes": []
+    },
+    {
+      "asWritten": "Davis, Nick. “Changing Hands, Changing Times: Why The Little Prince Moved to Netflix.” Film Inquiry, 28 Feb. 2017, www.filminquiry.com/little-prince-netflix/.",
+      "csl": {
+        "type": "article-magazine",
+        "author": [
+          {
+            "family": "Davis",
+            "given": "Nick"
+          }
+        ],
+        "title": "Changing Hands, Changing Times: Why The Little Prince Moved to Netflix",
+        "container-title": "Film Inquiry",
+        "issued": {
+          "date-parts": [
+            [
+              2017,
+              2,
+              28
+            ]
+          ]
+        },
+        "URL": "www.filminquiry.com/little-prince-netflix/"
+      },
+      "proposed": [],
+      "otherMistakes": []
+    },
+    {
+      "asWritten": "Higgins, James E. The Little Prince: A Reverie of Substance. Twayne Publishers, 1996. Gale eBooks Library, go.gale.com/ps.",
+      "csl": {
+        "type": "book",
+        "author": [
+          {
+            "family": "Higgins",
+            "given": "James E."
+          }
+        ],
+        "title": "The Little Prince: A Reverie of Substance",
+        "publisher": "Twayne Publishers",
+        "issued": {
+          "date-parts": [
+            [
+              1996
+            ]
+          ]
+        },
+        "source": "Gale eBooks Library",
+        "URL": "go.gale.com/ps"
+      },
+      "proposed": [],
+      "otherMistakes": []
+    },
+    {
+      "asWritten": "Howard, Richard, translator. The Little Prince. By Antoine de Saint-Exupéry, Houghton Mifflin Harcourt, 2000.",
+      "csl": {
+        "type": "book",
+        "translator": [
+          {
+            "family": "Howard",
+            "given": "Richard"
+          }
+        ],
+        "author": [
+          {
+            "family": "Saint-Exupéry",
+            "given": "Antoine de"
+          }
+        ],
+        "title": "The Little Prince",
+        "publisher": "Houghton Mifflin Harcourt",
+        "issued": {
+          "date-parts": [
+            [
+              2000
+            ]
+          ]
+        }
+      },
+      "proposed": [],
+      "otherMistakes": []
+    },
+    {
+      "asWritten": "Hsieh, Yu-Yun. “The Matter of Forking Consequences: Translating Saint-Exupéry’s Little Prince.” World Literature Today, 31 Jan. 2017, www.worldliteraturetoday.org/blog/translation/matter-forking-consequences-translating-saint-exuperys-little-prince.",
+      "csl": {
+        "type": "post-weblog",
+        "author": [
+          {
+            "family": "Hsieh",
+            "given": "Yu-Yun"
+          }
+        ],
+        "title": "The Matter of Forking Consequences: Translating Saint-Exupéry’s Little Prince",
+        "container-title": "World Literature Today",
+        "issued": {
+          "date-parts": [
+            [
+              2017,
+              1,
+              31
+            ]
+          ]
+        },
+        "URL": "www.worldliteraturetoday.org/blog/translation/matter-forking-consequences-translating-saint-exuperys-little-prince"
+      },
+      "proposed": [],
+      "otherMistakes": []
+    },
+    {
+      "asWritten": "Jones, Allie. “Timeless, Poetic Translation Captures the Essential of Saint Exupéry’s Story.” Amazon, 30 Aug. 2005, www.amazon.com/gp/customer-reviews/R2MG47XFCG7BOJ.",
+      "csl": {
+        "type": "review",
+        "author": [
+          {
+            "family": "Jones",
+            "given": "Allie"
+          }
+        ],
+        "title": "Timeless, Poetic Translation Captures the Essential of Saint Exupéry’s Story",
+        "container-title": "Amazon",
+        "issued": {
+          "date-parts": [
+            [
+              2005,
+              8,
+              30
+            ]
+          ]
+        },
+        "URL": "www.amazon.com/gp/customer-reviews/R2MG47XFCG7BOJ"
+      },
+      "proposed": [],
+      "otherMistakes": []
+    },
+    {
+      "asWritten": "Kazandzhy, Liz. Review of The Little Prince, by Antoine de Saint-Exupéry. Children’s Book and Media Review, vol. 36, no. 6, 2015. BYU ScholarsArchive, article 38, scholarsarchive.byu.edu/cgi/viewcontent.cgi?article=3526&context=cbmr.",
+      "csl": {
+        "type": "review-book",
+        "author": [
+          {
+            "family": "Kazandzhy",
+            "given": "Liz"
+          }
+        ],
+        "reviewed-title": "The Little Prince",
+        "reviewed-author": [
+          {
+            "family": "Saint-Exupéry",
+            "given": "Antoine de"
+          }
+        ],
+        "container-title": "Children’s Book and Media Review",
+        "volume": "36",
+        "issue": "6",
+        "issued": {
+          "date-parts": [
+            [
+              2015
+            ]
+          ]
+        },
+        "source": "BYU ScholarsArchive",
+        "number": "article 38",
+        "URL": "scholarsarchive.byu.edu/cgi/viewcontent.cgi?article=3526&context=cbmr"
+      },
+      "proposed": [],
+      "otherMistakes": []
+    },
+    {
+      "asWritten": "Kim, Matt. “You Need to Read the Katherine Woods Version of ‘The Little Prince.’” Inverse, 9 Aug. 2016, www.inverse.com/article/19422-katherine-woods-the-little-prince-netflix-english-translation. Accessed 20 Apr. 2025.",
+      "csl": {
+        "type": "article-magazine",
+        "author": [
+          {
+            "family": "Kim",
+            "given": "Matt"
+          }
+        ],
+        "title": "You Need to Read the Katherine Woods Version of ‘The Little Prince.’",
+        "container-title": "Inverse",
+        "issued": {
+          "date-parts": [
+            [
+              2016,
+              8,
+              9
+            ]
+          ]
+        },
+        "URL": "www.inverse.com/article/19422-katherine-woods-the-little-prince-netflix-english-translation",
+        "accessed": {
+          "date-parts": [
+            [
+              2025,
+              4,
+              20
+            ]
+          ]
+        }
+      },
+      "proposed": [],
+      "otherMistakes": []
+    },
+    {
+      "asWritten": "Kipen, David. “A Charmless New Version of ‘Prince.’” SFGate, 21 June 2000, www.sfgate.com/books/article/a-charmless-new-version-of-prince-2753877.php.",
+      "csl": {
+        "type": "article-newspaper",
+        "author": [
+          {
+            "family": "Kipen",
+            "given": "David"
+          }
+        ],
+        "title": "A Charmless New Version of ‘Prince.’",
+        "container-title": "SFGate",
+        "issued": {
+          "date-parts": [
+            [
+              2000,
+              6,
+              21
+            ]
+          ]
+        },
+        "URL": "www.sfgate.com/books/article/a-charmless-new-version-of-prince-2753877.php"
+      },
+      "proposed": [],
+      "otherMistakes": []
+    },
+    {
+      "asWritten": "Lahti, David. “The Little Prince.” Reflections on Great Literature, 23 June 2015, greatlit.commons.gc.cuny.edu/the-little-prince/.",
+      "csl": {
+        "type": "post-weblog",
+        "author": [
+          {
+            "family": "Lahti",
+            "given": "David"
+          }
+        ],
+        "title": "The Little Prince",
+        "container-title": "Reflections on Great Literature",
+        "issued": {
+          "date-parts": [
+            [
+              2015,
+              6,
+              23
+            ]
+          ]
+        },
+        "URL": "greatlit.commons.gc.cuny.edu/the-little-prince/"
+      },
+      "proposed": [],
+      "otherMistakes": []
+    },
+    {
+      "asWritten": "“The Little Prince.” Rotten Tomatoes, www.rottentomatoes.com/m/the_little_prince_2016. Accessed 3 May 2025.",
+      "csl": {
+        "type": "webpage",
+        "title": "The Little Prince",
+        "container-title": "Rotten Tomatoes",
+        "URL": "www.rottentomatoes.com/m/the_little_prince_2016",
+        "accessed": {
+          "date-parts": [
+            [
+              2025,
+              5,
+              3
+            ]
+          ]
+        }
+      },
+      "proposed": [],
+      "otherMistakes": []
+    },
+    {
+      "asWritten": "Rosenberg, Liz. “Children’s Literature after Fifty-Seven Years, the ‘Prince’ Redux.” The Boston Globe, 18 June 2000, p. P3. ProQuest, www.proquest.com.",
+      "csl": {
+        "type": "article-newspaper",
+        "author": [
+          {
+            "family": "Rosenberg",
+            "given": "Liz"
+          }
+        ],
+        "title": "Children’s Literature after Fifty-Seven Years, the ‘Prince’ Redux",
+        "container-title": "The Boston Globe",
+        "issued": {
+          "date-parts": [
+            [
+              2000,
+              6,
+              18
+            ]
+          ]
+        },
+        "page": "P3",
+        "source": "ProQuest",
+        "URL": "www.proquest.com"
+      },
+      "proposed": [],
+      "otherMistakes": []
+    },
+    {
+      "asWritten": "Roungtheera, Theera, and Pornthip Supanfai. “Investigating Translators’ Styles in The Little Prince: A Corpus-Based Study.” rEFLections, vol. 31, no. 1, 14 Feb. 2024, pp. 48–62, https://doi.org/10.61508/refl.v31i1.270825.",
+      "csl": {
+        "type": "article-journal",
+        "author": [
+          {
+            "family": "Roungtheera",
+            "given": "Theera"
+          },
+          {
+            "family": "Supanfai",
+            "given": "Pornthip"
+          }
+        ],
+        "title": "Investigating Translators’ Styles in The Little Prince: A Corpus-Based Study",
+        "container-title": "rEFLections",
+        "volume": "31",
+        "issue": "1",
+        "issued": {
+          "date-parts": [
+            [
+              2024,
+              2,
+              14
+            ]
+          ]
+        },
+        "page": "48–62",
+        "URL": "https://doi.org/10.61508/refl.v31i1.270825"
+      },
+      "proposed": [],
+      "otherMistakes": []
+    },
+    {
+      "asWritten": "Saint-Exupéry, Antoine de. Le Petit Prince. 1943. HarperCollins Publishing, 2000.",
+      "csl": {
+        "type": "book",
+        "author": [
+          {
+            "family": "Saint-Exupéry",
+            "given": "Antoine de"
+          }
+        ],
+        "title": "Le Petit Prince",
+        "original-date": {
+          "date-parts": [
+            [
+              1943
+            ]
+          ]
+        },
+        "publisher": "HarperCollins Publishing",
+        "issued": {
+          "date-parts": [
+            [
+              2000
+            ]
+          ]
+        }
+      },
+      "proposed": [],
+      "otherMistakes": []
+    },
+    {
+      "asWritten": "Ward, Charles. “Review: HGO’s ‘Prince’ Proves Charming.” The Houston Chronicle, 2 June 2003, www.chron.com/entertainment/music/article/review-hgo-s-prince-proves-charming-2115794.php.",
+      "csl": {
+        "type": "article-newspaper",
+        "author": [
+          {
+            "family": "Ward",
+            "given": "Charles"
+          }
+        ],
+        "title": "Review: HGO’s ‘Prince’ Proves Charming",
+        "container-title": "The Houston Chronicle",
+        "issued": {
+          "date-parts": [
+            [
+              2003,
+              6,
+              2
+            ]
+          ]
+        },
+        "URL": "www.chron.com/entertainment/music/article/review-hgo-s-prince-proves-charming-2115794.php"
+      },
+      "proposed": [],
+      "otherMistakes": []
+    },
+    {
+      "asWritten": "“Washington National Opera: The Little Prince.” The Kennedy Center, 26 Mar. 2025, www.kennedy-center.org/wno/home/2025-2026/the-little-prince. Accessed 21 Apr. 2025.",
+      "csl": {
+        "type": "webpage",
+        "title": "Washington National Opera: The Little Prince",
+        "container-title": "The Kennedy Center",
+        "issued": {
+          "date-parts": [
+            [
+              2025,
+              3,
+              26
+            ]
+          ]
+        },
+        "URL": "www.kennedy-center.org/wno/home/2025-2026/the-little-prince",
+        "accessed": {
+          "date-parts": [
+            [
+              2025,
+              4,
+              21
+            ]
+          ]
+        }
+      },
+      "proposed": [],
+      "otherMistakes": []
+    },
+    {
+      "asWritten": "Woods, Katherine, translator. The Little Prince. By Antoine de Saint-Exupéry, Harcourt Brace and World, 1943.",
+      "csl": {
+        "type": "book",
+        "translator": [
+          {
+            "family": "Woods",
+            "given": "Katherine"
+          }
+        ],
+        "author": [
+          {
+            "family": "Saint-Exupéry",
+            "given": "Antoine de"
+          }
+        ],
+        "title": "The Little Prince",
+        "publisher": "Harcourt Brace and World",
+        "issued": {
+          "date-parts": [
+            [
+              1943
+            ]
+          ]
+        }
+      },
+      "proposed": [],
+      "otherMistakes": []
+    },
+    {
+      "asWritten": "Zimmer, Ben. “The Translation Challenges of ‘The Little Prince.’” The Wall Street Journal, 5 Aug. 2016, www.wsj.com/articles/the-translation-challenges-of-the-little-prince-1470417189. Word on the Street.",
+      "csl": {
+        "type": "article-newspaper",
+        "author": [
+          {
+            "family": "Zimmer",
+            "given": "Ben"
+          }
+        ],
+        "title": "The Translation Challenges of ‘The Little Prince.’",
+        "container-title": "The Wall Street Journal",
+        "issued": {
+          "date-parts": [
+            [
+              2016,
+              8,
+              5
+            ]
+          ]
+        },
+        "URL": "www.wsj.com/articles/the-translation-challenges-of-the-little-prince-1470417189",
+        "section": "Word on the Street"
+      },
+      "proposed": [],
+      "otherMistakes": [
+        "column name 'Word on the Street' placed after the URL instead of with the title/container"
+      ]
+    }
+  ]
+}

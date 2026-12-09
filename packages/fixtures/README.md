@@ -25,3 +25,11 @@ Live lookup responses, recorded 2026-12-09 with `scripts/record-lookups.mjs`. Ea
 | `isbn-9780140154030` | edited volume, editors only in `by_statement` |
 
 Crossref's CSL-JSON uses Crossref type names and `name` for organizations; ingest has to map both (plan M1 step 3).
+
+## golden/
+
+`mla9.json` (8 cases, MLA-selected student essays) and `chicago17.json` (15 cases, NHD's Annotated Bibliography Booklet). Each case gives its source page and lists under `derived` anything not copied verbatim: italics for MLA (the essay PDFs carry none), and for Chicago curly quotes, roman punctuation after italics, and CMOS-abbreviated page ranges. Modes a source doesn't show are absent.
+
+## holdout/
+
+151 bibliography entries from 10 MLA-selected student essays (2022–2026) and MNHS's NHD sample bibliography, transcribed into CSL-JSON as written, mistakes kept. Each entry has `asWritten`, `csl`, `proposed` labels (Q001 / Q003 / Q009 only) and `otherMistakes`. Labels: 1 × Q001, 0 × Q003, 0 × Q009. These essays are edited models, so the set measures false flags well and recall barely.

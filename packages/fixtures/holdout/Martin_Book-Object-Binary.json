@@ -1,0 +1,375 @@
+{
+  "source": "https://style.mla.org/app/uploads/sites/6/2023/08/Martin_Book-Object-Binary.pdf",
+  "style": "mla9",
+  "entries": [
+    {
+      "asWritten": "Baden, Denise, et al. “Access over Ownership: Case Studies of Libraries of Things.” Sustainability, vol. 12, no. 17, Sept. 2020, pp. 1–18, https://doi.org/10.3390/su12177180.",
+      "csl": {
+        "type": "article-journal",
+        "author": [
+          {
+            "family": "Baden",
+            "given": "Denise"
+          }
+        ],
+        "title": "Access over Ownership: Case Studies of Libraries of Things",
+        "container-title": "Sustainability",
+        "volume": "12",
+        "issue": "17",
+        "issued": {
+          "date-parts": [
+            [
+              2020,
+              9
+            ]
+          ]
+        },
+        "page": "1–18",
+        "URL": "https://doi.org/10.3390/su12177180"
+      },
+      "proposed": [],
+      "otherMistakes": []
+    },
+    {
+      "asWritten": "Boshart, Nic. “Brave New Book World: Digital Printing and Electronic Readers Will Save Publishing, Not Kill It.” Alternatives Journal, vol. 37, no. 3, May 2011, pp. 22–23.",
+      "csl": {
+        "type": "article-magazine",
+        "author": [
+          {
+            "family": "Boshart",
+            "given": "Nic"
+          }
+        ],
+        "title": "Brave New Book World: Digital Printing and Electronic Readers Will Save Publishing, Not Kill It",
+        "container-title": "Alternatives Journal",
+        "volume": "37",
+        "issue": "3",
+        "issued": {
+          "date-parts": [
+            [
+              2011,
+              5
+            ]
+          ]
+        },
+        "page": "22–23"
+      },
+      "proposed": [],
+      "otherMistakes": []
+    },
+    {
+      "asWritten": "Culley, Jennifer. “I Feel the Need, the Need to Weed! Maintaining an E-Book Collection.” The Southeastern Librarian, vol. 63, no. 1, spring 2015, pp. 1–5.",
+      "csl": {
+        "type": "article-journal",
+        "author": [
+          {
+            "family": "Culley",
+            "given": "Jennifer"
+          }
+        ],
+        "title": "I Feel the Need, the Need to Weed! Maintaining an E-Book Collection",
+        "container-title": "The Southeastern Librarian",
+        "volume": "63",
+        "issue": "1",
+        "issued": {
+          "date-parts": [
+            [
+              2015
+            ]
+          ],
+          "season": 1
+        },
+        "page": "1–5"
+      },
+      "proposed": [],
+      "otherMistakes": []
+    },
+    {
+      "asWritten": "“Encyclopedia Britannica to End Print Editions.” CBS News, 13 Mar. 2012, www.cbsnews.com/chicago/news/encyclopaedia-britannica-to-end-print-editions/.",
+      "csl": {
+        "type": "article-newspaper",
+        "title": "Encyclopedia Britannica to End Print Editions",
+        "container-title": "CBS News",
+        "issued": {
+          "date-parts": [
+            [
+              2012,
+              3,
+              13
+            ]
+          ]
+        },
+        "URL": "www.cbsnews.com/chicago/news/encyclopaedia-britannica-to-end-print-editions/"
+      },
+      "proposed": [],
+      "otherMistakes": []
+    },
+    {
+      "asWritten": "Enis, Matt. “Labs in the Library: High-Tech, Specialized Collaboration Spaces Center the Academic Library as a Hub for Interdisciplinary Learning.” Library Journal, Apr. 2019, pp. 18–21.",
+      "csl": {
+        "type": "article-magazine",
+        "author": [
+          {
+            "family": "Enis",
+            "given": "Matt"
+          }
+        ],
+        "title": "Labs in the Library: High-Tech, Specialized Collaboration Spaces Center the Academic Library as a Hub for Interdisciplinary Learning",
+        "container-title": "Library Journal",
+        "issued": {
+          "date-parts": [
+            [
+              2019,
+              4
+            ]
+          ]
+        },
+        "page": "18–21"
+      },
+      "proposed": [],
+      "otherMistakes": []
+    },
+    {
+      "asWritten": "Felsenthal, Edward. “The Business of Our Future.” Time, Apr.-May 2022, p. 46.",
+      "csl": {
+        "type": "article-magazine",
+        "author": [
+          {
+            "family": "Felsenthal",
+            "given": "Edward"
+          }
+        ],
+        "title": "The Business of Our Future",
+        "container-title": "Time",
+        "issued": {
+          "date-parts": [
+            [
+              2022,
+              4
+            ],
+            [
+              2022,
+              5
+            ]
+          ]
+        },
+        "page": "46"
+      },
+      "proposed": [],
+      "otherMistakes": []
+    },
+    {
+      "asWritten": "Kang, Qi, et al. “Is E-Reading Environmentally More Sustainable than Conventional Reading? Evidence from a Systemic Literature Review.” Library and Information Science Research, vol. 43, 8 July 2021, pp. 1–11.",
+      "csl": {
+        "type": "article-journal",
+        "author": [
+          {
+            "family": "Kang",
+            "given": "Qi"
+          }
+        ],
+        "title": "Is E-Reading Environmentally More Sustainable than Conventional Reading? Evidence from a Systemic Literature Review",
+        "container-title": "Library and Information Science Research",
+        "volume": "43",
+        "issued": {
+          "date-parts": [
+            [
+              2021,
+              7,
+              8
+            ]
+          ]
+        },
+        "page": "1–11"
+      },
+      "proposed": [],
+      "otherMistakes": [
+        "title word 'Systemic' is likely 'Systematic'"
+      ]
+    },
+    {
+      "asWritten": "Levine, Arthur, and Scott Van Pelt. “Five Ways Higher Ed Will Be Upended in the Decades to Come.” The Chronicle of Higher Education, 3 Sept. 2021, pp. 20–25.",
+      "csl": {
+        "type": "article-magazine",
+        "author": [
+          {
+            "family": "Levine",
+            "given": "Arthur"
+          },
+          {
+            "family": "Van Pelt",
+            "given": "Scott"
+          }
+        ],
+        "title": "Five Ways Higher Ed Will Be Upended in the Decades to Come",
+        "container-title": "The Chronicle of Higher Education",
+        "issued": {
+          "date-parts": [
+            [
+              2021,
+              9,
+              3
+            ]
+          ]
+        },
+        "page": "20–25"
+      },
+      "proposed": [],
+      "otherMistakes": []
+    },
+    {
+      "asWritten": "Norrick-Ruhl, Corinna, and Anke Vogel. “Green Publishing in Germany: A Passing Trend or a True Transition?” Publishing Research Quarterly, vol. 29, fall 2013, pp. 220–37.",
+      "csl": {
+        "type": "article-journal",
+        "author": [
+          {
+            "family": "Norrick-Ruhl",
+            "given": "Corinna"
+          },
+          {
+            "family": "Vogel",
+            "given": "Anke"
+          }
+        ],
+        "title": "Green Publishing in Germany: A Passing Trend or a True Transition?",
+        "container-title": "Publishing Research Quarterly",
+        "volume": "29",
+        "issued": {
+          "date-parts": [
+            [
+              2013
+            ]
+          ],
+          "season": 3
+        },
+        "page": "220–37"
+      },
+      "proposed": [],
+      "otherMistakes": [
+        "author surname is Norrick-Rühl (umlaut dropped)"
+      ]
+    },
+    {
+      "asWritten": "Reported data from Lamar University, 2018–19. National Center for Education Statistics, nces.ed.gov/ipeds/datacenter/FacsimileView.aspx?unitId=226091&year=2018&surveyNumber=16. Accessed 25 May 2023.",
+      "csl": {
+        "type": "dataset",
+        "title": "Reported data from Lamar University, 2018–19",
+        "container-title": "National Center for Education Statistics",
+        "URL": "nces.ed.gov/ipeds/datacenter/FacsimileView.aspx?unitId=226091&year=2018&surveyNumber=16",
+        "accessed": {
+          "date-parts": [
+            [
+              2023,
+              5,
+              25
+            ]
+          ]
+        }
+      },
+      "proposed": [],
+      "otherMistakes": []
+    },
+    {
+      "asWritten": "Reported data from Lamar University, 2019–20. National Center for Education Statistics, nces.ed.gov/ipeds/datacenter/FacsimileView.aspx?unitId=226091&year=2019&surveyNumber=16. Accessed 25 May 2023.",
+      "csl": {
+        "type": "dataset",
+        "title": "Reported data from Lamar University, 2019–20",
+        "container-title": "National Center for Education Statistics",
+        "URL": "nces.ed.gov/ipeds/datacenter/FacsimileView.aspx?unitId=226091&year=2019&surveyNumber=16",
+        "accessed": {
+          "date-parts": [
+            [
+              2023,
+              5,
+              25
+            ]
+          ]
+        }
+      },
+      "proposed": [],
+      "otherMistakes": []
+    },
+    {
+      "asWritten": "Snicket, Lemony. Horseradish: Bitter Truths You Can’t Avoid. HarperCollins Publishers, 2007.",
+      "csl": {
+        "type": "book",
+        "author": [
+          {
+            "family": "Snicket",
+            "given": "Lemony"
+          }
+        ],
+        "title": "Horseradish: Bitter Truths You Can’t Avoid",
+        "publisher": "HarperCollins Publishers",
+        "issued": {
+          "date-parts": [
+            [
+              2007
+            ]
+          ]
+        }
+      },
+      "proposed": [],
+      "otherMistakes": []
+    },
+    {
+      "asWritten": "“Table 8. Number of Items in Library Collections and the Number of Times Items Are in Circulation at Title IV Degree-Granting Institutions, by Level and Control of Institution, and Type of Library Collection or Circulation: United States, Fiscal Year 2019.” National Center for Education Statistics, 2020, nces.ed.gov/ipeds/search/ViewTable?tableId=28447.",
+      "csl": {
+        "type": "dataset",
+        "title": "Table 8. Number of Items in Library Collections and the Number of Times Items Are in Circulation at Title IV Degree-Granting Institutions, by Level and Control of Institution, and Type of Library Collection or Circulation: United States, Fiscal Year 2019",
+        "container-title": "National Center for Education Statistics",
+        "issued": {
+          "date-parts": [
+            [
+              2020
+            ]
+          ]
+        },
+        "URL": "nces.ed.gov/ipeds/search/ViewTable?tableId=28447"
+      },
+      "proposed": [],
+      "otherMistakes": []
+    },
+    {
+      "asWritten": "“Table 8. Number of Items in Library Collections and the Number of Times Items Are in Circulation at Title IV Degree-Granting Institutions, by Level and Control of Institution, and Type of Library Collection or Circulation: United States, Fiscal Year 2020.” National Center for Education Statistics, 2021, nces.ed.gov/ipeds/search/ViewTable?tableId=29455.",
+      "csl": {
+        "type": "dataset",
+        "title": "Table 8. Number of Items in Library Collections and the Number of Times Items Are in Circulation at Title IV Degree-Granting Institutions, by Level and Control of Institution, and Type of Library Collection or Circulation: United States, Fiscal Year 2020",
+        "container-title": "National Center for Education Statistics",
+        "issued": {
+          "date-parts": [
+            [
+              2021
+            ]
+          ]
+        },
+        "URL": "nces.ed.gov/ipeds/search/ViewTable?tableId=29455"
+      },
+      "proposed": [],
+      "otherMistakes": []
+    },
+    {
+      "asWritten": "Trexler, Adam. Anthropocene Fictions: The Novel in a Time of Climate Change. U of Virginia P, 2015.",
+      "csl": {
+        "type": "book",
+        "author": [
+          {
+            "family": "Trexler",
+            "given": "Adam"
+          }
+        ],
+        "title": "Anthropocene Fictions: The Novel in a Time of Climate Change",
+        "publisher": "U of Virginia P",
+        "issued": {
+          "date-parts": [
+            [
+              2015
+            ]
+          ]
+        }
+      },
+      "proposed": [],
+      "otherMistakes": []
+    }
+  ]
+}

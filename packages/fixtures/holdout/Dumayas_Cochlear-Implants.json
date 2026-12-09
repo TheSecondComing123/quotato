@@ -1,0 +1,475 @@
+{
+  "source": "https://style.mla.org/app/uploads/sites/6/2024/08/Dumayas_Cochlear-Implants.pdf",
+  "style": "mla9",
+  "entries": [
+    {
+      "asWritten": "Bradfield, Owen M. “Hearing Parents’ Voices: Parental Refusal of Cochlear Implants and the Zone of Parental Discretion.” Journal of Bioethical Inquiry, vol. 19, no. 1, 16 Dec. 2021, pp. 143–50. EBSCOhost, https://doi.org/10.1007/s11673-021-10154-8.",
+      "csl": {
+        "type": "article-journal",
+        "author": [
+          {
+            "family": "Bradfield",
+            "given": "Owen M."
+          }
+        ],
+        "title": "Hearing Parents’ Voices: Parental Refusal of Cochlear Implants and the Zone of Parental Discretion",
+        "container-title": "Journal of Bioethical Inquiry",
+        "volume": "19",
+        "issue": "1",
+        "issued": {
+          "date-parts": [
+            [
+              2021,
+              12,
+              16
+            ]
+          ]
+        },
+        "page": "143–50",
+        "source": "EBSCOhost",
+        "URL": "https://doi.org/10.1007/s11673-021-10154-8"
+      },
+      "proposed": [],
+      "otherMistakes": []
+    },
+    {
+      "asWritten": "Bustos-Rubilar, Mario, et al. “A Country-Wide Health Policy in Chile for Deaf Adults Using Cochlear Implants: Analysis of Health Determinants and Social Impacts.” PLOS ONE, vol. 18, no. 10, 25 Oct. 2023, journals.plos.org/plosone/article?id=10.1371/journal.pone.0286592.",
+      "csl": {
+        "type": "article-journal",
+        "author": [
+          {
+            "family": "Bustos-Rubilar",
+            "given": "Mario"
+          }
+        ],
+        "title": "A Country-Wide Health Policy in Chile for Deaf Adults Using Cochlear Implants: Analysis of Health Determinants and Social Impacts",
+        "container-title": "PLOS ONE",
+        "volume": "18",
+        "issue": "10",
+        "issued": {
+          "date-parts": [
+            [
+              2023,
+              10,
+              25
+            ]
+          ]
+        },
+        "URL": "journals.plos.org/plosone/article?id=10.1371/journal.pone.0286592"
+      },
+      "proposed": [],
+      "otherMistakes": []
+    },
+    {
+      "asWritten": "Cooper, Amelia. “Hearing Each Other for the First Time: The Implications of Cochlear Implant Activation.” Missouri Medicine, vol. 116, no. 6, Nov.-Dec. 2019, pp. 469–71. PubMed Central, www.ncbi.nlm.nih.gov/pmc/articles/PMC6913847/.",
+      "csl": {
+        "type": "article-journal",
+        "author": [
+          {
+            "family": "Cooper",
+            "given": "Amelia"
+          }
+        ],
+        "title": "Hearing Each Other for the First Time: The Implications of Cochlear Implant Activation",
+        "container-title": "Missouri Medicine",
+        "volume": "116",
+        "issue": "6",
+        "issued": {
+          "date-parts": [
+            [
+              2019,
+              11
+            ],
+            [
+              2019,
+              12
+            ]
+          ]
+        },
+        "page": "469–71",
+        "source": "PubMed Central",
+        "URL": "www.ncbi.nlm.nih.gov/pmc/articles/PMC6913847/"
+      },
+      "proposed": [],
+      "otherMistakes": []
+    },
+    {
+      "asWritten": "“Cost and Options.” Cochlear, 2023, www.cochlear.com/us/en/campaign/rediscover-the-sounds.",
+      "csl": {
+        "type": "webpage",
+        "title": "Cost and Options",
+        "container-title": "Cochlear",
+        "issued": {
+          "date-parts": [
+            [
+              2023
+            ]
+          ]
+        },
+        "URL": "www.cochlear.com/us/en/campaign/rediscover-the-sounds"
+      },
+      "proposed": [],
+      "otherMistakes": []
+    },
+    {
+      "asWritten": "Crouch, Robert A. “Letting the deaf Be Deaf.” Hastings Center Report, vol. 27, no. 4, July 1997, pp. 14–21. JSTOR, https://doi.org/10.2307/3528774.",
+      "csl": {
+        "type": "article-journal",
+        "author": [
+          {
+            "family": "Crouch",
+            "given": "Robert A."
+          }
+        ],
+        "title": "Letting the deaf Be Deaf",
+        "container-title": "Hastings Center Report",
+        "volume": "27",
+        "issue": "4",
+        "issued": {
+          "date-parts": [
+            [
+              1997,
+              7
+            ]
+          ]
+        },
+        "page": "14–21",
+        "source": "JSTOR",
+        "URL": "https://doi.org/10.2307/3528774"
+      },
+      "proposed": [],
+      "otherMistakes": []
+    },
+    {
+      "asWritten": "Deep, Nicholas, et al. “Cochlear Implantation in Infants: Evidence of Safety.” Trends in Hearing, vol. 25, 24 May 2021. Sage Journals, https://doi.org/10.1177/23312165211014695.",
+      "csl": {
+        "type": "article-journal",
+        "author": [
+          {
+            "family": "Deep",
+            "given": "Nicholas"
+          }
+        ],
+        "title": "Cochlear Implantation in Infants: Evidence of Safety",
+        "container-title": "Trends in Hearing",
+        "volume": "25",
+        "issued": {
+          "date-parts": [
+            [
+              2021,
+              5,
+              24
+            ]
+          ]
+        },
+        "source": "Sage Journals",
+        "URL": "https://doi.org/10.1177/23312165211014695"
+      },
+      "proposed": [],
+      "otherMistakes": []
+    },
+    {
+      "asWritten": "Hoff, Stephen, et al. “Safety and Effectiveness of Cochlear Implantation of Young Children, Including Those with Complicating Conditions.” Otology and Neurotology, vol. 40, no. 4, 5 Mar. 2019, pp. 454–63. Wolters Kluwer, https://doi.org/10.1097/MAO.0000000000002156.",
+      "csl": {
+        "type": "article-journal",
+        "author": [
+          {
+            "family": "Hoff",
+            "given": "Stephen"
+          }
+        ],
+        "title": "Safety and Effectiveness of Cochlear Implantation of Young Children, Including Those with Complicating Conditions",
+        "container-title": "Otology and Neurotology",
+        "volume": "40",
+        "issue": "4",
+        "issued": {
+          "date-parts": [
+            [
+              2019,
+              3,
+              5
+            ]
+          ]
+        },
+        "page": "454–63",
+        "source": "Wolters Kluwer",
+        "URL": "https://doi.org/10.1097/MAO.0000000000002156"
+      },
+      "proposed": [],
+      "otherMistakes": []
+    },
+    {
+      "asWritten": "Holt, Rachael Frush, and Mario A. Svirsky. “An Exploratory Look at Pediatric Cochlear Implantation: Is Earliest Always Best?” Ear and Hearing, vol. 29, no. 4, Aug. 2008, pp. 492–511. PubMed Central, www.ncbi.nlm.nih.gov/pmc/articles/PMC5494277/.",
+      "csl": {
+        "type": "article-journal",
+        "author": [
+          {
+            "family": "Holt",
+            "given": "Rachael Frush"
+          },
+          {
+            "family": "Svirsky",
+            "given": "Mario A."
+          }
+        ],
+        "title": "An Exploratory Look at Pediatric Cochlear Implantation: Is Earliest Always Best?",
+        "container-title": "Ear and Hearing",
+        "volume": "29",
+        "issue": "4",
+        "issued": {
+          "date-parts": [
+            [
+              2008,
+              8
+            ]
+          ]
+        },
+        "page": "492–511",
+        "source": "PubMed Central",
+        "URL": "www.ncbi.nlm.nih.gov/pmc/articles/PMC5494277/"
+      },
+      "proposed": [],
+      "otherMistakes": []
+    },
+    {
+      "asWritten": "Home page. ICMJE, www.icmje.org. Accessed 13 Nov. 2023.",
+      "csl": {
+        "type": "webpage",
+        "title": "Home page",
+        "container-title": "ICMJE",
+        "URL": "www.icmje.org",
+        "accessed": {
+          "date-parts": [
+            [
+              2023,
+              11,
+              13
+            ]
+          ]
+        }
+      },
+      "proposed": [],
+      "otherMistakes": []
+    },
+    {
+      "asWritten": "Krammer, Klaudia. “The Benefits of Sign Language for Deaf Children with and without Cochlear Implant(s).” Global Multidisciplinary eConference, 10–12 November 2013: UNESCO’s World Science Day Celebration, European Scientific Institute, 2013, pp. 341–49, eujournal.org/files/journals/1/books/econf.vol.1.pdf.",
+      "csl": {
+        "type": "paper-conference",
+        "author": [
+          {
+            "family": "Krammer",
+            "given": "Klaudia"
+          }
+        ],
+        "title": "The Benefits of Sign Language for Deaf Children with and without Cochlear Implant(s)",
+        "container-title": "Global Multidisciplinary eConference, 10–12 November 2013: UNESCO’s World Science Day Celebration",
+        "event-date": {
+          "date-parts": [
+            [
+              2013,
+              11,
+              10
+            ],
+            [
+              2013,
+              11,
+              12
+            ]
+          ]
+        },
+        "publisher": "European Scientific Institute",
+        "issued": {
+          "date-parts": [
+            [
+              2013
+            ]
+          ]
+        },
+        "page": "341–49",
+        "URL": "eujournal.org/files/journals/1/books/econf.vol.1.pdf"
+      },
+      "proposed": [],
+      "otherMistakes": [
+        "month written out ('November') instead of MLA abbreviation"
+      ]
+    },
+    {
+      "asWritten": "León Mendez, Melany del Carmen, et al. “Effectiveness of Rhythmic Training on Linguistics Skill Development in Deaf Children and Adolescents with Cochlear Implants: A Systematic Review.” International Journal of Pediatric Otorhinolaryngology, vol 169, June 2023, pp. 1–9. Elsevier, https://doi.org/10.1016/j.ijporl.2023.111561.",
+      "csl": {
+        "type": "article-journal",
+        "author": [
+          {
+            "family": "León Mendez",
+            "given": "Melany del Carmen"
+          }
+        ],
+        "title": "Effectiveness of Rhythmic Training on Linguistics Skill Development in Deaf Children and Adolescents with Cochlear Implants: A Systematic Review",
+        "container-title": "International Journal of Pediatric Otorhinolaryngology",
+        "volume": "169",
+        "issued": {
+          "date-parts": [
+            [
+              2023,
+              6
+            ]
+          ]
+        },
+        "page": "1–9",
+        "source": "Elsevier",
+        "URL": "https://doi.org/10.1016/j.ijporl.2023.111561"
+      },
+      "proposed": [],
+      "otherMistakes": [
+        "'vol 169' missing period after 'vol'"
+      ]
+    },
+    {
+      "asWritten": "Na, Eunjung, et al. “Cochlear Implant Decision Making for Children with Residual Hearing: Perspectives of Practitioners.” American Journal of Audiology, vol. 32, June 2023, pp. 334–46.",
+      "csl": {
+        "type": "article-journal",
+        "author": [
+          {
+            "family": "Na",
+            "given": "Eunjung"
+          }
+        ],
+        "title": "Cochlear Implant Decision Making for Children with Residual Hearing: Perspectives of Practitioners",
+        "container-title": "American Journal of Audiology",
+        "volume": "32",
+        "issued": {
+          "date-parts": [
+            [
+              2023,
+              6
+            ]
+          ]
+        },
+        "page": "334–46"
+      },
+      "proposed": [],
+      "otherMistakes": []
+    },
+    {
+      "asWritten": "Punch, Renée, and Merv Hyde. “Social Participation of Children and Adolescents with Cochlear Implants: A Qualitative Analysis of Parent, Teacher, and Child Interviews.” The Journal of Deaf Studies and Deaf Education, vol. 16, no. 4, 2 Mar. 2011, pp. 474–93. Oxford University Press, https://doi.org/10.1093/deafed/enr001.",
+      "csl": {
+        "type": "article-journal",
+        "author": [
+          {
+            "family": "Punch",
+            "given": "Renée"
+          },
+          {
+            "family": "Hyde",
+            "given": "Merv"
+          }
+        ],
+        "title": "Social Participation of Children and Adolescents with Cochlear Implants: A Qualitative Analysis of Parent, Teacher, and Child Interviews",
+        "container-title": "The Journal of Deaf Studies and Deaf Education",
+        "volume": "16",
+        "issue": "4",
+        "issued": {
+          "date-parts": [
+            [
+              2011,
+              3,
+              2
+            ]
+          ]
+        },
+        "page": "474–93",
+        "source": "Oxford University Press",
+        "URL": "https://doi.org/10.1093/deafed/enr001"
+      },
+      "proposed": [],
+      "otherMistakes": []
+    },
+    {
+      "asWritten": "Sappington, Joshua M. “Hear Me Out: Cochlear Implantation within an Increasingly Connected and Cosmopolitan World.” Missouri Medicine, vol. 116, no. 6, Nov.-Dec. 2019, pp. 466–68. PubMed Central, www.ncbi.nlm.nih.gov/pmc/articles/PMC6913857/.",
+      "csl": {
+        "type": "article-journal",
+        "author": [
+          {
+            "family": "Sappington",
+            "given": "Joshua M."
+          }
+        ],
+        "title": "Hear Me Out: Cochlear Implantation within an Increasingly Connected and Cosmopolitan World",
+        "container-title": "Missouri Medicine",
+        "volume": "116",
+        "issue": "6",
+        "issued": {
+          "date-parts": [
+            [
+              2019,
+              11
+            ],
+            [
+              2019,
+              12
+            ]
+          ]
+        },
+        "page": "466–68",
+        "source": "PubMed Central",
+        "URL": "www.ncbi.nlm.nih.gov/pmc/articles/PMC6913857/"
+      },
+      "proposed": [],
+      "otherMistakes": []
+    },
+    {
+      "asWritten": "Sweet Nothing in My Ear. Directed by Joseph Sargent, written by Stephen Sachs, Hallmark Hall of Fame, 2008.",
+      "csl": {
+        "type": "broadcast",
+        "title": "Sweet Nothing in My Ear",
+        "director": [
+          {
+            "family": "Sargent",
+            "given": "Joseph"
+          }
+        ],
+        "script-writer": [
+          {
+            "family": "Sachs",
+            "given": "Stephen"
+          }
+        ],
+        "publisher": "Hallmark Hall of Fame",
+        "issued": {
+          "date-parts": [
+            [
+              2008
+            ]
+          ]
+        }
+      },
+      "proposed": [],
+      "otherMistakes": []
+    },
+    {
+      "asWritten": "Watson, Stephanie. “How Much Do Cochlear Implants Cost?” Forbes, 31 Aug. 2023, www.forbes.com/health/hearing-aids/cochlear-implants-cost/.",
+      "csl": {
+        "type": "article-magazine",
+        "author": [
+          {
+            "family": "Watson",
+            "given": "Stephanie"
+          }
+        ],
+        "title": "How Much Do Cochlear Implants Cost?",
+        "container-title": "Forbes",
+        "issued": {
+          "date-parts": [
+            [
+              2023,
+              8,
+              31
+            ]
+          ]
+        },
+        "URL": "www.forbes.com/health/hearing-aids/cochlear-implants-cost/"
+      },
+      "proposed": [],
+      "otherMistakes": []
+    }
+  ]
+}

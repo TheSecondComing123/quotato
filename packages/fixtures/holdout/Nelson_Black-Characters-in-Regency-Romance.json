@@ -1,0 +1,396 @@
+{
+  "source": "https://style.mla.org/app/uploads/sites/6/2024/08/Nelson_Black-Characters-in-Regency-Romance.pdf",
+  "style": "mla9",
+  "entries": [
+    {
+      "asWritten": "Anderson, Kristina R., et al. “Leisure and the ‘White-Savior Industrial Complex.’” Journal of Leisure Research, vol. 52, no. 5, 2021, pp. 531–50. Taylor and Francis Online, https://doi.org/10.1080/00222216.2020.1853490.",
+      "csl": {
+        "type": "article-journal",
+        "author": [
+          {
+            "family": "Anderson",
+            "given": "Kristina R."
+          }
+        ],
+        "title": "Leisure and the ‘White-Savior Industrial Complex.’",
+        "container-title": "Journal of Leisure Research",
+        "volume": "52",
+        "issue": "5",
+        "issued": {
+          "date-parts": [
+            [
+              2021
+            ]
+          ]
+        },
+        "page": "531–50",
+        "source": "Taylor and Francis Online",
+        "URL": "https://doi.org/10.1080/00222216.2020.1853490"
+      },
+      "proposed": [],
+      "otherMistakes": []
+    },
+    {
+      "asWritten": "Belle. Directed by Amma Asante, Searchlight Pictures, 2013.",
+      "csl": {
+        "type": "motion_picture",
+        "title": "Belle",
+        "director": [
+          {
+            "family": "Asante",
+            "given": "Amma"
+          }
+        ],
+        "publisher": "Searchlight Pictures",
+        "issued": {
+          "date-parts": [
+            [
+              2013
+            ]
+          ]
+        }
+      },
+      "proposed": [],
+      "otherMistakes": []
+    },
+    {
+      "asWritten": "Brontë, Emily. Wuthering Heights. Edited by Linda H. Peterson, Bedford Books of St. Martin’s Press, 1992.",
+      "csl": {
+        "type": "book",
+        "author": [
+          {
+            "family": "Brontë",
+            "given": "Emily"
+          }
+        ],
+        "title": "Wuthering Heights",
+        "editor": [
+          {
+            "family": "Peterson",
+            "given": "Linda H."
+          }
+        ],
+        "publisher": "Bedford Books of St. Martin’s Press",
+        "issued": {
+          "date-parts": [
+            [
+              1992
+            ]
+          ]
+        }
+      },
+      "proposed": [],
+      "otherMistakes": []
+    },
+    {
+      "asWritten": "“The Courtship.” USA Network, 2022, www.usanetwork.com/the-courtship.",
+      "csl": {
+        "type": "broadcast",
+        "title": "The Courtship",
+        "publisher": "USA Network",
+        "issued": {
+          "date-parts": [
+            [
+              2022
+            ]
+          ]
+        },
+        "URL": "www.usanetwork.com/the-courtship"
+      },
+      "proposed": [],
+      "otherMistakes": []
+    },
+    {
+      "asWritten": "Crenshaw, Kimberlé. “Intersectionality: The Double Bind of Race and Gender.” Interview by Sheila Thomas. Perspectives: Quarterly Magazine for and about Women Lawyers, vol. 12, no. 4, spring 2004, pp. 4–7, 13.",
+      "csl": {
+        "type": "interview",
+        "author": [
+          {
+            "family": "Crenshaw",
+            "given": "Kimberlé"
+          }
+        ],
+        "title": "Intersectionality: The Double Bind of Race and Gender",
+        "interviewer": [
+          {
+            "family": "Thomas",
+            "given": "Sheila"
+          }
+        ],
+        "container-title": "Perspectives: Quarterly Magazine for and about Women Lawyers",
+        "volume": "12",
+        "issue": "4",
+        "issued": {
+          "date-parts": [
+            [
+              2004
+            ]
+          ],
+          "season": 1
+        },
+        "page": "4–7, 13"
+      },
+      "proposed": [],
+      "otherMistakes": []
+    },
+    {
+      "asWritten": "Hartman, Saidiya. “Venus in Two Acts.” Small Axe, vol. 12, no. 2, 2008, pp. 1–14. Project Muse, muse.jhu.edu/article/241115.",
+      "csl": {
+        "type": "article-journal",
+        "author": [
+          {
+            "family": "Hartman",
+            "given": "Saidiya"
+          }
+        ],
+        "title": "Venus in Two Acts",
+        "container-title": "Small Axe",
+        "volume": "12",
+        "issue": "2",
+        "issued": {
+          "date-parts": [
+            [
+              2008
+            ]
+          ]
+        },
+        "page": "1–14",
+        "source": "Project Muse",
+        "URL": "muse.jhu.edu/article/241115"
+      },
+      "proposed": [],
+      "otherMistakes": []
+    },
+    {
+      "asWritten": "Makonnen, Atesede. Lecture. Happily Ever After? Fantasies of Nineteenth-Century Romance, 22 Feb. 2022, Johns Hopkins U, Baltimore, Maryland.",
+      "csl": {
+        "type": "speech",
+        "author": [
+          {
+            "family": "Makonnen",
+            "given": "Atesede"
+          }
+        ],
+        "genre": "Lecture",
+        "container-title": "Happily Ever After? Fantasies of Nineteenth-Century Romance",
+        "issued": {
+          "date-parts": [
+            [
+              2022,
+              2,
+              22
+            ]
+          ]
+        },
+        "publisher": "Johns Hopkins U",
+        "event-place": "Baltimore, Maryland"
+      },
+      "proposed": [],
+      "otherMistakes": []
+    },
+    {
+      "asWritten": "———. Lecture. Happily Ever After? Fantasies of Nineteenth-Century Romance, 14 Apr. 2022, Johns Hopkins U, Baltimore, Maryland.",
+      "csl": {
+        "type": "speech",
+        "author": [
+          {
+            "family": "Makonnen",
+            "given": "Atesede"
+          }
+        ],
+        "genre": "Lecture",
+        "container-title": "Happily Ever After? Fantasies of Nineteenth-Century Romance",
+        "issued": {
+          "date-parts": [
+            [
+              2022,
+              4,
+              14
+            ]
+          ]
+        },
+        "publisher": "Johns Hopkins U",
+        "event-place": "Baltimore, Maryland"
+      },
+      "proposed": [],
+      "otherMistakes": []
+    },
+    {
+      "asWritten": "Mulvey, Laura. “Visual Pleasure and Narrative Cinema.” Visual and Other Pleasures, by Mulvey, Palgrave Macmillan, 1989, pp. 14–27.",
+      "csl": {
+        "type": "chapter",
+        "author": [
+          {
+            "family": "Mulvey",
+            "given": "Laura"
+          }
+        ],
+        "title": "Visual Pleasure and Narrative Cinema",
+        "container-title": "Visual and Other Pleasures",
+        "container-author": [
+          {
+            "family": "Mulvey"
+          }
+        ],
+        "publisher": "Palgrave Macmillan",
+        "issued": {
+          "date-parts": [
+            [
+              1989
+            ]
+          ]
+        },
+        "page": "14–27"
+      },
+      "proposed": [],
+      "otherMistakes": []
+    },
+    {
+      "asWritten": "Oziewicz, Marek. “Speculative Fiction.” Oxford Research Encyclopedia of Literature, Oxford UP, 29 Mar. 2017, oxfordre.com/literature/view/10.1093/acrefore/9780190201098.001.0001/acrefore-9780190201098-e-78.",
+      "csl": {
+        "type": "entry-encyclopedia",
+        "author": [
+          {
+            "family": "Oziewicz",
+            "given": "Marek"
+          }
+        ],
+        "title": "Speculative Fiction",
+        "container-title": "Oxford Research Encyclopedia of Literature",
+        "publisher": "Oxford UP",
+        "issued": {
+          "date-parts": [
+            [
+              2017,
+              3,
+              29
+            ]
+          ]
+        },
+        "URL": "oxfordre.com/literature/view/10.1093/acrefore/9780190201098.001.0001/acrefore-9780190201098-e-78"
+      },
+      "proposed": [],
+      "otherMistakes": []
+    },
+    {
+      "asWritten": "Romano, Aja. “The Debate over Bridgerton and Race.” Vox, 7 Jan. 2021, www.vox.com/22215076/bridgerton-race-racism-historical-accuracy-alternate-history.",
+      "csl": {
+        "type": "article-magazine",
+        "author": [
+          {
+            "family": "Romano",
+            "given": "Aja"
+          }
+        ],
+        "title": "The Debate over Bridgerton and Race",
+        "container-title": "Vox",
+        "issued": {
+          "date-parts": [
+            [
+              2021,
+              1,
+              7
+            ]
+          ]
+        },
+        "URL": "www.vox.com/22215076/bridgerton-race-racism-historical-accuracy-alternate-history"
+      },
+      "proposed": [],
+      "otherMistakes": []
+    },
+    {
+      "asWritten": "Stoneman, Patsy. “Rochester and Heathcliff as Romantic Heroes.” Brontë Studies, vol. 36, no. 1, 2011, pp. 111–18. Taylor and Francis Online, https://doi.org/10.1179/147489310x12868722453744.",
+      "csl": {
+        "type": "article-journal",
+        "author": [
+          {
+            "family": "Stoneman",
+            "given": "Patsy"
+          }
+        ],
+        "title": "Rochester and Heathcliff as Romantic Heroes",
+        "container-title": "Brontë Studies",
+        "volume": "36",
+        "issue": "1",
+        "issued": {
+          "date-parts": [
+            [
+              2011
+            ]
+          ]
+        },
+        "page": "111–18",
+        "source": "Taylor and Francis Online",
+        "URL": "https://doi.org/10.1179/147489310x12868722453744"
+      },
+      "proposed": [],
+      "otherMistakes": []
+    },
+    {
+      "asWritten": "Thiagarajan, Kamala. “Two Indian Half-Sisters Are the Talk of ‘Bridgerton’—and Modern-Day India, Too.” KQED, 12 Apr. 2022, www.kqed.org/arts/13911806/two-indian-half-sisters-are-the-talk-of-bridgerton-and-modern-day-india-too.",
+      "csl": {
+        "type": "article-newspaper",
+        "author": [
+          {
+            "family": "Thiagarajan",
+            "given": "Kamala"
+          }
+        ],
+        "title": "Two Indian Half-Sisters Are the Talk of ‘Bridgerton’—and Modern-Day India, Too",
+        "container-title": "KQED",
+        "issued": {
+          "date-parts": [
+            [
+              2022,
+              4,
+              12
+            ]
+          ]
+        },
+        "URL": "www.kqed.org/arts/13911806/two-indian-half-sisters-are-the-talk-of-bridgerton-and-modern-day-india-too"
+      },
+      "proposed": [],
+      "otherMistakes": []
+    },
+    {
+      "asWritten": "Trouillot, Michel-Rolph. Silencing the Past: Power and the Production of History. Beacon Press, 1995.",
+      "csl": {
+        "type": "book",
+        "author": [
+          {
+            "family": "Trouillot",
+            "given": "Michel-Rolph"
+          }
+        ],
+        "title": "Silencing the Past: Power and the Production of History",
+        "publisher": "Beacon Press",
+        "issued": {
+          "date-parts": [
+            [
+              1995
+            ]
+          ]
+        }
+      },
+      "proposed": [],
+      "otherMistakes": []
+    },
+    {
+      "asWritten": "The Woman of Colour. London, 1808.",
+      "csl": {
+        "type": "book",
+        "title": "The Woman of Colour",
+        "publisher-place": "London",
+        "issued": {
+          "date-parts": [
+            [
+              1808
+            ]
+          ]
+        }
+      },
+      "proposed": [],
+      "otherMistakes": []
+    }
+  ]
+}

@@ -1,0 +1,311 @@
+{
+  "source": "https://style.mla.org/app/uploads/sites/6/2022/09/Hagen_final.pdf",
+  "style": "mla9",
+  "entries": [
+    {
+      "asWritten": "Bertram, Georg W. Art as Human Practice: An Aesthetics. Bloomsbury Publishing, 2019.",
+      "csl": {
+        "type": "book",
+        "author": [
+          {
+            "family": "Bertram",
+            "given": "Georg W."
+          }
+        ],
+        "title": "Art as Human Practice: An Aesthetics",
+        "publisher": "Bloomsbury Publishing",
+        "issued": {
+          "date-parts": [
+            [
+              2019
+            ]
+          ]
+        }
+      },
+      "proposed": [],
+      "otherMistakes": []
+    },
+    {
+      "asWritten": "Black, Shameen. “Ishiguro’s Inhuman Aesthetics.” Modern Fiction Studies, vol. 55, no. 4, 2009, pp. 785-807.",
+      "csl": {
+        "type": "article-journal",
+        "author": [
+          {
+            "family": "Black",
+            "given": "Shameen"
+          }
+        ],
+        "title": "Ishiguro’s Inhuman Aesthetics",
+        "container-title": "Modern Fiction Studies",
+        "volume": "55",
+        "issue": "4",
+        "issued": {
+          "date-parts": [
+            [
+              2009
+            ]
+          ]
+        },
+        "page": "785-807"
+      },
+      "proposed": [],
+      "otherMistakes": [
+        "author given name misspelled: Shameem Black"
+      ]
+    },
+    {
+      "asWritten": "Brubaker, Rogers. “Between Nationalism and Civilizationism: The European Populist Moment in Comparative Perspective.” Ethnic and Racial Studies, vol. 40, no. 8, 2017, pp. 1191-226.",
+      "csl": {
+        "type": "article-journal",
+        "author": [
+          {
+            "family": "Brubaker",
+            "given": "Rogers"
+          }
+        ],
+        "title": "Between Nationalism and Civilizationism: The European Populist Moment in Comparative Perspective",
+        "container-title": "Ethnic and Racial Studies",
+        "volume": "40",
+        "issue": "8",
+        "issued": {
+          "date-parts": [
+            [
+              2017
+            ]
+          ]
+        },
+        "page": "1191-226"
+      },
+      "proposed": [],
+      "otherMistakes": []
+    },
+    {
+      "asWritten": "Chouliaraki, Lilie, and Tijana Stolic. “Rethinking Media Responsibility in the Refugee ‘Crisis’: A Visual Typology of European News.” Media, Culture and Society, vol. 39, no. 8, 2017, pp. 1162-77.",
+      "csl": {
+        "type": "article-journal",
+        "author": [
+          {
+            "family": "Chouliaraki",
+            "given": "Lilie"
+          },
+          {
+            "family": "Stolic",
+            "given": "Tijana"
+          }
+        ],
+        "title": "Rethinking Media Responsibility in the Refugee ‘Crisis’: A Visual Typology of European News",
+        "container-title": "Media, Culture and Society",
+        "volume": "39",
+        "issue": "8",
+        "issued": {
+          "date-parts": [
+            [
+              2017
+            ]
+          ]
+        },
+        "page": "1162-77"
+      },
+      "proposed": [],
+      "otherMistakes": []
+    },
+    {
+      "asWritten": "De Cesari, Chiara, et al. “(Why) Do Eurosceptics Believe in a Common European Heritage?” European Memory in Populism: Representations of Self and Other, edited by De Cesari and Ayhan Kaya, Routledge, 2020, pp. 26-46.",
+      "csl": {
+        "type": "chapter",
+        "author": [
+          {
+            "family": "De Cesari",
+            "given": "Chiara"
+          }
+        ],
+        "title": "(Why) Do Eurosceptics Believe in a Common European Heritage?",
+        "container-title": "European Memory in Populism: Representations of Self and Other",
+        "editor": [
+          {
+            "family": "De Cesari"
+          },
+          {
+            "family": "Kaya",
+            "given": "Ayhan"
+          }
+        ],
+        "publisher": "Routledge",
+        "issued": {
+          "date-parts": [
+            [
+              2020
+            ]
+          ]
+        },
+        "page": "26-46"
+      },
+      "proposed": [],
+      "otherMistakes": []
+    },
+    {
+      "asWritten": "Felski, Rita. “Identifying with Characters.” Character: Three Inquiries in Literary Studies, by Amanda Anderson et al., U of Chicago P, 2019, pp. 77-126.",
+      "csl": {
+        "type": "chapter",
+        "author": [
+          {
+            "family": "Felski",
+            "given": "Rita"
+          }
+        ],
+        "title": "Identifying with Characters",
+        "container-title": "Character: Three Inquiries in Literary Studies",
+        "container-author": [
+          {
+            "family": "Anderson",
+            "given": "Amanda"
+          }
+        ],
+        "publisher": "U of Chicago P",
+        "issued": {
+          "date-parts": [
+            [
+              2019
+            ]
+          ]
+        },
+        "page": "77-126"
+      },
+      "proposed": [],
+      "otherMistakes": []
+    },
+    {
+      "asWritten": "Ishiguro, Kazuo. Never Let Me Go. Vintage International, 2005.",
+      "csl": {
+        "type": "book",
+        "author": [
+          {
+            "family": "Ishiguro",
+            "given": "Kazuo"
+          }
+        ],
+        "title": "Never Let Me Go",
+        "publisher": "Vintage International",
+        "issued": {
+          "date-parts": [
+            [
+              2005
+            ]
+          ]
+        }
+      },
+      "proposed": [],
+      "otherMistakes": []
+    },
+    {
+      "asWritten": "Krastev, Ivan. After Europe. U of Pennsylvania P, 2017.",
+      "csl": {
+        "type": "book",
+        "author": [
+          {
+            "family": "Krastev",
+            "given": "Ivan"
+          }
+        ],
+        "title": "After Europe",
+        "publisher": "U of Pennsylvania P",
+        "issued": {
+          "date-parts": [
+            [
+              2017
+            ]
+          ]
+        }
+      },
+      "proposed": [],
+      "otherMistakes": []
+    },
+    {
+      "asWritten": "Peeren, Esther. “Refocalizing Irregular Migration: New Perspectives on the Global Mobility Regime in Contemporary Visual Culture.” The Irregularization of Migration in Contemporary Europe: Detention, Deportation, Drowning, edited by Yolande Jansen et al., Rowman and Littlefield International, 2015, pp. 173-90.",
+      "csl": {
+        "type": "chapter",
+        "author": [
+          {
+            "family": "Peeren",
+            "given": "Esther"
+          }
+        ],
+        "title": "Refocalizing Irregular Migration: New Perspectives on the Global Mobility Regime in Contemporary Visual Culture",
+        "container-title": "The Irregularization of Migration in Contemporary Europe: Detention, Deportation, Drowning",
+        "editor": [
+          {
+            "family": "Jansen",
+            "given": "Yolande"
+          }
+        ],
+        "publisher": "Rowman and Littlefield International",
+        "issued": {
+          "date-parts": [
+            [
+              2015
+            ]
+          ]
+        },
+        "page": "173-90"
+      },
+      "proposed": [],
+      "otherMistakes": []
+    },
+    {
+      "asWritten": "Rettberg, Jill W., and Radhika Gajjala. “Terrorists or Cowards: Negative Portrayals of Male Syrian Refugees in Social Media.” Feminist Media Studies, vol. 16, no. 1, 2016, pp. 178-82.",
+      "csl": {
+        "type": "article-journal",
+        "author": [
+          {
+            "family": "Rettberg",
+            "given": "Jill W."
+          },
+          {
+            "family": "Gajjala",
+            "given": "Radhika"
+          }
+        ],
+        "title": "Terrorists or Cowards: Negative Portrayals of Male Syrian Refugees in Social Media",
+        "container-title": "Feminist Media Studies",
+        "volume": "16",
+        "issue": "1",
+        "issued": {
+          "date-parts": [
+            [
+              2016
+            ]
+          ]
+        },
+        "page": "178-82"
+      },
+      "proposed": [],
+      "otherMistakes": []
+    },
+    {
+      "asWritten": "Wright, Chrysalis, et al. “Media Portrayals of Immigration and Refugees in Hard and Fake News and Their Impact on Consumer Attitudes.” Howard Journal of Communications, vol. 32, no. 4, 2021, pp. 331-51.",
+      "csl": {
+        "type": "article-journal",
+        "author": [
+          {
+            "family": "Wright",
+            "given": "Chrysalis"
+          }
+        ],
+        "title": "Media Portrayals of Immigration and Refugees in Hard and Fake News and Their Impact on Consumer Attitudes",
+        "container-title": "Howard Journal of Communications",
+        "volume": "32",
+        "issue": "4",
+        "issued": {
+          "date-parts": [
+            [
+              2021
+            ]
+          ]
+        },
+        "page": "331-51"
+      },
+      "proposed": [],
+      "otherMistakes": []
+    }
+  ]
+}

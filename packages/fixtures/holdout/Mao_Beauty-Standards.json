@@ -1,0 +1,425 @@
+{
+  "source": "https://style.mla.org/app/uploads/sites/6/2024/09/Mao_Beauty-Standards.pdf",
+  "style": "mla9",
+  "entries": [
+    {
+      "asWritten": "“The Asian as ‘Unassimilable.’” Race in America, 1880–1940, digitalgallery.bgsu.edu/student/exhibits/show/race-in-us/asian-americans/the-asian-as-unassimilable-. Accessed 13 May 2023.",
+      "csl": {
+        "type": "webpage",
+        "title": "The Asian as ‘Unassimilable.’",
+        "container-title": "Race in America, 1880–1940",
+        "URL": "digitalgallery.bgsu.edu/student/exhibits/show/race-in-us/asian-americans/the-asian-as-unassimilable-",
+        "accessed": {
+          "date-parts": [
+            [
+              2023,
+              5,
+              13
+            ]
+          ]
+        }
+      },
+      "proposed": [],
+      "otherMistakes": []
+    },
+    {
+      "asWritten": "“Breeding Society’s Fittest.” Facing History and Ourselves, 2 Aug. 2016, www.facinghistory.org/resource-library/breeding-societys-fittest.",
+      "csl": {
+        "type": "webpage",
+        "title": "Breeding Society’s Fittest",
+        "container-title": "Facing History and Ourselves",
+        "issued": {
+          "date-parts": [
+            [
+              2016,
+              8,
+              2
+            ]
+          ]
+        },
+        "URL": "www.facinghistory.org/resource-library/breeding-societys-fittest"
+      },
+      "proposed": [],
+      "otherMistakes": []
+    },
+    {
+      "asWritten": "Cartwright, Mark. “Foot-Binding.” World History Encyclopedia, 27 Sept. 2017, www.worldhistory.org/Foot-Binding/.",
+      "csl": {
+        "type": "entry-encyclopedia",
+        "author": [
+          {
+            "family": "Cartwright",
+            "given": "Mark"
+          }
+        ],
+        "title": "Foot-Binding",
+        "container-title": "World History Encyclopedia",
+        "issued": {
+          "date-parts": [
+            [
+              2017,
+              9,
+              27
+            ]
+          ]
+        },
+        "URL": "www.worldhistory.org/Foot-Binding/"
+      },
+      "proposed": [],
+      "otherMistakes": []
+    },
+    {
+      "asWritten": "“Chinese Women, Immigration, and the First U.S. Exclusion Law: The Page Act of 1875.” National Historical Park California, 2 Aug. 2022, www.nps.gov/safr/blogs/chinese-women-immigration-and-the-first-u-s-exclusion-l aw-the-page-act-of-1875.htm.",
+      "csl": {
+        "type": "webpage",
+        "title": "Chinese Women, Immigration, and the First U.S. Exclusion Law: The Page Act of 1875",
+        "container-title": "National Historical Park California",
+        "issued": {
+          "date-parts": [
+            [
+              2022,
+              8,
+              2
+            ]
+          ]
+        },
+        "URL": "www.nps.gov/safr/blogs/chinese-women-immigration-and-the-first-u-s-exclusion-l aw-the-page-act-of-1875.htm"
+      },
+      "proposed": [],
+      "otherMistakes": [
+        "container name garbled: nps.gov/safr is San Francisco Maritime National Historical Park",
+        "URL contains a space ('exclusion-l aw'); may be a PDF text artifact"
+      ]
+    },
+    {
+      "asWritten": "Dimitrov, Dimitre, and George Kroumpouzos. “Beauty Perception: A Historic and Contemporary Review.” Clinics in Dermatology, vol. 41, no. 11, Jan.-Feb. 2023, pp. 33–40. Science Direct, https://doi.org/10.1016/j.clindermatol.2023.02.006.",
+      "csl": {
+        "type": "article-journal",
+        "author": [
+          {
+            "family": "Dimitrov",
+            "given": "Dimitre"
+          },
+          {
+            "family": "Kroumpouzos",
+            "given": "George"
+          }
+        ],
+        "title": "Beauty Perception: A Historic and Contemporary Review",
+        "container-title": "Clinics in Dermatology",
+        "volume": "41",
+        "issue": "11",
+        "issued": {
+          "date-parts": [
+            [
+              2023,
+              1
+            ],
+            [
+              2023,
+              2
+            ]
+          ]
+        },
+        "page": "33–40",
+        "source": "Science Direct",
+        "URL": "https://doi.org/10.1016/j.clindermatol.2023.02.006"
+      },
+      "proposed": [],
+      "otherMistakes": [
+        "issue 'no. 11' looks wrong for a Jan.-Feb. issue (likely no. 1)",
+        "platform spelled 'Science Direct' (ScienceDirect)"
+      ]
+    },
+    {
+      "asWritten": "“Godey’s Lady’s Book.” Accessible Archives, 11 Dec. 2015, www.accessible-archives.com/collections/godeys-ladys-book/.",
+      "csl": {
+        "type": "webpage",
+        "title": "Godey’s Lady’s Book",
+        "container-title": "Accessible Archives",
+        "issued": {
+          "date-parts": [
+            [
+              2015,
+              12,
+              11
+            ]
+          ]
+        },
+        "URL": "www.accessible-archives.com/collections/godeys-ladys-book/"
+      },
+      "proposed": [],
+      "otherMistakes": []
+    },
+    {
+      "asWritten": "Guilford, Gwynn. “It Was Normal for Women in Eighteenth and Nineteenth Century China to Have Two Husbands.” Quartz, 3 Oct. 2015, qz.com/519572/.",
+      "csl": {
+        "type": "article-magazine",
+        "author": [
+          {
+            "family": "Guilford",
+            "given": "Gwynn"
+          }
+        ],
+        "title": "It Was Normal for Women in Eighteenth and Nineteenth Century China to Have Two Husbands",
+        "container-title": "Quartz",
+        "issued": {
+          "date-parts": [
+            [
+              2015,
+              10,
+              3
+            ]
+          ]
+        },
+        "URL": "qz.com/519572/"
+      },
+      "proposed": [],
+      "otherMistakes": []
+    },
+    {
+      "asWritten": "“John Chinaman in San Francisco.” Harper’s Weekly, 10 July 1869, p. 439. HarpWeek, immigrants.harpweek.com/ChineseAmericans/Illustrations/019JohnChinamanInSanFranMain.htm.",
+      "csl": {
+        "type": "article-magazine",
+        "title": "John Chinaman in San Francisco",
+        "container-title": "Harper’s Weekly",
+        "issued": {
+          "date-parts": [
+            [
+              1869,
+              7,
+              10
+            ]
+          ]
+        },
+        "page": "439",
+        "source": "HarpWeek",
+        "URL": "immigrants.harpweek.com/ChineseAmericans/Illustrations/019JohnChinamanInSanFranMain.htm"
+      },
+      "proposed": [],
+      "otherMistakes": []
+    },
+    {
+      "asWritten": "Lavender, Catherine. “Notes on the Cult of Domesticity and True Womanhood.” Course pack for Women in the City, College of Staten Island, City U of New York, 1998, www.ghhsapush.com/uploads/8/0/6/2/80629020/cult_of_domesticity.pdf.",
+      "csl": {
+        "type": "document",
+        "author": [
+          {
+            "family": "Lavender",
+            "given": "Catherine"
+          }
+        ],
+        "title": "Notes on the Cult of Domesticity and True Womanhood",
+        "container-title": "Course pack for Women in the City",
+        "publisher": "College of Staten Island, City U of New York",
+        "issued": {
+          "date-parts": [
+            [
+              1998
+            ]
+          ]
+        },
+        "URL": "www.ghhsapush.com/uploads/8/0/6/2/80629020/cult_of_domesticity.pdf"
+      },
+      "proposed": [],
+      "otherMistakes": []
+    },
+    {
+      "asWritten": "“Makeup.” Smithsonian, www.si.edu/spotlight/health-hygiene-and-beauty/make-up. Accessed 12 Mar. 2023.",
+      "csl": {
+        "type": "webpage",
+        "title": "Makeup",
+        "container-title": "Smithsonian",
+        "URL": "www.si.edu/spotlight/health-hygiene-and-beauty/make-up",
+        "accessed": {
+          "date-parts": [
+            [
+              2023,
+              3,
+              12
+            ]
+          ]
+        }
+      },
+      "proposed": [],
+      "otherMistakes": []
+    },
+    {
+      "asWritten": "Montague, Emily. “A Brief History of Beauty: How Beauty Was Seen in Ancient China.” The Fem World, 3 May 2022, www.thefemword.world/the-word/.",
+      "csl": {
+        "type": "webpage",
+        "author": [
+          {
+            "family": "Montague",
+            "given": "Emily"
+          }
+        ],
+        "title": "A Brief History of Beauty: How Beauty Was Seen in Ancient China",
+        "container-title": "The Fem World",
+        "issued": {
+          "date-parts": [
+            [
+              2022,
+              5,
+              3
+            ]
+          ]
+        },
+        "URL": "www.thefemword.world/the-word/"
+      },
+      "proposed": [],
+      "otherMistakes": [
+        "container 'The Fem World' does not match URL thefemword.world (likely 'The Fem Word')"
+      ]
+    },
+    {
+      "asWritten": "Mrs. Shelley. “Picture of a Female.” Jan. 1831. Accessible Archives, www.accessible.com.",
+      "csl": {
+        "type": "article-magazine",
+        "author": [
+          {
+            "literal": "Mrs. Shelley"
+          }
+        ],
+        "title": "Picture of a Female",
+        "issued": {
+          "date-parts": [
+            [
+              1831,
+              1
+            ]
+          ]
+        },
+        "source": "Accessible Archives",
+        "URL": "www.accessible.com"
+      },
+      "proposed": [
+        "Q001:container-title — periodical piece dated Jan. 1831 with no periodical named; only the database is given"
+      ],
+      "otherMistakes": [
+        "URL is only the database home page"
+      ]
+    },
+    {
+      "asWritten": "“Remembering Afong Moy.” The Library Company of Philadelphia, librarycompany.org/2021/02/01/remembering-afong-moy/. Accessed 18 May 2023.",
+      "csl": {
+        "type": "post-weblog",
+        "title": "Remembering Afong Moy",
+        "container-title": "The Library Company of Philadelphia",
+        "URL": "librarycompany.org/2021/02/01/remembering-afong-moy/",
+        "accessed": {
+          "date-parts": [
+            [
+              2023,
+              5,
+              18
+            ]
+          ]
+        }
+      },
+      "proposed": [],
+      "otherMistakes": []
+    },
+    {
+      "asWritten": "Sadakage, Utagawa. Beauty Looking at Her Image in a Mirror. 1840. Metropolitan Museum of Art, www.metmuseum.org/art/collection/search/54423.",
+      "csl": {
+        "type": "graphic",
+        "author": [
+          {
+            "family": "Sadakage",
+            "given": "Utagawa"
+          }
+        ],
+        "title": "Beauty Looking at Her Image in a Mirror",
+        "issued": {
+          "date-parts": [
+            [
+              1840
+            ]
+          ]
+        },
+        "archive": "Metropolitan Museum of Art",
+        "URL": "www.metmuseum.org/art/collection/search/54423"
+      },
+      "proposed": [],
+      "otherMistakes": []
+    },
+    {
+      "asWritten": "———. A Collection of Beautiful Women: The Pride of Edo. 1830. Museum of Fine Arts Boston, collections.mfa.org/objects/24617.",
+      "csl": {
+        "type": "graphic",
+        "author": [
+          {
+            "family": "Sadakage",
+            "given": "Utagawa"
+          }
+        ],
+        "title": "A Collection of Beautiful Women: The Pride of Edo",
+        "issued": {
+          "date-parts": [
+            [
+              1830
+            ]
+          ]
+        },
+        "archive": "Museum of Fine Arts Boston",
+        "URL": "collections.mfa.org/objects/24617"
+      },
+      "proposed": [],
+      "otherMistakes": []
+    },
+    {
+      "asWritten": "Spencer, Herbert. The Principles of Biology. Vol. 1, D. Appleton, 1864.",
+      "csl": {
+        "type": "book",
+        "author": [
+          {
+            "family": "Spencer",
+            "given": "Herbert"
+          }
+        ],
+        "title": "The Principles of Biology",
+        "volume": "1",
+        "publisher": "D. Appleton",
+        "issued": {
+          "date-parts": [
+            [
+              1864
+            ]
+          ]
+        }
+      },
+      "proposed": [],
+      "otherMistakes": []
+    },
+    {
+      "asWritten": "United States, Congress. The Page Act of 1875. San Diego State University, loveman.sdsu.edu/docs/1875Immigration%20Act.pdf. 43rd Congress, 2nd session, ch. 141, passed 3 Mar. 1875.",
+      "csl": {
+        "type": "legislation",
+        "author": [
+          {
+            "literal": "United States, Congress"
+          }
+        ],
+        "title": "The Page Act of 1875",
+        "container-title": "San Diego State University",
+        "URL": "loveman.sdsu.edu/docs/1875Immigration%20Act.pdf",
+        "note": "43rd Congress, 2nd session",
+        "chapter-number": "141",
+        "issued": {
+          "date-parts": [
+            [
+              1875,
+              3,
+              3
+            ]
+          ]
+        }
+      },
+      "proposed": [],
+      "otherMistakes": [
+        "congress/session/chapter/date placed after the URL as trailing elements"
+      ]
+    }
+  ]
+}

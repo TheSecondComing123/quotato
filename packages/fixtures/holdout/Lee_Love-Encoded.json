@@ -1,0 +1,236 @@
+{
+  "source": "https://style.mla.org/app/uploads/sites/6/2026/08/Lee_Love-Encoded.pdf",
+  "style": "mla9",
+  "entries": [
+    {
+      "asWritten": "Chen, Ge. “Freedom of Sexual Expression under Absorptive Censorship in China.” Human Rights Quarterly, vol. 48, no. 3, 2026, http://dx.doi.org/10.2139/ssrn.5466671.",
+      "csl": {
+        "type": "article-journal",
+        "author": [
+          {
+            "family": "Chen",
+            "given": "Ge"
+          }
+        ],
+        "title": "Freedom of Sexual Expression under Absorptive Censorship in China",
+        "container-title": "Human Rights Quarterly",
+        "volume": "48",
+        "issue": "3",
+        "issued": {
+          "date-parts": [
+            [
+              2026
+            ]
+          ]
+        },
+        "URL": "http://dx.doi.org/10.2139/ssrn.5466671"
+      },
+      "proposed": [],
+      "otherMistakes": [
+        "DOI prefix 10.2139/ssrn is an SSRN preprint DOI, not the Human Rights Quarterly article; no page range"
+      ]
+    },
+    {
+      "asWritten": "Feng, Xianghong. “Chicken and Family Prosperity: Marital Ritual among the Miao in Southwest China.” Studies on Asia, vol. 4, no. 1, Mar. 2012, pp. 1–24.",
+      "csl": {
+        "type": "article-journal",
+        "author": [
+          {
+            "family": "Feng",
+            "given": "Xianghong"
+          }
+        ],
+        "title": "Chicken and Family Prosperity: Marital Ritual among the Miao in Southwest China",
+        "container-title": "Studies on Asia",
+        "volume": "4",
+        "issue": "1",
+        "issued": {
+          "date-parts": [
+            [
+              2012,
+              3
+            ]
+          ]
+        },
+        "page": "1–24"
+      },
+      "proposed": [],
+      "otherMistakes": []
+    },
+    {
+      "asWritten": "Lin, Xi. “Breaking the Structural Silence: The Sociological Function of Danmei Novels in Contemporary China.” Queer Transfigurations: Boys Love Media in Asia, edited by James Welker, U of Hawai‘i P, 2022, pp. 31–41.",
+      "csl": {
+        "type": "chapter",
+        "author": [
+          {
+            "family": "Lin",
+            "given": "Xi"
+          }
+        ],
+        "title": "Breaking the Structural Silence: The Sociological Function of Danmei Novels in Contemporary China",
+        "container-title": "Queer Transfigurations: Boys Love Media in Asia",
+        "editor": [
+          {
+            "family": "Welker",
+            "given": "James"
+          }
+        ],
+        "publisher": "U of Hawai‘i P",
+        "issued": {
+          "date-parts": [
+            [
+              2022
+            ]
+          ]
+        },
+        "page": "31–41"
+      },
+      "proposed": [],
+      "otherMistakes": []
+    },
+    {
+      "asWritten": "Liu Jen-peng and Ding Naifei. “Reticent Poetics, Queer Politics.” Inter-Asia Cultural Studies, vol. 6, no. 1, 2005, pp. 30–55.",
+      "csl": {
+        "type": "article-journal",
+        "author": [
+          {
+            "family": "Liu",
+            "given": "Jen-peng"
+          },
+          {
+            "family": "Ding",
+            "given": "Naifei"
+          }
+        ],
+        "title": "Reticent Poetics, Queer Politics",
+        "container-title": "Inter-Asia Cultural Studies",
+        "volume": "6",
+        "issue": "1",
+        "issued": {
+          "date-parts": [
+            [
+              2005
+            ]
+          ]
+        },
+        "page": "30–55"
+      },
+      "proposed": [],
+      "otherMistakes": []
+    },
+    {
+      "asWritten": "Mo Xiang Tong Xiu. Grandmaster of Demonic Cultivation: Mo Dao Zu Shi. Translated by Suika and Lianyin, Seven Seas Entertainment, 2021–23. 5 vols.",
+      "csl": {
+        "type": "book",
+        "author": [
+          {
+            "literal": "Mo Xiang Tong Xiu"
+          }
+        ],
+        "title": "Grandmaster of Demonic Cultivation: Mo Dao Zu Shi",
+        "translator": [
+          {
+            "literal": "Suika"
+          },
+          {
+            "literal": "Lianyin"
+          }
+        ],
+        "publisher": "Seven Seas Entertainment",
+        "issued": {
+          "date-parts": [
+            [
+              2021
+            ],
+            [
+              2023
+            ]
+          ]
+        },
+        "number-of-volumes": "5"
+      },
+      "proposed": [],
+      "otherMistakes": []
+    },
+    {
+      "asWritten": "“《陈情令 The Untamed》【花絮之还原名场面】03玄武洞.” YouTube, uploaded by Tencent Video, 23 Aug. 2019, www.youtube.com/watch?v=1zbe_ushF-s.",
+      "csl": {
+        "type": "motion_picture",
+        "title": "《陈情令 The Untamed》【花絮之还原名场面】03玄武洞",
+        "container-title": "YouTube",
+        "contributor": [
+          {
+            "literal": "Tencent Video"
+          }
+        ],
+        "issued": {
+          "date-parts": [
+            [
+              2019,
+              8,
+              23
+            ]
+          ]
+        },
+        "URL": "www.youtube.com/watch?v=1zbe_ushF-s"
+      },
+      "proposed": [],
+      "otherMistakes": []
+    },
+    {
+      "asWritten": "The Untamed. Directed by Chen Wenyang and Steve Cheng, Tencent Penguin Pictures, 2019.",
+      "csl": {
+        "type": "broadcast",
+        "title": "The Untamed",
+        "director": [
+          {
+            "family": "Chen",
+            "given": "Wenyang"
+          },
+          {
+            "family": "Cheng",
+            "given": "Steve"
+          }
+        ],
+        "publisher": "Tencent Penguin Pictures",
+        "issued": {
+          "date-parts": [
+            [
+              2019
+            ]
+          ]
+        }
+      },
+      "proposed": [],
+      "otherMistakes": []
+    },
+    {
+      "asWritten": "Zhang, Ruichen. “Negotiating Censorship through ‘Socialist Recoding’ on the Chinese Internet: Nuances and Potentialities in a Contested Cyberspace.” Information, Communication, and Society, vol. 27, no. 1, Feb. 2023, pp. 126–42, https://doi.org/10.1080/1369118x.2023.2179373.",
+      "csl": {
+        "type": "article-journal",
+        "author": [
+          {
+            "family": "Zhang",
+            "given": "Ruichen"
+          }
+        ],
+        "title": "Negotiating Censorship through ‘Socialist Recoding’ on the Chinese Internet: Nuances and Potentialities in a Contested Cyberspace",
+        "container-title": "Information, Communication, and Society",
+        "volume": "27",
+        "issue": "1",
+        "issued": {
+          "date-parts": [
+            [
+              2023,
+              2
+            ]
+          ]
+        },
+        "page": "126–42",
+        "URL": "https://doi.org/10.1080/1369118x.2023.2179373"
+      },
+      "proposed": [],
+      "otherMistakes": []
+    }
+  ]
+}

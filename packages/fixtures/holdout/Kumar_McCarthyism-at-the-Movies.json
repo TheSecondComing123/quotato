@@ -1,0 +1,272 @@
+{
+  "source": "https://style.mla.org/app/uploads/sites/6/2024/08/Kumar_McCarthyism-at-the-Movies.pdf",
+  "style": "mla9",
+  "entries": [
+    {
+      "asWritten": "Ball, Lucille. Love, Lucy. Berkley, 1996.",
+      "csl": {
+        "type": "book",
+        "author": [
+          {
+            "family": "Ball",
+            "given": "Lucille"
+          }
+        ],
+        "title": "Love, Lucy",
+        "publisher": "Berkley",
+        "issued": {
+          "date-parts": [
+            [
+              1996
+            ]
+          ]
+        }
+      },
+      "proposed": [],
+      "otherMistakes": []
+    },
+    {
+      "asWritten": "Frost, Jennifer. “Hollywood Gossip as Public Sphere: Hedda Hopper, Reader-Respondents, and the Red Scare, 1947–65.” Cinema Journal, vol. 50, no. 2, winter 2011, pp. 84–103.",
+      "csl": {
+        "type": "article-journal",
+        "author": [
+          {
+            "family": "Frost",
+            "given": "Jennifer"
+          }
+        ],
+        "title": "Hollywood Gossip as Public Sphere: Hedda Hopper, Reader-Respondents, and the Red Scare, 1947–65",
+        "container-title": "Cinema Journal",
+        "volume": "50",
+        "issue": "2",
+        "issued": {
+          "date-parts": [
+            [
+              2011
+            ]
+          ],
+          "season": 4
+        },
+        "page": "84–103"
+      },
+      "proposed": [],
+      "otherMistakes": []
+    },
+    {
+      "asWritten": "Lucini, Maryann. “Not the Hollywood Ten: Popular Film’s Promotion of Anti-Communism in the 1950’s.” Historical Perspectives: Santa Clara University Undergraduate Journal of History, series 2, vol. 12, 2007, pp. 18–33. Santa Clara University Scholar Commons, scholarcommons.scu.edu/historical-perspectives/vol12/iss1/7/.",
+      "csl": {
+        "type": "article-journal",
+        "author": [
+          {
+            "family": "Lucini",
+            "given": "Maryann"
+          }
+        ],
+        "title": "Not the Hollywood Ten: Popular Film’s Promotion of Anti-Communism in the 1950’s",
+        "container-title": "Historical Perspectives: Santa Clara University Undergraduate Journal of History",
+        "collection-number": "2",
+        "volume": "12",
+        "issued": {
+          "date-parts": [
+            [
+              2007
+            ]
+          ]
+        },
+        "page": "18–33",
+        "source": "Santa Clara University Scholar Commons",
+        "URL": "scholarcommons.scu.edu/historical-perspectives/vol12/iss1/7/"
+      },
+      "proposed": [],
+      "otherMistakes": []
+    },
+    {
+      "asWritten": "McCarthy, Joseph. “Senator Joseph McCarthy, Speech at Wheeling, West Virginia, 1950.” University College London, www.ucl.ac.uk/USHistory/Making/McCarthy.htm. Accessed 5 Mar. 2023.",
+      "csl": {
+        "type": "speech",
+        "author": [
+          {
+            "family": "McCarthy",
+            "given": "Joseph"
+          }
+        ],
+        "title": "Senator Joseph McCarthy, Speech at Wheeling, West Virginia, 1950",
+        "container-title": "University College London",
+        "URL": "www.ucl.ac.uk/USHistory/Making/McCarthy.htm",
+        "accessed": {
+          "date-parts": [
+            [
+              2023,
+              3,
+              5
+            ]
+          ]
+        }
+      },
+      "proposed": [],
+      "otherMistakes": []
+    },
+    {
+      "asWritten": "Pontikes, Elizabeth, et al. “Stained Red: A Study of Stigma by Association to Blacklisted Artists during the ‘Red Scare’ in Hollywood, 1945 to 1960.” American Sociological Review, vol. 75, no. 3, June 2010, pp. 456–78.",
+      "csl": {
+        "type": "article-journal",
+        "author": [
+          {
+            "family": "Pontikes",
+            "given": "Elizabeth"
+          }
+        ],
+        "title": "Stained Red: A Study of Stigma by Association to Blacklisted Artists during the ‘Red Scare’ in Hollywood, 1945 to 1960",
+        "container-title": "American Sociological Review",
+        "volume": "75",
+        "issue": "3",
+        "issued": {
+          "date-parts": [
+            [
+              2010,
+              6
+            ]
+          ]
+        },
+        "page": "456–78"
+      },
+      "proposed": [],
+      "otherMistakes": []
+    },
+    {
+      "asWritten": "The Red Menace. Directed by Robert G. Springsteen, Republic Pictures, 1949.",
+      "csl": {
+        "type": "motion_picture",
+        "title": "The Red Menace",
+        "director": [
+          {
+            "family": "Springsteen",
+            "given": "Robert G."
+          }
+        ],
+        "publisher": "Republic Pictures",
+        "issued": {
+          "date-parts": [
+            [
+              1949
+            ]
+          ]
+        }
+      },
+      "proposed": [],
+      "otherMistakes": []
+    },
+    {
+      "asWritten": "Robinson, Jennifer. “Walter Winchell: The Power of Gossip.” KBPS, 19 Oct. 2020, www.kpbs.org/news/2020/oct/19/american-masters-walter-winchell-power-gossip.",
+      "csl": {
+        "type": "article-newspaper",
+        "author": [
+          {
+            "family": "Robinson",
+            "given": "Jennifer"
+          }
+        ],
+        "title": "Walter Winchell: The Power of Gossip",
+        "container-title": "KBPS",
+        "issued": {
+          "date-parts": [
+            [
+              2020,
+              10,
+              19
+            ]
+          ]
+        },
+        "URL": "www.kpbs.org/news/2020/oct/19/american-masters-walter-winchell-power-gossip"
+      },
+      "proposed": [],
+      "otherMistakes": [
+        "container 'KBPS' is a typo for KPBS (URL is kpbs.org)"
+      ]
+    },
+    {
+      "asWritten": "Schrecker, Ellen. “McCarthyism: Political Repression and the Fear of Communism.” Social Research, vol. 71, no. 4, winter 2004, pp. 1041–86.",
+      "csl": {
+        "type": "article-journal",
+        "author": [
+          {
+            "family": "Schrecker",
+            "given": "Ellen"
+          }
+        ],
+        "title": "McCarthyism: Political Repression and the Fear of Communism",
+        "container-title": "Social Research",
+        "volume": "71",
+        "issue": "4",
+        "issued": {
+          "date-parts": [
+            [
+              2004
+            ]
+          ],
+          "season": 4
+        },
+        "page": "1041–86"
+      },
+      "proposed": [],
+      "otherMistakes": []
+    },
+    {
+      "asWritten": "Stone, Geoffrey, R. “Free Speech in the Age of McCarthy: A Cautionary Tale.” California Law Review, vol. 93, no. 5, Oct. 2005, pp. 1387–412.",
+      "csl": {
+        "type": "article-journal",
+        "author": [
+          {
+            "family": "Stone",
+            "given": "Geoffrey, R."
+          }
+        ],
+        "title": "Free Speech in the Age of McCarthy: A Cautionary Tale",
+        "container-title": "California Law Review",
+        "volume": "93",
+        "issue": "5",
+        "issued": {
+          "date-parts": [
+            [
+              2005,
+              10
+            ]
+          ]
+        },
+        "page": "1387–412"
+      },
+      "proposed": [],
+      "otherMistakes": [
+        "stray comma before middle initial: 'Stone, Geoffrey, R.' should be 'Stone, Geoffrey R.'"
+      ]
+    },
+    {
+      "asWritten": "Truman, Harry, S. Executive Order 9835: Prescribing Procedures for the Administration of an Employees Loyalty Program in the Executive Branch of the Government. 21 Mar. 1947. The American Presidency Project, www.presidency.ucsb.edu/documents/executive-order-9835-prescribing-procedures-for-the-administration-employees-loyalty.",
+      "csl": {
+        "type": "regulation",
+        "author": [
+          {
+            "family": "Truman",
+            "given": "Harry, S."
+          }
+        ],
+        "title": "Executive Order 9835: Prescribing Procedures for the Administration of an Employees Loyalty Program in the Executive Branch of the Government",
+        "issued": {
+          "date-parts": [
+            [
+              1947,
+              3,
+              21
+            ]
+          ]
+        },
+        "container-title": "The American Presidency Project",
+        "URL": "www.presidency.ucsb.edu/documents/executive-order-9835-prescribing-procedures-for-the-administration-employees-loyalty"
+      },
+      "proposed": [],
+      "otherMistakes": [
+        "stray comma before middle initial: 'Truman, Harry, S.' should be 'Truman, Harry S.'"
+      ]
+    }
+  ]
+}
