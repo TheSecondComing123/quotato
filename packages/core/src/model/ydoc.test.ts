@@ -146,11 +146,16 @@ describe('merge', () => {
   it('never overwrites a typed field and lets a better origin win', () => {
     const doc = new Y.Doc();
     const id = createSource(doc, { csl: { type: 'book', title: 'My title' }, provenance: { title: 'typed' } });
-    mergeCsl(doc, id, { type: 'book', title: 'The great migration', publisher: 'Knopf' }, {
-      type: 'openlibrary',
-      title: 'openlibrary',
-      publisher: 'openlibrary',
-    });
+    mergeCsl(
+      doc,
+      id,
+      { type: 'book', title: 'The great migration', publisher: 'Knopf' },
+      {
+        type: 'openlibrary',
+        title: 'openlibrary',
+        publisher: 'openlibrary',
+      },
+    );
     mergeCsl(doc, id, { publisher: 'Random House' }, { publisher: 'crossref' });
     mergeCsl(doc, id, { publisher: 'Knopf' }, { publisher: 'openlibrary' });
     expect(readSource(doc, id)?.csl).toMatchObject({ title: 'My title', publisher: 'Random House' });
