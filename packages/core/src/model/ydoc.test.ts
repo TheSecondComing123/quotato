@@ -10,6 +10,7 @@ import {
   createSource,
   listNotes,
   listSources,
+  mergeCsl,
   readNote,
   readProject,
   readSource,
@@ -138,5 +139,21 @@ describe('records', () => {
     expect(ajv.validate(projectSchema, readProject(doc)), ajv.errorsText()).toBe(true);
     expect(ajv.validate(sourceSchema, readSource(doc, id)), ajv.errorsText()).toBe(true);
     expect(ajv.validate(noteSchema, readNote(doc, noteId)), ajv.errorsText()).toBe(true);
+  });
+});
+
+describe('merge', () => {
+  it('never overwrites a typed field and lets a better origin win', () => {
+    const doc = new Y.Doc();
+    const id = createSource(doc, { csl: { type: 'book', title: 'My title' }, provenance: { title: 'typed' } });
+    mergeCsl(doc, id, { type: 'book', title: 'The great migration', publisher: 'Knopf' }, {
+      type: 'openlibrary',
+      title: 'openlibrary',
+      publisher: 'openlibrary',
+    });
+    mergeCsl(doc, id, { publisher: 'Random House' }, { publisher: 'crossref' });
+    mergeCsl(doc, id, { publisher: 'Knopf' }, { publisher: 'openlibrary' });
+    expect(readSource(doc, id)?.csl).toMatchObject({ title: 'My title', publisher: 'Random House' });
+    expect(readSource(doc, id)?.provenance).toMatchObject({ title: 'typed', publisher: 'crossref' });
   });
 });

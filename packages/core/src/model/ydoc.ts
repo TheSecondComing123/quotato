@@ -161,3 +161,37 @@ export const listNotes = (doc: Y.Doc, sourceId: ID): Note[] =>
     .map((id) => readNote(doc, id) as Note)
     .filter((n) => n.sourceId === sourceId && !n.deletedAt)
     .sort(byId);
+
+// Design merge priority: typed > file imports > Crossref / DataCite > translator > Open Library.
+// A field is replaced only by an origin of equal or higher rank, so a `typed` field never changes.
+const RANK: Record<Origin, number> = {
+  typed: 5,
+  ris: 4,
+  bibtex: 4,
+  csljson: 4,
+  crossref: 3,
+  datacite: 3,
+  translator: 2,
+  openlibrary: 1,
+};
+
+export function mergeCsl(doc: Y.Doc, sourceId: ID, csl: Omit<CslItem, 'id'>, provenance: Record<string, Origin>) {
+  doc.transact(() => {
+    const m = record(sources(doc), sourceId);
+    const fields = m.get('csl') as Y.Map<unknown>;
+    const prov = m.get('provenance') as Y.Map<unknown>;
+    for (const [k, v] of Object.entries(csl)) {
+      const from = provenance[k];
+      if (k === 'id' || v === undefined || !from) continue;
+      const old = prov.get(k) as Origin | undefined;
+      if (fields.has(k) && old && RANK[old] > RANK[from]) continue;
+      setLeaf(fields, k, v);
+      setLeaf(prov, k, from);
+    }
+    setLeaf(m, 'updatedAt', now());
+  }, USER);
+}
+
+export function setProjectStyle(doc: Y.Doc, style: Project['style']) {
+  doc.transact(() => setLeaf(doc.getMap('meta'), 'style', style), USER);
+}

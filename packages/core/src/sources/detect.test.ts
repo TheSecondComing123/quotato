@@ -1,0 +1,55 @@
+import { describe, expect, it } from 'vitest';
+import { detect, isbn13 } from './detect';
+
+describe('detect', () => {
+  it.each([
+    ['10.1353/cj.2011.0009', '10.1353/cj.2011.0009'],
+    ['doi:10.1353/cj.2011.0009', '10.1353/cj.2011.0009'],
+    ['DOI: 10.1353/cj.2011.0009.', '10.1353/cj.2011.0009'],
+    ['https://doi.org/10.1353/cj.2011.0009', '10.1353/cj.2011.0009'],
+    ['HTTPS://DOI.ORG/10.48550/arXiv.2412.20407', '10.48550/arXiv.2412.20407'],
+    ['http://dx.doi.org/10.7208/chicago/9780226309965.001.0001', '10.7208/chicago/9780226309965.001.0001'],
+    ['https://doi.org/10.1353%2Fcj.2011.0009', '10.1353/cj.2011.0009'],
+    ['https://doi.org/10.1353/cj.2011.0009?via=x#top', '10.1353/cj.2011.0009'],
+    ['(see 10.1353/cj.2011.0009),', '10.1353/cj.2011.0009'],
+    ['"10.1353/cj.2011.0009";', '10.1353/cj.2011.0009'],
+    ['10.1002/(SICI)1097-4571(199806)49:8', '10.1002/(SICI)1097-4571(199806)49:8'],
+    ['(10.1002/(SICI)1097-4571(199806)49:8)', '10.1002/(SICI)1097-4571(199806)49:8'],
+    ['Frost, Jennifer. Cinema Journal 50 (2011). https://doi.org/10.1353/cj.2011.0009.', '10.1353/cj.2011.0009'],
+  ])('DOI %s', (text, value) => {
+    expect(detect(text)).toEqual({ kind: 'doi', value });
+  });
+
+  it.each([
+    ['9780374500016', '9780374500016'],
+    ['978-0-374-50001-6', '9780374500016'],
+    ['978 0 374 50001 6', '9780374500016'],
+    ['ISBN 0226309959', '0226309959'],
+    ['0-226-30995-9', '0226309959'],
+    ['014018998X', '014018998X'],
+    ['014018998x', '014018998X'],
+    ['ISBN: 0226309959 2nd printing', '0226309959'],
+    ['979-8-88888-888-9', '9798888888889'],
+  ])('ISBN %s', (text, value) => {
+    expect(detect(text)).toEqual(value === null ? null : { kind: 'isbn', value });
+  });
+
+  it('compares ISBN-10 and ISBN-13 by their ISBN-13', () => {
+    expect(isbn13('014018998X')).toBe('9780140189988');
+    expect(isbn13('9780140189988')).toBe('9780140189988');
+    expect(isbn13('0140189981')).toBeNull();
+  });
+
+  it.each([
+    ['9780374500017', 'ISBN-13 bad checksum'],
+    ['0226309958', 'ISBN-10 bad checksum'],
+    ['02263X9959', 'X not in the check position'],
+    ['9770374500016', 'ISBN-13 without 978/979'],
+    ['12345', 'too short'],
+    ['10.12/abc', 'DOI prefix too short'],
+    ['hello world', 'no identifier'],
+    ['', 'empty'],
+  ])('rejects %s (%s)', (text) => {
+    expect(detect(text)).toBeNull();
+  });
+});

@@ -96,3 +96,22 @@ D8 stands, with these additions:
 - M1 ingest: name splitting for Open Library authors. The spike split on the last space, which works for these three cases but not for particles or suffixes.
 - Before v1: test a mEDRA DOI and a JaLC DOI live, and decide whether their hosts go back into `connect-src`.
 - Live lookups took 340 to 1260 ms. R1's 150 ms bar applies to recorded responses only, so the UI's pending state has to cover this.
+
+## M1 follow-up: mEDRA
+
+Checked 2026-12-09 with `10.1402/14000` (Il Mulino; `https://doi.org/ra/10.1402/14000` answers "mEDRA"), from `lookup.worker` code (`packages/core/src/sources/lookup.ts`) in a module worker on `http://localhost`, Playwright 1.65.2, Chromium 159.0.8154.6. The page had the CSP as a meta tag and the worker script had it as a header (a worker takes its CSP from its own response). Harness in `spikes/m1-medra/`, not kept.
+
+| `connect-src` | Hops | Result |
+| --- | --- | --- |
+| D17 list | api.crossref.org 404 `*`; doi.org 302 → data.medra.org blocked (`csp`) | `R001`, fetch rejects; no `securitypolicyviolation` event in the page or the worker |
+| D17 list + `https://data.medra.org` | api.crossref.org 404 `*`; doi.org 302 → data.medra.org 200 `*` | resolves; CSL-JSON |
+
+data.medra.org sends `Access-Control-Allow-Origin: *` and needs no preflight with only `Accept`. Its record has data defects ingest keeps or drops like any other: the author as a `literal`, publisher "Societ� Editrice Il Mulino" (the replacement character is in mEDRA's bytes), and `publisher-place` "IT". The responses are recorded in `packages/core/src/sources/testdata/doi-10.1402_14000.json` with a replay test.
+
+Decision: `https://data.medra.org` belongs in `connect-src`. Without it every mEDRA DOI fails as a network error (R001), which the app can't tell apart from being offline. With it the CSP becomes:
+
+```
+connect-src 'self' https://api.crossref.org https://doi.org https://data.crosscite.org https://data.medra.org https://openlibrary.org
+```
+
+JaLC is still untested.

@@ -1,0 +1,33 @@
+{
+  "id": "10.1402/14000",
+  "recordedAt": "2026-12-09T22:01:42.853Z",
+  "requests": [
+    {
+      "url": "https://api.crossref.org/works/10.1402/14000/transform",
+      "headers": {
+        "Accept": "application/vnd.citationstyles.csl+json"
+      },
+      "status": 404,
+      "contentType": "application/vnd.citationstyles.csl+json;charset=UTF-8",
+      "body": "Resource not found."
+    },
+    {
+      "url": "https://doi.org/10.1402/14000",
+      "headers": {
+        "Accept": "application/vnd.citationstyles.csl+json"
+      },
+      "status": 302,
+      "contentType": "text/html;charset=utf-8",
+      "location": "https://data.medra.org/10.1402%2F14000"
+    },
+    {
+      "url": "https://data.medra.org/10.1402%2F14000",
+      "headers": {
+        "Accept": "application/vnd.citationstyles.csl+json"
+      },
+      "status": 200,
+      "contentType": "application/vnd.citationstyles.csl+json;charset=UTF-8",
+      "body": "{\"type\":\"article-journal\",\"language\":\"ita\",\"author\":[{\"literal\":\"Girolamo Cotroneo\"}],\"issued\":{\"date-parts\":[[1985]]},\"container-title\":\"il Mulino\",\"DOI\":\"10.1402\\/14000\",\"issue\":\"2\",\"page\":\"203–218\",\"publisher\":\"Societ� Editrice Il Mulino\",\"publisher-place\":\"IT\",\"title\":\"Rileggendo Camus: 'L'homme revolté' e i nostri anni di piombo\",\"URL\":\"https:\\/\\/doi.org\\/10.1402\\/14000\"}"
+    }
+  ]
+}

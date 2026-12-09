@@ -1,0 +1,67 @@
+// An ISBN keeps the form the student pasted (10 or 13 digits): it is looked up and stored as given.
+// Compare ISBNs with isbn13().
+export type Identifier = { kind: 'doi'; value: string } | { kind: 'isbn'; value: string };
+
+const DOI = /\b10\.\d{4,9}(?:\/|%2F)\S+/i;
+const TRAILING = /[.,;:!?'"]$/;
+const CLOSERS: Record<string, string> = { ')': '(', ']': '[', '}': '{', '>': '<' };
+
+export function detect(text: string): Identifier | null {
+  const doi = findDoi(text);
+  if (doi) return { kind: 'doi', value: doi };
+  const isbn = findIsbn(text);
+  return isbn ? { kind: 'isbn', value: isbn } : null;
+}
+
+function findDoi(text: string): string | null {
+  let doi = text.match(DOI)?.[0];
+  if (!doi) return null;
+  // URL forms carry a query or fragment that isn't part of the DOI, and may be percent-encoded.
+  if (text.includes('://')) doi = doi.replace(/[?#].*$/, '');
+  if (/%2F/i.test(doi)) {
+    try {
+      doi = decodeURIComponent(doi);
+    } catch {
+      return null;
+    }
+  }
+  // Strip sentence punctuation, and closing brackets only when the DOI doesn't open them itself.
+  for (;;) {
+    const last = doi.at(-1) ?? '';
+    const opener = CLOSERS[last];
+    if (TRAILING.test(last) || (opener && count(doi, opener) < count(doi, last))) doi = doi.slice(0, -1);
+    else break;
+  }
+  return /^10\.\d{4,9}\/.+/.test(doi) ? doi : null;
+}
+
+const count = (s: string, c: string) => s.split(c).length - 1;
+
+function findIsbn(text: string): string | null {
+  for (const run of text.match(/[0-9Xx](?:[ -]?[0-9Xx])*/g) ?? []) {
+    // A run can swallow a neighbouring number ("0226309959 2nd"), so also try its space-separated parts.
+    for (const candidate of [run, ...run.split(' ')]) {
+      const digits = candidate.replace(/[ -]/g, '').toUpperCase();
+      if (isbn13(digits)) return digits;
+    }
+  }
+  return null;
+}
+
+export function isbn13(s: string): string | null {
+  if (/^\d{9}[\dX]$/.test(s)) {
+    let sum = 0;
+    for (let i = 0; i < 10; i++) sum += (10 - i) * (s[i] === 'X' ? 10 : Number(s[i]));
+    if (sum % 11 !== 0) return null;
+    const body = `978${s.slice(0, 9)}`;
+    return body + check13(body);
+  }
+  if (/^97[89]\d{10}$/.test(s)) return check13(s.slice(0, 12)) === s[12] ? s : null;
+  return null;
+}
+
+function check13(first12: string): string {
+  let sum = 0;
+  for (let i = 0; i < 12; i++) sum += Number(first12[i]) * (i % 2 ? 3 : 1);
+  return String((10 - (sum % 10)) % 10);
+}
