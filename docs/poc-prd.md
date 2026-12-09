@@ -141,7 +141,7 @@ From the 2026-12-08 review of the design doc. Each becomes a decision record in 
 
 ## Open questions
 
-- Does `cite.worker` fit 250 kB gzip with two precompiled styles? S1a answers it.
-- Is canonical page text identical across browsers for the same pinned PDF.js? S1d answers it; H2 depends on it.
-- Can the sandboxed reader load the PDF.js worker, CMaps, standard fonts and wasm, and does parsing a large PDF freeze the app's main thread? S1e answers it.
+- Does `cite.worker` fit 250 kB gzip with two precompiled styles? Yes: 117 kB (decision 0001).
+- Is canonical page text identical across browsers for the same pinned PDF.js? Yes: all 406 fixture pages hash the same in Chromium, Firefox and WebKit, twice, once the extractor keeps line ends from empty items (decision 0004). Not yet shown for text that needs CMaps or standard fonts.
+- Can the sandboxed reader load the PDF.js worker, CMaps, standard fonts and wasm, and does parsing a large PDF freeze the app's main thread? Yes in Playwright's three browsers, on a real worker; worst app lateness 80 ms on a 288-page book (decision 0005). Real Safari and a low-end Chromebook are still unchecked.
 - ISBN fallback after Open Library: none in the PoC. A failed lookup opens the manual form prefilled.
