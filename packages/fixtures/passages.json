@@ -1,5 +1,5 @@
 {
- "about": "Anchoring passages (plan S0 step 6). Picked with poppler's pdftotext, not Quotato's pipeline: sentences or clauses of 8 to 35 words, spread across each PDF's pages, with OCR-garbled and column-interleaved text removed by hand. `quote` is the text as a reader sees it: a line-end hyphen is dropped when the joined word is known (dictionary or elsewhere in the same PDF) and kept when the hyphenated form appears elsewhere; passages where it stayed ambiguous were not picked. `joinsHyphen` marks a passage that crosses a hyphenated line break. OCR errors in the text layer are kept as they are, since that is what a reader selects. `page` is the physical page, 1-based. A passage PDF.js can't find gets swapped before M3, with the swap logged here.",
+ "about": "Anchoring passages (plan S0 step 6). Picked with poppler's pdftotext, not Quotato's pipeline: sentences or clauses of 8 to 35 words, spread across each PDF's pages, with OCR-garbled and column-interleaved text removed by hand. `quote` is the text as a reader sees it: a line-end hyphen is dropped when the joined word is known (dictionary or elsewhere in the same PDF) and kept when the hyphenated form appears elsewhere; passages where it stayed ambiguous were not picked. `joinsHyphen` marks a passage that crosses a hyphenated line break. OCR errors in the text layer are kept as they are, since that is what a reader selects. `page` is the physical page, 1-based. A passage PDF.js can't find gets swapped before M3, with the swap logged here. Swapped before M3 (2026-12-09, decision 0004), each for another passage picked the same way from the same page: a003, because PDF.js gives the superscript mass number as \"39K\", pdftotext as \"39 K\"; a068, because pdftotext layout mode dropped the word \"stifled\", which is on the page; a087, because the two extractors order a stray OCR em dash differently. a008 stays: its miss was the matcher (a line-end hyphen must be accepted both joined and kept), not the text.",
  "passages": [
   {
    "id": "a001",
@@ -19,7 +19,7 @@
    "id": "a003",
    "pdf": "arxiv-2410.24217-joule-expansion-quantum-gas.pdf",
    "page": 1,
-   "quote": "Our experiments begin with a quasi-homogeneous gas of 39 K atoms held in the inner box trap.",
+   "quote": "We then rapidly switch off the inner trap, allowing the gas to fill the outer one, and measure the temperature after the gas has thermalized",
    "joinsHyphen": true
   },
   {
@@ -474,8 +474,8 @@
    "id": "a068",
    "pdf": "crisis-1920-10.pdf",
    "page": 19,
-   "quote": "Insensibly from the moment she knew of her deliverance, her thoughts turned back to a hidden longing, which had lain, it seemed to her, an eternity in her heart.",
-   "joinsHyphen": true
+   "quote": "Nothing, she realized, in all these years had touched her inmost being, had penetrated to the core of her cold heart like the memories of those early, misty scenes.",
+   "joinsHyphen": false
   },
   {
    "id": "a069",
@@ -607,8 +607,8 @@
    "id": "a087",
    "pdf": "souls-of-black-folk-1903.pdf",
    "page": 72,
-   "quote": "Discriminating and broad-minded criticism is what the South needs, needs it for the sake of her own white sons and daughters, and for — the insurance of robust, healthy mental and moral development.",
-   "joinsHyphen": true
+   "quote": "The present generation of Southerners are not responsible for the past, and they should not be blindly hated or blamed for it.",
+   "joinsHyphen": false
   },
   {
    "id": "a088",
