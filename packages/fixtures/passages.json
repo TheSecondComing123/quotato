@@ -1,0 +1,845 @@
+{
+ "about": "Anchoring passages (plan S0 step 6). Picked with poppler's pdftotext, not Quotato's pipeline: sentences or clauses of 8 to 35 words, spread across each PDF's pages, with OCR-garbled and column-interleaved text removed by hand. `quote` is the text as a reader sees it: a line-end hyphen is dropped when the joined word is known (dictionary or elsewhere in the same PDF) and kept when the hyphenated form appears elsewhere; passages where it stayed ambiguous were not picked. `joinsHyphen` marks a passage that crosses a hyphenated line break. OCR errors in the text layer are kept as they are, since that is what a reader selects. `page` is the physical page, 1-based. A passage PDF.js can't find gets swapped before M3, with the swap logged here.",
+ "passages": [
+  {
+   "id": "a001",
+   "pdf": "arxiv-2410.24217-joule-expansion-quantum-gas.pdf",
+   "page": 1,
+   "quote": "In these experiments, a gas is initially confined to a part of a thermally insulated vessel and then allowed to freely expand and fill the entire volume without doing work on its surroundings.",
+   "joinsHyphen": true
+  },
+  {
+   "id": "a002",
+   "pdf": "arxiv-2410.24217-joule-expansion-quantum-gas.pdf",
+   "page": 1,
+   "quote": "Joule expansion of a Bose gas. (a) Our setup consists of two cylindrical optical box traps, shown in green.",
+   "joinsHyphen": true
+  },
+  {
+   "id": "a003",
+   "pdf": "arxiv-2410.24217-joule-expansion-quantum-gas.pdf",
+   "page": 1,
+   "quote": "Our experiments begin with a quasi-homogeneous gas of 39 K atoms held in the inner box trap.",
+   "joinsHyphen": true
+  },
+  {
+   "id": "a004",
+   "pdf": "arxiv-2410.24217-joule-expansion-quantum-gas.pdf",
+   "page": 1,
+   "quote": "Our setup allows studies of Joule expansion for any interaction strength",
+   "joinsHyphen": true
+  },
+  {
+   "id": "a005",
+   "pdf": "arxiv-2410.24217-joule-expansion-quantum-gas.pdf",
+   "page": 1,
+   "quote": "The bottom row shows absorption images of the clouds before, during, and after the expansion.",
+   "joinsHyphen": true
+  },
+  {
+   "id": "a006",
+   "pdf": "arxiv-2410.24217-joule-expansion-quantum-gas.pdf",
+   "page": 1,
+   "quote": "The dotted lines are isoenergetic contours, and the green arrows show the Joule expansion for various initial temperatures in the smaller volume (red).",
+   "joinsHyphen": true
+  },
+  {
+   "id": "a007",
+   "pdf": "arxiv-2410.24217-joule-expansion-quantum-gas.pdf",
+   "page": 1,
+   "quote": "The red and blue solid curves are isochors for the same atom number N but different volumes V , so different condensation temperatures.",
+   "joinsHyphen": true
+  },
+  {
+   "id": "a008",
+   "pdf": "arxiv-2410.24217-joule-expansion-quantum-gas.pdf",
+   "page": 1,
+   "quote": "We prepare a quantum-degenerate gas in the inner box, and, by switching off this trap, allow the gas to freely expand and fill the outer one.",
+   "joinsHyphen": true
+  },
+  {
+   "id": "a009",
+   "pdf": "arxiv-2410.24217-joule-expansion-quantum-gas.pdf",
+   "page": 1,
+   "quote": "While the original experiments were celebrated for measuring no change in the gas temperature",
+   "joinsHyphen": true
+  },
+  {
+   "id": "a010",
+   "pdf": "arxiv-2410.24217-joule-expansion-quantum-gas.pdf",
+   "page": 1,
+   "quote": "and the green arrows show the cooling effect of Joule expansion from the smaller (red) to the larger (blue) volume",
+   "joinsHyphen": true
+  },
+  {
+   "id": "a011",
+   "pdf": "arxiv-2410.24217-joule-expansion-quantum-gas.pdf",
+   "page": 1,
+   "quote": "by mapping the JT isoenthalpic rarefaction onto removal of particles from the trap",
+   "joinsHyphen": true
+  },
+  {
+   "id": "a012",
+   "pdf": "arxiv-2410.24217-joule-expansion-quantum-gas.pdf",
+   "page": 1,
+   "quote": "in which the interaction energy can exceed the kinetic one",
+   "joinsHyphen": true
+  },
+  {
+   "id": "a013",
+   "pdf": "arxiv-2410.24217-joule-expansion-quantum-gas.pdf",
+   "page": 1,
+   "quote": "is a classic experiment in thermodynamics that was crucial for proving the equivalence of work and heat",
+   "joinsHyphen": true
+  },
+  {
+   "id": "a014",
+   "pdf": "arxiv-2410.24217-joule-expansion-quantum-gas.pdf",
+   "page": 1,
+   "quote": "it was later understood that this expansion is isothermal only for ideal (non-interacting) gases",
+   "joinsHyphen": true
+  },
+  {
+   "id": "a015",
+   "pdf": "arxiv-2410.24217-joule-expansion-quantum-gas.pdf",
+   "page": 2,
+   "quote": "Here T is the initial temperature, Tc the condensation temperature for the initial gas density, and Tf the final temperature.",
+   "joinsHyphen": true
+  },
+  {
+   "id": "a016",
+   "pdf": "arxiv-2410.24217-joule-expansion-quantum-gas.pdf",
+   "page": 2,
+   "quote": "In conclusion, we have revisited the classic Joule-expansion experiments with a quantum Bose gas, and quantitatively revealed the richer physics that arises through an interplay of quantum statistics, inter-particle interactions, and quantum correlations.",
+   "joinsHyphen": true
+  },
+  {
+   "id": "a017",
+   "pdf": "arxiv-2410.24217-joule-expansion-quantum-gas.pdf",
+   "page": 2,
+   "quote": "We now turn to experiments with an interacting quantum gas",
+   "joinsHyphen": true
+  },
+  {
+   "id": "a018",
+   "pdf": "arxiv-2410.24217-joule-expansion-quantum-gas.pdf",
+   "page": 3,
+   "quote": "Joule expansion of an interacting Bose gas. (a) The quantum-statistical cooling effect, indicated by the dashed line, is countered by a heating effect due to repulsive interactions.",
+   "joinsHyphen": false
+  },
+  {
+   "id": "a019",
+   "pdf": "arxiv-2410.24217-joule-expansion-quantum-gas.pdf",
+   "page": 5,
+   "quote": "We measure the initial temperature T right before the inner box is turned off, while the final temperature Tf is defined only after the gas thermalizes in the outer box.",
+   "joinsHyphen": false
+  },
+  {
+   "id": "a020",
+   "pdf": "arxiv-2410.24217-joule-expansion-quantum-gas.pdf",
+   "page": 5,
+   "quote": "we measure Tf over much longer hold times in the outer trap",
+   "joinsHyphen": true
+  },
+  {
+   "id": "a021",
+   "pdf": "arxiv-2412.20407-egyptian-kings-eclipse.pdf",
+   "page": 1,
+   "quote": "The use of the crested ibis, in a locution translated as ‘dwellers of the horizon’ is attested in a Pepi II letter to his vizier Herkhuf, then three centuries after Khufu.",
+   "joinsHyphen": false
+  },
+  {
+   "id": "a022",
+   "pdf": "arxiv-2412.20407-egyptian-kings-eclipse.pdf",
+   "page": 3,
+   "quote": "Therefore, let us compare the two Tables, in the case of king Khufu.",
+   "joinsHyphen": false
+  },
+  {
+   "id": "a023",
+   "pdf": "arxiv-2412.20407-egyptian-kings-eclipse.pdf",
+   "page": 5,
+   "quote": "He likely married into the extended royal family of the fourth dynasty to gain the throne.",
+   "joinsHyphen": false
+  },
+  {
+   "id": "a024",
+   "pdf": "arxiv-2412.20407-egyptian-kings-eclipse.pdf",
+   "page": 7,
+   "quote": "In the web pages of each member of the dynasty, we can find references.",
+   "joinsHyphen": false
+  },
+  {
+   "id": "a025",
+   "pdf": "arxiv-2412.20407-egyptian-kings-eclipse.pdf",
+   "page": 9,
+   "quote": "According to Table 1 from Belmonte, the reign of Khufu lasted from 2577 BC to 2554 BC.",
+   "joinsHyphen": false
+  },
+  {
+   "id": "a026",
+   "pdf": "arxiv-2412.20407-egyptian-kings-eclipse.pdf",
+   "page": 11,
+   "quote": "In Spence, 2000, Table 1 reports the following dates (“The dates in column 2 are from von Beckerath's chronology (lower estimates)8”).",
+   "joinsHyphen": false
+  },
+  {
+   "id": "a027",
+   "pdf": "arxiv-2412.20407-egyptian-kings-eclipse.pdf",
+   "page": 13,
+   "quote": "The sun god could now be worshipped under an open sky.",
+   "joinsHyphen": false
+  },
+  {
+   "id": "a028",
+   "pdf": "arxiv-2412.20407-egyptian-kings-eclipse.pdf",
+   "page": 15,
+   "quote": "Although total eclipses are rare, near total eclipses are more common but can be almost as dramatic.",
+   "joinsHyphen": false
+  },
+  {
+   "id": "a029",
+   "pdf": "arxiv-2412.20407-egyptian-kings-eclipse.pdf",
+   "page": 17,
+   "quote": "I see no reason why every ancient Sun symbol (or even round symbol) should have to refer to a solar eclipse.",
+   "joinsHyphen": false
+  },
+  {
+   "id": "a030",
+   "pdf": "arxiv-2412.20407-egyptian-kings-eclipse.pdf",
+   "page": 19,
+   "quote": "One of the easiest elements to overcome in Jequier's theory is Shepseskaf’s move away from the Giza Plateau.",
+   "joinsHyphen": false
+  },
+  {
+   "id": "a031",
+   "pdf": "arxiv-2412.20407-egyptian-kings-eclipse.pdf",
+   "page": 21,
+   "quote": "The patron deity of Upper Egypt, Nekhbet, was depicted as a white vulture.",
+   "joinsHyphen": false
+  },
+  {
+   "id": "a032",
+   "pdf": "arxiv-2412.20407-egyptian-kings-eclipse.pdf",
+   "page": 23,
+   "quote": "Note 11: “The last hieroglyph shown here is an approximation of the correct one which shows a squat obelisk on a flat base called a ben-ben.”",
+   "joinsHyphen": false
+  },
+  {
+   "id": "a033",
+   "pdf": "arxiv-2412.20407-egyptian-kings-eclipse.pdf",
+   "page": 25,
+   "quote": "And we know very well how the name of the complex was written during the Khufu’s reign.",
+   "joinsHyphen": false
+  },
+  {
+   "id": "a034",
+   "pdf": "arxiv-2412.20407-egyptian-kings-eclipse.pdf",
+   "page": 27,
+   "quote": "In Dreyer there is a tag with an elephant (tag, not seal) with protruding tusks, standing on 3 mountain peaks to the right, next to it is a tree with a bushy, branched crown.",
+   "joinsHyphen": false
+  },
+  {
+   "id": "a035",
+   "pdf": "arxiv-2412.20407-egyptian-kings-eclipse.pdf",
+   "page": 29,
+   "quote": "The name of the Khufu’s Pyramid is clearly shown in the Wadi al-Jarf papyrus, known as the Diary of Merer (Tallet, 2017).",
+   "joinsHyphen": false
+  },
+  {
+   "id": "a036",
+   "pdf": "arxiv-2412.20407-egyptian-kings-eclipse.pdf",
+   "page": 31,
+   "quote": "We find the bread bun in the name of a man, Akhethetep.",
+   "joinsHyphen": false
+  },
+  {
+   "id": "a037",
+   "pdf": "arxiv-2412.20407-egyptian-kings-eclipse.pdf",
+   "page": 33,
+   "quote": "According to the Letter of Pepi II, we can find that the crested ibis for ‘horizon’ was used even three centuries after Kufhu.",
+   "joinsHyphen": false
+  },
+  {
+   "id": "a038",
+   "pdf": "arxiv-2412.20407-egyptian-kings-eclipse.pdf",
+   "page": 35,
+   "quote": "The name of the pyramid was Khafre-Wer which means \"Khafre is Great\" (Hawass, 2024).",
+   "joinsHyphen": false
+  },
+  {
+   "id": "a039",
+   "pdf": "arxiv-2412.20407-egyptian-kings-eclipse.pdf",
+   "page": 37,
+   "quote": "The Secret Chamber of Osiris: Lost Knowledge of the Sixteen Pyramids.",
+   "joinsHyphen": false
+  },
+  {
+   "id": "a040",
+   "pdf": "arxiv-2412.20407-egyptian-kings-eclipse.pdf",
+   "page": 39,
+   "quote": "Kingship, power, and legitimacy in ancient Egypt: from the Old Kingdom to the Middle Kingdom.",
+   "joinsHyphen": false
+  },
+  {
+   "id": "a041",
+   "pdf": "arxiv-2501.15884-galileo-satellite-navigation.pdf",
+   "page": 1,
+   "quote": "He immediately realized that their positions provided an absolute clock that could be consulted from Earth.",
+   "joinsHyphen": false
+  },
+  {
+   "id": "a042",
+   "pdf": "arxiv-2501.15884-galileo-satellite-navigation.pdf",
+   "page": 1,
+   "quote": "In 1610, the fortysix-year-old Galileo Galilei (1564-1642), then a professor in Padua, discovered the four large satellites of Jupiter (Figure 1) and observed that they orbit the planet with periods of a few days.",
+   "joinsHyphen": false
+  },
+  {
+   "id": "a043",
+   "pdf": "arxiv-2501.15884-galileo-satellite-navigation.pdf",
+   "page": 1,
+   "quote": "Longitude, combined with latitude which could be easily calculated by measuring with a sextant the altitude of the Polaris star or similar references in the southern hemisphere, would allow geolocation.",
+   "joinsHyphen": false
+  },
+  {
+   "id": "a044",
+   "pdf": "arxiv-2501.15884-galileo-satellite-navigation.pdf",
+   "page": 1,
+   "quote": "Since ancient times, navigators had known how to determine latitude by using the North Star, but the “problem of longitude” was different.",
+   "joinsHyphen": false
+  },
+  {
+   "id": "a045",
+   "pdf": "arxiv-2501.15884-galileo-satellite-navigation.pdf",
+   "page": 1,
+   "quote": "Spain promised tens of millions of dollars at the current exchange rate to anyone who solved the problem.",
+   "joinsHyphen": false
+  },
+  {
+   "id": "a046",
+   "pdf": "arxiv-2501.15884-galileo-satellite-navigation.pdf",
+   "page": 1,
+   "quote": "The uses of this clock were a magnificent obsession that haunted him for over thirty years, until his death.",
+   "joinsHyphen": false
+  },
+  {
+   "id": "a047",
+   "pdf": "arxiv-2501.15884-galileo-satellite-navigation.pdf",
+   "page": 1,
+   "quote": "These were the years of great naval explorations: the major world powers vied for the conquest of new colonies, and a discovery like this was worth a fortune.",
+   "joinsHyphen": false
+  },
+  {
+   "id": "a048",
+   "pdf": "arxiv-2501.15884-galileo-satellite-navigation.pdf",
+   "page": 2,
+   "quote": "A telescope was fixed to a headgear at one of the holes corresponding to the eyes.",
+   "joinsHyphen": false
+  },
+  {
+   "id": "a049",
+   "pdf": "arxiv-2501.15884-galileo-satellite-navigation.pdf",
+   "page": 2,
+   "quote": "With the other eye free, the observer could spot Jupiter’s light in the sky.",
+   "joinsHyphen": false
+  },
+  {
+   "id": "a050",
+   "pdf": "arxiv-2501.15884-galileo-satellite-navigation.pdf",
+   "page": 3,
+   "quote": "Figure 2: The “jovilabe” invented by Galileo to calculate the positions of Jupiter’s satellites and the time of their eclipses as seen from Earth.",
+   "joinsHyphen": false
+  },
+  {
+   "id": "a051",
+   "pdf": "arxiv-2501.15884-galileo-satellite-navigation.pdf",
+   "page": 4,
+   "quote": "Cassini started drawing the coasts, for which he used Galileo’s method.",
+   "joinsHyphen": false
+  },
+  {
+   "id": "a052",
+   "pdf": "arxiv-2501.15884-galileo-satellite-navigation.pdf",
+   "page": 4,
+   "quote": "Despite rewarding Galileo with a precious gold necklace, which the Inquisition forbade him to accept, the Dutch technical committee reached the same conclusion as the Spanish one.",
+   "joinsHyphen": false
+  },
+  {
+   "id": "a053",
+   "pdf": "arxiv-2501.15884-galileo-satellite-navigation.pdf",
+   "page": 4,
+   "quote": "Figure 3: The “celatone” (large helmet), which was created by Galileo to observe Jupiter and its moons from the deck of a ship, overcoming problems related to rolling and pitching.",
+   "joinsHyphen": false
+  },
+  {
+   "id": "a054",
+   "pdf": "arxiv-2501.15884-galileo-satellite-navigation.pdf",
+   "page": 4,
+   "quote": "Galileo did not stop working on perfecting his idea until 1642, when he died.",
+   "joinsHyphen": false
+  },
+  {
+   "id": "a055",
+   "pdf": "arxiv-2501.15884-galileo-satellite-navigation.pdf",
+   "page": 4,
+   "quote": "Galileo’s method, however, was successfully used, although not from a ship.",
+   "joinsHyphen": false
+  },
+  {
+   "id": "a056",
+   "pdf": "arxiv-2501.15884-galileo-satellite-navigation.pdf",
+   "page": 4,
+   "quote": "The original instrument, which did not work, has not survived.",
+   "joinsHyphen": false
+  },
+  {
+   "id": "a057",
+   "pdf": "arxiv-2501.15884-galileo-satellite-navigation.pdf",
+   "page": 5,
+   "quote": "Of the four satellite constellations for global geolocation currently in orbit (American, Russian, Chinese, and European respectively), the European one is named after Galileo.",
+   "joinsHyphen": false
+  },
+  {
+   "id": "a058",
+   "pdf": "arxiv-2501.15884-galileo-satellite-navigation.pdf",
+   "page": 5,
+   "quote": "The map shows a comparison with the previous official map.",
+   "joinsHyphen": false
+  },
+  {
+   "id": "a059",
+   "pdf": "arxiv-2501.15884-galileo-satellite-navigation.pdf",
+   "page": 5,
+   "quote": "This fact was somewhat anticipated by Galileo’s disciple Vincenzo Viviani, now buried alongside his master in Santa Croce (Florence), who had followed Galileo in the final stages of this long adventure.",
+   "joinsHyphen": false
+  },
+  {
+   "id": "a060",
+   "pdf": "arxiv-2501.15884-galileo-satellite-navigation.pdf",
+   "page": 5,
+   "quote": "Viviani wrote in 1564, in his Life of Galileo: “this method alone will one day be practiced by all observers on land and sea.”",
+   "joinsHyphen": false
+  },
+  {
+   "id": "a061",
+   "pdf": "crisis-1920-10.pdf",
+   "page": 3,
+   "quote": "In ordering a change of address, both the old and the new address must be given.",
+   "joinsHyphen": false
+  },
+  {
+   "id": "a062",
+   "pdf": "crisis-1920-10.pdf",
+   "page": 5,
+   "quote": "The entrance requirement for the Freshman Class is 15 units of High Schooi work.",
+   "joinsHyphen": false
+  },
+  {
+   "id": "a063",
+   "pdf": "crisis-1920-10.pdf",
+   "page": 7,
+   "quote": "To think that we had to wait until 1920 for Woman Suffrage and then got it by two votes!",
+   "joinsHyphen": true
+  },
+  {
+   "id": "a064",
+   "pdf": "crisis-1920-10.pdf",
+   "page": 8,
+   "quote": "For two long years Mr. Bruce has been openly accused of nearly every crime in the calendar.",
+   "joinsHyphen": false
+  },
+  {
+   "id": "a065",
+   "pdf": "crisis-1920-10.pdf",
+   "page": 8,
+   "quote": "We expected, we feared, a most damning series of revelations, for how else could the hysteria be explained?",
+   "joinsHyphen": true
+  },
+  {
+   "id": "a066",
+   "pdf": "crisis-1920-10.pdf",
+   "page": 9,
+   "quote": "He had to pause for the audience guffawed in wild merriment.",
+   "joinsHyphen": false
+  },
+  {
+   "id": "a067",
+   "pdf": "crisis-1920-10.pdf",
+   "page": 13,
+   "quote": "She was living on a much smaller basis than the one to which she had become so accustomed in the last three years.",
+   "joinsHyphen": false
+  },
+  {
+   "id": "a068",
+   "pdf": "crisis-1920-10.pdf",
+   "page": 19,
+   "quote": "Insensibly from the moment she knew of her deliverance, her thoughts turned back to a hidden longing, which had lain, it seemed to her, an eternity in her heart.",
+   "joinsHyphen": true
+  },
+  {
+   "id": "a069",
+   "pdf": "crisis-1920-10.pdf",
+   "page": 21,
+   "quote": "We are all familiar with the speeches that our white friends make in our meetings after they have been glowingly introduced by one of our leading Negroes.",
+   "joinsHyphen": true
+  },
+  {
+   "id": "a070",
+   "pdf": "crisis-1920-10.pdf",
+   "page": 22,
+   "quote": "Let us hope that this year we will be freer men than ever before.",
+   "joinsHyphen": false
+  },
+  {
+   "id": "a071",
+   "pdf": "crisis-1920-10.pdf",
+   "page": 24,
+   "quote": "Mr. Johnson has been one of the greatest single factors in the rapid growth of the Association in membership and in power during the past three years.",
+   "joinsHyphen": true
+  },
+  {
+   "id": "a072",
+   "pdf": "crisis-1920-10.pdf",
+   "page": 28,
+   "quote": "He was found guilty of murder in the first degree and sentenced to be hanged.",
+   "joinsHyphen": true
+  },
+  {
+   "id": "a073",
+   "pdf": "crisis-1920-10.pdf",
+   "page": 30,
+   "quote": "The shifts were so arranged by the officials of the department to work the girls twenty-four hours a day instead of under the old day and night shifts.",
+   "joinsHyphen": true
+  },
+  {
+   "id": "a074",
+   "pdf": "crisis-1920-10.pdf",
+   "page": 32,
+   "quote": "He was a student of The Alexander High School, of which the late venerable Senator Alfred B. King was head.",
+   "joinsHyphen": false
+  },
+  {
+   "id": "a075",
+   "pdf": "crisis-1920-10.pdf",
+   "page": 35,
+   "quote": "The South had the largest representation, with Atlanta in the lead.",
+   "joinsHyphen": false
+  },
+  {
+   "id": "a076",
+   "pdf": "crisis-1920-10.pdf",
+   "page": 37,
+   "quote": "Other speakers of national import will discuss the various phases of industry, including health and housing and special training both in industry and social service.",
+   "joinsHyphen": false
+  },
+  {
+   "id": "a077",
+   "pdf": "crisis-1920-10.pdf",
+   "page": 39,
+   "quote": "With an Introduction by R. R. Moton, Principal of Tuskegee Institute.",
+   "joinsHyphen": true
+  },
+  {
+   "id": "a078",
+   "pdf": "crisis-1920-10.pdf",
+   "page": 41,
+   "quote": "In view of the Presidential election this fall, this convention is of paramount importance.",
+   "joinsHyphen": true
+  },
+  {
+   "id": "a079",
+   "pdf": "crisis-1920-10.pdf",
+   "page": 43,
+   "quote": "The Moving Picture Business has developed to such proportions that it is now classed by persons in position to judge as \"the third largest American industry.\"",
+   "joinsHyphen": false
+  },
+  {
+   "id": "a080",
+   "pdf": "crisis-1920-10.pdf",
+   "page": 49,
+   "quote": "The waters of the lake and surrounding trout streams are fairly teeming with game fish of the best varieties.",
+   "joinsHyphen": false
+  },
+  {
+   "id": "a081",
+   "pdf": "souls-of-black-folk-1903.pdf",
+   "page": 13,
+   "quote": "First, in two chapters I have tried to show what Emancipation meant to them, and what was its aftermath.",
+   "joinsHyphen": false
+  },
+  {
+   "id": "a082",
+   "pdf": "souls-of-black-folk-1903.pdf",
+   "page": 30,
+   "quote": "East and West, penetrated Virginia and Tennessee than fugitive slaves appeared within their lines.",
+   "joinsHyphen": false
+  },
+  {
+   "id": "a083",
+   "pdf": "souls-of-black-folk-1903.pdf",
+   "page": 36,
+   "quote": "This bill passed, but too late for action by the House.",
+   "joinsHyphen": false
+  },
+  {
+   "id": "a084",
+   "pdf": "souls-of-black-folk-1903.pdf",
+   "page": 42,
+   "quote": "The bill which finally passed enlarged and made permanent the Freedmen's Bureau.",
+   "joinsHyphen": false
+  },
+  {
+   "id": "a085",
+   "pdf": "souls-of-black-folk-1903.pdf",
+   "page": 43,
+   "quote": "Lee had surrendered, Lincoln was dead, and Johnson and Congress were at loggerheads; the Thirteenth Amendment was adopted, the Fourteenth pending, and the Fifteenth declared in force in 1870.",
+   "joinsHyphen": true
+  },
+  {
+   "id": "a086",
+   "pdf": "souls-of-black-folk-1903.pdf",
+   "page": 50,
+   "quote": "It is all well enough for us of another generation to wax wise with advice to those who bore the burden in the heat of the day.",
+   "joinsHyphen": true
+  },
+  {
+   "id": "a087",
+   "pdf": "souls-of-black-folk-1903.pdf",
+   "page": 72,
+   "quote": "Discriminating and broad-minded criticism is what the South needs, needs it for the sake of her own white sons and daughters, and for — the insurance of robust, healthy mental and moral development.",
+   "joinsHyphen": true
+  },
+  {
+   "id": "a088",
+   "pdf": "souls-of-black-folk-1903.pdf",
+   "page": 78,
+   "quote": "It was a dull frame cottage with four rooms, perched just below the brow of the hill, amid peach-trees.",
+   "joinsHyphen": false
+  },
+  {
+   "id": "a089",
+   "pdf": "souls-of-black-folk-1903.pdf",
+   "page": 85,
+   "quote": "They told Jim to run away; but he would not run, and the constable came that afternoon.",
+   "joinsHyphen": false
+  },
+  {
+   "id": "a090",
+   "pdf": "souls-of-black-folk-1903.pdf",
+   "page": 86,
+   "quote": "In its place stood Progress; and Progress, I understand, is necessarily ugly.",
+   "joinsHyphen": false
+  },
+  {
+   "id": "a091",
+   "pdf": "souls-of-black-folk-1903.pdf",
+   "page": 100,
+   "quote": "She has religion, earnest, bigoted: — religion that on both sides the Veil often omits the sixth, seventh, and eighth commandments, but substitutes a dozen supplementary ones.",
+   "joinsHyphen": false
+  },
+  {
+   "id": "a092",
+   "pdf": "souls-of-black-folk-1903.pdf",
+   "page": 137,
+   "quote": "He bought a squarelnile or more, and for a time the field-hands sang, the gins groaned, and the mills buzzed.",
+   "joinsHyphen": false
+  },
+  {
+   "id": "a093",
+   "pdf": "souls-of-black-folk-1903.pdf",
+   "page": 172,
+   "quote": "All social struggle is evidenced by the rise, first of economic, then of social classes, among a homogeneous population.",
+   "joinsHyphen": true
+  },
+  {
+   "id": "a094",
+   "pdf": "souls-of-black-folk-1903.pdf",
+   "page": 183,
+   "quote": "To him the Southern problem is simply that of making efficient workingmen out of this material, by giving them the requisite technical skill and the help of invested capital.",
+   "joinsHyphen": true
+  },
+  {
+   "id": "a095",
+   "pdf": "souls-of-black-folk-1903.pdf",
+   "page": 199,
+   "quote": "They lived in the same home, shared in the family life, often attended the same church, and talked and conversed with each other.",
+   "joinsHyphen": false
+  },
+  {
+   "id": "a096",
+   "pdf": "souls-of-black-folk-1903.pdf",
+   "page": 213,
+   "quote": "The faith of these two leading denominations was more suited to the slave church from the prominence thej' gave to religious feeling and fervor.",
+   "joinsHyphen": false
+  },
+  {
+   "id": "a097",
+   "pdf": "souls-of-black-folk-1903.pdf",
+   "page": 225,
+   "quote": "I saw the shadow of the Veil as it passed over my baby, I saw the cold city towering above the blood-red land.",
+   "joinsHyphen": false
+  },
+  {
+   "id": "a098",
+   "pdf": "souls-of-black-folk-1903.pdf",
+   "page": 237,
+   "quote": "He had steeled his right arm against it, and fought it with the vigor of determination.",
+   "joinsHyphen": true
+  },
+  {
+   "id": "a099",
+   "pdf": "souls-of-black-folk-1903.pdf",
+   "page": 249,
+   "quote": "When he game back to us he went to work with all his rugged strength.",
+   "joinsHyphen": false
+  },
+  {
+   "id": "a100",
+   "pdf": "souls-of-black-folk-1903.pdf",
+   "page": 261,
+   "quote": "He had been nettled all day, and now at this he rose with a half-smothered oath, took his hat and cane, and walked straight to the schoolhouse.",
+   "joinsHyphen": false
+  },
+  {
+   "id": "a101",
+   "pdf": "us-reports-347-483-brown-v-board.pdf",
+   "page": 2,
+   "quote": "Paul E. Wilson, Assistant Attorney General of Kansas, argued the cause for appellees in No. 1 on the original argument and on the reargument.",
+   "joinsHyphen": false
+  },
+  {
+   "id": "a102",
+   "pdf": "us-reports-347-483-brown-v-board.pdf",
+   "page": 2,
+   "quote": "With him on the briefs was Harold R. Fatzer, Attorney General.",
+   "joinsHyphen": false
+  },
+  {
+   "id": "a103",
+   "pdf": "us-reports-347-483-brown-v-board.pdf",
+   "page": 3,
+   "quote": "By special leave of Court, Assistant Attorney General Rankin argued the cause for the United States on the reargument, as amicus curiae, urging reversal in Nos. 1, 2 and 4 and affirmance in No. 10.",
+   "joinsHyphen": false
+  },
+  {
+   "id": "a104",
+   "pdf": "us-reports-347-483-brown-v-board.pdf",
+   "page": 3,
+   "quote": "With him on the brief were Attorney General Brownell, Philip Elman, Leon Ulman, William J. Lamont and M. Magdelena Schoch.",
+   "joinsHyphen": false
+  },
+  {
+   "id": "a105",
+   "pdf": "us-reports-347-483-brown-v-board.pdf",
+   "page": 4,
+   "quote": "In the South Carolina case, Briggs v. Elliott, the plaintiffs are Negro children of both elementary and high school age residing in Clarendon County.",
+   "joinsHyphen": false
+  },
+  {
+   "id": "a106",
+   "pdf": "us-reports-347-483-brown-v-board.pdf",
+   "page": 4,
+   "quote": "Other public schools in the community, however, are operated on a nonsegregated basis.",
+   "joinsHyphen": true
+  },
+  {
+   "id": "a107",
+   "pdf": "us-reports-347-483-brown-v-board.pdf",
+   "page": 4,
+   "quote": "These cases come to us from the States of Kansas, South Carolina, Virginia, and Delaware.",
+   "joinsHyphen": false
+  },
+  {
+   "id": "a108",
+   "pdf": "us-reports-347-483-brown-v-board.pdf",
+   "page": 5,
+   "quote": "In the Delaware -case, Gebhart v. Belton, the plaintiffs are Negro children of both elementary and high school age residing in New Castle County.",
+   "joinsHyphen": true
+  },
+  {
+   "id": "a109",
+   "pdf": "us-reports-347-483-brown-v-board.pdf",
+   "page": 5,
+   "quote": "In the Virginia case, Davis v. County School Board, the plaintiffs are Negro children of high school age residing in Prince Edward County.",
+   "joinsHyphen": true
+  },
+  {
+   "id": "a110",
+   "pdf": "us-reports-347-483-brown-v-board.pdf",
+   "page": 6,
+   "quote": "The Chancellor also found that segregation itself results in an inferior education for Negro children (see note 10, infra), but did not rest his decision on that ground.",
+   "joinsHyphen": true
+  },
+  {
+   "id": "a111",
+   "pdf": "us-reports-347-483-brown-v-board.pdf",
+   "page": 6,
+   "quote": "The plaintiffs contefid that segregated public schools are not \"equal\" and cannot be made \"equal,\" and that hence they are deprived of the equal protection of the laws.",
+   "joinsHyphen": false
+  },
+  {
+   "id": "a112",
+   "pdf": "us-reports-347-483-brown-v-board.pdf",
+   "page": 7,
+   "quote": "Their opponents, just as certainly, were antagonistic to both the letter and the spirit of the Amendments and wished them to have the most limited effect.",
+   "joinsHyphen": false
+  },
+  {
+   "id": "a113",
+   "pdf": "us-reports-347-483-brown-v-board.pdf",
+   "page": 7,
+   "quote": "What others in -Congress and the state legislatures had in mind cannot be determined with any degree of certainty.",
+   "joinsHyphen": false
+  },
+  {
+   "id": "a114",
+   "pdf": "us-reports-347-483-brown-v-board.pdf",
+   "page": 8,
+   "quote": "Even in the North, the conditions of public education did nDt approximate those existing today.",
+   "joinsHyphen": false
+  },
+  {
+   "id": "a115",
+   "pdf": "us-reports-347-483-brown-v-board.pdf",
+   "page": 8,
+   "quote": "The curriculum was usually rudimentary; ungraded schools were common in rural areas; the school term was but three months a year in many states; and compulsory school attendance was virtually unknown.",
+   "joinsHyphen": true
+  },
+  {
+   "id": "a116",
+   "pdf": "us-reports-347-483-brown-v-board.pdf",
+   "page": 9,
+   "quote": "But elsewhere in the North segregation in public education has persisted in some communities until recent years.",
+   "joinsHyphen": false
+  },
+  {
+   "id": "a117",
+   "pdf": "us-reports-347-483-brown-v-board.pdf",
+   "page": 10,
+   "quote": "Our decision, therefore, cannot turn on merely a comparison of these tangible factors in the Negro and white schools involved in each of the -cases.",
+   "joinsHyphen": true
+  },
+  {
+   "id": "a118",
+   "pdf": "us-reports-347-483-brown-v-board.pdf",
+   "page": 11,
+   "quote": "It is required in the performance of our most basic public responsibilities, even service in the armed forces.",
+   "joinsHyphen": false
+  },
+  {
+   "id": "a119",
+   "pdf": "us-reports-347-483-brown-v-board.pdf",
+   "page": 12,
+   "quote": "The impact is greater when it has the sanction of the law; for the policy of separating the races is usually interpreted as denoting the inferiority of the negro group.",
+   "joinsHyphen": false
+  },
+  {
+   "id": "a120",
+   "pdf": "us-reports-347-483-brown-v-board.pdf",
+   "page": 13,
+   "quote": "We have now announced that such segregation is a denial of the equal protection of the laws.",
+   "joinsHyphen": false
+  }
+ ]
+}

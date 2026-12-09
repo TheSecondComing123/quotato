@@ -1,0 +1,67 @@
+{
+  "about": "Note goldens (plan S0 step 3): a real passage from a fixture PDF, its physical page and the file's page offset (R7), and the expected copy with citation. Plain text is the HTML with tags removed and </p><p> turned into a blank line. Derived for all three: the copy layout (MLA: quote, then the parenthetical, with the quote's closing period moved after it; Chicago: the quote as one paragraph, then the full note), which R3/R8 leave open and M2 confirms. The citation parts follow the same rules as the book and magazine cases in chicago17.json and mla9.json.",
+  "cases": [
+    {
+      "id": "note-du-bois-book-offset",
+      "pdf": "souls-of-black-folk-1903.pdf",
+      "physicalPage": 133,
+      "pageOffset": -16,
+      "quote": "He is six feet in height, with a sober face that smiles gravely.",
+      "source": {
+        "id": "dubois",
+        "type": "book",
+        "author": [{ "family": "Du Bois", "given": "W. E. B." }],
+        "title": "The Souls of Black Folk: Essays and Sketches",
+        "publisher": "A. C. McClurg",
+        "publisher-place": "Chicago",
+        "issued": { "date-parts": [[1903]] }
+      },
+      "locator": { "label": "page", "value": "117" },
+      "mla": "“He is six feet in height, with a sober face that smiles gravely” (Du Bois 117).",
+      "chicago": "<p>“He is six feet in height, with a sober face that smiles gravely.”</p><p>W. E. B. Du Bois, <i>The Souls of Black Folk: Essays and Sketches</i> (Chicago: A. C. McClurg, 1903), 117.</p>",
+      "why": "printed page differs from the physical page; surname with a particle"
+    },
+    {
+      "id": "note-mckinney-magazine",
+      "pdf": "crisis-1920-10.pdf",
+      "physicalPage": 22,
+      "pageOffset": 254,
+      "quote": "Let us hope that this year we will be freer men than ever before.",
+      "source": {
+        "id": "mckinney",
+        "type": "article-magazine",
+        "author": [{ "family": "McKinney", "given": "Ernest R." }],
+        "title": "The Election Comes",
+        "container-title": "The Crisis",
+        "volume": "20",
+        "issue": "6",
+        "issued": { "date-parts": [[1920, 10]] }
+      },
+      "locator": { "label": "page", "value": "276" },
+      "mla": "“Let us hope that this year we will be freer men than ever before” (McKinney 276).",
+      "chicago": "<p>“Let us hope that this year we will be freer men than ever before.”</p><p>Ernest R. McKinney, “The Election Comes,” <i>The Crisis</i>, October 1920, 276.</p>",
+      "why": "volume-wide page numbering (offset +254); magazine note uses the date, not the volume",
+      "notes": "CMOS may drop the initial 'The' from a magazine title; citeproc won't, so the golden keeps it."
+    },
+    {
+      "id": "note-unsigned-editorial",
+      "pdf": "crisis-1920-10.pdf",
+      "physicalPage": 8,
+      "pageOffset": 254,
+      "quote": "For two long years Mr. Bruce has been openly accused of nearly every crime in the calendar.",
+      "source": {
+        "id": "persecution",
+        "type": "article-magazine",
+        "title": "Persecution",
+        "container-title": "The Crisis",
+        "volume": "20",
+        "issue": "6",
+        "issued": { "date-parts": [[1920, 10]] }
+      },
+      "locator": { "label": "page", "value": "262" },
+      "mla": "“For two long years Mr. Bruce has been openly accused of nearly every crime in the calendar” (“Persecution” 262).",
+      "chicago": "<p>“For two long years Mr. Bruce has been openly accused of nearly every crime in the calendar.”</p><p>“Persecution,” <i>The Crisis</i>, October 1920, 262.</p>",
+      "why": "no author: the title stands in for it in both styles"
+    }
+  ]
+}
