@@ -185,7 +185,9 @@ const heading = (s: Source) => {
         <section>
           <h4>{strings.files}</h4>
           <ul class="files">
-            {#each Object.values(s.blobs) as b (b.sha256)}<li>{b.name}</li>{/each}
+            {#each Object.values(s.blobs) as b (b.sha256)}
+              <li>{b.name} <a href="/read?p={session.projectId}&s={s.id}&b={b.sha256}" data-sveltekit-reload>{strings.read}</a></li>
+            {/each}
           </ul>
           <input
             type="file"

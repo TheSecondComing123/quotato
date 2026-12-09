@@ -1,0 +1,73 @@
+import { type FromReader, type Highlight, parseFromReader, type ToReader } from '@quotato/core/reader/protocol';
+
+// The app's side of the reader channel (R7, decision 0005). The frame is opaque-origin and sandboxed; it
+// gets one MessagePort, and every message it sends back is parsed before use.
+const ASSET_DIRS = {
+  cMapUrl: '/reader/pdfjs/cmaps/',
+  standardFontDataUrl: '/reader/pdfjs/standard_fonts/',
+  wasmUrl: '/reader/pdfjs/wasm/',
+} as const;
+
+export interface ReaderEvents {
+  pages(pages: string[], complete: boolean): void;
+  selection(s: Extract<FromReader, { type: 'selection' }>): void;
+  error(message: string): void;
+}
+
+export interface Reader {
+  open(pdf: ArrayBuffer): void;
+  draw(highlights: Highlight[]): void;
+  destroy(): void;
+}
+
+export function startReader(host: HTMLElement, on: ReaderEvents): Promise<Reader> {
+  const iframe = document.createElement('iframe');
+  iframe.setAttribute('sandbox', 'allow-scripts');
+  iframe.title = 'PDF reader';
+  iframe.className = 'reader-frame';
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error('The reader did not start.')), 15_000);
+    async function onHello(e: MessageEvent) {
+      // Checked once: only this frame, running in an opaque origin, gets the port.
+      if (e.source !== iframe.contentWindow || e.origin !== 'null' || e.data?.type !== 'hello') return;
+      removeEventListener('message', onHello);
+      const { port1: port, port2 } = new MessageChannel();
+      iframe.contentWindow?.postMessage({ type: 'port' }, '*', [port2]);
+      const post = (m: ToReader, transfer: Transferable[] = []) => port.postMessage(m, transfer);
+      let ready = () => {};
+      const isReady = new Promise<void>((r) => {
+        ready = r;
+      });
+      port.onmessage = async ({ data }) => {
+        const m = parseFromReader(data);
+        if (!m) return on.error('The reader sent something the app does not accept.');
+        if (m.type === 'ready') ready();
+        else if (m.type === 'pages') on.pages(m.pages, m.complete);
+        else if (m.type === 'selection') on.selection(m);
+        else if (m.type === 'error') on.error(m.message);
+        else if (m.type === 'asset-req') {
+          // The name is already checked against a safe pattern; the folder comes from the kind.
+          const res = await fetch(ASSET_DIRS[m.kind] + m.filename).catch(() => null);
+          if (!res?.ok) return post({ type: 'asset', id: m.id, ok: false, error: `no ${m.filename}` });
+          const data = await res.arrayBuffer();
+          post({ type: 'asset', id: m.id, ok: true, data }, [data]);
+        }
+      };
+      const worker = await (await fetch('/reader/pdf.worker.js')).arrayBuffer();
+      post({ type: 'init', worker }, [worker]);
+      await isReady;
+      clearTimeout(timer);
+      resolve({
+        open: (pdf) => post({ type: 'open', pdf }, [pdf]),
+        draw: (highlights) => post({ type: 'draw', highlights }),
+        destroy: () => {
+          port.close();
+          iframe.remove();
+        },
+      });
+    }
+    addEventListener('message', onHello);
+    iframe.src = '/reader/';
+    host.append(iframe);
+  });
+}

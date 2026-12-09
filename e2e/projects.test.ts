@@ -194,7 +194,7 @@ test('an attached PDF survives reload, and the same file attached twice is store
   }
   await expect(page.getByText('Saved', { exact: true })).toBeVisible();
   await page.reload();
-  await expect(souls.locator('ul.files li')).toHaveText(['souls-of-black-folk-1903.pdf']);
+  await expect(souls.locator('ul.files li')).toHaveText(['souls-of-black-folk-1903.pdf Read']);
   const projectId = new URL(page.url()).searchParams.get('p') as string;
   const stored = await page.evaluate(
     (id) =>

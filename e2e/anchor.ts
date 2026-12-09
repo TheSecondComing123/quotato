@@ -1,0 +1,171 @@
+import { expect, type Frame, type Page } from '@playwright/test';
+
+// H2 harness helpers. They find a passage by searching the text layer's DOM text with their own matching
+// rule, never the app's offset mapping, so a bug shared with the app can't pass (plan M3 step 6).
+
+// Matching rule (plan M3 step 6, decision 0004): a line end counts as a space, and a line-end hyphen
+// matches both joined ("ther-\nmally" = "thermally") and kept ("quantum-\ndegenerate").
+export function quoteSource(quote: string): string {
+  const q = quote.normalize('NFKC');
+  let out = '';
+  for (let i = 0; i < q.length; i++) {
+    const c = q[i] as string;
+    const next = q[i + 1] ?? '';
+    if (/\s/.test(c)) {
+      if (!/\s/.test(q[i - 1] ?? '')) out += '\\s+';
+      continue;
+    }
+    out += c === '-' ? '-\\s*' : c.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    if (/\p{L}/u.test(c) && /\p{L}/u.test(next)) out += '(?:-\\s*\\n\\s*)?';
+  }
+  return out;
+}
+
+export const matchesQuote = (captured: string, quote: string) =>
+  new RegExp(`^${quoteSource(quote)}$`, 'u').test(captured.normalize('NFKC'));
+
+// Scrolls the page into view, waits for its text layer, and selects the quote with a real DOM Range.
+// Returns false when the words aren't found.
+export async function selectQuote(frame: Frame, pageNo: number, quote: string): Promise<boolean> {
+  await frame.evaluate((n) => document.querySelector(`.page[data-page="${n}"]`)?.scrollIntoView(), pageNo);
+  await frame.waitForSelector(`.page[data-page="${pageNo}"] .textLayer span`, { timeout: 15_000 });
+  return frame.evaluate(
+    ({ n, source }) => {
+      const layer = document.querySelector(`.page[data-page="${n}"] .textLayer`);
+      if (!layer) return false;
+      // The layer's text in DOM order: text nodes as NFKC per character, <br> as a line end.
+      let s = '';
+      const at: { node: Text; start: number; end: number }[] = [];
+      const walk = document.createTreeWalker(layer, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT);
+      for (let node = walk.nextNode(); node; node = walk.nextNode()) {
+        if (node instanceof HTMLBRElement) {
+          s += '\n';
+          at.push(at[at.length - 1] as never);
+        } else if (node instanceof Text) {
+          let i = 0;
+          for (const ch of node.data) {
+            for (const c of ch.normalize('NFKC')) {
+              s += c;
+              at.push({ node, start: i, end: i + ch.length });
+            }
+            i += ch.length;
+          }
+        }
+      }
+      const m = new RegExp(source, 'u').exec(s);
+      if (!m) return false;
+      const a = at[m.index];
+      const b = at[m.index + m[0].length - 1];
+      if (!a || !b) return false;
+      const range = document.createRange();
+      range.setStart(a.node, a.start);
+      range.setEnd(b.node, b.end);
+      const sel = getSelection();
+      sel?.removeAllRanges();
+      sel?.addRange(range);
+      (window as unknown as { harnessRange: Range }).harnessRange = range;
+      return true;
+    },
+    { n: pageNo, source: quoteSource(quote) },
+  );
+}
+
+// Share of each word box (the harness's own range) covered by the drawn highlight, worst box first.
+export async function coverage(frame: Frame, pageNo: number, quote: string, noteId: string): Promise<number> {
+  if (!(await selectQuote(frame, pageNo, quote))) return 0;
+  await frame.evaluate(() => getSelection()?.removeAllRanges());
+  await frame
+    .waitForSelector(`.page[data-page="${pageNo}"] .hl[data-note="${noteId}"]`, { timeout: 5_000 })
+    .catch(() => null);
+  return frame.evaluate(
+    ({ n, id }) => {
+      const range = (window as unknown as { harnessRange: Range }).harnessRange;
+      const words = [...range.getClientRects()].filter((r) => r.width >= 0.5 && r.height >= 0.5);
+      const marks = [...document.querySelectorAll(`.page[data-page="${n}"] .hl[data-note="${id}"]`)].map((e) =>
+        e.getBoundingClientRect(),
+      );
+      if (!words.length || !marks.length) return 0;
+      let worst = 1;
+      for (const w of words) {
+        let covered = 0;
+        for (const m of marks) {
+          const x = Math.max(0, Math.min(w.right, m.right) - Math.max(w.left, m.left));
+          const y = Math.max(0, Math.min(w.bottom, m.bottom) - Math.max(w.top, m.top));
+          covered += x * y;
+        }
+        worst = Math.min(worst, covered / (w.width * w.height));
+      }
+      return worst;
+    },
+    { n: pageNo, id: noteId },
+  );
+}
+
+type Hook = {
+  quotato: {
+    session: { doc: unknown };
+    listNotes(doc: unknown, sourceId: string): { id: string; evidence?: { quote: string; selectors: never[] } }[];
+    state(): { pages?: number; off?: string };
+  };
+};
+
+export const readerFrame = (page: Page) => page.frameLocator('iframe.reader-frame');
+
+export async function readerReady(page: Page) {
+  await page.waitForFunction(
+    () => {
+      const s = (window as unknown as Hook).quotato?.state?.();
+      return s && (s.pages || s.off);
+    },
+    undefined,
+    { timeout: 60_000 },
+  );
+  return page.evaluate(() => (window as unknown as Hook).quotato.state());
+}
+
+export async function notes(page: Page) {
+  return page.evaluate(() => {
+    const q = (window as unknown as Hook).quotato;
+    const sourceId = new URL(location.href).searchParams.get('s') as string;
+    return q.listNotes(q.session.doc, sourceId).map((n) => ({
+      id: n.id,
+      quote: n.evidence?.quote ?? '',
+      page: (n.evidence?.selectors as { type: string; page?: number }[] | undefined)?.find(
+        (x) => x.type === 'PageSelector',
+      )?.page,
+      locator: (n.evidence as unknown as { locator?: { value: string } })?.locator?.value,
+    }));
+  });
+}
+
+// Waits for the app's capture panel, saves, and returns the new note.
+export async function saveSelection(page: Page, before: number) {
+  const panel = page.getByRole('region', { name: 'Selected text' });
+  await expect(panel.locator('blockquote')).toBeVisible({ timeout: 5_000 });
+  // The printed page field (asked once per file) keeps what the app prefilled: physical page + offset.
+  await panel.getByRole('button', { name: 'Save note' }).click();
+  await expect.poll(async () => (await notes(page)).length, { timeout: 5_000 }).toBe(before + 1);
+  return (await notes(page)).at(-1) as Awaited<ReturnType<typeof notes>>[number];
+}
+
+export const frameOf = (page: Page) => {
+  const f = page.frames().find((x) => x.url().endsWith('/reader/'));
+  if (!f) throw new Error('no reader frame');
+  return f;
+};
+
+// New project, one source, one attached PDF, opened in the reader.
+export async function openInReader(page: Page, pdf: string) {
+  await page.goto('/');
+  await page.getByLabel('Project title').fill('Reading');
+  await page.getByRole('button', { name: 'New project' }).click();
+  await expect(page.getByText('Saved', { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Add manually' }).click();
+  await page.locator('form.source-form').getByLabel('Title').fill('A source');
+  await page.getByRole('button', { name: 'Save source' }).click();
+  const input = page.getByLabel('Attach a PDF');
+  await input.setInputFiles(pdf);
+  await expect(input).toHaveValue('');
+  await page.getByRole('link', { name: 'Read' }).click();
+  return readerReady(page);
+}
