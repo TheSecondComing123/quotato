@@ -42,15 +42,6 @@ describe('lookup → ingest, all recordings', () => {
   });
 });
 
-// Known gap against derived.json, kept as a difference rather than an edit to the frozen golden:
-// - kirk: Crossref sends subtitle ["A Documentary Reader"]; N3 joins it, the golden doesn't.
-const KNOWN: Record<string, Record<string, unknown>> = {
-  'rec-kirk-editor-only': {
-    title: 'The Civil Rights Movement: A Documentary Reader',
-    'title-short': 'The Civil Rights Movement',
-  },
-};
-
 describe('ingest matches derived.json', () => {
   const cases = (derived.cases as { id: string; recorded?: string; normalized?: object }[]).filter((c) => c.recorded);
   it('has the 11 recorded cases', () => expect(cases).toHaveLength(11));
@@ -58,9 +49,7 @@ describe('ingest matches derived.json', () => {
   it.each(cases.map((c) => [c.id, c] as const))('%s', async (_, c) => {
     const { ingested } = await resolve(detect(recording(c.recorded as string).id) as Identifier);
     if (!ingested.ok) throw new Error(ingested.error.code);
-    const known = KNOWN[c.id];
-    expect(ingested.value.csl).toEqual({ ...c.normalized, ...known });
-    if (known) expect(ingested.value.csl).not.toEqual(c.normalized);
+    expect(ingested.value.csl).toEqual(c.normalized);
   });
 });
 

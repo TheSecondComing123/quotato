@@ -209,20 +209,21 @@
       "normalized": {
         "type": "book",
         "editor": [{ "family": "Kirk", "given": "John A." }],
-        "title": "The Civil Rights Movement",
+        "title": "The Civil Rights Movement: A Documentary Reader",
+        "title-short": "The Civil Rights Movement",
         "publisher": "Wiley",
         "issued": { "date-parts": [[2020]] },
         "DOI": "10.1002/9781119414261"
       },
       "locator": { "label": "page", "value": "15" },
       "mla": {
-        "entry": "Kirk, John A., editor. <i>The Civil Rights Movement</i>. Wiley, 2020, https://doi.org/10.1002/9781119414261.",
+        "entry": "Kirk, John A., editor. <i>The Civil Rights Movement: A Documentary Reader</i>. Wiley, 2020, https://doi.org/10.1002/9781119414261.",
         "inText": "(Kirk 15)"
       },
       "chicago": {
-        "noteFull": "John A. Kirk, ed., <i>The Civil Rights Movement</i> (Wiley, 2020), 15, https://doi.org/10.1002/9781119414261.",
+        "noteFull": "John A. Kirk, ed., <i>The Civil Rights Movement: A Documentary Reader</i> (Wiley, 2020), 15, https://doi.org/10.1002/9781119414261.",
         "noteShort": "Kirk, <i>The Civil Rights Movement</i>, 15.",
-        "bibliography": "Kirk, John A., ed. <i>The Civil Rights Movement</i>. Wiley, 2020. https://doi.org/10.1002/9781119414261."
+        "bibliography": "Kirk, John A., ed. <i>The Civil Rights Movement: A Documentary Reader</i>. Wiley, 2020. https://doi.org/10.1002/9781119414261."
       },
       "defects": ["no place of publication"]
     },

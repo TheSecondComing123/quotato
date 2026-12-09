@@ -78,10 +78,6 @@ test.beforeEach(async ({ context }) => {
 
 for (const c of derived.filter((c) => c.recorded)) {
   test(`${c.id}: paste, look up, render and copy every mode`, async ({ page }) => {
-    // Golden error, not an app bug: Crossref sends the subtitle "A Documentary Reader", the golden's own
-    // rule N3 joins it, and the book's title has it; the frozen golden left it out. Kept failing until the
-    // golden is re-frozen on purpose.
-    test.fail(c.id === 'rec-kirk-editor-only', 'golden omits the subtitle that rule N3 adds');
     const identifier: string = JSON.parse(readFileSync(`${dir}/${c.recorded}`, 'utf8')).id;
     await fresh(page);
     await pasteText(page, identifier);
