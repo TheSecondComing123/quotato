@@ -3,11 +3,15 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "vite build",
+    "build": "node build.mjs",
     "typecheck": "tsc -p ."
   },
   "devDependencies": {
     "typescript": "^6.0.3",
     "vite": "^8.4.2"
+  },
+  "dependencies": {
+    "@quotato/core": "workspace:*",
+    "pdfjs-dist": "6.5.438"
   }
 }

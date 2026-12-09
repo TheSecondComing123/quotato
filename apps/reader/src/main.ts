@@ -1,2 +1,284 @@
-// M3 builds the reader (decision 0005). M0 only proves the IIFE build lands in the app's static files.
-parent.postMessage({ type: 'hello' }, '*');
+import './guard';
+import {
+  type CanonicalPage,
+  canonicalPage,
+  itemAt,
+  selection,
+  type TextItemLike,
+  toRaw,
+} from '@quotato/core/reader/canonical';
+import { type FromReader, type Highlight, MAX_QUOTE, type ToReader } from '@quotato/core/reader/protocol';
+import * as pdfjs from 'pdfjs-dist';
+
+// The reader (R7, decision 0005): PDF.js in an opaque-origin frame. It keeps no storage; everything goes
+// to the app over one MessagePort, and the app checks it.
+const SCALE = 1.25;
+const appOrigin = location.origin; // the URL's origin; this document's own origin is opaque
+const pagesEl = document.getElementById('pages') as HTMLElement;
+let port: MessagePort;
+let worker: Worker | undefined;
+let doc: pdfjs.PDFDocumentProxy | undefined;
+let assetFailed = false;
+let highlights: Highlight[] = [];
+
+type Content = Awaited<ReturnType<pdfjs.PDFPageProxy['getTextContent']>>;
+interface PageState {
+  n: number;
+  el: HTMLElement;
+  viewport: pdfjs.PageViewport;
+  content: Content;
+  canon: CanonicalPage | null; // null: no exact offset map, so no capture or drawing on this page
+  rendered: boolean;
+  divs?: HTMLElement[];
+  divIndex?: Map<Element, number>;
+  task?: pdfjs.RenderTask;
+  textLayer?: pdfjs.TextLayer;
+}
+const pages: PageState[] = [];
+
+const send = (m: FromReader) => port.postMessage(m);
+
+// CMaps, standard fonts and wasm come from the app over the port; the app allowlists names.
+let reqId = 0;
+const pendingAssets = new Map<number, { resolve: (d: Uint8Array) => void; reject: (e: Error) => void }>();
+class PortBinaryDataFactory {
+  fetch({ kind, filename }: { kind: 'cMapUrl' | 'standardFontDataUrl' | 'wasmUrl'; filename: string }) {
+    const id = ++reqId;
+    return new Promise<Uint8Array>((resolve, reject) => {
+      pendingAssets.set(id, {
+        resolve,
+        reject: (e) => {
+          if (kind === 'cMapUrl') assetFailed = true;
+          reject(e);
+        },
+      });
+      send({ type: 'asset-req', id, kind, filename });
+    });
+  }
+}
+
+const withTimeout = <T>(p: Promise<T>, ms: number, message: string) =>
+  Promise.race([p, new Promise<never>((_, reject) => setTimeout(() => reject(new Error(message)), ms))]);
+
+async function open(data: ArrayBuffer) {
+  const task = pdfjs.getDocument({
+    data: new Uint8Array(data),
+    useWorkerFetch: false,
+    useSystemFonts: false,
+    BinaryDataFactory: PortBinaryDataFactory,
+    enableXfa: false,
+  });
+  // With `workerPort` a blocked worker hangs silently (decision 0005 follow-up).
+  doc = await withTimeout(task.promise, 30_000, 'The PDF reader did not start.');
+  const texts: string[] = [];
+  for (let n = 1; n <= doc.numPages; n++) {
+    const page = await doc.getPage(n);
+    const viewport = page.getViewport({ scale: SCALE });
+    const el = document.createElement('div');
+    el.className = 'page';
+    el.dataset.page = String(n);
+    el.style.width = `${viewport.width}px`;
+    el.style.height = `${viewport.height}px`;
+    el.style.setProperty('--total-scale-factor', String(SCALE));
+    pagesEl.append(el);
+    const content = await page.getTextContent({ disableNormalization: true, includeMarkedContent: true });
+    const items = content.items as TextItemLike[];
+    const canon = canonicalPage(items);
+    const raw = items.map((i) => (i.str === undefined ? '' : i.str + (i.hasEOL ? '\n' : ''))).join('');
+    texts.push(canon?.text ?? raw.normalize('NFKC'));
+    pages.push({ n, el, viewport, content, canon, rendered: false });
+    visible.observe(el);
+  }
+  send({ type: 'pages', pages: texts, complete: !assetFailed });
+}
+
+// Pages render only near the viewport (decision 0005: all 288 at once is too slow at 6x throttling).
+const visible = new IntersectionObserver(
+  (entries) => {
+    for (const e of entries) {
+      const ps = pages[Number((e.target as HTMLElement).dataset.page) - 1];
+      if (!ps) continue;
+      if (e.isIntersecting) void render(ps);
+      else unrender(ps);
+    }
+  },
+  { rootMargin: '150% 0px' },
+);
+
+async function render(ps: PageState) {
+  if (ps.rendered || !doc) return;
+  ps.rendered = true;
+  const page = await doc.getPage(ps.n);
+  if (!ps.rendered) return;
+  const { viewport } = ps;
+  const dpr = devicePixelRatio || 1;
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.floor(viewport.width * dpr);
+  canvas.height = Math.floor(viewport.height * dpr);
+  canvas.style.width = `${viewport.width}px`;
+  canvas.style.height = `${viewport.height}px`;
+  const textDiv = document.createElement('div');
+  textDiv.className = 'textLayer';
+  ps.el.append(canvas, textDiv);
+  ps.textLayer = new pdfjs.TextLayer({ textContentSource: ps.content, container: textDiv, viewport });
+  ps.task = page.render({ canvas, viewport, ...(dpr !== 1 && { transform: [dpr, 0, 0, dpr, 0, 0] }) });
+  try {
+    await ps.textLayer.render();
+  } catch {
+    return; // cancelled by unrender
+  }
+  if (!ps.rendered) return;
+  ps.divs = ps.textLayer.textDivs;
+  ps.divIndex = new Map(ps.divs.map((d, i) => [d, i]));
+  draw(ps);
+  ps.task.promise.catch(() => {}); // cancelled renders reject
+}
+
+function unrender(ps: PageState) {
+  if (!ps.rendered) return;
+  ps.rendered = false;
+  ps.task?.cancel();
+  ps.textLayer?.cancel();
+  ps.el.replaceChildren();
+  delete ps.divs;
+  delete ps.divIndex;
+}
+
+// A raw offset as a DOM point in the text layer. Empty items and line ends have no text node, so a start
+// moves forward to the next text and an end moves back to the previous one.
+function domPoint(ps: PageState, raw: number, side: 'start' | 'end'): [Text, number] | null {
+  if (!ps.canon || !ps.divs) return null;
+  let { k, offset } = itemAt(ps.canon, raw);
+  const text = (i: number) => {
+    const node = ps.divs?.[i]?.firstChild;
+    return node instanceof Text && node.isConnected && node.length > 0 ? node : null;
+  };
+  if (side === 'start') {
+    for (; k < ps.divs.length; k++, offset = 0) {
+      const t = text(k);
+      if (t && offset < t.length) return [t, offset];
+    }
+    return null;
+  }
+  if (offset === 0) k--;
+  for (offset = offset === 0 ? Number.POSITIVE_INFINITY : offset; k >= 0; k--, offset = Number.POSITIVE_INFINITY) {
+    const t = text(k);
+    if (t) return [t, Math.min(offset, t.length)];
+  }
+  return null;
+}
+
+function draw(ps: PageState) {
+  ps.el.querySelector('.hl-layer')?.remove();
+  if (!ps.canon || !ps.divs) return;
+  const layer = document.createElement('div');
+  layer.className = 'hl-layer';
+  const origin = ps.el.getBoundingClientRect();
+  for (const h of highlights) {
+    if (h.page !== ps.n) continue;
+    const a = domPoint(ps, toRaw(ps.canon, h.start, 'start'), 'start');
+    const b = domPoint(ps, toRaw(ps.canon, h.end, 'end'), 'end');
+    if (!a || !b) continue;
+    const range = document.createRange();
+    range.setStart(...a);
+    range.setEnd(...b);
+    for (const r of range.getClientRects()) {
+      if (r.width < 0.5 || r.height < 0.5) continue;
+      const d = document.createElement('div');
+      d.className = 'hl';
+      d.dataset.note = h.id;
+      d.style.left = `${r.left - origin.left}px`;
+      d.style.top = `${r.top - origin.top}px`;
+      d.style.width = `${r.width}px`;
+      d.style.height = `${r.height}px`;
+      layer.append(d);
+    }
+  }
+  ps.el.querySelector('.textLayer')?.before(layer);
+}
+
+// A selection boundary as a page and raw offset. A boundary between elements (a drag that ends past the
+// text) snaps to the nearest text node inside: forward for a start, back for an end.
+function rawPoint(node: Node, offset: number, side: 'start' | 'end'): { n: number; raw: number } | null {
+  let t: Text | null = null;
+  let off = offset;
+  if (node instanceof Text) t = node;
+  else {
+    const at = document.createRange();
+    at.setStart(node, offset);
+    const walk = document.createTreeWalker(pagesEl, NodeFilter.SHOW_TEXT);
+    for (let c = walk.nextNode(); c; c = walk.nextNode()) {
+      const before = at.comparePoint(c, 0) > 0; // c starts after the boundary
+      if (side === 'start' && before) {
+        t = c as Text;
+        off = 0;
+        break;
+      }
+      if (side === 'end') {
+        if (before) break;
+        t = c as Text;
+        off = (c as Text).length;
+      }
+    }
+  }
+  const span = t?.parentElement;
+  const ps = pages[Number(span?.closest<HTMLElement>('.page')?.dataset.page) - 1];
+  const k = span && ps?.divIndex?.get(span);
+  if (!ps?.canon || k === undefined || k === null) return null;
+  return { n: ps.n, raw: (ps.canon.base[k] as number) + off };
+}
+
+function capture() {
+  const sel = getSelection();
+  if (!sel || sel.rangeCount === 0 || sel.isCollapsed) return;
+  const r = sel.getRangeAt(0);
+  const a = rawPoint(r.startContainer, r.startOffset, 'start');
+  if (!a) return;
+  const ps = pages[a.n - 1] as PageState;
+  if (!ps.canon) return;
+  let b = rawPoint(r.endContainer, r.endOffset, 'end');
+  // Clamped to one page: a selection that runs on ends at its first page's end.
+  if (!b || b.n !== a.n) b = { n: a.n, raw: ps.canon.raw.length };
+  if (b.raw <= a.raw) return;
+  const s = selection(ps.canon, a.raw, b.raw);
+  if (!s) return;
+  if (s.end - s.start > MAX_QUOTE) {
+    send({ type: 'error', message: 'That selection is too long for one note.' });
+    return;
+  }
+  send({ type: 'selection', page: a.n, ...s });
+}
+
+let selTimer: ReturnType<typeof setTimeout> | undefined;
+document.addEventListener('selectionchange', () => {
+  clearTimeout(selTimer);
+  selTimer = setTimeout(capture, 100);
+});
+
+function onMessage({ data: m }: MessageEvent<ToReader>) {
+  if (m.type === 'init') {
+    worker = new Worker(URL.createObjectURL(new Blob([m.worker], { type: 'text/javascript' })));
+    pdfjs.GlobalWorkerOptions.workerPort = worker;
+    send({ type: 'ready' });
+  } else if (m.type === 'asset') {
+    const p = pendingAssets.get(m.id);
+    pendingAssets.delete(m.id);
+    if (m.ok) p?.resolve(new Uint8Array(m.data));
+    else p?.reject(new Error(m.error));
+  } else if (m.type === 'open') {
+    open(m.pdf).catch((e: unknown) =>
+      send({ type: 'error', message: e instanceof Error ? e.message : 'The PDF could not be opened.' }),
+    );
+  } else if (m.type === 'draw') {
+    highlights = m.highlights;
+    for (const ps of pages) if (ps.divs) draw(ps);
+  }
+}
+
+addEventListener('message', function onPort(e) {
+  if (e.source !== parent || e.origin !== appOrigin || e.data?.type !== 'port' || !e.ports[0]) return;
+  removeEventListener('message', onPort);
+  port = e.ports[0];
+  port.onmessage = onMessage;
+});
+parent.postMessage({ type: 'hello' }, appOrigin);
