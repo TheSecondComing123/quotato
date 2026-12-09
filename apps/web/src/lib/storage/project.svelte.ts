@@ -40,7 +40,10 @@ export class ProjectSession {
   private provider: IndexeddbPersistence | undefined;
   private release: (() => void) | undefined;
 
-  constructor(readonly projectId: string) {}
+  constructor(
+    readonly projectId: string,
+    private readonly newTitle: string = strings.untitledProject,
+  ) {}
 
   async open() {
     if (await this.acquire(false)) await this.attach();
@@ -91,7 +94,7 @@ export class ProjectSession {
     this.provider = new IndexeddbPersistence(dbName(this.projectId), this.doc);
     await this.provider.whenSynced;
     if (this.doc.getMap('meta').size === 0) {
-      createProject(this.doc, { id: this.projectId, title: strings.untitledProject, style: 'mla-9' });
+      createProject(this.doc, { id: this.projectId, title: this.newTitle, style: 'mla-9' });
     }
     this.watch();
     this.trackSaves(this.provider);

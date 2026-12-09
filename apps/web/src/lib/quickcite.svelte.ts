@@ -1,0 +1,79 @@
+import { err, type Result } from '@quotato/core/errors';
+import { findByIdentifier } from '@quotato/core/model/dedup';
+import type { CslItem, ID, Origin } from '@quotato/core/model/types';
+import { createSource, listSources, mergeCsl, setSourceFields } from '@quotato/core/model/ydoc';
+import { detect, type Identifier } from '@quotato/core/sources/detect';
+import type { ProjectSession } from './storage/project.svelte.ts';
+import { rpc } from './workers/rpc.ts';
+
+type Lookup = Result<{ csl: Omit<CslItem, 'id'>; provenance: Record<string, Origin> }>;
+
+// D9: the lookup worker loads on the first paste, not with the page.
+let call: ((req: { identifier: Identifier }) => Promise<Lookup>) | undefined;
+const lookupWorker = () =>
+  (call ??= rpc<{ identifier: Identifier }, Lookup>(
+    new Worker(new URL('./workers/lookup.worker.ts', import.meta.url), { type: 'module' }),
+    () => err('R001', 'lookup worker failed to load'),
+    () => {
+      call = undefined;
+    },
+  ));
+
+export type PasteResult = { kind: 'none' } | { kind: 'existing' | 'new'; id: ID };
+
+export function paste(session: ProjectSession, text: string): PasteResult {
+  const identifier = detect(text);
+  if (!identifier) return { kind: 'none' };
+  const existing = findByIdentifier(session.doc, identifier);
+  if (existing) return { kind: 'existing', id: existing };
+  let id = '';
+  session.write((doc) => {
+    id = createSource(doc, {
+      csl: { type: identifier.kind === 'doi' ? 'article-journal' : 'book' },
+      ids: identifier.kind === 'doi' ? { doi: identifier.value } : { isbn: [identifier.value] },
+      lookup: 'pending',
+    });
+  });
+  void resolve(session, id, identifier);
+  return { kind: 'new', id };
+}
+
+const inFlight = new Set<ID>();
+
+// Offline or a network error keeps the source pending for the next retry; any other failure is final
+// and offers the manual form.
+async function resolve(session: ProjectSession, id: ID, identifier: Identifier) {
+  if (inFlight.has(id)) return;
+  inFlight.add(id);
+  try {
+    const r = await lookupWorker()({ identifier });
+    if (session.mode !== 'writer') return;
+    if (r.ok) {
+      session.write((doc) => {
+        mergeCsl(doc, id, r.value.csl, r.value.provenance);
+        setSourceFields(doc, id, { lookup: 'done' });
+      });
+    } else if (!RETRYABLE.has(r.error.code)) {
+      session.write((doc) => setSourceFields(doc, id, { lookup: 'failed' }));
+    }
+  } finally {
+    inFlight.delete(id);
+  }
+}
+
+// R001: offline, network or CSP failure. Everything else (not found, bad response) is final.
+const RETRYABLE = new Set<string>(['R001']);
+
+// Retried at start and whenever the browser comes back online.
+export function retryPending(session: ProjectSession) {
+  if (session.mode !== 'writer') return;
+  for (const s of listSources(session.doc)) {
+    if (s.lookup !== 'pending') continue;
+    const identifier = s.ids.doi
+      ? ({ kind: 'doi', value: s.ids.doi } as const)
+      : s.ids.isbn?.[0]
+        ? ({ kind: 'isbn', value: s.ids.isbn[0] } as const)
+        : undefined;
+    if (identifier) void resolve(session, s.id, identifier);
+  }
+}
