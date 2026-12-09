@@ -53,3 +53,8 @@ Keep the S1f design: call `navigator.clipboard.write` synchronously in the click
 6. Open TextEdit (Format > Make Rich Text), press Cmd+V: italics must survive there too.
 7. Repeat steps 3 to 5 with delay `3000`. Note whether Safari shows a "Paste" bubble or refuses (status starting with `error:`).
 8. Record pass or fail and the Safari version here, then set Status to accepted.
+
+## Safari 27.2 (real Safari, safaridriver, 2026-12-09)
+
+- Delay 50 ms: the write succeeded and the system clipboard (read with `pbpaste` and AppleScript) held both `text/plain` and `text/html`.
+- Delay 3000 ms: inconclusive. The automated click did not register in that run, so the long-delay path is still unchecked in real Safari; M1's copy test covers it.

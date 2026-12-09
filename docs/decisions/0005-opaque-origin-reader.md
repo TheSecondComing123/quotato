@@ -124,3 +124,9 @@ What got throttled:
 All 6 runs opened all 288 pages on our worker (`portIsOurWorker` true).
 
 Result: 4x passes (worst 117 ms, under 200). 6x fails the bar in 1 of 3 runs (218 ms). Since the worker was not slowed, a real slow device would likely do worse than these numbers. This supports rendering pages lazily in M3 instead of all 288 at once; the real Chromebook check is still open.
+
+## Safari 27.2 (real Safari, safaridriver, 2026-12-09)
+
+- Reader checks pass: opaque origin (`self.origin` null; parent, `localStorage` and cookies throw), real worker on every file, CMaps, standard font and `openjpeg.wasm` fetched, CJK text `Hello ASCII\n日本語テスト`.
+- A real mouse drag in the frame gave a selection with `"valid":true`.
+- 288 pages, all rendered at once: two runs finished, worst app lateness 773 ms and 146 ms. Later runs in the same automated window hung, so there is no third number. The 773 ms run fails the 200 ms bar in all-pages mode; M3 renders only visible pages and must rerun this probe in Safari.
