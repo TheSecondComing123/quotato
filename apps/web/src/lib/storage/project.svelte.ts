@@ -1,0 +1,130 @@
+import { createProject, readProject } from '@quotato/core/model/ydoc';
+import { IndexeddbPersistence } from 'y-indexeddb';
+import * as Y from 'yjs';
+import { strings } from '#lib/strings.ts';
+
+// R9 / D5: one writer per project. The Web Lock holder attaches y-indexeddb; any other tab loads a
+// one-shot snapshot, never writes, and can take the lock over.
+export type Mode = 'loading' | 'writer' | 'reader';
+
+const dbName = (projectId: string) => `quotato:${projectId}`;
+
+// Reads y-indexeddb's update log without attaching a provider: IndexeddbPersistence writes on every
+// open, and a non-holder must never write. Relies on y-indexeddb's store name, so y-indexeddb is pinned.
+function readSnapshot(projectId: string, doc: Y.Doc): Promise<void> {
+  return new Promise((resolve, reject) => {
+    const open = indexedDB.open(dbName(projectId));
+    // The database doesn't exist yet: abort so this read doesn't create it.
+    open.onupgradeneeded = () => open.transaction?.abort();
+    open.onerror = () => (open.error?.name === 'AbortError' ? resolve() : reject(open.error));
+    open.onsuccess = () => {
+      const db = open.result;
+      const all = db.transaction('updates').objectStore('updates').getAll();
+      all.onsuccess = () => {
+        Y.transact(doc, () => {
+          for (const u of all.result as Uint8Array[]) Y.applyUpdate(doc, u);
+        });
+        db.close();
+        resolve();
+      };
+      all.onerror = () => reject(all.error);
+    };
+  });
+}
+
+export class ProjectSession {
+  mode: Mode = $state('loading');
+  version = $state(0); // bumps on every doc change so views re-read
+  saving = $state(0); // writes not yet committed to IndexedDB
+  doc = new Y.Doc();
+  private provider: IndexeddbPersistence | undefined;
+  private release: (() => void) | undefined;
+
+  constructor(readonly projectId: string) {}
+
+  async open() {
+    if (await this.acquire(false)) await this.attach();
+    else {
+      await readSnapshot(this.projectId, this.doc);
+      this.watch();
+      this.mode = 'reader';
+    }
+  }
+
+  // "Use it here": steal the lock, then re-read IndexedDB with a fresh doc. The old tab's in-flight
+  // writes were issued before this tab's read transaction, so IndexedDB orders them first.
+  async takeOver() {
+    await this.acquire(true);
+    this.doc.destroy();
+    this.doc = new Y.Doc();
+    await this.attach();
+  }
+
+  // Every edit goes through here; a tab without the lock refuses instead of writing.
+  write(fn: (doc: Y.Doc) => void) {
+    if (this.mode !== 'writer') throw new Error('not the writer');
+    fn(this.doc);
+  }
+
+  close() {
+    this.provider?.destroy();
+    this.release?.();
+  }
+
+  private acquire(steal: boolean): Promise<boolean> {
+    return new Promise((acquired) => {
+      navigator.locks
+        .request(dbName(this.projectId), steal ? { steal: true } : { ifAvailable: true }, (lock) => {
+          if (!lock) return acquired(false);
+          acquired(true);
+          return new Promise<void>((r) => {
+            this.release = r;
+          });
+        })
+        .catch((e: unknown) => {
+          if (e instanceof DOMException && e.name === 'AbortError') this.lost();
+        });
+    });
+  }
+
+  private async attach() {
+    this.provider = new IndexeddbPersistence(dbName(this.projectId), this.doc);
+    await this.provider.whenSynced;
+    if (this.doc.getMap('meta').size === 0) {
+      createProject(this.doc, { id: this.projectId, title: strings.untitledProject, style: 'mla-9' });
+    }
+    this.watch();
+    this.trackSaves(this.provider);
+    this.mode = 'writer';
+  }
+
+  // y-indexeddb doesn't await its writes, and a page that navigates away drops an uncommitted
+  // IndexedDB transaction. Its listener issues the readwrite transaction first; a readonly one on the
+  // same store, created after it, completes only once that write has committed.
+  private trackSaves(provider: IndexeddbPersistence) {
+    this.doc.on('update', (_u: Uint8Array, origin: unknown) => {
+      if (origin === provider || !provider.db || this.provider !== provider) return;
+      this.saving++;
+      const tx = provider.db.transaction('updates');
+      tx.oncomplete = tx.onabort = tx.onerror = () => this.saving--;
+    });
+  }
+
+  // Another tab stole the lock: stop accepting edits now; destroy() closes the database only after
+  // the transactions already issued have finished.
+  private lost() {
+    this.mode = 'reader';
+    this.provider?.destroy();
+    this.provider = undefined;
+  }
+
+  private watch() {
+    this.doc.on('update', () => this.version++);
+    this.version++;
+  }
+
+  get title() {
+    this.version;
+    return readProject(this.doc).title;
+  }
+}

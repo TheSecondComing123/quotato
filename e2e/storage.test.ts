@@ -1,0 +1,123 @@
+import { expect, type Page, test } from '@playwright/test';
+
+type Hook = {
+  session: {
+    mode: string;
+    doc: unknown;
+    write(fn: (doc: unknown) => void): void;
+  };
+};
+
+type AttachBlob = (session: unknown, sourceId: string | undefined, file: File) => Promise<{ sha256: string }>;
+
+const projectUrl = '/?p=01936d2a-0000-7000-8000-000000000001';
+
+async function addSource(page: Page, title: string) {
+  await page.getByLabel('Source title').fill(title);
+  await page.getByRole('button', { name: 'Add source' }).click();
+  await expect(page.getByRole('listitem').filter({ hasText: title })).toBeVisible();
+  await expect(page.getByText('Saved', { exact: true })).toBeVisible();
+}
+
+// Rows in y-indexeddb's update log: any write by any tab adds one.
+const updateRows = (page: Page) =>
+  page.evaluate(
+    () =>
+      new Promise<number>((resolve) => {
+        const r = indexedDB.open('quotato:01936d2a-0000-7000-8000-000000000001');
+        r.onsuccess = () => {
+          const c = r.result.transaction('updates').objectStore('updates').count();
+          c.onsuccess = () => {
+            r.result.close();
+            resolve(c.result);
+          };
+        };
+      }),
+  );
+
+test('a source survives reload', async ({ page }) => {
+  await page.goto(projectUrl);
+  await addSource(page, 'The souls of Black folk');
+  await page.reload();
+  await expect(page.getByRole('listitem')).toHaveText(['The souls of Black folk']);
+});
+
+test('a blob and its reference survive reload', async ({ page }) => {
+  await page.goto(projectUrl);
+  await addSource(page, 'With a file');
+  const sha = await page.evaluate(async () => {
+    const q = (window as unknown as { quotato: Hook & { attachBlob: AttachBlob } }).quotato;
+    const doc = q.session.doc as { getMap(n: string): Map<string, unknown> };
+    const sourceId = [...doc.getMap('sources').keys()][0];
+    const ref = await q.attachBlob(
+      q.session,
+      sourceId,
+      new File(['%PDF-1.7 test'], 'a.pdf', { type: 'application/pdf' }),
+    );
+    return ref.sha256;
+  });
+  await page.reload();
+  await expect(page.getByRole('listitem')).toHaveText(['With a file']);
+  const stored = await page.evaluate(
+    (key) =>
+      new Promise<string | null>((resolve) => {
+        const r = indexedDB.open('quotato-files');
+        r.onsuccess = () => {
+          const g = r.result.transaction('blobs').objectStore('blobs').get(key);
+          g.onsuccess = async () => resolve(g.result ? await (g.result as Blob).text() : null);
+        };
+      }),
+    `01936d2a-0000-7000-8000-000000000001:${sha}`,
+  );
+  expect(stored).toBe('%PDF-1.7 test');
+});
+
+test('a second tab is read-only, never writes, and can take over mid-write without losing data', async ({
+  context,
+}) => {
+  const a = await context.newPage();
+  await a.goto(projectUrl);
+  await addSource(a, 'First');
+
+  const rowsBefore = await updateRows(a);
+  const b = await context.newPage();
+  await b.goto(projectUrl);
+  await expect(b.getByRole('status')).toContainText('This project is open in another tab. Use it here?');
+  await expect(b.getByRole('listitem')).toHaveText(['First']);
+  await expect(b.getByRole('button', { name: 'Add source' })).toBeDisabled();
+  expect(await updateRows(a)).toBe(rowsBefore);
+
+  // 300 edits, each its own IndexedDB transaction, then take over while they are still in flight.
+  await a.evaluate(async () => {
+    const { session } = (window as unknown as { quotato: Hook }).quotato;
+    const doc = session.doc as {
+      transact(f: () => void): void;
+      getMap(n: string): { set(k: string, v: unknown): void };
+    };
+    for (let i = 0; i < 300; i++) doc.transact(() => doc.getMap('bulk').set(String(i), i));
+  });
+  await b.getByRole('button', { name: 'Use it here' }).click();
+  await expect(b.getByRole('button', { name: 'Add source' })).toBeEnabled();
+  await expect(a.getByRole('status')).toBeVisible();
+  await expect(a.getByRole('button', { name: 'Add source' })).toBeDisabled();
+  await addSource(b, 'Second');
+
+  await b.reload();
+  await expect(b.getByRole('listitem')).toHaveText(['First', 'Second']);
+  const bulk = await b.evaluate(() => {
+    const doc = (window as unknown as { quotato: Hook }).quotato.session.doc as {
+      getMap(n: string): { size: number };
+    };
+    return doc.getMap('bulk').size;
+  });
+  expect(bulk).toBe(300);
+});
+
+test('a full disk shows a message', async ({ page }) => {
+  await page.goto(projectUrl);
+  await expect(page.getByRole('button', { name: 'Add source' })).toBeEnabled();
+  await page.evaluate(() => {
+    Promise.reject(new DOMException('full', 'QuotaExceededError'));
+  });
+  await expect(page.getByRole('alert')).toContainText('out of storage space');
+});

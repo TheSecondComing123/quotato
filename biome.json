@@ -27,9 +27,17 @@
       "quoteStyle": "single"
     }
   },
-  "linter": {
-    "rules": {
-      "recommended": true
+  "overrides": [
+    {
+      "includes": ["**/*.svelte"],
+      "linter": {
+        "rules": {
+          "correctness": {
+            "noUnusedImports": "off",
+            "noUnusedVariables": "off"
+          }
+        }
+      }
     }
-  }
+  ]
 }

@@ -26,11 +26,12 @@ const notes = (doc: Y.Doc) => doc.getMap<Y.Map<unknown>>('notes');
 // Part of the file format; the PoC has no logic for questions (PRD non-goals).
 export const questions = (doc: Y.Doc) => doc.getMap<Y.Map<unknown>>('questions');
 
-export function createProject(doc: Y.Doc, init: Pick<Project, 'title' | 'style'>): Project {
+// The id comes first because it names the project's IndexedDB database.
+export function createProject(doc: Y.Doc, init: Pick<Project, 'id' | 'title' | 'style'>): Project {
   const project: Project = {
     schemaVersion: SCHEMA_VERSION,
     minClientVersion: MIN_CLIENT_VERSION,
-    id: uuidv7(),
+    id: init.id,
     title: init.title,
     style: init.style,
     locale: 'en-US',

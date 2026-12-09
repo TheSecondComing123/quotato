@@ -123,7 +123,7 @@ describe('records', () => {
   it('reads records that match the JSON Schema', () => {
     const ajv = new Ajv({ allErrors: true });
     const doc = new Y.Doc();
-    createProject(doc, { title: 'NHD 2027', style: 'chicago-17-notes' });
+    createProject(doc, { id: uuidv7(), title: 'NHD 2027', style: 'chicago-17-notes' });
     const id = createSource(doc, { csl: book, ids: { isbn: ['9780226309958'] } });
     const noteId = createNote(doc, {
       sourceId: id,

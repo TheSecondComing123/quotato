@@ -1,0 +1,62 @@
+import type { BlobRef, ID } from '@quotato/core/model/types';
+import { addBlobRef } from '@quotato/core/model/ydoc';
+import type { ProjectSession } from './project.svelte.ts';
+import { quotaCheck } from './quota.svelte.ts';
+
+// Files live outside the Y.Doc: `blobs` keyed projectId:sha256, `pagetext` keyed
+// projectId:sha256:extractor (immutable once written).
+const DB = 'quotato-files';
+
+let db: Promise<IDBDatabase> | undefined;
+function open(): Promise<IDBDatabase> {
+  db ??= new Promise((resolve, reject) => {
+    const r = indexedDB.open(DB, 1);
+    r.onupgradeneeded = () => {
+      r.result.createObjectStore('blobs');
+      r.result.createObjectStore('pagetext');
+    };
+    r.onsuccess = () => resolve(r.result);
+    r.onerror = () => reject(r.error);
+  });
+  return db;
+}
+
+async function run<T>(store: 'blobs' | 'pagetext', mode: IDBTransactionMode, op: (s: IDBObjectStore) => IDBRequest<T>) {
+  const tx = (await open()).transaction(store, mode);
+  const req = op(tx.objectStore(store));
+  return new Promise<T>((resolve, reject) => {
+    tx.oncomplete = () => resolve(req.result);
+    tx.onerror = tx.onabort = () => {
+      quotaCheck(tx.error);
+      reject(tx.error);
+    };
+  });
+}
+
+const hex = (buf: ArrayBuffer) => Array.from(new Uint8Array(buf), (b) => b.toString(16).padStart(2, '0')).join('');
+
+export async function sha256(bytes: ArrayBuffer) {
+  return hex(await crypto.subtle.digest('SHA-256', bytes));
+}
+
+export async function putBlob(projectId: ID, bytes: ArrayBuffer, mime: string, name: string): Promise<BlobRef> {
+  const ref = { sha256: await sha256(bytes), mime, bytes: bytes.byteLength, name };
+  await run('blobs', 'readwrite', (s) => s.put(new Blob([bytes], { type: mime }), `${projectId}:${ref.sha256}`));
+  return ref;
+}
+
+export const getBlob = (projectId: ID, sha: string) =>
+  run<Blob | undefined>('blobs', 'readonly', (s) => s.get(`${projectId}:${sha}`));
+
+export const putPageText = (projectId: ID, sha: string, extractor: number, pages: string[]) =>
+  run('pagetext', 'readwrite', (s) => s.put(pages, `${projectId}:${sha}:${extractor}`));
+
+export const getPageText = (projectId: ID, sha: string, extractor: number) =>
+  run<string[] | undefined>('pagetext', 'readonly', (s) => s.get(`${projectId}:${sha}:${extractor}`));
+
+// The blob is stored before the reference, so a reference never points at a missing file.
+export async function attachBlob(session: ProjectSession, sourceId: ID, file: File) {
+  const ref = await putBlob(session.projectId, await file.arrayBuffer(), file.type, file.name);
+  session.write((doc) => addBlobRef(doc, sourceId, ref));
+  return ref;
+}
