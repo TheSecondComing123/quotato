@@ -13,9 +13,10 @@ type AttachBlob = (session: unknown, sourceId: string | undefined, file: File) =
 const projectUrl = '/?p=01936d2a-0000-7000-8000-000000000001';
 
 async function addSource(page: Page, title: string) {
-  await page.getByLabel('Source title').fill(title);
-  await page.getByRole('button', { name: 'Add source' }).click();
-  await expect(page.getByRole('listitem').filter({ hasText: title })).toBeVisible();
+  await page.getByRole('button', { name: 'Add manually' }).click();
+  await page.getByLabel('Title', { exact: true }).fill(title);
+  await page.getByRole('button', { name: 'Save source' }).click();
+  await expect(page.locator('li[data-source] h3').filter({ hasText: title })).toBeVisible();
   await expect(page.getByText('Saved', { exact: true })).toBeVisible();
 }
 
@@ -39,7 +40,7 @@ test('a source survives reload', async ({ page }) => {
   await page.goto(projectUrl);
   await addSource(page, 'The souls of Black folk');
   await page.reload();
-  await expect(page.getByRole('listitem')).toHaveText(['The souls of Black folk']);
+  await expect(page.locator('li[data-source] h3')).toHaveText(['The souls of Black folk']);
 });
 
 test('a blob and its reference survive reload', async ({ page }) => {
@@ -57,7 +58,7 @@ test('a blob and its reference survive reload', async ({ page }) => {
     return ref.sha256;
   });
   await page.reload();
-  await expect(page.getByRole('listitem')).toHaveText(['With a file']);
+  await expect(page.locator('li[data-source] h3')).toHaveText(['With a file']);
   const stored = await page.evaluate(
     (key) =>
       new Promise<string | null>((resolve) => {
@@ -83,8 +84,8 @@ test('a second tab is read-only, never writes, and can take over mid-write witho
   const b = await context.newPage();
   await b.goto(projectUrl);
   await expect(b.getByRole('status')).toContainText('This project is open in another tab. Use it here?');
-  await expect(b.getByRole('listitem')).toHaveText(['First']);
-  await expect(b.getByRole('button', { name: 'Add source' })).toBeDisabled();
+  await expect(b.locator('li[data-source] h3')).toHaveText(['First']);
+  await expect(b.getByRole('button', { name: 'Add manually' })).toBeDisabled();
   expect(await updateRows(a)).toBe(rowsBefore);
 
   // 300 edits, each its own IndexedDB transaction, then take over while they are still in flight.
@@ -97,13 +98,13 @@ test('a second tab is read-only, never writes, and can take over mid-write witho
     for (let i = 0; i < 300; i++) doc.transact(() => doc.getMap('bulk').set(String(i), i));
   });
   await b.getByRole('button', { name: 'Use it here' }).click();
-  await expect(b.getByRole('button', { name: 'Add source' })).toBeEnabled();
+  await expect(b.getByRole('button', { name: 'Add manually' })).toBeEnabled();
   await expect(a.getByRole('status')).toBeVisible();
-  await expect(a.getByRole('button', { name: 'Add source' })).toBeDisabled();
+  await expect(a.getByRole('button', { name: 'Add manually' })).toBeDisabled();
   await addSource(b, 'Second');
 
   await b.reload();
-  await expect(b.getByRole('listitem')).toHaveText(['First', 'Second']);
+  await expect(b.locator('li[data-source] h3')).toHaveText(['First', 'Second']);
   const bulk = await b.evaluate(() => {
     const doc = (window as unknown as { quotato: Hook }).quotato.session.doc as {
       getMap(n: string): { size: number };
@@ -115,7 +116,7 @@ test('a second tab is read-only, never writes, and can take over mid-write witho
 
 test('a full disk shows a message', async ({ page }) => {
   await page.goto(projectUrl);
-  await expect(page.getByRole('button', { name: 'Add source' })).toBeEnabled();
+  await expect(page.getByRole('button', { name: 'Add manually' })).toBeEnabled();
   await page.evaluate(() => {
     Promise.reject(new DOMException('full', 'QuotaExceededError'));
   });

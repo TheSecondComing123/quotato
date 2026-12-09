@@ -32,6 +32,13 @@ function readSnapshot(projectId: string, doc: Y.Doc): Promise<void> {
   });
 }
 
+// For the project list: read a project's title without taking its lock or writing.
+export async function readTitle(projectId: string): Promise<string> {
+  const doc = new Y.Doc();
+  await readSnapshot(projectId, doc);
+  return readProject(doc).title ?? strings.untitledProject;
+}
+
 export class ProjectSession {
   mode: Mode = $state('loading');
   version = $state(0); // bumps on every doc change so views re-read

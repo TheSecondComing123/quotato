@@ -1,0 +1,256 @@
+import { readFileSync } from 'node:fs';
+import { expect, type Locator, type Page, test } from '@playwright/test';
+import { replay } from './replay';
+
+type Case = Record<string, unknown> & { id: string };
+const load = (f: string) => JSON.parse(readFileSync(`packages/fixtures/golden/${f}.json`, 'utf8')).cases as Case[];
+const goldens = [...load('chicago17'), ...load('mla9')];
+const golden = (id: string) => goldens.find((c) => c.id === id) as Case & Record<string, never>;
+const notes = load('notes') as (Case & {
+  quote: string;
+  source: Record<string, unknown>;
+  locator: { label: string; value: string };
+  mla: string;
+  chicago: string;
+})[];
+
+// Golden plain text: tags removed, </p><p> turned into a blank line (notes.json). Goldens hold no entities.
+const plain = (html: string) => html.replace(/<\/p><p>/g, '\n\n').replace(/<[^>]+>/g, '');
+
+type W = { quotato: { lastCopy?: { html: string; text: string } } };
+async function copied(page: Page, button: Locator) {
+  await page.evaluate(() => {
+    delete (window as unknown as W).quotato.lastCopy;
+  });
+  await button.click();
+  await page.waitForFunction(() => (window as unknown as W).quotato.lastCopy);
+  return page.evaluate(() => (window as unknown as W).quotato.lastCopy as { html: string; text: string });
+}
+
+async function newProject(page: Page, title: string) {
+  await page.goto('/');
+  await page.getByLabel('Project title').fill(title);
+  await page.getByRole('button', { name: 'New project' }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(title);
+  await expect(page.getByText('Saved', { exact: true })).toBeVisible();
+}
+
+const source = (page: Page, heading: string) =>
+  page.locator('li[data-source]').filter({ has: page.locator('h3', { hasText: heading }) });
+
+test.beforeEach(async ({ context }) => {
+  await replay(context);
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+});
+
+test('create, list, open and reload a project; Quick cite stays out of the list', async ({ page }) => {
+  await page.goto('/cite');
+  await expect(page.getByText('Saved', { exact: true })).toBeVisible();
+  await page.goto('/');
+  await expect(page.getByText('No projects yet.')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'New project' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Open a backup' })).toBeVisible();
+
+  await newProject(page, 'History Day 2027');
+  const url = page.url();
+  await page.reload();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('History Day 2027');
+  await page.goto('/');
+  await page.getByRole('link', { name: 'History Day 2027' }).click();
+  await expect(page).toHaveURL(url);
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('History Day 2027');
+});
+
+test('manual forms for a book, an interview and a journal article render to their goldens', async ({ page }) => {
+  await newProject(page, 'Forms');
+  await page.getByLabel('Style').selectOption('chicago-17-notes');
+
+  await page.getByRole('button', { name: 'Add manually' }).click();
+  const form = page.locator('form.source-form');
+  await form.getByLabel('Author 1 first name').fill('Alex');
+  await form.getByLabel('Author 1 last name').fill('Kershaw');
+  await form.getByLabel('Title').fill("The Bedford Boys: One American Town's Ultimate D-Day Sacrifice");
+  await form.getByLabel('Publisher').fill('Da Capo Press');
+  await form.getByLabel('City').fill('Cambridge');
+  await form.getByLabel('Year').fill('2003');
+  await form.getByRole('button', { name: 'Save source' }).click();
+  const kershaw = source(page, 'The Bedford Boys');
+  const k = golden('chi-kershaw-book-one-author');
+  await expect(kershaw.locator('[data-mode=bibliography] .citation')).not.toBeEmpty();
+  expect(await copied(page, kershaw.locator('[data-mode=bibliography] button'))).toEqual({
+    html: k.bibliography,
+    text: plain(k.bibliography),
+  });
+  await kershaw.getByLabel('Page', { exact: true }).fill(k.noteFull.locator.value);
+  expect((await copied(page, kershaw.locator('[data-mode=noteFull] button'))).html).toBe(k.noteFull.html);
+  // After the first full note, the note defaults to Short.
+  await kershaw.getByLabel('Page', { exact: true }).fill(k.noteShort.locator.value);
+  expect((await copied(page, kershaw.locator('[data-mode=noteShort] button'))).html).toBe(k.noteShort.html);
+
+  await page.getByRole('button', { name: 'Add manually' }).click();
+  await form.getByLabel('Kind', { exact: true }).selectOption('interview');
+  await form.getByLabel('Person interviewed first name').fill('Matthew');
+  await form.getByLabel('Person interviewed last name').fill('Johnson');
+  await form.getByLabel('Kind of interview').selectOption('telephone interview');
+  await form.getByLabel('Year').fill('2012');
+  await form.getByLabel('Month or season').selectOption('5');
+  await form.getByLabel('Day').fill('1');
+  await form.getByRole('button', { name: 'Save source' }).click();
+  const johnson = source(page, 'Johnson');
+  const j = golden('chi-johnson-telephone-interview');
+  await expect(johnson.locator('[data-mode=bibliography] .citation')).not.toBeEmpty();
+  expect((await copied(page, johnson.locator('[data-mode=bibliography] button'))).html).toBe(j.bibliography);
+  expect((await copied(page, johnson.locator('[data-mode=noteFull] button'))).html).toBe(j.noteFull.html);
+
+  await page.getByLabel('Style').selectOption('mla-9');
+  await page.getByRole('button', { name: 'Add manually' }).click();
+  await form.getByLabel('Kind', { exact: true }).selectOption('article-journal');
+  await form.getByLabel('Author 1 first name').fill('Jennifer');
+  await form.getByLabel('Author 1 last name').fill('Frost');
+  const f = golden('mla-frost-journal-season');
+  await form.getByLabel('Title').fill(f.input.title);
+  await form.getByLabel('Journal').fill('Cinema Journal');
+  await form.getByLabel('Volume').fill('50');
+  await form.getByLabel('Issue').fill('2');
+  await form.getByLabel('Pages').fill('84-103');
+  await form.getByLabel('Year').fill('2011');
+  await form.getByLabel('Month or season').selectOption('s4');
+  await form.getByRole('button', { name: 'Save source' }).click();
+  const frost = source(page, 'Hollywood Gossip');
+  await expect(frost.locator('[data-mode=entry] .citation')).not.toBeEmpty();
+  expect(await copied(page, frost.locator('[data-mode=entry] button'))).toEqual({
+    html: f.entry,
+    text: plain(f.entry),
+  });
+});
+
+test('a 404 leads to the form prefilled with the DOI, and saving keeps it typed', async ({ page }) => {
+  await newProject(page, 'Lookups');
+  await page.getByLabel('Paste a DOI or ISBN').fill('10.9999/does.not.exist');
+  await page.getByLabel('Paste a DOI or ISBN').press('Enter');
+  await page.getByRole('button', { name: 'Edit manually' }).click();
+  const form = page.locator('form.source-form');
+  await expect(form.getByLabel('Kind', { exact: true })).toHaveValue('article-journal');
+  await expect(form.getByLabel('DOI', { exact: true })).toHaveValue('10.9999/does.not.exist');
+  await form.getByLabel('Author 1 first name').fill('Ada');
+  await form.getByLabel('Author 1 last name').fill('Byron');
+  await form.getByLabel('Title').fill('Notes on the Engine');
+  await form.getByLabel('Journal').fill('Scientific Memoirs');
+  await form.getByLabel('Year').fill('1843');
+  await form.getByRole('button', { name: 'Save source' }).click();
+  const entry = source(page, 'Notes on the Engine').locator('[data-mode=entry] .citation');
+  await expect(entry).toHaveText(
+    'Byron, Ada. “Notes on the Engine.” Scientific Memoirs, 1843, https://doi.org/10.9999/does.not.exist.',
+  );
+  await expect(page.getByText('Saved', { exact: true })).toBeVisible();
+  await page.reload();
+  await expect(entry).not.toBeEmpty();
+  await expect(page.getByText("Couldn't find")).toHaveCount(0);
+});
+
+test('Save as project moves a source with its lookup pending; the result lands in the new project', async ({
+  page,
+  context,
+}) => {
+  let release = () => {};
+  const held = new Promise<void>((r) => {
+    release = r;
+  });
+  await replay(context, () => held);
+  await page.goto('/cite');
+  await expect(page.getByText('Saved', { exact: true })).toBeVisible();
+  await page.getByLabel('Paste a DOI or ISBN').fill('10.1353/cj.2011.0009');
+  await page.getByLabel('Paste a DOI or ISBN').press('Enter');
+  await expect(page.getByText('Looking up 10.1353/cj.2011.0009…')).toBeVisible();
+
+  await page.getByLabel('Project title').fill('Moved');
+  await page.getByRole('button', { name: 'Save as project' }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Moved');
+  await expect(page.getByText('Looking up 10.1353/cj.2011.0009…')).toBeVisible();
+  release();
+  await expect(page.locator('li[data-source]')).toHaveCount(1);
+  await expect(page.locator('li[data-source] [data-mode=entry] .citation')).toContainText('Frost, Jennifer.');
+  await expect(page.getByText('Saved', { exact: true })).toBeVisible();
+  const project = page.url();
+
+  await page.goto('/cite');
+  await expect(page.getByText('No sources yet.')).toBeVisible();
+  await page.goto(project);
+  await expect(page.locator('li[data-source]')).toHaveCount(1);
+  await expect(page.locator('li[data-source] [data-mode=entry] .citation')).toContainText('Frost, Jennifer.');
+});
+
+test('an attached PDF survives reload, and the same file attached twice is stored once', async ({ page }) => {
+  await newProject(page, 'Files');
+  await page.getByRole('button', { name: 'Add manually' }).click();
+  await page.locator('form.source-form').getByLabel('Title').fill('The Souls of Black Folk');
+  await page.getByRole('button', { name: 'Save source' }).click();
+  const souls = source(page, 'The Souls of Black Folk');
+  const input = souls.getByLabel('Attach a PDF');
+  const pdf = 'packages/fixtures/pdfs/souls-of-black-folk-1903.pdf';
+  for (let i = 0; i < 2; i++) {
+    await input.setInputFiles(pdf);
+    await expect(input).toHaveValue(''); // cleared once the file and its reference are written
+  }
+  await expect(page.getByText('Saved', { exact: true })).toBeVisible();
+  await page.reload();
+  await expect(souls.locator('ul.files li')).toHaveText(['souls-of-black-folk-1903.pdf']);
+  const projectId = new URL(page.url()).searchParams.get('p') as string;
+  const stored = await page.evaluate(
+    (id) =>
+      new Promise<number>((resolve) => {
+        const r = indexedDB.open('quotato-files');
+        r.onsuccess = () => {
+          const range = IDBKeyRange.bound(`${id}:`, `${id}:￿`);
+          const c = r.result.transaction('blobs').objectStore('blobs').count(range);
+          c.onsuccess = () => resolve(c.result);
+        };
+      }),
+    projectId,
+  );
+  expect(stored).toBe(1);
+});
+
+for (const c of notes) {
+  test(`${c.id}: a typed note copies with its citation, byte for byte`, async ({ page }) => {
+    await newProject(page, c.id);
+    const { id: _, ...csl } = c.source;
+    await page.evaluate((csl) => {
+      const q = (
+        window as unknown as {
+          quotato: { session: { write(fn: (d: unknown) => void): void }; createSource(d: unknown, i: unknown): string };
+        }
+      ).quotato;
+      q.session.write((doc) => q.createSource(doc, { csl }));
+    }, csl);
+    const li = page.locator('li[data-source]');
+    await expect(li.locator('[data-mode=entry] .citation')).not.toBeEmpty();
+    await li.getByLabel('Quote', { exact: true }).fill(c.quote);
+    await li.getByLabel('Page of the quote').fill(c.locator.value);
+    await li.getByRole('button', { name: 'Add note' }).click();
+    // The first button of the note; its label turns to "Copied" after a copy.
+    const copy = li.locator('li[data-note] button').first();
+    await expect(copy).toHaveText('Copy with citation');
+    expect(await copied(page, copy)).toEqual({ html: c.mla, text: plain(c.mla) });
+    await page.getByLabel('Style').selectOption('chicago-17-notes');
+    await expect(li.locator('[data-mode=noteFull] .citation')).not.toBeEmpty();
+    expect(await copied(page, copy)).toEqual({ html: c.chicago, text: plain(c.chicago) });
+  });
+}
+
+test('a deleted note is gone, after a reload too', async ({ page }) => {
+  await newProject(page, 'Notes');
+  await page.getByRole('button', { name: 'Add manually' }).click();
+  await page.locator('form.source-form').getByLabel('Title').fill('Poetics');
+  await page.getByRole('button', { name: 'Save source' }).click();
+  const li = source(page, 'Poetics');
+  for (const quote of ['Keep this one.', 'Delete this one.']) {
+    await li.getByLabel('Quote', { exact: true }).fill(quote);
+    await li.getByRole('button', { name: 'Add note' }).click();
+  }
+  await li.locator('li[data-note]', { hasText: 'Delete this one.' }).getByRole('button', { name: 'Delete' }).click();
+  await expect(li.locator('li[data-note] q')).toHaveText(['Keep this one.']);
+  await expect(page.getByText('Saved', { exact: true })).toBeVisible();
+  await page.reload();
+  await expect(li.locator('li[data-note] q')).toHaveText(['Keep this one.']);
+});
