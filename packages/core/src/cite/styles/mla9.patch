@@ -1,0 +1,30 @@
+Tracked patch on the vendored MLA 9 style (PRD D3, D16), applied by scripts/gen-styles.mjs.
+Each hunk opens with an XML comment naming the golden case(s) it fixes, its source and its label:
+general (upstream-worthy, issue drafted in docs/decisions/0008-style-patches.md) or NHD-only (kept local).
+Sources: the MLA-selected student essays cited in packages/fixtures/golden/mla9.json.
+
+--- modern-language-association.csl
++++ modern-language-association.csl
+@@ -59,6 +59,11 @@
+         <multiple>pars.</multiple>
+       </term>
+       <term form="short" name="version">vers.</term>
++      <!-- quotato: general. mla-frost-journal-season, mla-schrecker-journal-page-range (kumar essay, Works Cited p. 9: "winter 2011"). MLA lowercases seasons; en-US capitalizes them. -->
++      <term name="season-01">spring</term>
++      <term name="season-02">summer</term>
++      <term name="season-03">autumn</term>
++      <term name="season-04">winter</term>
+     </terms>
+   </locale>
+   <!-- Contents:
+@@ -744,6 +749,10 @@
+             <if match="any" variable="container-author contributor director editor editor-translator illustrator interviewer translator">
+               <text macro="label-volume"/>
+             </if>
++            <!-- quotato: general. mla-spencer-multivolume (mao essay, Works Cited p. 12: "Vol. 1, D. Appleton, 1864"). An authored book with a volume and no container or volume title dropped the volume (the style's Number element, MLA 5.51-53). -->
++            <else>
++              <text macro="label-volume-capitalized"/>
++            </else>
+           </choose>
+         </else-if>
+         <else>

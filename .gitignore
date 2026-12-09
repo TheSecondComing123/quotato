@@ -5,3 +5,4 @@ apps/web/static/reader/
 test-results/
 playwright-report/
 .pnpm-store/
+packages/core/src/cite/gen/

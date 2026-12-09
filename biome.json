@@ -14,7 +14,8 @@
       "!**/*.md",
       "!scripts",
       "!.claude",
-      "!.remember"
+      "!.remember",
+      "!packages/core/src/cite/gen"
     ]
   },
   "formatter": {

@@ -4,11 +4,12 @@
   "type": "module",
   "packageManager": "pnpm@10.28.1",
   "scripts": {
-    "check": "biome check . && pnpm -r typecheck && vitest run",
+    "check": "node scripts/gen-styles.mjs && biome check . && pnpm -r typecheck && vitest run",
     "e2e": "playwright test",
     "size": "size-limit",
-    "build": "pnpm --filter reader build && pnpm --filter web build",
-    "frozen": "node scripts/check-frozen.mjs"
+    "build": "node scripts/gen-styles.mjs && pnpm --filter reader build && pnpm --filter web build",
+    "frozen": "node scripts/check-frozen.mjs",
+    "golden:cite": "vitest run packages/core/src/cite/golden.test.ts --silent=false"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.10",

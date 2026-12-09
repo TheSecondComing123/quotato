@@ -1,0 +1,465 @@
+Tracked patch on the vendored Chicago 17 notes-bibliography style (PRD D3, D16), applied by
+scripts/gen-styles.mjs. Each hunk opens with an XML comment naming the golden case(s) it fixes, its
+source and its label: general (upstream-worthy, issue drafted in docs/decisions/0008-style-patches.md)
+or NHD-only (follows NHD's Annotated Bibliography Booklet where it departs from CMOS as the style
+reads it; kept local). Pages are the booklet's printed pages, as in packages/fixtures/golden/chicago17.json.
+
+--- chicago-notes-bibliography-17th-edition.csl
++++ chicago-notes-bibliography-17th-edition.csl
+@@ -64,6 +64,8 @@
+       <term form="short" name="paper-conference">paper</term>
+       <term name="timestamp">at</term>
+       <term form="verb-short" name="translator">trans.</term>
++      <!-- quotato: NHD-only. chi-ballek-journal-jstor (booklet p. 16: "Fall 1992"). en-US says "Autumn". -->
++      <term name="season-03">Fall</term>
+     </terms>
+   </locale>
+   <locale xml:lang="en-GB">
+@@ -879,7 +881,8 @@
+     <choose>
+       <!-- no Chicago model for citing an anonymous article with an issue title in `volume-title` -->
+       <if variable="volume-title"/>
+-      <else-if match="any" type="article-magazine article-newspaper">
++      <!-- quotato: NHD-only. chi-lusitania-newspaper-no-author (booklet p. 33: the unsigned article leads with its title). -->
++      <else-if type="article-magazine">
+         <!-- Anonymous magazine and newspaper articles substitute name of publication (CMOS18 14.87, 14.97) -->
+         <text macro="source-serial-name"/>
+       </else-if>
+@@ -905,7 +908,8 @@
+   </macro>
+   <macro name="author-title-substitute-container-short">
+     <choose>
+-      <if match="any" type="article-magazine article-newspaper">
++      <!-- quotato: NHD-only. chi-lusitania-newspaper-no-author (booklet p. 33: the unsigned article leads with its title). -->
++      <if type="article-magazine">
+         <!-- Anonymous magazine/newspaper articles substitute name of publication (CMOS18 14.87, 14.97) -->
+         <text font-style="italic" text-case="title" variable="container-title"/>
+       </if>
+@@ -1051,8 +1055,8 @@
+   <macro name="date-issued-full">
+     <choose>
+       <if is-uncertain-date="issued">
+-        <!-- guessed-at date (CMOS18 14.44) -->
+-        <date form="text" prefix="[" suffix="?]" variable="issued"/>
++        <!-- quotato: NHD-only. chi-griffin-drawing-archive (booklet p. 17: "c. 1856"). A circa date is "c.", not a guessed "[1856?]". -->
++        <date form="text" prefix="c. " variable="issued"/>
+       </if>
+       <else>
+         <date form="text" variable="issued"/>
+@@ -1062,8 +1066,8 @@
+   <macro name="date-issued-year">
+     <choose>
+       <if is-uncertain-date="issued">
+-        <!-- guessed-at date (CMOS18 14.44) -->
+-        <date date-parts="year" form="numeric" prefix="[" suffix="?]" variable="issued"/>
++        <!-- quotato: NHD-only. chi-griffin-drawing-archive (booklet p. 17: "c. 1856"). A circa date is "c.", not a guessed "[1856?]". -->
++        <date date-parts="year" form="numeric" prefix="c. " variable="issued"/>
+       </if>
+       <else>
+         <date date-parts="year" form="numeric" variable="issued"/>
+@@ -1073,8 +1077,8 @@
+   <macro name="date-issued-year-month">
+     <choose>
+       <if is-uncertain-date="issued">
+-        <!-- guessed-at date (CMOS18 14.44) -->
+-        <date date-parts="year-month" form="text" prefix="[" suffix="?]" variable="issued"/>
++        <!-- quotato: NHD-only. chi-griffin-drawing-archive (booklet p. 17: "c. 1856"). A circa date is "c.", not a guessed "[1856?]". -->
++        <date date-parts="year-month" form="text" prefix="c. " variable="issued"/>
+       </if>
+       <else>
+         <date date-parts="year-month" form="text" variable="issued"/>
+@@ -1132,6 +1136,13 @@
+           <text macro="identifier-bib"/>
+         </else>
+       </choose>
++      <!-- quotato: NHD-only. chi-williams-in-person-interview (booklet p. 27: "Interview by author. Omaha, Nebraska. August 20, 2021."). An interview's own place (archive-place with no archive) follows the description, before the date. -->
++      <choose>
++        <if variable="archive"/>
++        <else-if type="interview">
++          <text variable="archive-place"/>
++        </else-if>
++      </choose>
+     </group>
+   </macro>
+   <macro name="title-and-descriptions-note">
+@@ -1154,6 +1165,13 @@
+           <text macro="identifier-note"/>
+         </else>
+       </choose>
++      <!-- quotato: NHD-only. chi-williams-in-person-interview (booklet p. 27: "Interview by author. Omaha, Nebraska. August 20, 2021."). An interview's own place (archive-place with no archive) follows the description, before the date. -->
++      <choose>
++        <if variable="archive"/>
++        <else-if type="interview">
++          <text variable="archive-place"/>
++        </else-if>
++      </choose>
+     </group>
+   </macro>
+   <macro name="title-and-descriptions-short">
+@@ -1207,11 +1225,27 @@
+             <text macro="source-bib"/>
+           </group>
+         </else-if>
++        <!-- quotato: general. chi-truman-speech-audio (booklet p. 30: "Speech, April 16, 1945."). A speech joins its description and date with a comma, as the note does. -->
++        <else-if type="speech" variable="genre">
++          <group delimiter=", ">
++            <group delimiter=" ">
++              <text macro="title-and-descriptions-bib"/>
++              <text macro="source-bib"/>
++            </group>
++            <text macro="source-monographic-publication-bib"/>
++          </group>
++        </else-if>
+         <else>
+           <text macro="title-and-descriptions-bib"/>
+           <text macro="source-bib"/>
+         </else>
+       </choose>
++      <!-- quotato: NHD-only. chi-griffin-drawing-archive (booklet p. 17: "Drawing. c. 1856."). A graphic gives its medium before its date. -->
++      <choose>
++        <if type="graphic">
++          <text macro="source-medium-bib"/>
++        </if>
++      </choose>
+       <group delimiter=", ">
+         <choose>
+           <!-- show event information here only if collapsed with `issued` (CMOS18 14.167) -->
+@@ -1229,9 +1263,21 @@
+             <text macro="source-event-bib"/>
+           </else>
+         </choose>
+-        <text macro="source-monographic-publication-bib"/>
++        <!-- quotato: general. chi-truman-speech-audio (booklet p. 30: "Speech, April 16, 1945."). A speech joins its description and date with a comma, as the note does. -->
++        <choose>
++          <if type="speech" variable="genre"/>
++          <else>
++            <text macro="source-monographic-publication-bib"/>
++          </else>
++        </choose>
+       </group>
+-      <text macro="source-medium-bib"/>
++      <!-- quotato: NHD-only. chi-griffin-drawing-archive (booklet p. 17: "Drawing. c. 1856."). A graphic gives its medium before its date. -->
++      <choose>
++        <if type="graphic"/>
++        <else>
++          <text macro="source-medium-bib"/>
++        </else>
++      </choose>
+       <text macro="source-archive-bib"/>
+       <text macro="source-date-accessed-DOI-URL-bib"/>
+     </group>
+@@ -1272,6 +1318,12 @@
+               <text macro="source-note"/>
+             </else>
+           </choose>
++          <!-- quotato: NHD-only. chi-griffin-drawing-archive (booklet p. 17: "Drawing. c. 1856."). A graphic gives its medium before its date. -->
++          <choose>
++            <if type="graphic">
++              <text macro="source-medium-note"/>
++            </if>
++          </choose>
+           <text macro="source-monographic-publication-note-unbracketed"/>
+         </group>
+         <text macro="source-monographic-publication-note-bracketed"/>
+@@ -1291,7 +1343,13 @@
+           <text macro="source-monographic-locator"/>
+         </else>
+       </choose>
+-      <text macro="source-medium-note"/>
++      <!-- quotato: NHD-only. chi-griffin-drawing-archive (booklet p. 17: "Drawing. c. 1856."). A graphic gives its medium before its date. -->
++      <choose>
++        <if type="graphic"/>
++        <else>
++          <text macro="source-medium-note"/>
++        </else>
++      </choose>
+       <text macro="source-archive-note"/>
+       <text macro="source-date-accessed-DOI-URL-note"/>
+     </group>
+@@ -1501,7 +1559,8 @@
+         <!-- No italics or quotes, sentence case -->
+         <text form="short" text-case="capitalize-first" variable="title"/>
+       </if>
+-      <else-if match="any" type="bill collection legislation regulation treaty">
++      <!-- quotato: general. chi-maps-of-liberia-collection (booklet p. 18: the collection title is italic): collection leaves the roman list. -->
++      <else-if match="any" type="bill legislation regulation treaty">
+         <!-- No italics or quotes, title case -->
+         <text text-case="title" variable="title"/>
+       </else-if>
+@@ -1509,7 +1568,8 @@
+         <!-- Italicized, sentence case -->
+         <text font-style="italic" variable="title"/>
+       </else-if>
+-      <else-if match="any" type="book classic graphic hearing map">
++      <!-- quotato: general. chi-maps-of-liberia-collection (booklet p. 18): collection joins the italic list. -->
++      <else-if match="any" type="book classic collection graphic hearing map">
+         <!-- Italicized, title case (regardless of `container-title`) -->
+         <text font-style="italic" text-case="title" variable="title"/>
+       </else-if>
+@@ -1551,7 +1611,8 @@
+         <!-- No italics or quotes, sentence case -->
+         <text form="short" text-case="capitalize-first" variable="title"/>
+       </if>
+-      <else-if match="any" type="bill collection legislation regulation treaty">
++      <!-- quotato: general. chi-maps-of-liberia-collection (booklet p. 18: the collection title is italic): collection leaves the roman list. -->
++      <else-if match="any" type="bill legislation regulation treaty">
+         <!-- No italics or quotes, title case -->
+         <text form="short" text-case="title" variable="title"/>
+       </else-if>
+@@ -1559,7 +1620,8 @@
+         <!-- Italicized, sentence case -->
+         <text font-style="italic" form="short" variable="title"/>
+       </else-if>
+-      <else-if match="any" type="book classic graphic hearing map">
++      <!-- quotato: general. chi-maps-of-liberia-collection (booklet p. 18): collection joins the italic list. -->
++      <else-if match="any" type="book classic collection graphic hearing map">
+         <!-- Italicized, title case (regardless of `container-title`) -->
+         <text font-style="italic" form="short" text-case="title" variable="title"/>
+       </else-if>
+@@ -1914,20 +1976,37 @@
+           </substitute>
+         </names>
+       </if>
++      <!-- quotato: NHD-only. chi-johnson-telephone-interview, chi-williams-in-person-interview (booklet pp. 26-27: "Johnson, telephone interview by author.", "Williams, interview by author."). Short notes keep the interviewer. -->
+       <else-if match="any" variable="genre medium">
+-        <choose>
+-          <if match="any" variable="author chair collection-editor compiler composer curator director editor editor-translator editorial-director executive-producer guest host illustrator organizer producer series-creator translator">
+-            <text macro="description-format-short"/>
+-          </if>
+-          <else>
+-            <!-- capitalize if no author or title -->
+-            <text macro="description-format-bib"/>
+-          </else>
+-        </choose>
++        <group delimiter=" ">
++          <choose>
++            <if match="any" variable="author chair collection-editor compiler composer curator director editor editor-translator editorial-director executive-producer guest host illustrator organizer producer series-creator translator">
++              <text macro="description-format-short"/>
++            </if>
++            <else>
++              <!-- capitalize if no author or title -->
++              <text macro="description-format-bib"/>
++            </else>
++          </choose>
++          <group delimiter=" ">
++            <text form="verb" term="container-author"/>
++            <names variable="interviewer">
++              <name and="text" initialize="false"/>
++            </names>
++          </group>
++        </group>
+       </else-if>
+       <else>
+         <!-- generic description for an unpublished interview (CMOS18 14.108) -->
+-        <text term="interview"/>
++        <group delimiter=" ">
++          <text term="interview"/>
++          <group delimiter=" ">
++            <text form="verb" term="container-author"/>
++            <names variable="interviewer">
++              <name and="text" initialize="false"/>
++            </names>
++          </group>
++        </group>
+       </else>
+     </choose>
+   </macro>
+@@ -4568,10 +4647,7 @@
+           </if>
+         </choose>
+       </else-if>
+-      <else-if is-uncertain-date="issued">
+-        <!-- space before bracketed uncertain date (CMOS18 14.127)  -->
+-        <text macro="source-monographic-publication-note"/>
+-      </else-if>
++      <!-- quotato: NHD-only. chi-griffin-drawing-archive (booklet p. 17): a circa date is not bracketed, so it takes the unbracketed path. -->
+     </choose>
+   </macro>
+   <macro name="source-monographic-publication-note-unbracketed">
+@@ -4597,7 +4673,7 @@
+           </if>
+         </choose>
+       </else-if>
+-      <else-if is-uncertain-date="issued"/>
++      <!-- quotato: NHD-only. chi-griffin-drawing-archive (booklet p. 17): a circa date takes the unbracketed path. -->
+       <else>
+         <text macro="source-monographic-publication-note"/>
+       </else>
+@@ -4664,10 +4740,7 @@
+             </if>
+           </choose>
+         </else-if>
+-        <else-if is-uncertain-date="issued">
+-          <!-- space before bracketed uncertain date (CMOS18 14.127)  -->
+-          <text macro="source-date-issued-or-status"/>
+-        </else-if>
++        <!-- quotato: NHD-only. chi-griffin-drawing-archive (booklet p. 17): a circa date is not bracketed, so it takes the unbracketed path. -->
+       </choose>
+     </group>
+   </macro>
+@@ -4696,7 +4769,7 @@
+           </if>
+         </choose>
+       </else-if>
+-      <else-if is-uncertain-date="issued"/>
++      <!-- quotato: NHD-only. chi-griffin-drawing-archive (booklet p. 17): a circa date takes the unbracketed path. -->
+       <else>
+         <text macro="source-date-issued-or-status"/>
+       </else>
+@@ -5117,9 +5190,11 @@
+       <else-if type="manuscript">
+         <!-- do not give n.d. with a bare shelfmark -->
+         <choose>
+-          <if match="any" variable="container-title event-date event-place event-title genre title publisher publisher-place">
++          <!-- quotato: NHD-only. chi-reagan-manuscript-collection (booklet p. 19: no date for a manuscript in an archive). -->
++          <if variable="archive"/>
++          <else-if match="any" variable="container-title event-date event-place event-title genre title publisher publisher-place">
+             <text form="short" term="no date"/>
+-          </if>
++          </else-if>
+         </choose>
+       </else-if>
+       <else-if type="article-journal">
+@@ -5380,7 +5455,12 @@
+   <macro name="source-archive-database-number">
+     <!-- database identifier, if not included elsewhere (CMOS18 14.113) -->
+     <choose>
+-      <if match="any" variable="archive_collection archive_location archive-place"/>
++      <!-- quotato: NHD-only. chi-gadoua-newspaper-database, chi-griffin-drawing-archive (booklet pp. 33, 17: "Newspapers Source Plus (90149360)", "Library of Congress (96521350)"). With an archive and no collection or place, archive_location is an accession number and goes here in parentheses. -->
++      <if match="any" variable="archive_collection archive-place"/>
++      <else-if variable="archive archive_location">
++        <text variable="archive_location"/>
++      </else-if>
++      <else-if variable="archive_location"/>
+       <!-- `number` never shown elsewhere with a thesis -->
+       <else-if type="thesis">
+         <text variable="number"/>
+@@ -5424,7 +5504,16 @@
+       <text variable="archive"/>
+       <text variable="archive-place"/>
+       <text variable="archive_collection"/>
+-      <text variable="archive_location"/>
++      <!-- quotato: NHD-only. chi-gadoua-newspaper-database, chi-griffin-drawing-archive (booklet pp. 33, 17: "Newspapers Source Plus (90149360)", "Library of Congress (96521350)"): an accession number is printed by source-archive-database-number instead. -->
++      <choose>
++        <if match="any" variable="archive_collection archive-place">
++          <text variable="archive_location"/>
++        </if>
++        <else-if variable="archive"/>
++        <else>
++          <text variable="archive_location"/>
++        </else>
++      </choose>
+       <text macro="source-archive-locator"/>
+     </group>
+   </macro>
+@@ -5432,24 +5521,60 @@
+     <!-- Order of elements begins with the most specific (CMOS18 14.128) -->
+     <group delimiter=". ">
+       <group delimiter=", ">
+-        <text text-case="capitalize-first" variable="archive_location"/>
++        <!-- quotato: NHD-only. chi-gadoua-newspaper-database, chi-griffin-drawing-archive (booklet pp. 33, 17: "Newspapers Source Plus (90149360)", "Library of Congress (96521350)"): an accession number is printed by source-archive-database-number instead. -->
++        <choose>
++          <if match="any" variable="archive_collection archive-place">
++            <text text-case="capitalize-first" variable="archive_location"/>
++          </if>
++          <else-if variable="archive"/>
++          <else>
++            <text text-case="capitalize-first" variable="archive_location"/>
++          </else>
++        </choose>
+         <text macro="source-archive-locator"/>
+       </group>
+       <text variable="archive_collection"/>
+       <group delimiter=", ">
+         <text variable="archive"/>
+-        <text variable="archive-place"/>
++        <!-- quotato: NHD-only. chi-williams-in-person-interview (booklet p. 27): an interview's own place is printed after its description. -->
++        <choose>
++          <if variable="archive">
++            <text variable="archive-place"/>
++          </if>
++          <else-if type="interview"/>
++          <else>
++            <text variable="archive-place"/>
++          </else>
++        </choose>
+       </group>
+     </group>
+   </macro>
+   <macro name="source-archive-reference-location-first-note">
+     <!-- Order of elements begins with the most specific (CMOS18 14.127) -->
+     <group delimiter=", ">
+-      <text variable="archive_location"/>
++      <!-- quotato: NHD-only. chi-gadoua-newspaper-database, chi-griffin-drawing-archive (booklet pp. 33, 17: "Newspapers Source Plus (90149360)", "Library of Congress (96521350)"): an accession number is printed by source-archive-database-number instead. -->
++      <choose>
++        <if match="any" variable="archive_collection archive-place">
++          <text variable="archive_location"/>
++        </if>
++        <else-if variable="archive"/>
++        <else>
++          <text variable="archive_location"/>
++        </else>
++      </choose>
+       <text macro="source-archive-locator"/>
+       <text variable="archive_collection"/>
+       <text variable="archive"/>
+-      <text variable="archive-place"/>
++      <!-- quotato: NHD-only. chi-williams-in-person-interview (booklet p. 27): an interview's own place is printed after its description. -->
++      <choose>
++        <if variable="archive">
++          <text variable="archive-place"/>
++        </if>
++        <else-if type="interview"/>
++        <else>
++          <text variable="archive-place"/>
++        </else>
++      </choose>
+     </group>
+   </macro>
+   <!-- 4.10. URL or persistent identifier -->
+@@ -5457,6 +5582,17 @@
+     <group delimiter=". ">
+       <choose>
+         <if variable="DOI"/>
++        <!-- quotato: NHD-only. chi-dyson-website (booklet p. 35: "Last modified August 20, 2020. Accessed September 14, 2021."). A web page's last-modified date is in available-date; NHD gives it and the access date. -->
++        <else-if type="webpage" variable="available-date">
++          <group delimiter=" ">
++            <text value="Last modified"/>
++            <date form="text" variable="available-date"/>
++          </group>
++          <group delimiter=" ">
++            <text term="accessed" text-case="capitalize-first"/>
++            <date form="text" variable="accessed"/>
++          </group>
++        </else-if>
+         <else-if match="any" variable="available-date event-date issued status"/>
+         <else-if variable="accessed URL">
+           <group delimiter=" ">
+@@ -5472,6 +5608,17 @@
+     <group delimiter=", ">
+       <choose>
+         <if variable="DOI"/>
++        <!-- quotato: NHD-only. chi-dyson-website (booklet p. 35: "Last modified August 20, 2020. Accessed September 14, 2021."). A web page's last-modified date is in available-date; NHD gives it and the access date. -->
++        <else-if type="webpage" variable="available-date">
++          <group delimiter=" ">
++            <text value="last modified"/>
++            <date form="text" variable="available-date"/>
++          </group>
++          <group delimiter=" ">
++            <text term="accessed"/>
++            <date form="text" variable="accessed"/>
++          </group>
++        </else-if>
+         <else-if match="any" variable="available-date event-date issued status"/>
+         <else-if variable="accessed URL">
+           <group delimiter=" ">
+@@ -6042,7 +6189,8 @@
+           <text macro="bibliography-notes"/>
+         </else-if>
+         <!-- Personal communications only appear in the bibliography if the reader can retrieve them (CMOS18 14.13, 14.111) -->
+-        <else-if match="any" type="interview personal_communication"/>
++        <!-- quotato: NHD-only. chi-johnson-telephone-interview (booklet p. 26: "Johnson, Matthew. Telephone interview by author. May 1, 2012."). NHD lists interviews the student conducted. -->
++        <else-if type="personal_communication"/>
+         <!-- In note styles, the bibliography also omits inaccessible manuscripts (CMOS18 14.114), conference papers (new in CMOS18 14.115; included in CMOS17 14.217), and private documents (CMOS18 14.118) -->
+         <else-if match="any" type="document manuscript"/>
+         <else>
