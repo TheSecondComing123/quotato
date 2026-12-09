@@ -135,11 +135,12 @@ Each spike writes `docs/decisions/NNNN-<name>.md` with the numbers it found and 
 ## M1 Paste-to-cite (18 h)
 
 1. **Detect.** DOI regex and doi.org URLs; ISBN-10 / ISBN-13 with checksum. Done: table tests, including bad checksums and DOIs with trailing punctuation.
-2. **Lookups in `lookup.worker`.** Crossref direct (D8), with doi.org content negotiation as the fallback; Open Library through plugin-isbn. `fetch` is injected so tests replay `recorded/`. Pending → done / failed, retried on `online` and at start. Done: replayed tests for all 15, plus offline and 404 cases.
+2. **Lookups in `lookup.worker`.** Crossref direct (D8), with doi.org content negotiation as the fallback; Open Library through plugin-isbn. `fetch` is injected so tests replay `recorded/`. Pending → done / failed, retried on `online` and at start. Requests carry only `Accept` (D17). Record one live mEDRA DOI; if it resolves through `data.medra.org` in the browser worker under the CSP, add that host and update decision 0002. Done: replayed tests for all 19 recordings, plus offline and 404 cases.
 3. **Ingest.**
    - The sanitizer tokenizes and keeps citeproc's subset; MathML → text.
    - Normalize names (person / organization / single, particles) and dates (ranges, circa, season, n.d.). Titles stay as returned (PRD rabbit holes).
    - Crossref's CSL-JSON isn't strict CSL, from either `/transform` or doi.org: it sends Crossref types (`journal-article`, `book-chapter`, `monograph`, `edited-book`) and organization authors as `name`. Map types to CSL and `name` to `literal` (seen in the S0 recordings).
+   - Input shapes from decision 0003: `genre` and `medium` lowercase; an interview's place in `archive-place`; a database in `archive` with its accession number in `archive_location`. A web page's "last modified" date goes in `available-date` (no CSL variable fits better), with the Chicago patch rendering it as "Last modified"; `issued` stays the publication date.
    - Per-field provenance; a `typed` field is never overwritten; merge priority as in the design.
 
    Done: the hostile corpus test (R4); a provenance test.
@@ -147,6 +148,7 @@ Each spike writes `docs/decisions/NNNN-<name>.md` with the numbers it found and 
    - Precompiled style JSON with the vendored style patches applied at build (D3).
    - `updateItems(allIds)` on load and on change; explicit positions for Chicago Full / Short.
    - `html` + `text` output, with style spans → `csl-*` classes, returned as strings.
+   - The steps CSL can't do (D16): drop an organization author that is also the publisher from a copy of the MLA input before rendering; after rendering, MLA university-press shortening and URL-scheme removal on plain URLs only. Unit tests show DOI URLs, link targets and title text come through unchanged.
    - DOMPurify runs on the main thread, since it needs a DOM and workers have none. That happens inside the `SafeCitationHtml` component for display, and in the copy path for the clipboard.
 
    Done: `pnpm golden:cite`.
@@ -154,7 +156,7 @@ Each spike writes `docs/decisions/NNNN-<name>.md` with the numbers it found and 
 6. **Copy.** Per S1f: MLA entry + in-text; Chicago note with Full / Short (Full the first time). Done: the bytes handed to `ClipboardItem` equal the goldens for every mode; Playwright pastes into a contenteditable and checks italics survive.
 7. **Dedup** (R5). Done: unit + Playwright.
 
-**Exit:** 30 / 30 goldens; the paste-to-citation timing; `pnpm size` passes.
+**Exit:** all 35 frozen citation goldens match in every mode they hold, exact HTML and plain text; the 11 recorded-input cases replay through lookup → ingest → render; the paste-to-citation timing; `pnpm size` passes.
 
 ## M2 Projects and notes (12 h)
 
@@ -261,3 +263,5 @@ The checkpoint is M3's exit decision. No threshold changes here (D13).
 Codex (gpt-6.2-sol, effort high) critiqued v1 of this plan and the PRD on 2026-12-08: 20 findings, 19 taken, 1 taken in part. The record is in `.runs/2026-12-08-poc-prd/decisions.md` (not committed).
 
 2026-12-09: the S0 holdout came back almost clean (151 entries, 1 × Q001, 0 × Q003), so H5 recall moved to frozen fixtures for all four codes; the holdout gates false flags (PRD H5, D4). The gate's numbers didn't change.
+
+2026-12-09: S1c tripped H1's kill line (8 NHD-only style patches); kept a style fork (PRD D16). S1b fixed `connect-src` (D17). Codex (medium effort) checked both: 8 findings, 7 taken, 1 declined (manual-form timing: nothing ships between milestones). Record in `.runs/2026-12-09-s1-decisions/`.
