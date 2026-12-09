@@ -23,6 +23,10 @@ Live lookup responses, recorded 2026-12-09 with `scripts/record-lookups.mjs`. Ea
 | `isbn-0226309959` | ISBN-10 |
 | `isbn-9780140189988` | reprint with an introduction credit |
 | `isbn-9780140154030` | edited volume, editors only in `by_statement` |
+| `doi-10.1353_cj.2011.0009` | journal article also copied in `golden/mla9.json` (Frost) |
+| `doi-10.1177_0003122410368929` | three authors, subtitle in Crossref's `subtitle` (Pontikes) |
+| `doi-10.1353_sor.2004.0067` | four-digit page range (Schrecker) |
+| `isbn-9780226309958` | ISBN-13 of `isbn-0226309959`; same Open Library edition (Q009 fixture) |
 
 Crossref's CSL-JSON uses Crossref type names and `name` for organizations; ingest has to map both (plan M1 step 3).
 
@@ -30,6 +34,26 @@ Crossref's CSL-JSON uses Crossref type names and `name` for organizations; inges
 
 `mla9.json` (8 cases, MLA-selected student essays) and `chicago17.json` (15 cases, NHD's Annotated Bibliography Booklet). Each case gives its source page and lists under `derived` anything not copied verbatim: italics for MLA (the essay PDFs carry none), and for Chicago curly quotes, roman punctuation after italics, and CMOS-abbreviated page ranges. Modes a source doesn't show are absent.
 
+`derived.json` (12 cases): 11 take a raw recording as input, with the CSL-JSON ingest must produce from it and the rules that produce it; 1 is hand-made for a single-name author. Every mode in it is derived from the rules the copied cases show. Recording defects (truncated titles, missing places, catalog punctuation) stay in the expected output and are listed per case.
+
+`notes.json` (3 cases): a passage from a fixture PDF, its physical page and page offset, and the expected MLA and Chicago copy. The copy layout is derived; M2 confirms it.
+
+35 citation goldens in all. Copied cases don't show every mode; `derived.json` does.
+
 ## holdout/
 
 151 bibliography entries from 10 MLA-selected student essays (2022–2026) and MNHS's NHD sample bibliography, transcribed into CSL-JSON as written, mistakes kept. Each entry has `asWritten`, `csl`, `proposed` labels (Q001 / Q003 / Q009 only) and `otherMistakes`. Labels: 1 × Q001, 0 × Q003, 0 × Q009. These essays are edited models, so the set measures false flags well and recall barely.
+
+`q002.json` and `q009.json` are hand-made, since finished bibliographies show neither: 8 notes with and without locators, and 5 source lists with real duplicates (one DOI in two forms, ISBN-10 vs ISBN-13, ISBN vs DOI for one book, typed vs looked up) plus near misses that must stay quiet.
+
+## passages.json
+
+120 anchoring passages, 20 per fixture PDF, picked with poppler's `pdftotext` (not Quotato's pipeline). 39 cross a hyphenated line break. Method and rules are in the file's `about`.
+
+## pdfs/
+
+Six PDFs; source and licence for each are in `LICENSES.md`.
+
+## Crossref contact address
+
+Not set. The plan wants a project address (never a personal one) in config for Crossref's `mailto`; until one exists, lookups go without it, as the recordings did.

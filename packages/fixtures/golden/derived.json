@@ -1,0 +1,329 @@
+{
+  "about": "Derived goldens (plan S0 step 2): every mode here is written from the rules the copied cases in mla9.json and chicago17.json show, not copied from an official example. Eleven inputs are raw recorded lookups, so they judge lookup → normalize → render. `normalized` is the CSL-JSON ingest must produce from the recording; it uses only the rules below. Data defects in the recordings stay in the output on purpose (each case's `defects` says which): ingest can't know better, and a check or a v1 lookup may catch them later.",
+  "normalizeRules": [
+    "N1 Crossref types: journal-article → article-journal, book-chapter → chapter, monograph → book, edited-book → book.",
+    "N2 Crossref organization author `name` → `literal`, trailing period removed.",
+    "N3 Crossref `subtitle[0]` and Open Library `subtitle` join the title with ': '.",
+    "N4 title-short is the title before its first colon; no colon, no title-short (styles then fall back to the full title).",
+    "N5 Open Library: authors from the author records, contributors with role Translator → translator, publish_places[0] → publisher-place, the year of publish_date → issued, publisher as given.",
+    "N6 Dates keep the precision the record has (year, or year and month); books show the year only."
+  ],
+  "renderRules": [
+    "MLA 9: university press names shorten University → U and Press → P (the MLA sample essays: U of Chicago P, Oxford UP; MIT Press stays).",
+    "MLA 9: three or more authors → first author et al.; an organization that is also the publisher is left out and the entry starts with the title.",
+    "MLA 9 and Chicago 17: DOIs as https://doi.org/…; page ranges abbreviated (1041–86); titles in headline case.",
+    "Chicago 17: up to three authors listed in notes, short notes use title-short or the full title; month shown when the record has one."
+  ],
+  "cases": [
+    {
+      "id": "rec-frost-journal",
+      "recorded": "doi-10.1353_cj.2011.0009.json",
+      "normalized": {
+        "type": "article-journal",
+        "author": [{ "family": "Frost", "given": "Jennifer" }],
+        "title": "Hollywood Gossip as Public Sphere: Hedda Hopper, Reader-Respondents, and the Red Scare, 1947–1965",
+        "title-short": "Hollywood Gossip as Public Sphere",
+        "container-title": "Cinema Journal",
+        "volume": "50",
+        "issue": "2",
+        "page": "84-103",
+        "issued": { "date-parts": [[2011, 12]] },
+        "DOI": "10.1353/cj.2011.0009"
+      },
+      "locator": { "label": "page", "value": "90" },
+      "mla": {
+        "entry": "Frost, Jennifer. “Hollywood Gossip as Public Sphere: Hedda Hopper, Reader-Respondents, and the Red Scare, 1947–1965.” <i>Cinema Journal</i>, vol. 50, no. 2, Dec. 2011, pp. 84–103, https://doi.org/10.1353/cj.2011.0009.",
+        "inText": "(Frost 90)"
+      },
+      "chicago": {
+        "noteFull": "Jennifer Frost, “Hollywood Gossip as Public Sphere: Hedda Hopper, Reader-Respondents, and the Red Scare, 1947–1965,” <i>Cinema Journal</i> 50, no. 2 (December 2011): 90, https://doi.org/10.1353/cj.2011.0009.",
+        "noteShort": "Frost, “Hollywood Gossip as Public Sphere,” 90.",
+        "bibliography": "Frost, Jennifer. “Hollywood Gossip as Public Sphere: Hedda Hopper, Reader-Respondents, and the Red Scare, 1947–1965.” <i>Cinema Journal</i> 50, no. 2 (December 2011): 84–103. https://doi.org/10.1353/cj.2011.0009."
+      },
+      "defects": [],
+      "notes": "The same article is copied in mla9.json as the student wrote it (winter 2011, 1947–65); this case is what the lookup supports."
+    },
+    {
+      "id": "rec-pontikes-three-authors",
+      "recorded": "doi-10.1177_0003122410368929.json",
+      "normalized": {
+        "type": "article-journal",
+        "author": [
+          { "family": "Pontikes", "given": "Elizabeth" },
+          { "family": "Negro", "given": "Giacomo" },
+          { "family": "Rao", "given": "Hayagreeva" }
+        ],
+        "title": "Stained Red: A Study of Stigma by Association to Blacklisted Artists during the “Red Scare” in Hollywood, 1945 to 1960",
+        "title-short": "Stained Red",
+        "container-title": "American Sociological Review",
+        "volume": "75",
+        "issue": "3",
+        "page": "456-478",
+        "issued": { "date-parts": [[2010, 6]] },
+        "DOI": "10.1177/0003122410368929"
+      },
+      "locator": { "label": "page", "value": "460" },
+      "mla": {
+        "entry": "Pontikes, Elizabeth, et al. “Stained Red: A Study of Stigma by Association to Blacklisted Artists during the ‘Red Scare’ in Hollywood, 1945 to 1960.” <i>American Sociological Review</i>, vol. 75, no. 3, June 2010, pp. 456–78, https://doi.org/10.1177/0003122410368929.",
+        "inText": "(Pontikes et al. 460)"
+      },
+      "chicago": {
+        "noteFull": "Elizabeth Pontikes, Giacomo Negro, and Hayagreeva Rao, “Stained Red: A Study of Stigma by Association to Blacklisted Artists during the ‘Red Scare’ in Hollywood, 1945 to 1960,” <i>American Sociological Review</i> 75, no. 3 (June 2010): 460, https://doi.org/10.1177/0003122410368929.",
+        "noteShort": "Pontikes, Negro, and Rao, “Stained Red,” 460.",
+        "bibliography": "Pontikes, Elizabeth, Giacomo Negro, and Hayagreeva Rao. “Stained Red: A Study of Stigma by Association to Blacklisted Artists during the ‘Red Scare’ in Hollywood, 1945 to 1960.” <i>American Sociological Review</i> 75, no. 3 (June 2010): 456–78. https://doi.org/10.1177/0003122410368929."
+      },
+      "defects": [],
+      "notes": "Subtitle arrives in Crossref's `subtitle` (N3); the inner quotes flip to single inside a quoted title."
+    },
+    {
+      "id": "rec-schrecker-long-pages",
+      "recorded": "doi-10.1353_sor.2004.0067.json",
+      "normalized": {
+        "type": "article-journal",
+        "author": [{ "family": "Schrecker", "given": "Ellen" }],
+        "title": "McCarthyism: Political Repression and the Fear of Communism",
+        "title-short": "McCarthyism",
+        "container-title": "Social Research: An International Quarterly",
+        "volume": "71",
+        "issue": "4",
+        "page": "1041-1086",
+        "issued": { "date-parts": [[2004, 12]] },
+        "DOI": "10.1353/sor.2004.0067"
+      },
+      "locator": { "label": "page", "value": "1050" },
+      "mla": {
+        "entry": "Schrecker, Ellen. “McCarthyism: Political Repression and the Fear of Communism.” <i>Social Research: An International Quarterly</i>, vol. 71, no. 4, Dec. 2004, pp. 1041–86, https://doi.org/10.1353/sor.2004.0067.",
+        "inText": "(Schrecker 1050)"
+      },
+      "chicago": {
+        "noteFull": "Ellen Schrecker, “McCarthyism: Political Repression and the Fear of Communism,” <i>Social Research: An International Quarterly</i> 71, no. 4 (December 2004): 1050, https://doi.org/10.1353/sor.2004.0067.",
+        "noteShort": "Schrecker, “McCarthyism,” 1050.",
+        "bibliography": "Schrecker, Ellen. “McCarthyism: Political Repression and the Fear of Communism.” <i>Social Research: An International Quarterly</i> 71, no. 4 (December 2004): 1041–86. https://doi.org/10.1353/sor.2004.0067."
+      },
+      "defects": []
+    },
+    {
+      "id": "rec-uekotter-diacritic",
+      "recorded": "doi-10.1353_gpq.2020.0020.json",
+      "normalized": {
+        "type": "article-journal",
+        "author": [{ "family": "Uekötter", "given": "Frank" }],
+        "title": "In Search of a Dust Bowl Narrative for the Twenty-First Century",
+        "container-title": "Great Plains Quarterly",
+        "volume": "40",
+        "issue": "2",
+        "page": "161-168",
+        "issued": { "date-parts": [[2020]] },
+        "DOI": "10.1353/gpq.2020.0020"
+      },
+      "locator": { "label": "page", "value": "163" },
+      "mla": {
+        "entry": "Uekötter, Frank. “In Search of a Dust Bowl Narrative for the Twenty-First Century.” <i>Great Plains Quarterly</i>, vol. 40, no. 2, 2020, pp. 161–68, https://doi.org/10.1353/gpq.2020.0020.",
+        "inText": "(Uekötter 163)"
+      },
+      "chicago": {
+        "noteFull": "Frank Uekötter, “In Search of a Dust Bowl Narrative for the Twenty-First Century,” <i>Great Plains Quarterly</i> 40, no. 2 (2020): 163, https://doi.org/10.1353/gpq.2020.0020.",
+        "noteShort": "Uekötter, “In Search of a Dust Bowl Narrative for the Twenty-First Century,” 163.",
+        "bibliography": "Uekötter, Frank. “In Search of a Dust Bowl Narrative for the Twenty-First Century.” <i>Great Plains Quarterly</i> 40, no. 2 (2020): 161–68. https://doi.org/10.1353/gpq.2020.0020."
+      },
+      "defects": ["no title-short, so the short note repeats the full title; CMOS wants four words or fewer"]
+    },
+    {
+      "id": "rec-berg-review",
+      "recorded": "doi-10.1353_gpq.2017.0046.json",
+      "normalized": {
+        "type": "article-journal",
+        "author": [{ "family": "Berg", "given": "Donald J." }],
+        "title": "Prelude to the Dust Bowl: Drought in the Nineteenth-Century Southern Plains by Kevin Z. Sweeney",
+        "title-short": "Prelude to the Dust Bowl",
+        "container-title": "Great Plains Quarterly",
+        "volume": "37",
+        "issue": "3",
+        "page": "244-245",
+        "issued": { "date-parts": [[2017]] },
+        "DOI": "10.1353/gpq.2017.0046"
+      },
+      "locator": { "label": "page", "value": "244" },
+      "mla": {
+        "entry": "Berg, Donald J. “Prelude to the Dust Bowl: Drought in the Nineteenth-Century Southern Plains by Kevin Z. Sweeney.” <i>Great Plains Quarterly</i>, vol. 37, no. 3, 2017, pp. 244–45, https://doi.org/10.1353/gpq.2017.0046.",
+        "inText": "(Berg 244)"
+      },
+      "chicago": {
+        "noteFull": "Donald J. Berg, “Prelude to the Dust Bowl: Drought in the Nineteenth-Century Southern Plains by Kevin Z. Sweeney,” <i>Great Plains Quarterly</i> 37, no. 3 (2017): 244, https://doi.org/10.1353/gpq.2017.0046.",
+        "noteShort": "Berg, “Prelude to the Dust Bowl,” 244.",
+        "bibliography": "Berg, Donald J. “Prelude to the Dust Bowl: Drought in the Nineteenth-Century Southern Plains by Kevin Z. Sweeney.” <i>Great Plains Quarterly</i> 37, no. 3 (2017): 244–45. https://doi.org/10.1353/gpq.2017.0046."
+      },
+      "defects": ["a book review recorded as a plain article; both styles want 'Review of …', which the record doesn't say"]
+    },
+    {
+      "id": "rec-grossman-book-doi",
+      "recorded": "doi-10.7208_chicago_9780226309965.001.0001.json",
+      "normalized": {
+        "type": "book",
+        "author": [{ "family": "Grossman", "given": "James R." }],
+        "title": "Land of Hope: Chicago, Black Southerners, and the Great Migration",
+        "title-short": "Land of Hope",
+        "publisher": "University of Chicago Press",
+        "issued": { "date-parts": [[1989]] },
+        "DOI": "10.7208/chicago/9780226309965.001.0001"
+      },
+      "locator": { "label": "page", "value": "52" },
+      "mla": {
+        "entry": "Grossman, James R. <i>Land of Hope: Chicago, Black Southerners, and the Great Migration</i>. U of Chicago P, 1989, https://doi.org/10.7208/chicago/9780226309965.001.0001.",
+        "inText": "(Grossman 52)"
+      },
+      "chicago": {
+        "noteFull": "James R. Grossman, <i>Land of Hope: Chicago, Black Southerners, and the Great Migration</i> (University of Chicago Press, 1989), 52, https://doi.org/10.7208/chicago/9780226309965.001.0001.",
+        "noteShort": "Grossman, <i>Land of Hope</i>, 52.",
+        "bibliography": "Grossman, James R. <i>Land of Hope: Chicago, Black Southerners, and the Great Migration</i>. University of Chicago Press, 1989. https://doi.org/10.7208/chicago/9780226309965.001.0001."
+      },
+      "defects": ["Crossref has no place of publication, which Chicago 17 wants"]
+    },
+    {
+      "id": "rec-grossman-book-isbn10",
+      "recorded": "isbn-0226309959.json",
+      "normalized": {
+        "type": "book",
+        "author": [{ "family": "Grossman", "given": "James R." }],
+        "title": "Land of Hope: Chicago, Black Southerners, and the Great Migration",
+        "title-short": "Land of Hope",
+        "publisher": "University Of Chicago Press",
+        "issued": { "date-parts": [[1991]] },
+        "ISBN": "0226309959"
+      },
+      "locator": { "label": "page", "value": "52" },
+      "mla": {
+        "entry": "Grossman, James R. <i>Land of Hope: Chicago, Black Southerners, and the Great Migration</i>. U Of Chicago P, 1991.",
+        "inText": "(Grossman 52)"
+      },
+      "chicago": {
+        "noteFull": "James R. Grossman, <i>Land of Hope: Chicago, Black Southerners, and the Great Migration</i> (University Of Chicago Press, 1991), 52.",
+        "noteShort": "Grossman, <i>Land of Hope</i>, 52.",
+        "bibliography": "Grossman, James R. <i>Land of Hope: Chicago, Black Southerners, and the Great Migration</i>. University Of Chicago Press, 1991."
+      },
+      "defects": ["Open Library capitalizes 'Of' in the publisher", "no place of publication"]
+    },
+    {
+      "id": "rec-kirk-editor-only",
+      "recorded": "doi-10.1002_9781119414261.json",
+      "normalized": {
+        "type": "book",
+        "editor": [{ "family": "Kirk", "given": "John A." }],
+        "title": "The Civil Rights Movement",
+        "publisher": "Wiley",
+        "issued": { "date-parts": [[2020]] },
+        "DOI": "10.1002/9781119414261"
+      },
+      "locator": { "label": "page", "value": "15" },
+      "mla": {
+        "entry": "Kirk, John A., editor. <i>The Civil Rights Movement</i>. Wiley, 2020, https://doi.org/10.1002/9781119414261.",
+        "inText": "(Kirk 15)"
+      },
+      "chicago": {
+        "noteFull": "John A. Kirk, ed., <i>The Civil Rights Movement</i> (Wiley, 2020), 15, https://doi.org/10.1002/9781119414261.",
+        "noteShort": "Kirk, <i>The Civil Rights Movement</i>, 15.",
+        "bibliography": "Kirk, John A., ed. <i>The Civil Rights Movement</i>. Wiley, 2020. https://doi.org/10.1002/9781119414261."
+      },
+      "defects": ["no place of publication"]
+    },
+    {
+      "id": "rec-burns-chapter",
+      "recorded": "doi-10.5149_9780807882917_burns.12.json",
+      "normalized": {
+        "type": "chapter",
+        "author": [{ "family": "Burns", "given": "Stewart" }],
+        "title": "January",
+        "container-title": "Daybreak of Freedom …",
+        "publisher": "University of North Carolina Press",
+        "page": "111-136",
+        "issued": { "date-parts": [[1997]] },
+        "DOI": "10.5149/9780807882917_burns.12"
+      },
+      "locator": { "label": "page", "value": "120" },
+      "mla": {
+        "entry": "Burns, Stewart. “January.” <i>Daybreak of Freedom …</i>, U of North Carolina P, 1997, pp. 111–36, https://doi.org/10.5149/9780807882917_burns.12.",
+        "inText": "(Burns 120)"
+      },
+      "chicago": {
+        "noteFull": "Stewart Burns, “January,” in <i>Daybreak of Freedom …</i> (University of North Carolina Press, 1997), 120, https://doi.org/10.5149/9780807882917_burns.12.",
+        "noteShort": "Burns, “January,” 120.",
+        "bibliography": "Burns, Stewart. “January.” In <i>Daybreak of Freedom …</i>, 111–36. University of North Carolina Press, 1997. https://doi.org/10.5149/9780807882917_burns.12."
+      },
+      "defects": ["Crossref truncates the book title with '…' (Daybreak of Freedom: The Montgomery Bus Boycott)", "no book editor and no place of publication"]
+    },
+    {
+      "id": "rec-wiesel-translator",
+      "recorded": "isbn-9780374500016.json",
+      "normalized": {
+        "type": "book",
+        "author": [{ "family": "Wiesel", "given": "Elie" }],
+        "translator": [{ "family": "Wiesel", "given": "Marion" }],
+        "title": "Night",
+        "publisher": "Hill and Wang, a division of Farrar, Straus and Giroux",
+        "publisher-place": "New York",
+        "issued": { "date-parts": [[2006]] },
+        "ISBN": "9780374500016"
+      },
+      "locator": { "label": "page", "value": "34" },
+      "mla": {
+        "entry": "Wiesel, Elie. <i>Night</i>. Translated by Marion Wiesel, Hill and Wang, a division of Farrar, Straus and Giroux, 2006.",
+        "inText": "(Wiesel 34)"
+      },
+      "chicago": {
+        "noteFull": "Elie Wiesel, <i>Night</i>, trans. Marion Wiesel (New York: Hill and Wang, a division of Farrar, Straus and Giroux, 2006), 34.",
+        "noteShort": "Wiesel, <i>Night</i>, 34.",
+        "bibliography": "Wiesel, Elie. <i>Night</i>. Translated by Marion Wiesel. New York: Hill and Wang, a division of Farrar, Straus and Giroux, 2006."
+      },
+      "defects": ["publisher kept as Open Library gives it; both styles would shorten it to Hill and Wang"]
+    },
+    {
+      "id": "rec-field-museum-organization",
+      "recorded": "doi-10.5962_bhl.title.138593.json",
+      "normalized": {
+        "type": "book",
+        "author": [{ "literal": "Chicago Natural History Museum" }],
+        "title": "General guide, Chicago Natural History Museum : formerly Field Museum of Natural History",
+        "title-short": "General guide, Chicago Natural History Museum",
+        "publisher": "Chicago Natural History Museum",
+        "issued": { "date-parts": [[1956]] },
+        "DOI": "10.5962/bhl.title.138593"
+      },
+      "locator": { "label": "page", "value": "12" },
+      "mla": {
+        "entry": "<i>General Guide, Chicago Natural History Museum : Formerly Field Museum of Natural History</i>. Chicago Natural History Museum, 1956, https://doi.org/10.5962/bhl.title.138593.",
+        "inText": "(<i>General Guide, Chicago Natural History Museum</i> 12)"
+      },
+      "chicago": {
+        "noteFull": "Chicago Natural History Museum, <i>General Guide, Chicago Natural History Museum : Formerly Field Museum of Natural History</i> (Chicago Natural History Museum, 1956), 12, https://doi.org/10.5962/bhl.title.138593.",
+        "noteShort": "Chicago Natural History Museum, <i>General Guide, Chicago Natural History Museum</i>, 12.",
+        "bibliography": "Chicago Natural History Museum. <i>General Guide, Chicago Natural History Museum : Formerly Field Museum of Natural History</i>. Chicago Natural History Museum, 1956. https://doi.org/10.5962/bhl.title.138593."
+      },
+      "defects": ["library-catalog title with ' : ' spacing", "no place of publication"],
+      "notes": "MLA leaves out an organization author that is also the publisher; stock MLA CSL doesn't, so this case is expected to need work in M1."
+    },
+    {
+      "id": "hand-aristotle-single-name",
+      "input": {
+        "type": "book",
+        "author": [{ "literal": "Aristotle" }],
+        "translator": [{ "family": "Heath", "given": "Malcolm" }],
+        "title": "Poetics",
+        "publisher": "Penguin Books",
+        "publisher-place": "London",
+        "issued": { "date-parts": [[1996]] }
+      },
+      "locator": { "label": "page", "value": "17" },
+      "mla": {
+        "entry": "Aristotle. <i>Poetics</i>. Translated by Malcolm Heath, Penguin Books, 1996.",
+        "inText": "(Aristotle 17)"
+      },
+      "chicago": {
+        "noteFull": "Aristotle, <i>Poetics</i>, trans. Malcolm Heath (London: Penguin Books, 1996), 17.",
+        "noteShort": "Aristotle, <i>Poetics</i>, 17.",
+        "bibliography": "Aristotle. <i>Poetics</i>. Translated by Malcolm Heath. London: Penguin Books, 1996."
+      },
+      "defects": [],
+      "notes": "Hand-made input for single-name coverage."
+    }
+  ]
+}
