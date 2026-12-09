@@ -44,7 +44,11 @@ Crossref's CSL-JSON uses Crossref type names and `name` for organizations; inges
 
 151 bibliography entries from 10 MLA-selected student essays (2022–2026) and MNHS's NHD sample bibliography, transcribed into CSL-JSON as written, mistakes kept. Each entry has `asWritten`, `csl`, `proposed` labels (Q001 / Q003 / Q009 only) and `otherMistakes`. Labels: 1 × Q001, 0 × Q003, 0 × Q009. These essays are edited models, so the set measures false flags well and recall barely.
 
-`q002.json` and `q009.json` are hand-made, since finished bibliographies show neither: 8 notes with and without locators, and 5 source lists with real duplicates (one DOI in two forms, ISBN-10 vs ISBN-13, ISBN vs DOI for one book, typed vs looked up) plus near misses that must stay quiet.
+Since the holdout is almost clean, H5 recall gates on four hand-made fixtures; the holdout gates false flags (PRD H5, D4):
+
+- `q001.json` (14 flagged, 8 quiet) and `q003.json` (12 flagged, 6 quiet): one change to a real holdout or NHD entry each (a required field removed; a database moved into publisher or author), plus real look-alikes such as a pre-1900 book with a city instead of a publisher, or Gale as the real publisher of its own encyclopedia.
+- `q002.json` (4 flagged, 4 quiet): notes with and without locators.
+- `q009.json`: 5 source lists with real duplicates (one DOI in two forms, ISBN-10 vs ISBN-13, ISBN vs DOI for one book, typed vs looked up) plus near misses that must stay quiet.
 
 ## passages.json
 

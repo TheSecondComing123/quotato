@@ -1,0 +1,632 @@
+{
+ "about": "Recall fixture for H5 (PRD, changed 2026-12-09): the published holdout has 1 real Q001 and no Q003, so recall gates here. Each case starts from a real entry (holdout or NHD golden) and makes one change, listed in `change`; `csl` is the result. The mistakes are the ones library guides warn students about and the published entries were edited to avoid. Quiet cases are real look-alikes and count toward the false-flag rate with the holdout's clean entries. Q001 is per style: `style` says which one's required fields apply.",
+ "counts": {
+  "flagged": 14,
+  "quiet": 8
+ },
+ "cases": [
+  {
+   "id": "q001-01",
+   "style": "mla9",
+   "base": "holdout/Hagen_final.json entry 6",
+   "change": {
+    "publisher": "removed"
+   },
+   "csl": {
+    "type": "book",
+    "author": [
+     {
+      "family": "Ishiguro",
+      "given": "Kazuo"
+     }
+    ],
+    "title": "Never Let Me Go",
+    "issued": {
+     "date-parts": [
+      [
+       2005
+      ]
+     ]
+    }
+   },
+   "expected": [
+    "Q001:publisher"
+   ],
+   "why": "book with no publisher"
+  },
+  {
+   "id": "q001-02",
+   "style": "mla9",
+   "base": "holdout/Martin_Book-Object-Binary.json entry 14",
+   "change": {
+    "issued": "removed"
+   },
+   "csl": {
+    "type": "book",
+    "author": [
+     {
+      "family": "Trexler",
+      "given": "Adam"
+     }
+    ],
+    "title": "Anthropocene Fictions: The Novel in a Time of Climate Change",
+    "publisher": "U of Virginia P"
+   },
+   "expected": [
+    "Q001:issued"
+   ],
+   "why": "book with no date"
+  },
+  {
+   "id": "q001-03",
+   "style": "mla9",
+   "base": "holdout/Dumayas_Cochlear-Implants.json entry 4",
+   "change": {
+    "container-title": "removed"
+   },
+   "csl": {
+    "type": "article-journal",
+    "author": [
+     {
+      "family": "Crouch",
+      "given": "Robert A."
+     }
+    ],
+    "title": "Letting the deaf Be Deaf",
+    "volume": "27",
+    "issue": "4",
+    "issued": {
+     "date-parts": [
+      [
+       1997,
+       7
+      ]
+     ]
+    },
+    "page": "14–21",
+    "source": "JSTOR",
+    "URL": "https://doi.org/10.2307/3528774"
+   },
+   "expected": [
+    "Q001:container-title"
+   ],
+   "why": "journal article with no journal"
+  },
+  {
+   "id": "q001-04",
+   "style": "mla9",
+   "base": "holdout/Nelson_Black-Characters-in-Regency-Romance.json entry 5",
+   "change": {
+    "issued": "removed"
+   },
+   "csl": {
+    "type": "article-journal",
+    "author": [
+     {
+      "family": "Hartman",
+      "given": "Saidiya"
+     }
+    ],
+    "title": "Venus in Two Acts",
+    "container-title": "Small Axe",
+    "volume": "12",
+    "issue": "2",
+    "page": "1–14",
+    "source": "Project Muse",
+    "URL": "muse.jhu.edu/article/241115"
+   },
+   "expected": [
+    "Q001:issued"
+   ],
+   "why": "journal article with no date"
+  },
+  {
+   "id": "q001-05",
+   "style": "mla9",
+   "base": "holdout/Nelson_Black-Characters-in-Regency-Romance.json entry 11",
+   "change": {
+    "page": "removed",
+    "URL": "removed",
+    "source": "removed"
+   },
+   "csl": {
+    "type": "article-journal",
+    "author": [
+     {
+      "family": "Stoneman",
+      "given": "Patsy"
+     }
+    ],
+    "title": "Rochester and Heathcliff as Romantic Heroes",
+    "container-title": "Brontë Studies",
+    "volume": "36",
+    "issue": "1",
+    "issued": {
+     "date-parts": [
+      [
+       2011
+      ]
+     ]
+    }
+   },
+   "expected": [
+    "Q001:page"
+   ],
+   "why": "print journal article with no pages and no DOI or URL"
+  },
+  {
+   "id": "q001-06",
+   "style": "mla9",
+   "base": "holdout/Hagen_final.json entry 5",
+   "change": {
+    "container-title": "removed"
+   },
+   "csl": {
+    "type": "chapter",
+    "author": [
+     {
+      "family": "Felski",
+      "given": "Rita"
+     }
+    ],
+    "title": "Identifying with Characters",
+    "container-author": [
+     {
+      "family": "Anderson",
+      "given": "Amanda"
+     }
+    ],
+    "publisher": "U of Chicago P",
+    "issued": {
+     "date-parts": [
+      [
+       2019
+      ]
+     ]
+    },
+    "page": "77-126"
+   },
+   "expected": [
+    "Q001:container-title"
+   ],
+   "why": "chapter with no book title"
+  },
+  {
+   "id": "q001-07",
+   "style": "mla9",
+   "base": "holdout/Hagen_final.json entry 8",
+   "change": {
+    "publisher": "removed"
+   },
+   "csl": {
+    "type": "chapter",
+    "author": [
+     {
+      "family": "Peeren",
+      "given": "Esther"
+     }
+    ],
+    "title": "Refocalizing Irregular Migration: New Perspectives on the Global Mobility Regime in Contemporary Visual Culture",
+    "container-title": "The Irregularization of Migration in Contemporary Europe: Detention, Deportation, Drowning",
+    "editor": [
+     {
+      "family": "Jansen",
+      "given": "Yolande"
+     }
+    ],
+    "issued": {
+     "date-parts": [
+      [
+       2015
+      ]
+     ]
+    },
+    "page": "173-90"
+   },
+   "expected": [
+    "Q001:publisher"
+   ],
+   "why": "chapter with no publisher"
+  },
+  {
+   "id": "q001-08",
+   "style": "mla9",
+   "base": "holdout/Mao_Beauty-Standards.json entry 10",
+   "change": {
+    "URL": "removed"
+   },
+   "csl": {
+    "type": "webpage",
+    "author": [
+     {
+      "family": "Montague",
+      "given": "Emily"
+     }
+    ],
+    "title": "A Brief History of Beauty: How Beauty Was Seen in Ancient China",
+    "container-title": "The Fem World",
+    "issued": {
+     "date-parts": [
+      [
+       2022,
+       5,
+       3
+      ]
+     ]
+    }
+   },
+   "expected": [
+    "Q001:URL"
+   ],
+   "why": "web article with no URL"
+  },
+  {
+   "id": "q001-09",
+   "style": "mla9",
+   "base": "holdout/Nelson_Black-Characters-in-Regency-Romance.json entry 10",
+   "change": {
+    "container-title": "removed"
+   },
+   "csl": {
+    "type": "article-magazine",
+    "author": [
+     {
+      "family": "Romano",
+      "given": "Aja"
+     }
+    ],
+    "title": "The Debate over Bridgerton and Race",
+    "issued": {
+     "date-parts": [
+      [
+       2021,
+       1,
+       7
+      ]
+     ]
+    },
+    "URL": "www.vox.com/22215076/bridgerton-race-racism-historical-accuracy-alternate-history"
+   },
+   "expected": [
+    "Q001:container-title"
+   ],
+   "why": "magazine article with no magazine"
+  },
+  {
+   "id": "q001-10",
+   "style": "mla9",
+   "base": "holdout/Garcia_Little-Prince.json entry 8",
+   "change": {
+    "issued": "removed"
+   },
+   "csl": {
+    "type": "article-newspaper",
+    "author": [
+     {
+      "family": "Kipen",
+      "given": "David"
+     }
+    ],
+    "title": "A Charmless New Version of ‘Prince.’",
+    "container-title": "SFGate",
+    "URL": "www.sfgate.com/books/article/a-charmless-new-version-of-prince-2753877.php"
+   },
+   "expected": [
+    "Q001:issued"
+   ],
+   "why": "newspaper article with no date"
+  },
+  {
+   "id": "q001-11",
+   "style": "mla9",
+   "base": "holdout/Nelson_Black-Characters-in-Regency-Romance.json entry 13",
+   "change": {
+    "title": "removed"
+   },
+   "csl": {
+    "type": "book",
+    "author": [
+     {
+      "family": "Trouillot",
+      "given": "Michel-Rolph"
+     }
+    ],
+    "publisher": "Beacon Press",
+    "issued": {
+     "date-parts": [
+      [
+       1995
+      ]
+     ]
+    }
+   },
+   "expected": [
+    "Q001:title"
+   ],
+   "why": "book with no title"
+  },
+  {
+   "id": "q001-12",
+   "style": "mla9",
+   "base": "holdout/Mao_Beauty-Standards.json entry 11",
+   "change": {},
+   "csl": {
+    "type": "article-magazine",
+    "author": [
+     {
+      "literal": "Mrs. Shelley"
+     }
+    ],
+    "title": "Picture of a Female",
+    "issued": {
+     "date-parts": [
+      [
+       1831,
+       1
+      ]
+     ]
+    },
+    "source": "Accessible Archives",
+    "URL": "www.accessible.com"
+   },
+   "expected": [
+    "Q001:container-title"
+   ],
+   "why": "real student entry, unchanged: periodical piece with no periodical named"
+  },
+  {
+   "id": "q001-13",
+   "style": "chicago17",
+   "base": "golden/chicago17.json chi-ballek-journal-jstor",
+   "change": {
+    "volume": "removed"
+   },
+   "csl": {
+    "type": "article-journal",
+    "author": [
+     {
+      "family": "Ballek",
+      "given": "Barry J."
+     }
+    ],
+    "title": "When the Ends Justify the Means: Thomas Jefferson and the Louisiana Purchase",
+    "title-short": "When the Ends Justify the Means",
+    "container-title": "Presidential Studies Quarterly",
+    "issue": "4",
+    "issued": {
+     "date-parts": [
+      [
+       1992
+      ]
+     ],
+     "season": 3
+    },
+    "page": "679-696",
+    "URL": "https://www.jstor.org/stable/27551031"
+   },
+   "expected": [
+    "Q001:volume"
+   ],
+   "why": "Chicago journal article with no volume"
+  },
+  {
+   "id": "q001-14",
+   "style": "chicago17",
+   "base": "golden/chicago17.json chi-kershaw-book-one-author",
+   "change": {
+    "publisher": "removed"
+   },
+   "csl": {
+    "type": "book",
+    "author": [
+     {
+      "family": "Kershaw",
+      "given": "Alex"
+     }
+    ],
+    "title": "The Bedford Boys: One American Town's Ultimate D-Day Sacrifice",
+    "title-short": "The Bedford Boys",
+    "publisher-place": "Cambridge",
+    "issued": {
+     "date-parts": [
+      [
+       2003
+      ]
+     ]
+    }
+   },
+   "expected": [
+    "Q001:publisher"
+   ],
+   "why": "Chicago book with no publisher"
+  },
+  {
+   "id": "q001-n1",
+   "style": "mla9",
+   "base": "holdout/Nelson_Black-Characters-in-Regency-Romance.json entry 14",
+   "change": {},
+   "csl": {
+    "type": "book",
+    "title": "The Woman of Colour",
+    "publisher-place": "London",
+    "issued": {
+     "date-parts": [
+      [
+       1808
+      ]
+     ]
+    }
+   },
+   "expected": [],
+   "why": "real entry: book before 1900, city in place of publisher, which MLA allows"
+  },
+  {
+   "id": "q001-n2",
+   "style": "mla9",
+   "base": "holdout/Martin_Book-Object-Binary.json entry 3",
+   "change": {},
+   "csl": {
+    "type": "article-newspaper",
+    "title": "Encyclopedia Britannica to End Print Editions",
+    "container-title": "CBS News",
+    "issued": {
+     "date-parts": [
+      [
+       2012,
+       3,
+       13
+      ]
+     ]
+    },
+    "URL": "www.cbsnews.com/chicago/news/encyclopaedia-britannica-to-end-print-editions/"
+   },
+   "expected": [],
+   "why": "real entry: news article with no author"
+  },
+  {
+   "id": "q001-n3",
+   "style": "mla9",
+   "base": "holdout/Dumayas_Cochlear-Implants.json entry 3",
+   "change": {},
+   "csl": {
+    "type": "webpage",
+    "title": "Cost and Options",
+    "container-title": "Cochlear",
+    "issued": {
+     "date-parts": [
+      [
+       2023
+      ]
+     ]
+    },
+    "URL": "www.cochlear.com/us/en/campaign/rediscover-the-sounds"
+   },
+   "expected": [],
+   "why": "real entry: web page with no author and no person behind it"
+  },
+  {
+   "id": "q001-n4",
+   "style": "mla9",
+   "base": "holdout/Mao_Beauty-Standards.json entry 9",
+   "change": {},
+   "csl": {
+    "type": "webpage",
+    "title": "Makeup",
+    "container-title": "Smithsonian",
+    "URL": "www.si.edu/spotlight/health-hygiene-and-beauty/make-up",
+    "accessed": {
+     "date-parts": [
+      [
+       2023,
+       3,
+       12
+      ]
+     ]
+    }
+   },
+   "expected": [],
+   "why": "real entry: web page with no date, access date given; MLA makes the date optional"
+  },
+  {
+   "id": "q001-n5",
+   "style": "mla9",
+   "base": "holdout/Kumar_McCarthyism-at-the-Movies.json entry 0",
+   "change": {},
+   "csl": {
+    "type": "book",
+    "author": [
+     {
+      "family": "Ball",
+      "given": "Lucille"
+     }
+    ],
+    "title": "Love, Lucy",
+    "publisher": "Berkley",
+    "issued": {
+     "date-parts": [
+      [
+       1996
+      ]
+     ]
+    }
+   },
+   "expected": [],
+   "why": "real entry: complete book"
+  },
+  {
+   "id": "q001-n6",
+   "style": "mla9",
+   "base": "holdout/Mao_Beauty-Standards.json entry 15",
+   "change": {},
+   "csl": {
+    "type": "book",
+    "author": [
+     {
+      "family": "Spencer",
+      "given": "Herbert"
+     }
+    ],
+    "title": "The Principles of Biology",
+    "volume": "1",
+    "publisher": "D. Appleton",
+    "issued": {
+     "date-parts": [
+      [
+       1864
+      ]
+     ]
+    }
+   },
+   "expected": [],
+   "why": "real entry: multivolume book, complete"
+  },
+  {
+   "id": "q001-n7",
+   "style": "chicago17",
+   "base": "golden/chicago17.json chi-williams-in-person-interview",
+   "change": {},
+   "csl": {
+    "type": "interview",
+    "author": [
+     {
+      "family": "Williams",
+      "given": "Sandra"
+     }
+    ],
+    "interviewer": [
+     {
+      "literal": "author"
+     }
+    ],
+    "event-place": "Omaha, Nebraska",
+    "issued": {
+     "date-parts": [
+      [
+       2021,
+       8,
+       20
+      ]
+     ]
+    }
+   },
+   "expected": [],
+   "why": "personal interview: no publisher or title needed"
+  },
+  {
+   "id": "q001-n8",
+   "style": "chicago17",
+   "base": "golden/chicago17.json chi-maps-of-liberia-collection",
+   "change": {},
+   "csl": {
+    "type": "collection",
+    "title": "Maps of Liberia, 1830 to 1870",
+    "title-short": "Maps of Liberia",
+    "genre": "Digital collection",
+    "archive": "Library of Congress",
+    "URL": "https://www.loc.gov/collections/maps-of-liberia-1830-to-1870/about-this-collection"
+   },
+   "expected": [],
+   "why": "digital collection with no date"
+  }
+ ]
+}

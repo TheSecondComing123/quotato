@@ -1,0 +1,587 @@
+{
+ "about": "Recall fixture for H5 (PRD, changed 2026-12-09): the published holdout has 1 real Q001 and no Q003, so recall gates here. Each case starts from a real entry (holdout or NHD golden) and makes one change, listed in `change`; `csl` is the result. The mistakes are the ones library guides warn students about and the published entries were edited to avoid. Quiet cases are real look-alikes and count toward the false-flag rate with the holdout's clean entries. Q003 = a database or platform given as author or publisher; as a second container (`source`) it's correct.",
+ "counts": {
+  "flagged": 12,
+  "quiet": 6
+ },
+ "cases": [
+  {
+   "id": "q003-01",
+   "style": "mla9",
+   "base": "holdout/Dumayas_Cochlear-Implants.json entry 4",
+   "change": {
+    "source": "removed",
+    "publisher": "JSTOR"
+   },
+   "csl": {
+    "type": "article-journal",
+    "author": [
+     {
+      "family": "Crouch",
+      "given": "Robert A."
+     }
+    ],
+    "title": "Letting the deaf Be Deaf",
+    "container-title": "Hastings Center Report",
+    "volume": "27",
+    "issue": "4",
+    "issued": {
+     "date-parts": [
+      [
+       1997,
+       7
+      ]
+     ]
+    },
+    "page": "14–21",
+    "URL": "https://doi.org/10.2307/3528774",
+    "publisher": "JSTOR"
+   },
+   "expected": [
+    "Q003:publisher"
+   ],
+   "why": "JSTOR as publisher"
+  },
+  {
+   "id": "q003-02",
+   "style": "mla9",
+   "base": "holdout/Nelson_Black-Characters-in-Regency-Romance.json entry 5",
+   "change": {
+    "source": "removed",
+    "publisher": "Project Muse"
+   },
+   "csl": {
+    "type": "article-journal",
+    "author": [
+     {
+      "family": "Hartman",
+      "given": "Saidiya"
+     }
+    ],
+    "title": "Venus in Two Acts",
+    "container-title": "Small Axe",
+    "volume": "12",
+    "issue": "2",
+    "issued": {
+     "date-parts": [
+      [
+       2008
+      ]
+     ]
+    },
+    "page": "1–14",
+    "URL": "muse.jhu.edu/article/241115",
+    "publisher": "Project Muse"
+   },
+   "expected": [
+    "Q003:publisher"
+   ],
+   "why": "Project MUSE as publisher"
+  },
+  {
+   "id": "q003-03",
+   "style": "mla9",
+   "base": "holdout/Chu_final.json entry 1",
+   "change": {
+    "source": "removed",
+    "publisher": "ProQuest"
+   },
+   "csl": {
+    "type": "article-journal",
+    "author": [
+     {
+      "family": "Choi",
+      "given": "Daejin"
+     }
+    ],
+    "title": "Rumor Propagation Is Amplified by Echo Chambers in Social Media",
+    "container-title": "Scientific Reports",
+    "volume": "10",
+    "issue": "1",
+    "issued": {
+     "date-parts": [
+      [
+       2020
+      ]
+     ]
+    },
+    "URL": "http://www.doi.org/10.1038/s41598-019-57272-3",
+    "publisher": "ProQuest"
+   },
+   "expected": [
+    "Q003:publisher"
+   ],
+   "why": "ProQuest as publisher"
+  },
+  {
+   "id": "q003-04",
+   "style": "mla9",
+   "base": "holdout/Dumayas_Cochlear-Implants.json entry 0",
+   "change": {
+    "source": "removed",
+    "publisher": "EBSCOhost"
+   },
+   "csl": {
+    "type": "article-journal",
+    "author": [
+     {
+      "family": "Bradfield",
+      "given": "Owen M."
+     }
+    ],
+    "title": "Hearing Parents’ Voices: Parental Refusal of Cochlear Implants and the Zone of Parental Discretion",
+    "container-title": "Journal of Bioethical Inquiry",
+    "volume": "19",
+    "issue": "1",
+    "issued": {
+     "date-parts": [
+      [
+       2021,
+       12,
+       16
+      ]
+     ]
+    },
+    "page": "143–50",
+    "URL": "https://doi.org/10.1007/s11673-021-10154-8",
+    "publisher": "EBSCOhost"
+   },
+   "expected": [
+    "Q003:publisher"
+   ],
+   "why": "EBSCOhost as publisher"
+  },
+  {
+   "id": "q003-05",
+   "style": "mla9",
+   "base": "holdout/Chu_final.json entry 3",
+   "change": {
+    "source": "removed",
+    "publisher": "ScienceDirect"
+   },
+   "csl": {
+    "type": "article-journal",
+    "author": [
+     {
+      "family": "Dhanani",
+      "given": "Lindsay Y."
+     },
+     {
+      "family": "Franz",
+      "given": "Berkeley"
+     }
+    ],
+    "title": "Why Public Health Framing Matters: An Experimental Study of the Effects of COVID-19 Framing on Prejudice and Xenophobia in the United States",
+    "container-title": "Social Science & Medicine",
+    "volume": "269",
+    "issued": {
+     "date-parts": [
+      [
+       2021,
+       1
+      ]
+     ]
+    },
+    "URL": "https://www.doi.org/10.1016/j.socscimed.2020.113572",
+    "publisher": "ScienceDirect"
+   },
+   "expected": [
+    "Q003:publisher"
+   ],
+   "why": "ScienceDirect as publisher"
+  },
+  {
+   "id": "q003-06",
+   "style": "mla9",
+   "base": "holdout/Garcia_Little-Prince.json entry 2",
+   "change": {
+    "source": "removed",
+    "publisher": "Gale eBooks Library"
+   },
+   "csl": {
+    "type": "book",
+    "author": [
+     {
+      "family": "Higgins",
+      "given": "James E."
+     }
+    ],
+    "title": "The Little Prince: A Reverie of Substance",
+    "publisher": "Gale eBooks Library",
+    "issued": {
+     "date-parts": [
+      [
+       1996
+      ]
+     ]
+    },
+    "URL": "go.gale.com/ps"
+   },
+   "expected": [
+    "Q003:publisher"
+   ],
+   "why": "Gale eBooks in place of the real publisher (Twayne)"
+  },
+  {
+   "id": "q003-07",
+   "style": "mla9",
+   "base": "holdout/Mao_Beauty-Standards.json entry 15",
+   "change": {
+    "publisher": "HathiTrust"
+   },
+   "csl": {
+    "type": "book",
+    "author": [
+     {
+      "family": "Spencer",
+      "given": "Herbert"
+     }
+    ],
+    "title": "The Principles of Biology",
+    "volume": "1",
+    "publisher": "HathiTrust",
+    "issued": {
+     "date-parts": [
+      [
+       1864
+      ]
+     ]
+    }
+   },
+   "expected": [
+    "Q003:publisher"
+   ],
+   "why": "HathiTrust in place of D. Appleton"
+  },
+  {
+   "id": "q003-08",
+   "style": "mla9",
+   "base": "holdout/Nelson_Black-Characters-in-Regency-Romance.json entry 13",
+   "change": {
+    "publisher": "Google Books"
+   },
+   "csl": {
+    "type": "book",
+    "author": [
+     {
+      "family": "Trouillot",
+      "given": "Michel-Rolph"
+     }
+    ],
+    "title": "Silencing the Past: Power and the Production of History",
+    "publisher": "Google Books",
+    "issued": {
+     "date-parts": [
+      [
+       1995
+      ]
+     ]
+    }
+   },
+   "expected": [
+    "Q003:publisher"
+   ],
+   "why": "Google Books in place of Beacon Press"
+  },
+  {
+   "id": "q003-09",
+   "style": "mla9",
+   "base": "holdout/Nelson_Black-Characters-in-Regency-Romance.json entry 14",
+   "change": {
+    "publisher": "Internet Archive"
+   },
+   "csl": {
+    "type": "book",
+    "title": "The Woman of Colour",
+    "publisher-place": "London",
+    "issued": {
+     "date-parts": [
+      [
+       1808
+      ]
+     ]
+    },
+    "publisher": "Internet Archive"
+   },
+   "expected": [
+    "Q003:publisher"
+   ],
+   "why": "Internet Archive as publisher of an 1808 book"
+  },
+  {
+   "id": "q003-10",
+   "style": "mla9",
+   "base": "holdout/Kumar_McCarthyism-at-the-Movies.json entry 2",
+   "change": {
+    "source": "removed",
+    "publisher": "Academia.edu"
+   },
+   "csl": {
+    "type": "article-journal",
+    "author": [
+     {
+      "family": "Lucini",
+      "given": "Maryann"
+     }
+    ],
+    "title": "Not the Hollywood Ten: Popular Film’s Promotion of Anti-Communism in the 1950’s",
+    "container-title": "Historical Perspectives: Santa Clara University Undergraduate Journal of History",
+    "collection-number": "2",
+    "volume": "12",
+    "issued": {
+     "date-parts": [
+      [
+       2007
+      ]
+     ]
+    },
+    "page": "18–33",
+    "URL": "scholarcommons.scu.edu/historical-perspectives/vol12/iss1/7/",
+    "publisher": "Academia.edu"
+   },
+   "expected": [
+    "Q003:publisher"
+   ],
+   "why": "Academia.edu as publisher"
+  },
+  {
+   "id": "q003-11",
+   "style": "mla9",
+   "base": "holdout/Mao_Beauty-Standards.json entry 11",
+   "change": {
+    "source": "removed",
+    "author": [
+     {
+      "literal": "Accessible Archives"
+     }
+    ]
+   },
+   "csl": {
+    "type": "article-magazine",
+    "author": [
+     {
+      "literal": "Accessible Archives"
+     }
+    ],
+    "title": "Picture of a Female",
+    "issued": {
+     "date-parts": [
+      [
+       1831,
+       1
+      ]
+     ]
+    },
+    "URL": "www.accessible.com"
+   },
+   "expected": [
+    "Q003:author"
+   ],
+   "why": "database as author"
+  },
+  {
+   "id": "q003-12",
+   "style": "chicago17",
+   "base": "golden/chicago17.json chi-gadoua-newspaper-database",
+   "change": {
+    "source": "removed",
+    "archive_location": "removed",
+    "author": [
+     {
+      "literal": "EBSCO"
+     }
+    ]
+   },
+   "csl": {
+    "type": "article-newspaper",
+    "author": [
+     {
+      "literal": "EBSCO"
+     }
+    ],
+    "title": "The Suffrage Message",
+    "container-title": "Syracuse New Times",
+    "issued": {
+     "date-parts": [
+      [
+       2013,
+       8,
+       21
+      ]
+     ]
+    }
+   },
+   "expected": [
+    "Q003:author"
+   ],
+   "why": "EBSCO as author, Chicago"
+  },
+  {
+   "id": "q003-n1",
+   "style": "mla9",
+   "base": "holdout/Dumayas_Cochlear-Implants.json entry 4",
+   "change": {},
+   "csl": {
+    "type": "article-journal",
+    "author": [
+     {
+      "family": "Crouch",
+      "given": "Robert A."
+     }
+    ],
+    "title": "Letting the deaf Be Deaf",
+    "container-title": "Hastings Center Report",
+    "volume": "27",
+    "issue": "4",
+    "issued": {
+     "date-parts": [
+      [
+       1997,
+       7
+      ]
+     ]
+    },
+    "page": "14–21",
+    "source": "JSTOR",
+    "URL": "https://doi.org/10.2307/3528774"
+   },
+   "expected": [],
+   "why": "real entry: JSTOR as a second container, correct"
+  },
+  {
+   "id": "q003-n2",
+   "style": "mla9",
+   "base": "holdout/Garcia_Little-Prince.json entry 2",
+   "change": {},
+   "csl": {
+    "type": "book",
+    "author": [
+     {
+      "family": "Higgins",
+      "given": "James E."
+     }
+    ],
+    "title": "The Little Prince: A Reverie of Substance",
+    "publisher": "Twayne Publishers",
+    "issued": {
+     "date-parts": [
+      [
+       1996
+      ]
+     ]
+    },
+    "source": "Gale eBooks Library",
+    "URL": "go.gale.com/ps"
+   },
+   "expected": [],
+   "why": "real entry: Gale eBooks as a second container, real publisher kept"
+  },
+  {
+   "id": "q003-n3",
+   "style": "mla9",
+   "base": "holdout/Chu_final.json entry 1",
+   "change": {},
+   "csl": {
+    "type": "article-journal",
+    "author": [
+     {
+      "family": "Choi",
+      "given": "Daejin"
+     }
+    ],
+    "title": "Rumor Propagation Is Amplified by Echo Chambers in Social Media",
+    "container-title": "Scientific Reports",
+    "volume": "10",
+    "issue": "1",
+    "issued": {
+     "date-parts": [
+      [
+       2020
+      ]
+     ]
+    },
+    "source": "ProQuest",
+    "URL": "http://www.doi.org/10.1038/s41598-019-57272-3"
+   },
+   "expected": [],
+   "why": "real entry: ProQuest as a second container"
+  },
+  {
+   "id": "q003-n4",
+   "style": "mla9",
+   "base": "holdout/Dumayas_Cochlear-Implants.json entry 12",
+   "change": {},
+   "csl": {
+    "type": "article-journal",
+    "author": [
+     {
+      "family": "Punch",
+      "given": "Renée"
+     },
+     {
+      "family": "Hyde",
+      "given": "Merv"
+     }
+    ],
+    "title": "Social Participation of Children and Adolescents with Cochlear Implants: A Qualitative Analysis of Parent, Teacher, and Child Interviews",
+    "container-title": "The Journal of Deaf Studies and Deaf Education",
+    "volume": "16",
+    "issue": "4",
+    "issued": {
+     "date-parts": [
+      [
+       2011,
+       3,
+       2
+      ]
+     ]
+    },
+    "page": "474–93",
+    "source": "Oxford University Press",
+    "URL": "https://doi.org/10.1093/deafed/enr001"
+   },
+   "expected": [],
+   "why": "real entry: Oxford University Press as a platform; a press, not a database"
+  },
+  {
+   "id": "q003-n5",
+   "style": "mla9",
+   "base": "hand-made",
+   "change": {},
+   "csl": {
+    "type": "book",
+    "title": "The Gale Encyclopedia of Medicine",
+    "edition": "6",
+    "publisher": "Gale",
+    "issued": {
+     "date-parts": [
+      [
+       2019
+      ]
+     ]
+    }
+   },
+   "expected": [],
+   "why": "Gale really is the publisher of its reference books"
+  },
+  {
+   "id": "q003-n6",
+   "style": "mla9",
+   "base": "hand-made",
+   "change": {},
+   "csl": {
+    "type": "webpage",
+    "author": [
+     {
+      "literal": "JSTOR"
+     }
+    ],
+    "title": "About JSTOR",
+    "container-title": "JSTOR",
+    "URL": "https://about.jstor.org/"
+   },
+   "expected": [],
+   "why": "JSTOR's own page: JSTOR is the author; a name-only check will flag it"
+  }
+ ]
+}
