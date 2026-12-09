@@ -1,0 +1,1 @@
+[{ "name": "app shell", "path": "apps/web/build/_app/immutable/**/*.js", "limit": "120 kB", "gzip": true }]

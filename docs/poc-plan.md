@@ -266,3 +266,5 @@ Codex (gpt-6.2-sol, effort high) critiqued v1 of this plan and the PRD on 2026-1
 2026-12-09: the S0 holdout came back almost clean (151 entries, 1 × Q001, 0 × Q003), so H5 recall moved to frozen fixtures for all four codes; the holdout gates false flags (PRD H5, D4). The gate's numbers didn't change.
 
 2026-12-09: S1c tripped H1's kill line (8 NHD-only style patches); kept a style fork (PRD D16). S1b fixed `connect-src` (D17). Codex (medium effort) checked both: 8 findings, 7 taken, 1 declined (manual-form timing: nothing ships between milestones). Record in `.runs/2026-12-09-s1-decisions/`.
+
+2026-12-09: M0 found that a reload right after an edit dropped it (y-indexeddb doesn't await its writes, and navigation aborts an uncommitted IndexedDB transaction). The writer now counts uncommitted writes, shows Saving… / Saved, and asks before unload while one is pending; the e2e tests reload after Saved.
