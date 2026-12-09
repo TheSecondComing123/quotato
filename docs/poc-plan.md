@@ -67,7 +67,7 @@ Everything the gates compare against exists and is frozen before the code that i
    - Transcribe each entry into CSL-JSON as written, keeping the mistakes (JSTOR as the publisher stays JSTOR).
    - Label each entry with the codes it should raise.
    - Add at least 40 clean entries from published style examples, for the false-flag rate.
-   - Q002 and Q009 rarely appear in finished bibliographies, so make separate frozen fixtures for them: notes without locators, and source lists with real duplicates (same DOI pasted twice, same book by ISBN-10 and ISBN-13).
+   - Finished bibliographies hold almost no mistakes, so recall gets frozen fixtures, one per code: Q001 and Q003 make one change to a real entry (a field removed, a database moved into publisher or author); Q002 has notes without locators; Q009 has source lists with real duplicates (same DOI pasted twice, same book by ISBN-10 and ISBN-13). Each fixture also holds real look-alikes that must stay quiet.
    - Keep any copied text to bibliographic data.
 6. **Anchoring passages.** For each fixture PDF, pick 20 passages with a different extractor (`pdftotext` from poppler), not with Quotato's pipeline, and freeze each expected quote with its physical page. Two-column and hyphenated pages are included. A passage that later can't be found in the PDF.js text layer gets swapped before M3 starts, and the swap is logged.
 7. **Contact address** for Crossref's `mailto`: a project address, set in config, never a personal one.
@@ -217,8 +217,8 @@ The checkpoint is M3's exit decision. No threshold changes here (D13).
 5. **Findings inline** on Quick cite and the source list: icon + words; plain student wording from the concept doc.
 6. **`pnpm holdout`.**
    - For each code, print true positives, false negatives and false flags, with recall and its Wilson 95% interval.
-   - Gate recall for Q001 and Q003 on the real holdout. Gate Q002 and Q009 on their frozen fixtures from S0 step 5.
-   - Gate the false-flag rate across all four checks together, on the clean entries.
+   - Gate recall for each code on its frozen fixture from S0 step 5. Also print recall on the real holdout's few labelled mistakes, without gating it.
+   - Gate the false-flag rate across all four checks together, on the holdout's clean entries plus the fixtures' quiet cases.
 
 **Exit:** the H5 gate as the PRD states it.
 
@@ -259,3 +259,5 @@ The checkpoint is M3's exit decision. No threshold changes here (D13).
 ## Review log
 
 Codex (gpt-6.2-sol, effort high) critiqued v1 of this plan and the PRD on 2026-12-08: 20 findings, 19 taken, 1 taken in part. The record is in `.runs/2026-12-08-poc-prd/decisions.md` (not committed).
+
+2026-12-09: the S0 holdout came back almost clean (151 entries, 1 × Q001, 0 × Q003), so H5 recall moved to frozen fixtures for all four codes; the holdout gates false flags (PRD H5, D4). The gate's numbers didn't change.
