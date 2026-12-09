@@ -65,6 +65,9 @@ export function createCiter(style: StyleId) {
       items.clear();
       for (const item of next)
         items.set(item.id, unescapeText(style === 'mla-9' ? dropPublisherAuthor(item) : item) as CslItem);
+      // citeproc keeps an item it already registered, even with new fields; emptying the registry first
+      // makes it read every item again, so an edited source re-renders.
+      engine.updateItems([]);
       engine.updateItems([...items.keys()]);
     },
 

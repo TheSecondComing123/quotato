@@ -1,0 +1,181 @@
+import type * as Y from 'yjs';
+import { detect } from '../sources/detect';
+import type { CslItem, ID, Origin, Source } from './types';
+import { createSource, setCsl, setSourceFields, USER } from './ydoc';
+
+// R2: manual forms for a book, a journal article and an interview. Field shapes follow decision 0003
+// (interview place in archive-place, kind in genre, lowercase).
+export type FormKind = 'book' | 'article-journal' | 'interview';
+export interface Person {
+  given: string;
+  family: string;
+}
+export interface FormFields {
+  kind: FormKind;
+  people: Person[]; // authors; for an interview, the person interviewed
+  title: string;
+  container: string;
+  volume: string;
+  issue: string;
+  pages: string;
+  publisher: string;
+  place: string;
+  year: string;
+  month: string; // '1'..'12', or 's1'..'s4' for CSL seasons (spring, summer, autumn, winter)
+  day: string;
+  genre: string; // interview kind, e.g. "telephone interview"; empty = in person
+  byMe: boolean; // the student did the interview: "interview by author"
+  doi: string;
+  isbn: string;
+  url: string;
+}
+
+export const emptyForm = (kind: FormKind): FormFields => ({
+  kind,
+  people: [{ given: '', family: '' }],
+  title: '',
+  container: '',
+  volume: '',
+  issue: '',
+  pages: '',
+  publisher: '',
+  place: '',
+  year: '',
+  month: '',
+  day: '',
+  genre: '',
+  byMe: true,
+  doi: '',
+  isbn: '',
+  url: '',
+});
+
+// Every variable a form owns. Saving sets each one (undefined deletes), so switching kind clears the
+// other kind's fields; variables the form doesn't own (editor, translator from a lookup) are kept.
+const OWNED = [
+  'type',
+  'author',
+  'interviewer',
+  'title',
+  'title-short',
+  'container-title',
+  'volume',
+  'issue',
+  'page',
+  'publisher',
+  'publisher-place',
+  'archive-place',
+  'issued',
+  'genre',
+  'DOI',
+  'ISBN',
+  'URL',
+] as const;
+
+const t = (s: string) => s.trim() || undefined;
+
+// One name with no given name (Aristotle, an organization) is a literal.
+const names = (people: Person[]) => {
+  const out = people
+    .filter((p) => p.family.trim() || p.given.trim())
+    .map((p) => (p.given.trim() ? { family: p.family.trim(), given: p.given.trim() } : { literal: p.family.trim() }));
+  return out.length ? out : undefined;
+};
+
+function issued(f: FormFields) {
+  const y = Number(f.year);
+  if (!f.year.trim() || !Number.isInteger(y)) return undefined;
+  if (f.month.startsWith('s')) return { 'date-parts': [[y]], season: Number(f.month.slice(1)) };
+  const parts = [y];
+  if (f.month) {
+    parts.push(Number(f.month));
+    if (f.day.trim()) parts.push(Number(f.day));
+  }
+  return { 'date-parts': [parts] };
+}
+
+export function formToCsl(f: FormFields): Record<(typeof OWNED)[number], unknown> {
+  const title = t(f.title);
+  const doi = detect(f.doi);
+  const isbn = detect(f.isbn);
+  const csl: Record<(typeof OWNED)[number], unknown> = Object.fromEntries(OWNED.map((k) => [k, undefined])) as never;
+  Object.assign(csl, { type: f.kind, author: names(f.people), issued: issued(f) });
+  if (f.kind === 'interview') {
+    Object.assign(csl, {
+      interviewer: f.byMe ? [{ literal: 'author' }] : undefined,
+      genre: t(f.genre.toLowerCase()),
+      'archive-place': t(f.place),
+    });
+    return csl;
+  }
+  // CMOS short title: the main title, before the subtitle.
+  const short = title?.includes(': ') ? title.slice(0, title.indexOf(': ')) : undefined;
+  Object.assign(csl, { title, 'title-short': short, volume: t(f.volume), URL: t(f.url) });
+  if (f.kind === 'book') {
+    Object.assign(csl, {
+      publisher: t(f.publisher),
+      'publisher-place': t(f.place),
+      ISBN: isbn?.kind === 'isbn' ? isbn.value : undefined,
+    });
+  } else {
+    Object.assign(csl, {
+      'container-title': t(f.container),
+      issue: t(f.issue),
+      page: t(f.pages),
+      DOI: doi?.kind === 'doi' ? doi.value : undefined,
+    });
+  }
+  return csl;
+}
+
+const str = (v: unknown) => (typeof v === 'string' || typeof v === 'number' ? String(v) : '');
+
+// Prefill (R1): a failed lookup opens the form with its identifier and whatever fields it has.
+export function sourceToForm(s: Pick<Source, 'csl' | 'ids'>): FormFields {
+  const c = s.csl as CslItem & Record<string, unknown>;
+  const kind: FormKind = c.type === 'interview' || c.type === 'article-journal' ? c.type : 'book';
+  const f = emptyForm(kind);
+  const people = (c.author as { family?: string; given?: string; literal?: string }[] | undefined) ?? [];
+  if (people.length) f.people = people.map((p) => ({ given: p.given ?? '', family: p.family ?? p.literal ?? '' }));
+  const d = c.issued as { 'date-parts'?: number[][]; season?: number } | undefined;
+  const [y, m, day] = d?.['date-parts']?.[0] ?? [];
+  Object.assign(f, {
+    title: str(c.title),
+    container: str(c['container-title']),
+    volume: str(c.volume),
+    issue: str(c.issue),
+    pages: str(c.page),
+    publisher: str(c.publisher),
+    place: str(kind === 'interview' ? c['archive-place'] : c['publisher-place']),
+    year: str(y),
+    month: d?.season ? `s${d.season}` : str(m),
+    day: str(day),
+    genre: str(c.genre),
+    byMe: kind !== 'interview' || Array.isArray(c.interviewer),
+    doi: s.ids.doi ?? str(c.DOI),
+    isbn: s.ids.isbn?.[0] ?? str(c.ISBN),
+    url: str(c.URL),
+  });
+  return f;
+}
+
+// Creates the source, or overwrites the fields the form owns, all as typed. A typed source has no
+// lookup state, so a failed one stops offering the form.
+export function saveForm(doc: Y.Doc, f: FormFields, sourceId?: ID): ID {
+  const csl = formToCsl(f);
+  const doi = csl.DOI as string | undefined;
+  const isbn = csl.ISBN as string | undefined;
+  const ids = { ...(doi && { doi }), ...(isbn && { isbn: [isbn] }) };
+  let id = sourceId ?? '';
+  doc.transact(() => {
+    if (!sourceId) {
+      const fields = Object.fromEntries(Object.entries(csl).filter(([, v]) => v !== undefined));
+      const provenance = Object.fromEntries(Object.keys(fields).map((k) => [k, 'typed' as Origin]));
+      id = createSource(doc, { csl: fields as Omit<CslItem, 'id'>, provenance, ids });
+      return;
+    }
+    for (const [k, v] of Object.entries(csl)) setCsl(doc, sourceId, k, v, 'typed');
+    setSourceFields(doc, sourceId, { ids, lookup: undefined });
+  }, USER);
+  return id;
+}

@@ -48,10 +48,11 @@ export interface NewSource {
   provenance?: Record<string, Origin>;
   ids?: Source['ids'];
   lookup?: Source['lookup'];
+  id?: ID; // kept when a source moves to another project (D11)
 }
 
 export function createSource(doc: Y.Doc, init: NewSource): ID {
-  const id = uuidv7();
+  const id = init.id ?? uuidv7();
   const t = now();
   doc.transact(() => {
     const m = new Y.Map<unknown>();
@@ -86,7 +87,12 @@ export function setCsl(doc: Y.Doc, sourceId: ID, variable: string, value: unknow
   }, USER);
 }
 
-export function setSourceFields(doc: Y.Doc, sourceId: ID, fields: Partial<Pick<Source, 'ids' | 'lookup' | 'role'>>) {
+// undefined removes a field (a typed source has no lookup state).
+export function setSourceFields(
+  doc: Y.Doc,
+  sourceId: ID,
+  fields: { [K in 'ids' | 'lookup' | 'role']?: Source[K] | undefined },
+) {
   doc.transact(() => {
     const m = record(sources(doc), sourceId);
     setLeaves(m, { ...fields, updatedAt: now() });

@@ -1,0 +1,218 @@
+import { describe, expect, it } from 'vitest';
+import * as Y from 'yjs';
+import chicago17 from '../../../fixtures/golden/chicago17.json';
+import mla9 from '../../../fixtures/golden/mla9.json';
+import { createCiter, type Locator, type Mode } from '../cite/render';
+import { emptyForm, type FormFields, type FormKind, formToCsl, saveForm, sourceToForm } from './forms';
+import type { CslItem, StyleId } from './types';
+import { createSource, readSource } from './ydoc';
+
+// What a student types into the form for every book, journal article and interview golden (R2).
+const p = (given: string, family: string) => ({ given, family });
+const typed: Record<string, [FormKind, Partial<FormFields>]> = {
+  'mla-ball-book': [
+    'book',
+    { people: [p('Lucille', 'Ball')], title: 'Love, Lucy', publisher: 'Berkley', year: '1996' },
+  ],
+  'mla-spencer-multivolume': [
+    'book',
+    {
+      people: [p('Herbert', 'Spencer')],
+      title: 'The Principles of Biology',
+      volume: '1',
+      publisher: 'D. Appleton',
+      year: '1864',
+    },
+  ],
+  'chi-kershaw-book-one-author': [
+    'book',
+    {
+      people: [p('Alex', 'Kershaw')],
+      title: "The Bedford Boys: One American Town's Ultimate D-Day Sacrifice",
+      publisher: 'Da Capo Press',
+      place: 'Cambridge',
+      year: '2003',
+    },
+  ],
+  'chi-klingaman-book-two-authors': [
+    'book',
+    {
+      people: [p('William K.', 'Klingaman'), p('Nicholas P.', 'Klingaman')],
+      title: 'The Year Without Summer: 1816 and the Volcano That Darkened the World and Changed History',
+      publisher: "St. Martin's Press",
+      place: 'New York',
+      year: '2013',
+    },
+  ],
+  'chi-kennedy-book-three-authors': [
+    'book',
+    {
+      people: [p('David M.', 'Kennedy'), p('Lizabeth', 'Cohen'), p('Thomas', 'Bailey')],
+      title: 'The American Pageant: A History of the American People',
+      publisher: 'Wadsworth',
+      place: 'Boston',
+      year: '2010',
+    },
+  ],
+  'mla-frost-journal-season': [
+    'article-journal',
+    {
+      people: [p('Jennifer', 'Frost')],
+      title: 'Hollywood Gossip as Public Sphere: Hedda Hopper, Reader-Respondents, and the Red Scare, 1947–65',
+      container: 'Cinema Journal',
+      volume: '50',
+      issue: '2',
+      year: '2011',
+      month: 's4',
+      pages: '84-103',
+    },
+  ],
+  'mla-schrecker-journal-page-range': [
+    'article-journal',
+    {
+      people: [p('Ellen', 'Schrecker')],
+      title: 'McCarthyism: Political Repression and the Fear of Communism',
+      container: 'Social Research',
+      volume: '71',
+      issue: '4',
+      year: '2004',
+      month: 's4',
+      pages: '1041-1086',
+    },
+  ],
+  'mla-pontikes-three-authors': [
+    'article-journal',
+    {
+      people: [p('Elizabeth', 'Pontikes'), p('Giacomo', 'Negro'), p('Hayagreeva', 'Rao')],
+      title:
+        'Stained Red: A Study of Stigma by Association to Blacklisted Artists during the "Red Scare" in Hollywood, 1945 to 1960',
+      container: 'American Sociological Review',
+      volume: '75',
+      issue: '3',
+      year: '2010',
+      month: '6',
+      pages: '456-478',
+    },
+  ],
+  'chi-wolkinson-journal-print': [
+    'article-journal',
+    {
+      people: [p('Benjamin W.', 'Wolkinson')],
+      title: 'Labor and the Jewish Tradition: A Reappraisal',
+      container: 'Jewish Social Studies',
+      volume: '40',
+      issue: '3',
+      year: '1978',
+      pages: '231-238',
+    },
+  ],
+  'chi-ballek-journal-jstor': [
+    'article-journal',
+    {
+      people: [p('Barry J.', 'Ballek')],
+      title: 'When the Ends Justify the Means: Thomas Jefferson and the Louisiana Purchase',
+      container: 'Presidential Studies Quarterly',
+      volume: '22',
+      issue: '4',
+      year: '1992',
+      month: 's3',
+      pages: '679-696',
+      url: 'https://www.jstor.org/stable/27551031',
+    },
+  ],
+  'chi-johnson-telephone-interview': [
+    'interview',
+    { people: [p('Matthew', 'Johnson')], genre: 'Telephone interview', year: '2012', month: '5', day: '1' },
+  ],
+  'chi-williams-in-person-interview': [
+    'interview',
+    { people: [p('Sandra', 'Williams')], place: 'Omaha, Nebraska', year: '2021', month: '8', day: '20' },
+  ],
+};
+
+type Golden = { id: string; html: string; style: StyleId; mode: Mode; locator?: Locator | undefined };
+const goldens: Golden[] = [];
+for (const c of mla9.cases) {
+  if (!typed[c.id]) continue;
+  goldens.push({ id: c.id, style: 'mla-9', mode: 'entry', html: c.entry });
+  if (c.inText)
+    goldens.push({ id: c.id, style: 'mla-9', mode: 'intext', html: c.inText.html, locator: c.inText.locator });
+}
+for (const c of chicago17.cases) {
+  if (!typed[c.id]) continue;
+  const chi = { id: c.id, style: 'chicago-17-notes' as const };
+  goldens.push({ ...chi, mode: 'bibliography', html: c.bibliography });
+  if (c.noteFull) goldens.push({ ...chi, mode: 'noteFull', html: c.noteFull.html, locator: c.noteFull.locator });
+  if (c.noteShort) goldens.push({ ...chi, mode: 'noteShort', html: c.noteShort.html, locator: c.noteShort.locator });
+}
+
+const form = (id: string) => {
+  const [kind, fields] = typed[id] as [FormKind, Partial<FormFields>];
+  return { ...emptyForm(kind), ...fields };
+};
+const asItem = (csl: object, id = 'x'): CslItem =>
+  ({ ...Object.fromEntries(Object.entries(csl).filter(([, v]) => v !== undefined)), id }) as CslItem;
+const citers = { 'mla-9': createCiter('mla-9'), 'chicago-17-notes': createCiter('chicago-17-notes') };
+
+describe('manual forms render to their goldens', () => {
+  it('cover every book, journal article and interview golden', () => {
+    expect(new Set(goldens.map((g) => g.id)).size).toBe(Object.keys(typed).length);
+  });
+
+  it.each(goldens.map((g) => [`${g.id} ${g.mode}`, g] as const))('%s', (_, g) => {
+    const citer = citers[g.style];
+    // citeproc caches bibliography entries by id, so each case keeps its own.
+    citer.setItems([asItem(formToCsl(form(g.id)), g.id)]);
+    const r = citer.render(g.id, g.mode, g.locator);
+    expect(r.ok && r.value.html).toBe(g.html);
+  });
+
+  it.each(Object.keys(typed))('%s: prefilling the form from its own output gives the same CSL', (id) => {
+    const csl = asItem(formToCsl(form(id)));
+    const again = asItem(formToCsl(sourceToForm({ csl, ids: {} })));
+    expect(again).toEqual(csl);
+  });
+});
+
+describe('saveForm', () => {
+  it('a failed lookup opens prefilled with its DOI, and saving makes it a typed source', () => {
+    const doc = new Y.Doc();
+    const id = createSource(doc, {
+      csl: { type: 'article-journal' },
+      ids: { doi: '10.1353/nope.1' },
+      lookup: 'failed',
+    });
+    const f = sourceToForm(readSource(doc, id) as never);
+    expect(f).toMatchObject({ kind: 'article-journal', doi: '10.1353/nope.1', title: '' });
+    saveForm(doc, { ...f, title: 'Found it', people: [p('A', 'B')] }, id);
+    const s = readSource(doc, id);
+    expect(s?.lookup).toBeUndefined();
+    expect(s?.csl).toMatchObject({ title: 'Found it', DOI: '10.1353/nope.1', author: [{ family: 'B', given: 'A' }] });
+    expect(s?.provenance).toMatchObject({ title: 'typed', DOI: 'typed', type: 'typed' });
+    expect(s?.ids).toEqual({ doi: '10.1353/nope.1' });
+  });
+
+  it('switching kind clears the old kind’s fields and keeps fields no form owns', () => {
+    const doc = new Y.Doc();
+    const id = createSource(doc, {
+      csl: { type: 'book', title: 'T', publisher: 'P', editor: [{ family: 'E' }] },
+      provenance: { title: 'crossref', publisher: 'crossref', editor: 'crossref' },
+    });
+    saveForm(doc, { ...emptyForm('interview'), people: [p('S', 'W')], year: '2021' }, id);
+    const csl = readSource(doc, id)?.csl;
+    expect(csl).toEqual({
+      id,
+      type: 'interview',
+      author: [{ family: 'W', given: 'S' }],
+      interviewer: [{ literal: 'author' }],
+      issued: { 'date-parts': [[2021]] },
+      editor: [{ family: 'E' }],
+    });
+  });
+
+  it('a single name is a literal', () => {
+    expect(formToCsl({ ...emptyForm('book'), people: [p('', 'Aristotle')] }).author).toEqual([
+      { literal: 'Aristotle' },
+    ]);
+  });
+});

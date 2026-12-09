@@ -43,3 +43,16 @@ test('Chicago short notes are subsequent, never ibid', () => {
 test('an unknown item is an error, not a throw', () => {
   expect(createCiter('mla-9').render('nope', 'entry')).toEqual({ ok: false, error: { code: 'C001', detail: 'nope' } });
 });
+
+test('an edited item renders its new fields in every mode', () => {
+  const citer = createCiter('chicago-17-notes');
+  const item = { id: 'a', type: 'book', author: [{ family: 'Old' }], title: 'Old', issued: { 'date-parts': [[2000]] } };
+  citer.setItems([item]);
+  citer.render('a', 'bibliography');
+  citer.render('a', 'noteFull');
+  citer.setItems([{ ...item, author: [{ family: 'New' }], title: 'New' }]);
+  for (const mode of ['bibliography', 'noteFull', 'noteShort'] as const) {
+    const r = citer.render('a', mode);
+    expect(r.ok && r.value.text, mode).toMatch(/^New\b.*\bNew\b/);
+  }
+});
