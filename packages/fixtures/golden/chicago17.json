@@ -1,0 +1,292 @@
+{
+  "about": "Chicago 17 notes-bibliography goldens from NHD's Annotated Bibliography Booklet (D14, D15). Transcribed from the page images; the booklet's examples are images, not text. Three typography rules are applied on top of the booklet and listed per case under derived: curly quotes and apostrophes, punctuation after an italic title set in roman, and CMOS inclusive-number abbreviation for page ranges (679–96). Examples the booklet gets inconsistent between bibliography and notes (Harris, Kurland, Time online, Lange, Kirkpatrick, Brown, Strunk, Frothingham) are left out. Where CSL has no settled way to express an element (interviews 'by author', 'last modified', database accession numbers), the input is a best guess and spike S1c decides.",
+  "source": "https://nhd.org/wp-content/uploads/2023/02/Annotated-Bibliography-Booklet-FINAL.pdf",
+  "cases": [
+    {
+      "id": "chi-ballek-journal-jstor",
+      "source": "printed p. 16, Academic journal article (in a database)",
+      "input": {
+        "id": "ballek",
+        "type": "article-journal",
+        "author": [{ "family": "Ballek", "given": "Barry J." }],
+        "title": "When the Ends Justify the Means: Thomas Jefferson and the Louisiana Purchase",
+        "title-short": "When the Ends Justify the Means",
+        "container-title": "Presidential Studies Quarterly",
+        "volume": "22",
+        "issue": "4",
+        "issued": { "date-parts": [[1992]], "season": 3 },
+        "page": "679-696",
+        "URL": "https://www.jstor.org/stable/27551031"
+      },
+      "bibliography": "Ballek, Barry J. “When the Ends Justify the Means: Thomas Jefferson and the Louisiana Purchase.” <i>Presidential Studies Quarterly</i> 22, no. 4 (Fall 1992): 679–96. https://www.jstor.org/stable/27551031.",
+      "noteFull": { "locator": { "label": "page", "value": "680" }, "html": "Barry J. Ballek, “When the Ends Justify the Means: Thomas Jefferson and the Louisiana Purchase,” <i>Presidential Studies Quarterly</i> 22, no. 4 (Fall 1992): 680, https://www.jstor.org/stable/27551031." },
+      "noteShort": { "locator": { "label": "page", "value": "685-687" }, "html": "Ballek, “When the Ends Justify the Means,” 685–87." },
+      "derived": ["page ranges abbreviated (booklet: 679–696, 685–687)"],
+      "notes": "Season 3 renders as 'autumn' in the en-US CSL locale; the booklet says 'Fall'."
+    },
+    {
+      "id": "chi-wolkinson-journal-print",
+      "source": "printed p. 16, Academic journal article (in print)",
+      "input": {
+        "id": "wolkinson",
+        "type": "article-journal",
+        "author": [{ "family": "Wolkinson", "given": "Benjamin W." }],
+        "title": "Labor and the Jewish Tradition: A Reappraisal",
+        "title-short": "Labor and the Jewish Tradition",
+        "container-title": "Jewish Social Studies",
+        "volume": "40",
+        "issue": "3",
+        "issued": { "date-parts": [[1978]] },
+        "page": "231-238"
+      },
+      "bibliography": "Wolkinson, Benjamin W. “Labor and the Jewish Tradition: A Reappraisal.” <i>Jewish Social Studies</i> 40, no. 3 (1978): 231–38.",
+      "noteFull": { "locator": { "label": "page", "value": "232-233" }, "html": "Benjamin W. Wolkinson, “Labor and the Jewish Tradition: A Reappraisal,” <i>Jewish Social Studies</i> 40, no. 3 (1978): 232–33." },
+      "noteShort": { "locator": { "label": "page", "value": "237" }, "html": "Wolkinson, “Labor and the Jewish Tradition,” 237." },
+      "derived": ["page ranges abbreviated (booklet: 231–238, 232–233)"]
+    },
+    {
+      "id": "chi-griffin-drawing-archive",
+      "source": "printed p. 17, Single archival source that has been digitized",
+      "input": {
+        "id": "griffin",
+        "type": "graphic",
+        "author": [{ "family": "Griffin", "given": "Robert K." }],
+        "title": "[Liberian Senate]",
+        "medium": "Drawing",
+        "issued": { "date-parts": [[1856]], "circa": true },
+        "archive": "Library of Congress",
+        "archive_location": "96521350",
+        "URL": "https://www.loc.gov/item/96521350"
+      },
+      "bibliography": "Griffin, Robert K. <i>[Liberian Senate]</i>. Drawing. c. 1856. Library of Congress (96521350). https://www.loc.gov/item/96521350.",
+      "noteFull": { "html": "Robert K. Griffin, <i>[Liberian Senate]</i>, drawing, c. 1856, Library of Congress (96521350), https://www.loc.gov/item/96521350." },
+      "noteShort": { "html": "Griffin, <i>[Liberian Senate]</i>." },
+      "derived": ["punctuation after italics set roman"]
+    },
+    {
+      "id": "chi-maps-of-liberia-collection",
+      "source": "printed p. 18, A Digital Collection of Sources from an Archive",
+      "input": {
+        "id": "liberiamaps",
+        "type": "collection",
+        "title": "Maps of Liberia, 1830 to 1870",
+        "title-short": "Maps of Liberia",
+        "genre": "Digital collection",
+        "archive": "Library of Congress",
+        "URL": "https://www.loc.gov/collections/maps-of-liberia-1830-to-1870/about-this-collection"
+      },
+      "bibliography": "<i>Maps of Liberia, 1830 to 1870</i>. Digital collection. Library of Congress. https://www.loc.gov/collections/maps-of-liberia-1830-to-1870/about-this-collection.",
+      "noteFull": { "html": "<i>Maps of Liberia, 1830 to 1870</i>, digital collection, Library of Congress, https://www.loc.gov/collections/maps-of-liberia-1830-to-1870/about-this-collection." },
+      "noteShort": { "html": "<i>Maps of Liberia</i>." },
+      "derived": ["punctuation after italics set roman"]
+    },
+    {
+      "id": "chi-reagan-manuscript-collection",
+      "source": "printed p. 19, Manuscript collections",
+      "input": {
+        "id": "reagan",
+        "type": "manuscript",
+        "author": [{ "family": "Reagan", "given": "Ronald" }],
+        "title": "Farewell Address to the Nation, January 11, 1989",
+        "title-short": "Farewell Address to the Nation",
+        "archive_collection": "Ronald Reagan Papers",
+        "archive": "Ronald Reagan Library",
+        "archive-place": "Simi Valley, California"
+      },
+      "bibliography": "Reagan, Ronald. “Farewell Address to the Nation, January 11, 1989.” Ronald Reagan Papers. Ronald Reagan Library, Simi Valley, California.",
+      "noteFull": { "html": "Ronald Reagan, “Farewell Address to the Nation, January 11, 1989,” Ronald Reagan Papers, Ronald Reagan Library, Simi Valley, California." },
+      "noteShort": { "html": "Reagan, “Farewell Address to the Nation.”" },
+      "derived": []
+    },
+    {
+      "id": "chi-kershaw-book-one-author",
+      "source": "printed p. 20, A book with one author",
+      "input": {
+        "id": "kershaw",
+        "type": "book",
+        "author": [{ "family": "Kershaw", "given": "Alex" }],
+        "title": "The Bedford Boys: One American Town's Ultimate D-Day Sacrifice",
+        "title-short": "The Bedford Boys",
+        "publisher": "Da Capo Press",
+        "publisher-place": "Cambridge",
+        "issued": { "date-parts": [[2003]] }
+      },
+      "bibliography": "Kershaw, Alex. <i>The Bedford Boys: One American Town’s Ultimate D-Day Sacrifice</i>. Cambridge: Da Capo Press, 2003.",
+      "noteFull": { "locator": { "label": "page", "value": "42-45" }, "html": "Alex Kershaw, <i>The Bedford Boys: One American Town’s Ultimate D-Day Sacrifice</i> (Cambridge: Da Capo Press, 2003), 42–45." },
+      "noteShort": { "locator": { "label": "page", "value": "52" }, "html": "Kershaw, <i>The Bedford Boys</i>, 52." },
+      "derived": ["curly apostrophe", "punctuation after italics set roman"]
+    },
+    {
+      "id": "chi-klingaman-book-two-authors",
+      "source": "printed p. 21, A book with two authors",
+      "input": {
+        "id": "klingaman",
+        "type": "book",
+        "author": [
+          { "family": "Klingaman", "given": "William K." },
+          { "family": "Klingaman", "given": "Nicholas P." }
+        ],
+        "title": "The Year Without Summer: 1816 and the Volcano That Darkened the World and Changed History",
+        "title-short": "The Year Without Summer",
+        "publisher": "St. Martin's Press",
+        "publisher-place": "New York",
+        "issued": { "date-parts": [[2013]] }
+      },
+      "bibliography": "Klingaman, William K., and Nicholas P. Klingaman. <i>The Year Without Summer: 1816 and the Volcano That Darkened the World and Changed History</i>. New York: St. Martin’s Press, 2013.",
+      "noteFull": { "locator": { "label": "page", "value": "102" }, "html": "William K. Klingaman and Nicholas P. Klingaman, <i>The Year Without Summer: 1816 and the Volcano That Darkened the World and Changed History</i> (New York: St. Martin’s Press, 2013), 102." },
+      "noteShort": { "locator": { "label": "page", "value": "187" }, "html": "Klingaman and Klingaman, <i>The Year Without Summer</i>, 187." },
+      "derived": ["curly apostrophe", "punctuation after italics set roman"]
+    },
+    {
+      "id": "chi-kennedy-book-three-authors",
+      "source": "printed p. 21, A book with three or more authors",
+      "input": {
+        "id": "kennedy",
+        "type": "book",
+        "author": [
+          { "family": "Kennedy", "given": "David M." },
+          { "family": "Cohen", "given": "Lizabeth" },
+          { "family": "Bailey", "given": "Thomas" }
+        ],
+        "title": "The American Pageant: A History of the American People",
+        "title-short": "The American Pageant",
+        "publisher": "Wadsworth",
+        "publisher-place": "Boston",
+        "issued": { "date-parts": [[2010]] }
+      },
+      "bibliography": "Kennedy, David M., Lizabeth Cohen, and Thomas Bailey. <i>The American Pageant: A History of the American People</i>. Boston: Wadsworth, 2010.",
+      "noteFull": { "locator": { "label": "page", "value": "642" }, "html": "David M. Kennedy, Lizabeth Cohen, and Thomas Bailey, <i>The American Pageant: A History of the American People</i> (Boston: Wadsworth, 2010), 642." },
+      "noteShort": { "locator": { "label": "page", "value": "744" }, "html": "Kennedy, Cohen, and Bailey, <i>The American Pageant</i>, 744." },
+      "derived": ["punctuation after italics set roman"]
+    },
+    {
+      "id": "chi-johnson-telephone-interview",
+      "source": "printed p. 26, Personal interview (conducted virtually), telephone",
+      "input": {
+        "id": "johnsontel",
+        "type": "interview",
+        "author": [{ "family": "Johnson", "given": "Matthew" }],
+        "genre": "Telephone interview",
+        "interviewer": [{ "literal": "author" }],
+        "issued": { "date-parts": [[2012, 5, 1]] }
+      },
+      "bibliography": "Johnson, Matthew. Telephone interview by author. May 1, 2012.",
+      "noteFull": { "html": "Matthew Johnson, telephone interview by author, May 1, 2012." },
+      "noteShort": { "html": "Johnson, telephone interview by author." },
+      "derived": [],
+      "notes": "CSL representation of 'interview by author' is unsettled; S1c decides the input shape."
+    },
+    {
+      "id": "chi-williams-in-person-interview",
+      "source": "printed p. 27, Personal interview (conducted in person)",
+      "input": {
+        "id": "williams",
+        "type": "interview",
+        "author": [{ "family": "Williams", "given": "Sandra" }],
+        "interviewer": [{ "literal": "author" }],
+        "event-place": "Omaha, Nebraska",
+        "issued": { "date-parts": [[2021, 8, 20]] }
+      },
+      "bibliography": "Williams, Sandra. Interview by author. Omaha, Nebraska. August 20, 2021.",
+      "noteFull": { "html": "Sandra Williams, interview by author, Omaha, Nebraska, August 20, 2021." },
+      "noteShort": { "html": "Williams, interview by author." },
+      "derived": [],
+      "notes": "CSL representation of 'interview by author' and the place is unsettled; S1c decides the input shape."
+    },
+    {
+      "id": "chi-zacharia-magazine-print",
+      "source": "printed p. 28, Magazine article (print)",
+      "input": {
+        "id": "zacharia",
+        "type": "article-magazine",
+        "author": [{ "family": "Zacharia", "given": "Fareed" }],
+        "title": "Big Fuss Over a Small Deal",
+        "title-short": "Big Fuss",
+        "container-title": "Time",
+        "issued": { "date-parts": [[2013, 12, 9]] }
+      },
+      "bibliography": "Zacharia, Fareed. “Big Fuss Over a Small Deal.” <i>Time</i>, December 9, 2013.",
+      "noteFull": { "locator": { "label": "page", "value": "29" }, "html": "Fareed Zacharia, “Big Fuss Over a Small Deal,” <i>Time</i>, December 9, 2013, 29." },
+      "noteShort": { "locator": { "label": "page", "value": "29" }, "html": "Zacharia, “Big Fuss,” 29." },
+      "derived": ["curly quotes", "punctuation after italics set roman"],
+      "notes": "The author is Fareed Zakaria; the booklet misspells it, and the golden keeps the booklet's data."
+    },
+    {
+      "id": "chi-truman-speech-audio",
+      "source": "printed p. 30, Audio recording of a speech",
+      "input": {
+        "id": "truman",
+        "type": "speech",
+        "author": [{ "family": "Truman", "given": "Harry S." }],
+        "title": "First Speech to Congress",
+        "title-short": "First Speech",
+        "genre": "Speech",
+        "issued": { "date-parts": [[1945, 4, 16]] },
+        "medium": "Audio file",
+        "dimensions": "18:13",
+        "publisher": "Miller Center for Public Affairs, University of Virginia",
+        "URL": "https://millercenter.org/the-presidency/presidential-speeches/april-16-1945-first-speech-congress"
+      },
+      "bibliography": "Truman, Harry S. “First Speech to Congress.” Speech, April 16, 1945. Audio file, 18:13. Miller Center for Public Affairs, University of Virginia. https://millercenter.org/the-presidency/presidential-speeches/april-16-1945-first-speech-congress.",
+      "noteShort": { "html": "Truman, “First Speech.”" },
+      "derived": [],
+      "notes": "Full note left out: the booklet's note URL has a stray space ('april- 16')."
+    },
+    {
+      "id": "chi-gadoua-newspaper-database",
+      "source": "printed p. 33, Newspaper article (from a database)",
+      "input": {
+        "id": "gadoua",
+        "type": "article-newspaper",
+        "author": [{ "family": "Gadoua", "given": "Renee K." }],
+        "title": "The Suffrage Message",
+        "container-title": "Syracuse New Times",
+        "issued": { "date-parts": [[2013, 8, 21]] },
+        "source": "Newspapers Source Plus",
+        "archive_location": "90149360"
+      },
+      "bibliography": "Gadoua, Renee K. “The Suffrage Message.” <i>Syracuse New Times</i>, August 21, 2013. Newspapers Source Plus (90149360).",
+      "noteFull": { "html": "Renee K. Gadoua, “The Suffrage Message,” <i>Syracuse New Times</i>, August 21, 2013, Newspapers Source Plus (90149360)." },
+      "noteShort": { "html": "Gadoua, “The Suffrage Message.”" },
+      "derived": ["curly quotes", "punctuation after italics set roman"],
+      "notes": "How CSL carries a database name plus accession number is unsettled; S1c decides the input shape."
+    },
+    {
+      "id": "chi-lusitania-newspaper-no-author",
+      "source": "printed p. 33, Newspaper article (from the internet)",
+      "input": {
+        "id": "lusitania",
+        "type": "article-newspaper",
+        "title": "Liner Lusitania Sunk by German Submarine Fleet Rushes to Aid",
+        "title-short": "Liner Lusitania Sunk",
+        "container-title": "Washington Times",
+        "issued": { "date-parts": [[1915, 5, 7]] },
+        "URL": "http://chroniclingamerica.loc.gov/lccn/sn84026749/1915-05-07/ed-1/seq-1"
+      },
+      "bibliography": "“Liner Lusitania Sunk by German Submarine Fleet Rushes to Aid.” <i>Washington Times</i>, May 7, 1915. http://chroniclingamerica.loc.gov/lccn/sn84026749/1915-05-07/ed-1/seq-1.",
+      "noteFull": { "html": "“Liner Lusitania Sunk by German Submarine Fleet Rushes to Aid,” <i>Washington Times</i>, May 7, 1915, http://chroniclingamerica.loc.gov/lccn/sn84026749/1915-05-07/ed-1/seq-1." },
+      "noteShort": { "html": "“Liner Lusitania Sunk.”" },
+      "derived": ["curly quotes", "punctuation after italics set roman"]
+    },
+    {
+      "id": "chi-dyson-website",
+      "source": "printed p. 35, Website",
+      "input": {
+        "id": "dyson",
+        "type": "webpage",
+        "author": [{ "family": "Dyson", "given": "Hannah" }],
+        "title": "Page, Mabeth Hurd (1870–1961)",
+        "title-short": "Page, Mabeth Hurd",
+        "container-title": "The Minnesota Historical Society",
+        "issued": { "date-parts": [[2020, 8, 20]] },
+        "accessed": { "date-parts": [[2021, 9, 14]] },
+        "URL": "https://www.mnopedia.org/person/paige-mabeth-hurd-1870-1961"
+      },
+      "bibliography": "Dyson, Hannah. “Page, Mabeth Hurd (1870–1961).” The Minnesota Historical Society. Last modified August 20, 2020. Accessed September 14, 2021. https://www.mnopedia.org/person/paige-mabeth-hurd-1870-1961.",
+      "noteFull": { "html": "Hannah Dyson, “Page, Mabeth Hurd (1870–1961),” The Minnesota Historical Society, last modified August 20, 2020, accessed September 14, 2021, https://www.mnopedia.org/person/paige-mabeth-hurd-1870-1961." },
+      "noteShort": { "html": "Dyson, “Page, Mabeth Hurd.”" },
+      "derived": [],
+      "notes": "'Last modified' has no CSL variable of its own; S1c decides whether issued can carry it."
+    }
+  ]
+}
