@@ -46,13 +46,20 @@ pnpm holdout                    # checks against the frozen holdout, from M4
 
 Everything the gates compare against exists and is frozen before the code that it judges.
 
-1. **Fixture PDFs.** Five in `packages/fixtures/pdfs/`, each with a line in `LICENSES.md`: a two-column arXiv LaTeX paper (CC BY), a public-domain scan with a text layer, a book-length PDF, a public-domain newspaper or archival page, and one with ligatures and hyphenated line breaks.
+1. **Fixture PDFs.** Six in `packages/fixtures/pdfs/`, each with a line in `LICENSES.md`:
+   - a two-column paper with hyphenated line breaks (arXiv, CC BY)
+   - two single-column born-digital papers (arXiv, CC BY)
+   - a public-domain scan with a text layer
+   - a book-length OCR scan
+   - a public-domain magazine
+
+   None of them shows a ligature glyph in `pdftotext` output, and S1d checks what PDF.js reports.
 2. **Citation goldens.** 30 cases in `packages/fixtures/golden/`. Each has an input CSL-JSON and, as both HTML and plain text, the expected:
    - MLA 9 works-cited entry
    - MLA in-text citation with a locator
-   - Chicago 18 full note, short note and bibliography entry
+   - Chicago 17 full note, short note and bibliography entry
 
-   The expected text is typed by hand from the handbook and cites manual and page. At least 10 inputs are raw recorded lookup responses (step 4) rather than hand-made CSL-JSON, so the lookup → normalize → render path is judged too. The inputs cover book, chapter, journal article with DOI, database article, web page, newspaper, interview, and names with particles, organizations and single names.
+   The expected text comes from the free official examples (D15) and cites the page URL and section; anything derived from a stated rule rather than copied from an example is marked as derived. At least 10 inputs are raw recorded lookup responses (step 4) rather than hand-made CSL-JSON, so the lookup → normalize → render path is judged too. The inputs cover book, chapter, journal article with DOI, database article, web page, newspaper, interview, and names with particles, organizations and single names.
 3. **Note goldens.** Three notes, each a real passage from a fixture PDF with its page. They hold the expected MLA copy (quote + in-text) and the Chicago copy (quote + full note), as HTML and as text.
 4. **Recorded lookups.** 15 responses in `packages/fixtures/recorded/`: 10 DOIs (Crossref and DataCite, plus mEDRA if one turns up) and 5 ISBNs. Each file stores the request URL, headers and response.
 5. **Checks holdout.**
@@ -82,7 +89,7 @@ Each spike writes `docs/decisions/NNNN-<name>.md` with the numbers it found and 
 
   Pass: all 15 resolve; the three citations match; the final `connect-src` list is written down.
 - **S1c Styles.** Pin the CSL styles repo commit. Precompile the styles and locale to citeproc's JSON form. Render 5 golden cases in a worker. Pass: the 5 match, or each mismatch is traced to the style (it becomes a patch, D3) or to our input.
-- **S1d Canonical text.** Run extractor v1 (pinned PDF.js, `getTextContent({ disableNormalization: true, includeMarkedContent: true })`, self-hosted CMaps, fonts and wasm; NFKC; `hasEOL` → `\n`; empty items dropped) on the 5 fixtures in Chrome, Firefox and WebKit. Pass: the per-page hashes are identical across all three browsers and across two runs. If they differ, H2 is at risk before any reader code exists: record which pages differ and why.
+- **S1d Canonical text.** Run extractor v1 (pinned PDF.js, `getTextContent({ disableNormalization: true, includeMarkedContent: true })`, self-hosted CMaps, fonts and wasm; NFKC; `hasEOL` → `\n`; empty items dropped) on the 6 fixtures in Chrome, Firefox and WebKit. Pass: the per-page hashes are identical across all three browsers and across two runs. If they differ, H2 is at risk before any reader code exists: record which pages differ and why.
 - **S1e Opaque-origin reader.** These are assumptions to test, not facts:
   - `<iframe sandbox="allow-scripts" src="/reader/">` gives the reader an opaque origin. The reader's script refuses to run unless `self.origin === 'null'`.
   - The reader bundle is a classic (IIFE) script, since a module script from an opaque origin needs CORS.
@@ -105,7 +112,7 @@ Each spike writes `docs/decisions/NNNN-<name>.md` with the numbers it found and 
    - GitHub Actions running `check-frozen`, `pnpm check` and `pnpm e2e`. Later jobs turn on in their milestones.
 
    Done: CI green; `pnpm --filter web build` produces a static site.
-2. **Decision records.** Record D1–D13 from the PRD, plus the S1 results. Done: the files exist.
+2. **Decision records.** Record D1–D15 from the PRD, plus the S1 results. Done: the files exist.
 3. **Errors and strings.** `core/errors.ts` (`Result<T, QError>`, codes `R0xx`, `F0xx`, `A0xx`); `apps/web/src/lib/strings.ts`. Done: `pnpm check`.
 4. **Model.**
    - Types and the JSON Schema for Project, Source, Note, BlobRef and Selector. The questions map exists but has no logic in the PoC.
@@ -176,7 +183,7 @@ Each spike writes `docs/decisions/NNNN-<name>.md` with the numbers it found and 
 4. **Capture.** Selection → `textDivs` index → normalization map → canonical offsets, clamped to one page. Selectors: Page (with the extractor), TextPosition, TextQuote (32-character prefix and suffix). The quote is the canonical text. The page locator is the physical page plus the file's `pageOffset`, confirmed once per file.
 5. **Re-render** stored highlights by position.
 6. **Anchoring harness.** It must not reuse the app's offset mapping, or a shared bug would pass.
-   - For each of the 100 frozen passages (S0 step 6), find the words in the rendered text layer by DOM text search.
+   - For each of the 120 frozen passages (S0 step 6), find the words in the rendered text layer by DOM text search.
    - Select them with a real DOM `Range` in the iframe, and capture.
    - Assert the captured quote and page equal the frozen ones.
    - Reload. Assert the drawn highlight's rectangles cover the text-layer spans of those words.
@@ -204,7 +211,7 @@ The checkpoint is M3's exit decision. No threshold changes here (D13).
    - `Check`, `Finding` and `CheckContext` as in the design doc.
    - Checks are pure functions over a read-only snapshot.
    - A fix is a patch applied as one transaction, with origin `checkfix`.
-2. **Field expectations.** A hand-written table of fields per UI kind for MLA 9 and Chicago 18 that cites the handbook sections.
+2. **Field expectations.** A hand-written table of fields per UI kind for MLA 9 and Chicago 17 that cites the golden sources (D15).
 3. **The checks.** Q001, Q002, Q003 (with the known-platforms list), Q009 (same DOI / ISBN / normalized URL).
 4. **Dismissal** with a fingerprint (R11).
 5. **Findings inline** on Quick cite and the source list: icon + words; plain student wording from the concept doc.
