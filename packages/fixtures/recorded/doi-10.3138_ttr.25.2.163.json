@@ -1,0 +1,15 @@
+{
+  "id": "10.3138/ttr.25.2.163",
+  "recordedAt": "2026-12-09T18:00:28.070Z",
+  "requests": [
+    {
+      "url": "https://api.crossref.org/works/10.3138/ttr.25.2.163/transform",
+      "headers": {
+        "Accept": "application/vnd.citationstyles.csl+json"
+      },
+      "status": 200,
+      "contentType": "application/vnd.citationstyles.csl+json",
+      "body": "{\"indexed\":{\"date-parts\":[[2025,3,14]],\"date-time\":\"2025-03-14T04:23:53Z\",\"timestamp\":1741926233363,\"version\":\"3.38.0\"},\"reference-count\":0,\"publisher\":\"University of Toronto Press Inc. (UTPress)\",\"issue\":\"2\",\"content-domain\":{\"domain\":[],\"crossmark-restriction\":false},\"published-print\":{\"date-parts\":[[2004,1]]},\"abstract\":\"<jats:p> In his essay on Tocqueville and Latin America Claudio L\\u00f3pez-Guerra asserts that, according to Alexis de Tocqueville, in the XIXth century Mexico and the United States had the same social state but not the same mores. The contention that follows is that religion (Catholicism v. Protestantism) is more important than equality in shaping the mores of a democratic people. In Democracy in America Tocqueville asserted: \\u201cIt is true that the Anglo-Americans brought equality of conditions with them to the New World. There were neither commoners nor nobles there, and professional prejudices were always as unknown as prejudices of birth. <\\/jats:p>\",\"DOI\":\"10.3138\\/ttr.25.2.163\",\"type\":\"journal-article\",\"created\":{\"date-parts\":[[2021,10,16]],\"date-time\":\"2021-10-16T17:49:28Z\",\"timestamp\":1634406568000},\"page\":\"163-171\",\"source\":\"Crossref\",\"is-referenced-by-count\":0,\"title\":\"Tocqueville on Equality and Democracy: Reflections on Latin America\",\"prefix\":\"10.3138\",\"volume\":\"25\",\"author\":[{\"given\":\"Jos\\u00e9\",\"family\":\"Antonio\",\"sequence\":\"first\",\"affiliation\":[],\"role\":[{\"role\":\"author\",\"vocabulary\":\"crossref\"}]},{\"given\":\"Aguilar\",\"family\":\"Rivera\",\"sequence\":\"additional\",\"affiliation\":[],\"role\":[{\"role\":\"author\",\"vocabulary\":\"crossref\"}]}],\"member\":\"1696\",\"container-title\":\"The Tocqueville Review\",\"original-title\":[],\"language\":\"en\",\"link\":[{\"URL\":\"https:\\/\\/utppublishing.com\\/doi\\/pdf\\/10.3138\\/ttr.25.2.163\",\"content-type\":\"unspecified\",\"content-version\":\"vor\",\"intended-application\":\"similarity-checking\"}],\"deposited\":{\"date-parts\":[[2025,3,13]],\"date-time\":\"2025-03-13T15:51:02Z\",\"timestamp\":1741881062000},\"score\":1,\"resource\":{\"primary\":{\"URL\":\"https:\\/\\/utppublishing.com\\/doi\\/10.3138\\/ttr.25.2.163\"}},\"subtitle\":[],\"short-title\":[],\"issued\":{\"date-parts\":[[2004,1]]},\"references-count\":0,\"journal-issue\":{\"issue\":\"2\",\"published-print\":{\"date-parts\":[[2004,1]]}},\"alternative-id\":[\"10.3138\\/ttr.25.2.163\"],\"URL\":\"http:\\/\\/dx.doi.org\\/10.3138\\/ttr.25.2.163\",\"relation\":{},\"ISSN\":[\"0730-479X\",\"1918-6649\"],\"subject\":[],\"container-title-short\":\"The Tocqueville Review\",\"published\":{\"date-parts\":[[2004,1]]}}"
+    }
+  ]
+}

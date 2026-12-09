@@ -1,0 +1,33 @@
+{
+  "id": "10.48550/arXiv.2501.15884",
+  "recordedAt": "2026-12-09T18:00:30.021Z",
+  "requests": [
+    {
+      "url": "https://api.crossref.org/works/10.48550/arXiv.2501.15884/transform",
+      "headers": {
+        "Accept": "application/vnd.citationstyles.csl+json"
+      },
+      "status": 404,
+      "contentType": "application/vnd.citationstyles.csl+json;charset=UTF-8",
+      "body": "Resource not found."
+    },
+    {
+      "url": "https://doi.org/10.48550/arXiv.2501.15884",
+      "headers": {
+        "Accept": "application/vnd.citationstyles.csl+json"
+      },
+      "status": 302,
+      "contentType": "text/html;charset=utf-8",
+      "location": "https://data.crosscite.org/10.48550%2FarXiv.2501.15884"
+    },
+    {
+      "url": "https://data.crosscite.org/10.48550%2FarXiv.2501.15884",
+      "headers": {
+        "Accept": "application/vnd.citationstyles.csl+json"
+      },
+      "status": 200,
+      "contentType": "application/vnd.citationstyles.csl+json; charset=utf-8",
+      "body": "{\n  \"type\": \"article-journal\",\n  \"id\": \"https://doi.org/10.48550/arxiv.2501.15884\",\n  \"categories\": [\n    \"History and Philosophy of Physics (physics.hist-ph)\",\n    \"FOS: Physical sciences\",\n    \"FOS: Physical sciences\"\n  ],\n  \"author\": [\n    {\n      \"family\": \"De Angelis\",\n      \"given\": \"Alessandro\"\n    }\n  ],\n  \"issued\": {\n    \"date-parts\": [\n      [\n        2025\n      ]\n    ]\n  },\n  \"abstract\": \"In 1492, for the first time, an unknown ocean opened up before sailors: weeks of navigation and no idea how to pinpoint their location. Since ancient times, navigators had known how to determine latitude by using the North Star, but the \\\"problem of longitude\\\" was different. More than a century later, Galileo Galilei discovered in Padua Jupiter's satellites and quickly realized that a sailor who could observe their eclipses would know his own longitude. Yet his brilliant insight was 400 years ahead of the technology of his time. Impractical at sea, on land this idea became a formidable tool for cartography and ushered in the age of the image of the world. Today the technique can be realized thanks to artificial satellites, and the Tuscan genius' name has reached space with the European satellite system named Galileo. An exhibition in Paris, organized by the Permanent Representation of Italy to the International Organizations, Sorbonne University, and the Galileo Museum in Florence, and directed by Asia Ruffo di Calabria of the Musee des Arts et Metiers, by Quentin Cheval-Galland of the Sorbonne University, and by Alessandro De Angelis, allowed visitors to observe inventions of the time and some writings by Galileo on the theme of geolocation. The exhibition was held in Paris in June 2024. It was replicated in Prague in October 2024, in Amsterdam in December 2025, and at the Perimeter Institute in Waterloo, Canada, in February 2025.\",\n  \"container-title\": \"arXiv\",\n  \"DOI\": \"10.48550/ARXIV.2501.15884\",\n  \"publisher\": \"arXiv\",\n  \"title\": \"Galileo Galilei and Satellite Navigation\",\n  \"URL\": \"https://arxiv.org/abs/2501.15884\",\n  \"copyright\": \"Creative Commons Attribution 4.0 International\",\n  \"version\": \"1\"\n}"
+    }
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "id": "10.1353/gpq.2017.0046",
+  "recordedAt": "2026-12-09T18:00:27.872Z",
+  "requests": [
+    {
+      "url": "https://api.crossref.org/works/10.1353/gpq.2017.0046/transform",
+      "headers": {
+        "Accept": "application/vnd.citationstyles.csl+json"
+      },
+      "status": 200,
+      "contentType": "application/vnd.citationstyles.csl+json",
+      "body": "{\"indexed\":{\"date-parts\":[[2023,5,24]],\"date-time\":\"2023-05-24T22:06:08Z\",\"timestamp\":1684965968920},\"reference-count\":0,\"publisher\":\"Project MUSE\",\"issue\":\"3\",\"content-domain\":{\"domain\":[],\"crossmark-restriction\":false},\"published-print\":{\"date-parts\":[[2017]]},\"DOI\":\"10.1353\\/gpq.2017.0046\",\"type\":\"journal-article\",\"created\":{\"date-parts\":[[2017,9,10]],\"date-time\":\"2017-09-10T09:00:13Z\",\"timestamp\":1505034013000},\"page\":\"244-245\",\"source\":\"Crossref\",\"is-referenced-by-count\":0,\"title\":\"Prelude to the Dust Bowl: Drought in the Nineteenth-Century Southern Plains by Kevin Z. Sweeney\",\"prefix\":\"10.1353\",\"volume\":\"37\",\"author\":[{\"given\":\"Donald J.\",\"family\":\"Berg\",\"sequence\":\"first\",\"affiliation\":[],\"role\":[{\"role\":\"author\",\"vocabulary\":\"crossref\"}]}],\"member\":\"147\",\"container-title\":\"Great Plains Quarterly\",\"original-title\":[],\"language\":\"en\",\"deposited\":{\"date-parts\":[[2017,9,10]],\"date-time\":\"2017-09-10T09:00:23Z\",\"timestamp\":1505034023000},\"score\":1,\"resource\":{\"primary\":{\"URL\":\"https:\\/\\/muse.jhu.edu\\/article\\/668778\"}},\"subtitle\":[],\"short-title\":[],\"issued\":{\"date-parts\":[[2017]]},\"references-count\":0,\"journal-issue\":{\"issue\":\"3\",\"published-print\":{\"date-parts\":[[2017]]}},\"URL\":\"http:\\/\\/dx.doi.org\\/10.1353\\/gpq.2017.0046\",\"relation\":{},\"ISSN\":[\"2333-5092\"],\"subject\":[],\"container-title-short\":\"Great Plains Quarterly\",\"published\":{\"date-parts\":[[2017]]}}"
+    }
+  ]
+}

@@ -1,0 +1,33 @@
+{
+  "id": "10.48550/arXiv.2412.20407",
+  "recordedAt": "2026-12-09T18:00:29.826Z",
+  "requests": [
+    {
+      "url": "https://api.crossref.org/works/10.48550/arXiv.2412.20407/transform",
+      "headers": {
+        "Accept": "application/vnd.citationstyles.csl+json"
+      },
+      "status": 404,
+      "contentType": "application/vnd.citationstyles.csl+json;charset=UTF-8",
+      "body": "Resource not found."
+    },
+    {
+      "url": "https://doi.org/10.48550/arXiv.2412.20407",
+      "headers": {
+        "Accept": "application/vnd.citationstyles.csl+json"
+      },
+      "status": 302,
+      "contentType": "text/html;charset=utf-8",
+      "location": "https://data.crosscite.org/10.48550%2FarXiv.2412.20407"
+    },
+    {
+      "url": "https://data.crosscite.org/10.48550%2FarXiv.2412.20407",
+      "headers": {
+        "Accept": "application/vnd.citationstyles.csl+json"
+      },
+      "status": 200,
+      "contentType": "application/vnd.citationstyles.csl+json; charset=utf-8",
+      "body": "{\n  \"type\": \"article\",\n  \"id\": \"https://doi.org/10.48550/arxiv.2412.20407\",\n  \"categories\": [\n    \"History and Philosophy of Physics (physics.hist-ph)\",\n    \"Solar and Stellar Astrophysics (astro-ph.SR)\",\n    \"Popular Physics (physics.pop-ph)\",\n    \"FOS: Physical sciences\",\n    \"FOS: Physical sciences\"\n  ],\n  \"author\": [\n    {\n      \"family\": \"Sparavigna\",\n      \"given\": \"Amelia Carolina\"\n    }\n  ],\n  \"issued\": {\n    \"date-parts\": [\n      [\n        2024\n      ]\n    ]\n  },\n  \"abstract\": \"Recently, arXiv published a work by G. Magli about the eclipse of 1 April 2471 BC and a supposed influence of it on the end of the fourth Egyptian dynasty and the beginning of the fifth one. In Magli's arXiv/2412.13640 paper, the eclipse is defined as the 'Shepseskaf eclipse'. Magli considers that this eclipse happened during the reign of the 'last ruler of the 4th dynasty, Shepseskaf'. Some literature is giving the name of further members of this dynasty. Therefore, here we add some references, besides those given in arXiv. We will show that, in this literature, the same eclipse of 2471 BC is linked to king Userkaf of the fifth dynasty. Some observations about chronological data proposed by Magli are also necessary. Since in arxiv/2412.13640 paper we find mentioned by Magli the pyramid of Cheops (that is Akhet Khufu, a name which is generally translated as the Khufu's horizon) and the symbol of the 'solarized' horizon, N27 of the Gardiner's list, it is necessary to stress that the word Akhet was written with the crested ibis, G25, as clearly shown by the Wadi al-Jarf papyri, which are contemporary to Khufu's reign. Mark Lehner, 2001, recognizing a translation problem, rendered Akhet Khufu as the 'Spirit of Khufu'. The use of the crested ibis, in a locution translated as 'dwellers of the horizon' is attested in a Pepi II letter to his vizier Herkhuf, then three centuries after Khufu.\",\n  \"DOI\": \"10.48550/ARXIV.2412.20407\",\n  \"publisher\": \"arXiv\",\n  \"title\": \"Two Egyptian Kings, Shepseskaf and Userkaf, and a solar eclipse (2471 BC)\",\n  \"URL\": \"https://arxiv.org/abs/2412.20407\",\n  \"copyright\": \"Creative Commons Attribution 4.0 International\",\n  \"version\": \"2\"\n}"
+    }
+  ]
+}

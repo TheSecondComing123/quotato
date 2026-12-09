@@ -132,6 +132,7 @@ Each spike writes `docs/decisions/NNNN-<name>.md` with the numbers it found and 
 3. **Ingest.**
    - The sanitizer tokenizes and keeps citeproc's subset; MathML → text.
    - Normalize names (person / organization / single, particles) and dates (ranges, circa, season, n.d.). Titles stay as returned (PRD rabbit holes).
+   - Crossref's CSL-JSON isn't strict CSL, from either `/transform` or doi.org: it sends Crossref types (`journal-article`, `book-chapter`, `monograph`, `edited-book`) and organization authors as `name`. Map types to CSL and `name` to `literal` (seen in the S0 recordings).
    - Per-field provenance; a `typed` field is never overwritten; merge priority as in the design.
 
    Done: the hostile corpus test (R4); a provenance test.

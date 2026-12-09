@@ -1,0 +1,15 @@
+{
+  "id": "10.5962/bhl.title.138593",
+  "recordedAt": "2026-12-09T18:00:28.391Z",
+  "requests": [
+    {
+      "url": "https://api.crossref.org/works/10.5962/bhl.title.138593/transform",
+      "headers": {
+        "Accept": "application/vnd.citationstyles.csl+json"
+      },
+      "status": 200,
+      "contentType": "application/vnd.citationstyles.csl+json",
+      "body": "{\"indexed\":{\"date-parts\":[[2022,4,15]],\"date-time\":\"2022-04-15T22:41:42Z\",\"timestamp\":1650062502705},\"publisher-location\":\"Chicago\",\"reference-count\":0,\"publisher\":\"Chicago Natural History Museum\",\"content-domain\":{\"domain\":[],\"crossmark-restriction\":false},\"published-print\":{\"date-parts\":[[1956]]},\"DOI\":\"10.5962\\/bhl.title.138593\",\"type\":\"monograph\",\"created\":{\"date-parts\":[[2017,9,24]],\"date-time\":\"2017-09-24T05:00:54Z\",\"timestamp\":1506229254000},\"source\":\"Crossref\",\"is-referenced-by-count\":1,\"title\":\"General guide, Chicago Natural History Museum : formerly Field Museum of Natural History\",\"prefix\":\"10.5962\",\"author\":[{\"name\":\"Chicago Natural History Museum.\",\"sequence\":\"first\",\"affiliation\":[],\"role\":[{\"role\":\"author\",\"vocabulary\":\"crossref\"}]}],\"member\":\"33859\",\"container-title\":[],\"original-title\":[],\"deposited\":{\"date-parts\":[[2022,4,15]],\"date-time\":\"2022-04-15T22:11:54Z\",\"timestamp\":1650060714000},\"score\":1,\"resource\":{\"primary\":{\"URL\":\"https:\\/\\/www.biodiversitylibrary.org\\/bibliography\\/138593\"}},\"subtitle\":[],\"short-title\":[],\"issued\":{\"date-parts\":[[1956]]},\"references-count\":0,\"URL\":\"http:\\/\\/dx.doi.org\\/10.5962\\/bhl.title.138593\",\"relation\":{},\"subject\":[],\"published\":{\"date-parts\":[[1956]]}}"
+    }
+  ]
+}
