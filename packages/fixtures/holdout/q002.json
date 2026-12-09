@@ -1,0 +1,30 @@
+{
+  "about": "Hand-made Q002 fixture (plan S0 step 5): Q002 flags a quote with no locator. Finished bibliographies never show notes, so this can't come from the holdout. Each note has the shape R7/R8 store: quote (null for a typed comment), comment, locator ({label, value} or null). Sources are the note-golden sources. Web pages and other unpaginated sources are left out on purpose: whether a quote from one needs a locator is a product decision that isn't made yet.",
+  "sources": {
+    "dubois": {
+      "type": "book",
+      "author": [{ "family": "Du Bois", "given": "W. E. B." }],
+      "title": "The Souls of Black Folk: Essays and Sketches",
+      "publisher": "A. C. McClurg",
+      "publisher-place": "Chicago",
+      "issued": { "date-parts": [[1903]] }
+    },
+    "mckinney": {
+      "type": "article-magazine",
+      "author": [{ "family": "McKinney", "given": "Ernest R." }],
+      "title": "The Election Comes",
+      "container-title": "The Crisis",
+      "issued": { "date-parts": [[1920, 10]] }
+    }
+  },
+  "notes": [
+    { "id": "n1", "source": "dubois", "quote": "He is six feet in height, with a sober face that smiles gravely.", "comment": "", "locator": { "label": "page", "value": "117" }, "expected": [] },
+    { "id": "n2", "source": "dubois", "quote": "Here was a defenceless people suddenly made free.", "comment": "", "locator": null, "expected": ["Q002"] },
+    { "id": "n3", "source": "mckinney", "quote": "Let us hope that this year we will be freer men than ever before.", "comment": "use in the intro", "locator": null, "expected": ["Q002"] },
+    { "id": "n4", "source": "mckinney", "quote": null, "comment": "argues against voting as a bloc", "locator": null, "expected": [] },
+    { "id": "n5", "source": "mckinney", "quote": "Let us hope that this year we will be freer men than ever before.", "comment": "", "locator": { "label": "page", "value": "" }, "expected": ["Q002"] },
+    { "id": "n6", "source": "dubois", "quote": "This bill passed, but too late for action by the House.", "comment": "", "locator": { "label": "page", "value": "  " }, "expected": ["Q002"] },
+    { "id": "n7", "source": "dubois", "quote": "This bill passed, but too late for action by the House.", "comment": "", "locator": { "label": "chapter", "value": "2" }, "expected": [] },
+    { "id": "n8", "source": "dubois", "quote": "", "comment": "check chapter 2 again", "locator": null, "expected": [] }
+  ]
+}

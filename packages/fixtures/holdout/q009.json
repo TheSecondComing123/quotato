@@ -1,0 +1,75 @@
+{
+  "about": "Hand-made Q009 fixture (plan S0 step 5): Q009 flags the same work listed twice in one project. Each list is a project's sources, each source either `{input, recorded}` (what the student pasted, and the recorded lookup it resolves to) or `{csl}` (typed by hand). `expected` lists the duplicate pairs by source id; every other pair must stay quiet. The near misses are real look-alikes from the goldens and holdout.",
+  "lists": [
+    {
+      "id": "same-doi-two-forms",
+      "sources": [
+        { "id": "a", "input": "10.1353/cj.2011.0009", "recorded": "doi-10.1353_cj.2011.0009.json" },
+        { "id": "b", "input": "https://doi.org/10.1353/CJ.2011.0009", "recorded": "doi-10.1353_cj.2011.0009.json" },
+        { "id": "c", "input": "10.1353/sor.2004.0067", "recorded": "doi-10.1353_sor.2004.0067.json" }
+      ],
+      "expected": [["a", "b"]]
+    },
+    {
+      "id": "isbn-10-and-isbn-13",
+      "sources": [
+        { "id": "a", "input": "0226309959", "recorded": "isbn-0226309959.json" },
+        { "id": "b", "input": "978-0-226-30995-8", "recorded": "isbn-9780226309958.json" },
+        { "id": "c", "input": "9780374500016", "recorded": "isbn-9780374500016.json" }
+      ],
+      "expected": [["a", "b"]]
+    },
+    {
+      "id": "isbn-and-doi-same-book",
+      "about": "Open Library has the 1991 paperback with 'University Of Chicago Press'; Crossref has the 1989 book, its ISBN list includes 9780226309958.",
+      "sources": [
+        { "id": "a", "input": "0226309959", "recorded": "isbn-0226309959.json" },
+        { "id": "b", "input": "10.7208/chicago/9780226309965.001.0001", "recorded": "doi-10.7208_chicago_9780226309965.001.0001.json" }
+      ],
+      "expected": [["a", "b"]]
+    },
+    {
+      "id": "typed-and-looked-up",
+      "sources": [
+        { "id": "a", "input": "9780226309958", "recorded": "isbn-9780226309958.json" },
+        {
+          "id": "b",
+          "csl": {
+            "type": "book",
+            "author": [{ "family": "Grossman", "given": "James R." }],
+            "title": "Land of Hope: Chicago, Black Southerners, and the Great Migration",
+            "publisher": "University of Chicago Press",
+            "issued": { "date-parts": [[1989]] }
+          }
+        }
+      ],
+      "expected": [["a", "b"]]
+    },
+    {
+      "id": "near-misses",
+      "sources": [
+        { "id": "a", "input": "10.1353/gpq.2017.0046", "recorded": "doi-10.1353_gpq.2017.0046.json" },
+        { "id": "b", "input": "10.1353/gpq.2020.0020", "recorded": "doi-10.1353_gpq.2020.0020.json" },
+        { "id": "c", "input": "10.48550/arXiv.2412.20407", "recorded": "doi-10.48550_arXiv.2412.20407.json" },
+        { "id": "d", "input": "10.48550/arXiv.2501.15884", "recorded": "doi-10.48550_arXiv.2501.15884.json" },
+        {
+          "id": "e",
+          "csl": { "type": "interview", "author": [{ "family": "Johnson", "given": "Matthew" }], "genre": "Telephone interview", "issued": { "date-parts": [[2012, 5, 1]] } }
+        },
+        {
+          "id": "f",
+          "csl": { "type": "personal_communication", "author": [{ "family": "Johnson", "given": "Matthew" }], "genre": "Email message", "issued": { "date-parts": [[2012, 5, 1]] } }
+        },
+        {
+          "id": "g",
+          "csl": { "type": "article-magazine", "author": [{ "family": "McKinney", "given": "Ernest R." }], "title": "The Election Comes", "container-title": "The Crisis", "issued": { "date-parts": [[1920, 10]] } }
+        },
+        {
+          "id": "h",
+          "csl": { "type": "article-magazine", "title": "Persecution", "container-title": "The Crisis", "issued": { "date-parts": [[1920, 10]] } }
+        }
+      ],
+      "expected": []
+    }
+  ]
+}
