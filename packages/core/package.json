@@ -1,0 +1,14 @@
+{
+  "name": "@quotato/core",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./*": "./src/*.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p ."
+  },
+  "dependencies": {
+    "yjs": "13.6.33"
+  }
+}

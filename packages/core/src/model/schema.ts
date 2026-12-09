@@ -1,0 +1,111 @@
+// JSON Schema (draft-07) for records read out of a doc. Unknown keys are allowed so newer files still validate;
+// cross-record rules (caps, uniqueness, csl.id === id) live in code, not here.
+const id = { type: 'string', pattern: '^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$' };
+const iso = { type: 'string', minLength: 1 };
+const sha256 = { type: 'string', pattern: '^[0-9a-f]{64}$' };
+const int = (minimum: number) => ({ type: 'integer', minimum });
+
+export const blobRefSchema = {
+  type: 'object',
+  required: ['sha256', 'mime', 'bytes', 'name'],
+  properties: {
+    sha256,
+    mime: { type: 'string' },
+    bytes: int(0),
+    name: { type: 'string' },
+    pageOffset: { type: 'integer' },
+    pageText: { type: 'object', required: ['extractor', 'sha256'], properties: { extractor: int(1), sha256 } },
+  },
+} as const;
+
+export const selectorSchema = {
+  oneOf: [
+    {
+      type: 'object',
+      required: ['type', 'exact', 'prefix', 'suffix'],
+      properties: {
+        type: { const: 'TextQuoteSelector' },
+        exact: { type: 'string', minLength: 1 },
+        prefix: { type: 'string' },
+        suffix: { type: 'string' },
+      },
+    },
+    {
+      type: 'object',
+      required: ['type', 'start', 'end'],
+      properties: { type: { const: 'TextPositionSelector' }, start: int(0), end: int(0) },
+    },
+    {
+      type: 'object',
+      required: ['type', 'page', 'extractor'],
+      properties: { type: { const: 'PageSelector' }, page: int(1), extractor: int(1) },
+    },
+  ],
+} as const;
+
+export const projectSchema = {
+  type: 'object',
+  required: ['schemaVersion', 'minClientVersion', 'id', 'title', 'style', 'locale', 'createdAt'],
+  properties: {
+    schemaVersion: int(1),
+    minClientVersion: { type: 'string' },
+    id,
+    title: { type: 'string' },
+    style: { enum: ['mla-9', 'chicago-17-notes'] },
+    locale: { const: 'en-US' },
+    createdAt: iso,
+  },
+} as const;
+
+export const sourceSchema = {
+  type: 'object',
+  required: ['id', 'csl', 'provenance', 'ids', 'blobs', 'annotation', 'createdAt', 'updatedAt'],
+  properties: {
+    id,
+    csl: { type: 'object', required: ['id', 'type'], properties: { id, type: { type: 'string' } } },
+    provenance: { type: 'object', additionalProperties: { type: 'string' } },
+    ids: {
+      type: 'object',
+      properties: {
+        doi: { type: 'string' },
+        isbn: { type: 'array', items: { type: 'string' } },
+        url: { type: 'string' },
+      },
+    },
+    role: { enum: ['primary', 'secondary'] },
+    blobs: { type: 'object', additionalProperties: blobRefSchema },
+    annotation: { type: 'string' },
+    lookup: { enum: ['pending', 'done', 'failed'] },
+    deletedAt: iso,
+    createdAt: iso,
+    updatedAt: iso,
+  },
+} as const;
+
+export const noteSchema = {
+  type: 'object',
+  required: ['id', 'sourceId', 'questions', 'createdAt', 'updatedAt'],
+  properties: {
+    id,
+    sourceId: id,
+    evidence: {
+      type: 'object',
+      required: ['quote', 'selectors'],
+      properties: {
+        quote: { type: 'string', minLength: 1, maxLength: 5000 },
+        selectors: { type: 'array', items: selectorSchema },
+        locator: { type: 'object', required: ['label', 'value'] },
+        blob: sha256,
+      },
+    },
+    thinking: {
+      type: 'object',
+      required: ['kind', 'text', 'blind'],
+      properties: { kind: { enum: ['paraphrase', 'idea'] }, text: { type: 'string' }, blind: { type: 'boolean' } },
+    },
+    questions: { type: 'object' },
+    deletedAt: iso,
+    createdAt: iso,
+    updatedAt: iso,
+  },
+} as const;

@@ -1,0 +1,7 @@
+node_modules/
+apps/web/build/
+apps/web/.svelte-kit/
+apps/web/static/reader/
+test-results/
+playwright-report/
+.pnpm-store/

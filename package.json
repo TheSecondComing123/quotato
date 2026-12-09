@@ -1,0 +1,22 @@
+{
+  "name": "quotato",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@10.28.1",
+  "scripts": {
+    "check": "biome check . && pnpm -r typecheck && vitest run",
+    "e2e": "playwright test",
+    "size": "size-limit",
+    "build": "pnpm --filter reader build && pnpm --filter web build",
+    "frozen": "node scripts/check-frozen.mjs"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "^2.6.10",
+    "@playwright/test": "1.65.2",
+    "@size-limit/file": "^14.3.0",
+    "ajv": "^8.20.0",
+    "size-limit": "^14.3.0",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2"
+  }
+}

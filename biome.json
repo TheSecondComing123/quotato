@@ -1,0 +1,35 @@
+{
+  "files": {
+    "includes": [
+      "**",
+      "!**/node_modules",
+      "!spikes",
+      "!.runs",
+      "!packages/fixtures",
+      "!apps/web/build",
+      "!apps/web/.svelte-kit",
+      "!apps/web/static/reader",
+      "!test-results",
+      "!playwright-report",
+      "!**/*.md",
+      "!scripts",
+      "!.claude",
+      "!.remember"
+    ]
+  },
+  "formatter": {
+    "indentStyle": "space",
+    "indentWidth": 2,
+    "lineWidth": 120
+  },
+  "javascript": {
+    "formatter": {
+      "quoteStyle": "single"
+    }
+  },
+  "linter": {
+    "rules": {
+      "recommended": true
+    }
+  }
+}
