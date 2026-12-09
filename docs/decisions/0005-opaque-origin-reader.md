@@ -105,3 +105,22 @@ H3's opaque-origin approach holds in Playwright's three engines; keep D2 and do 
 5. Click "open 288-page PDF" and wait (about 30 s). The line `souls (all pages)` must show `"ok":true`, `"pages":288`, `openjpeg.wasm` and `jbig2.wasm`, and `appWorstLatenessMs` under 200. Run it 3 times (reload between runs) and write down each number.
 6. Check the console for CSP errors or "fake worker" warnings.
 7. Record the Safari version, pass or fail and the three lateness numbers here, then set Status to accepted. If any step fails, H3 falls back to a separate domain.
+
+## Follow-up 2026-12-09: CPU throttling as a slow-device stand-in
+
+This is emulation on the same Apple silicon Mac, not a Chromebook. Chromium 159.0.8154.6 headless shell, the same 288-page lateness test as above (`spikes/s1ef/throttle.mjs`, results in `results-throttle-4x.json` and `results-throttle-6x.json`), with CDP `Emulation.setCPUThrottlingRate` applied before the reader starts. Fresh browser per run, 3 runs per rate.
+
+What got throttled:
+
+- App page: yes.
+- Reader iframe: yes, through the page. It never showed up as its own target (no out-of-process iframe), so it runs in the app's renderer, and the reader's own worst lateness matched the app's in every run.
+- PDF.js worker (and the app's `cite-worker.js`): no. Chromium answers "Operation is only supported for pages, not workers". A busy loop on about:blank confirms it: at 6x the main thread took 351 to 372 ms against 60 to 66 ms at 1x, while the same loop in a dedicated worker took 59 to 63 ms at both rates. So parsing and text extraction ran at full Mac speed; only main-thread work (canvas render, text layer, messages) was slowed.
+
+| Rate | App worst lateness per run (ms) | Max | Median | Total open time per run (s) | Median total |
+| --- | --- | --- | --- | --- | --- |
+| 4x | 117, 86, 109 | 117 | 109 | 24.8, 24.5, 23.8 | 24.5 s |
+| 6x | 218, 138, 112 | 218 | 138 | 41.0, 41.3, 32.1 | 41.0 s |
+
+All 6 runs opened all 288 pages on our worker (`portIsOurWorker` true).
+
+Result: 4x passes (worst 117 ms, under 200). 6x fails the bar in 1 of 3 runs (218 ms). Since the worker was not slowed, a real slow device would likely do worse than these numbers. This supports rendering pages lazily in M3 instead of all 288 at once; the real Chromebook check is still open.

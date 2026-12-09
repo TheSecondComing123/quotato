@@ -95,3 +95,22 @@ Extractor v1 is not kept as written. Extractor v1 becomes v1b: skip marked-conte
 - Swap or fix the 4 passages before M3 (a003, a068, a087 as text mismatches; a008 is a matcher rule) and log the swaps, as the plan says.
 - The H2 harness should match hyphenated line ends both ways (joined and kept), since passages keep the hyphen when the hyphenated form is the real word.
 - NFKC leaves spacing diacritics alone (`Jiˇrí` in the joule author list stays as is). Harmless for anchoring, worth knowing for search.
+
+## Follow-up 2026-12-09: CMaps, standard fonts and JPEG 2000
+
+Extractor v1b (same `spikes/s1d/` page, same getDocument options) on the three small S1e files in `spikes/s1ef/pdfs/`, in Chromium 159.0.8154.6, Firefox 159.0 and WebKit 27.2, 2 runs each with a fresh browser per run. Each file was extracted twice per run: with the default options, and with `useSystemFonts: false` as the reader ships it (0005). Assets were checked in the static server's request log.
+
+| File | Assets fetched (default) | Extra with `useSystemFonts: false` | v1b text | Pages that differ |
+| --- | --- | --- | --- | --- |
+| `90ms_rksj_h_sample.pdf` | `90ms-RKSJ-H.bcmap`, `Adobe-Japan1-UCS2.bcmap` | `LiberationSans-Regular.ttf` | `Hello ASCII\n日本語テスト` | 0 of 1 |
+| `nonembedded_type1_tounicode.pdf` | none | `LiberationSans-Regular.ttf` | `óo€íoXABéê` | 0 of 1 |
+| `issue19326.pdf` | none | `LiberationSans-Regular.ttf` | empty | 0 of 1 |
+
+Every page hash (v1 and v1b) matched across all three browsers, both runs and both option sets. The standard font file does not change the text: the hashes with and without it are the same.
+
+What this does and does not cover:
+
+- CMaps: fetched and exercised in every browser. Pass.
+- Standard fonts: only fetched with `useSystemFonts: false`. With the default, the browser's own fonts are used and nothing is requested. Text is identical either way. Pass.
+- wasm: never fetched. `getTextContent` does not decode images, so `openjpeg.wasm` (and `jbig2.wasm`) cannot affect canonical text. They only load when rendering, as in 0005.
+- NFKC folds the masculine ordinal `º` to `o`, so this file reads `óo€íoXABéê` here and `óº€íºXABéê` in the reader's raw text (0005). Expected from NFKC; it matters when M3 maps v1b offsets back to the text layer.

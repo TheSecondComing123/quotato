@@ -183,7 +183,7 @@ Each spike writes `docs/decisions/NNNN-<name>.md` with the numbers it found and 
 2. **Extractor v1b** (decision 0004: an empty item with `hasEOL` still adds `\n`). On first open, extract and store `pagetext` tagged with the extractor. With no CMaps available, store nothing and disable capture.
 3. **Live hash check.** On every open, hash the live text against the stored text. A mismatch disables capture for that file with a message (no alignment map in the PoC).
 4. **Capture.** Selection → `textDivs` index → normalization map → canonical offsets, clamped to one page. Selectors: Page (with the extractor), TextPosition, TextQuote (32-character prefix and suffix). The quote is the canonical text. The page locator is the physical page plus the file's `pageOffset`, confirmed once per file.
-5. **Re-render** stored highlights by position.
+5. **Re-render** stored highlights by position. Pages and text layers render only when near the viewport: S1e's all-pages worst case passed at 4x CPU throttling (117 ms) but hit 218 ms at 6x (decision 0005). Done: the 288-page lateness probe stays under 200 ms at 6x throttling in Chromium.
 6. **Anchoring harness.** It must not reuse the app's offset mapping, or a shared bug would pass.
    - Before M3 starts, swap passages a003, a068 and a087 (pdftotext and PDF.js disagree on their text, decision 0004) and log the swap in `passages.json`. Matching treats a line end as a space and accepts a line-end hyphen both joined and kept (a008).
    - For each of the 120 frozen passages (S0 step 6), find the words in the rendered text layer by DOM text search.
