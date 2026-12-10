@@ -27,7 +27,8 @@ export default {
       '/^(color|background|background-color|border(-(top|right|bottom|left|inline|block)(-(start|end))?)?-color|outline-color|fill|stroke|caret-color|accent-color|text-decoration-color)$/':
         [VAR, KEYWORD],
       '/^(border(-(top|right|bottom|left|inline|block)(-(start|end))?)?|outline)$/': [LINE, KEYWORD],
-      'box-shadow': [SHADOW, KEYWORD],
+      '/^(box-shadow|text-shadow)$/': [SHADOW, KEYWORD],
+      'background-image': [VAR, KEYWORD],
       font: [/^var\(--text-[\w-]+\)$/, 'inherit'],
       'letter-spacing': [/^var\(--tracking-[\w-]+\)$/, '0', 'normal'],
       'font-weight': ['400', '500', '600'],
@@ -35,7 +36,9 @@ export default {
       '/^(transition|animation)-(duration|delay)$/': [/^var\(--dur-[\w-]+\)$/, '0s'],
       '/^(transition|animation)-timing-function$/': [/^var\(--ease-[\w-]+\)$/],
       transition: [TRANSITION],
-      animation: [/^(?:none|[\w-]+ var\(--dur-[\w-]+\) var\(--ease-[\w-]+\)(?: [\w-]+)*)$/],
+      animation: [
+        /^(?:none|[\w-]+ var\(--dur-[\w-]+\) var\(--ease-[\w-]+\)(?: (?:infinite|\d+|normal|reverse|alternate|alternate-reverse|forwards|backwards|both|running|paused))*)$/,
+      ],
       '/^(padding|margin|gap|row-gap|column-gap)(-.+)?$/': [SPACE],
     },
     'declaration-property-value-disallowed-list': {
