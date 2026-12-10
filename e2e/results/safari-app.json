@@ -1,0 +1,235 @@
+{
+  "safari": "27.2",
+  "startedEmpty": true,
+  "persisted": false,
+  "badgeBefore": "at-risk",
+  "reader": {
+    "pages": 6,
+    "off": null
+  },
+  "selected": "arXiv:2410.24217v3 [cond-mat.quant-gas] 2 Jun 2025\nJoule expansion of a quantum gas\nChristopher J. Ho∗,†, Simon M. Fischer∗, Gevorg Martirosyan,\nSebastian J. Morris, Jiˇrí Etrych, Christoph Eigen, and Zoran Hadzibabic\n",
+  "note": {
+    "id": "01a25dc2-8985-7000-85c4-2498e7245ec5",
+    "quote": "arXiv:2410.24217v3 [cond-mat.quant-gas] 2 Jun 2025\nJoule expansion of a quantum gas\nChristopher J. Ho∗,†, Simon M. Fischer∗, Gevorg Martirosyan,\nSebastian J. Morris, Jiˇrí Etrych, Christoph Eigen, and Zoran Hadzibabic"
+  },
+  "quoteMatches": true,
+  "coverA": {
+    "cover": 1,
+    "excess": 0,
+    "marks": 18
+  },
+  "copyA": {
+    "bytes": {
+      "html": "“arXiv:2410.24217v3 [cond-mat.quant-gas] 2 Jun 2025\nJoule expansion of a quantum gas\nChristopher J. Ho∗,†, Simon M. Fischer∗, Gevorg Martirosyan,\nSebastian J. Morris, Jiˇrí Etrych, Christoph Eigen, and Zoran Hadzibabic” (<i>A Source</i> 1).",
+      "text": "“arXiv:2410.24217v3 [cond-mat.quant-gas] 2 Jun 2025\nJoule expansion of a quantum gas\nChristopher J. Ho∗,†, Simon M. Fischer∗, Gevorg Martirosyan,\nSebastian J. Morris, Jiˇrí Etrych, Christoph Eigen, and Zoran Hadzibabic” (A Source 1)."
+    },
+    "clipboard": {
+      "plain": "�arXiv:2410.24217v3 [cond-mat.quant-gas] 2 Jun 2025\nJoule expansion of a quantum gas\nChristopher J. Ho?,�, Simon M. Fischer?, Gevorg Martirosyan,\nSebastian J. Morris, Ji�r� Etrych, Christoph Eigen, and Zoran Hadzibabic� (A Source 1).",
+      "html": "<head><meta charset=\"UTF-8\"></head><span style=\"caret-color: rgb(0, 0, 0); color: rgb(0, 0, 0); font-family: -webkit-standard; font-size: medium; font-style: normal; font-variant-caps: normal; font-weight: 400; letter-spacing: normal; orphans: 2; text-align: start; text-indent: 0px; text-transform: none; white-space: normal; widows: 2; word-spacing: 0px; -webkit-text-stroke-width: 0px; text-decoration: none; display: inline !important; float: none;\">“arXiv:2410.24217v3 [cond-mat.quant-gas] 2 Jun 2025 Joule expansion of a quantum gas Christopher J. Ho∗,†, Simon M. Fischer∗, Gevorg Martirosyan, Sebastian J. Morris, Jiˇrí Etrych, Christoph Eigen, and Zoran Hadzibabic” (</span><i style=\"caret-color: rgb(0, 0, 0); color: rgb(0, 0, 0); font-size: medium; font-variant-caps: normal; font-weight: 400; letter-spacing: normal; orphans: 2; text-align: start; text-indent: 0px; text-transform: none; white-space: normal; widows: 2; word-spacing: 0px; -webkit-text-stroke-width: 0px; text-decoration: none;\">A Source</i><span style=\"caret-color: rgb(0, 0, 0); color: rgb(0, 0, 0); font-family: -webkit-standard; font-size: medium; font-style: normal; font-variant-caps: normal; font-weight: 400; letter-spacing: normal; orphans: 2; text-align: start; text-indent: 0px; text-transform: none; white-space: normal; widows: 2; word-spacing: 0px; -webkit-text-stroke-width: 0px; text-decoration: none; display: inline !important; float: none;\">1).</span>"
+    }
+  },
+  "badgeAfter": "backed-up",
+  "download": "/Users/alanbagel/Downloads/Safari check.quotato",
+  "summaryA": {
+    "ds": [[391480602, [[0, 2]]], [562288318, [[13, 3]]]],
+    "records": {
+      "sources": {
+        "01a25dc2-82ec-7000-9e75-46534479cf32": {
+          "ids": {},
+          "blobs": {
+            "871c5ab713d33f621e5ecdfed6cc74caea56432db528709a90d9c57654fb5bbf": {
+              "pageText": {
+                "sha256": "2f164c0eed3394635efa86241a6065f1e4112d9276ca6bfbef5bd5e286dfffdd",
+                "extractor": 1
+              },
+              "bytes": 1411928,
+              "sha256": "871c5ab713d33f621e5ecdfed6cc74caea56432db528709a90d9c57654fb5bbf",
+              "pageOffset": 0,
+              "name": "arxiv-2410.24217-joule-expansion-quantum-gas.pdf",
+              "mime": "application/pdf"
+            }
+          },
+          "id": "01a25dc2-82ec-7000-9e75-46534479cf32",
+          "annotation": "",
+          "updatedAt": "2026-12-10T02:22:40.005Z",
+          "csl": {
+            "type": "book",
+            "title": "A source",
+            "id": "01a25dc2-82ec-7000-9e75-46534479cf32"
+          },
+          "provenance": {
+            "type": "typed",
+            "title": "typed"
+          },
+          "createdAt": "2026-12-10T02:22:38.316Z"
+        }
+      },
+      "meta": {
+        "locale": "en-US",
+        "schemaVersion": 1,
+        "style": "mla-9",
+        "id": "01a25dc2-81a5-7000-acfb-047f86b50a3e",
+        "title": "Safari check",
+        "createdAt": "2026-12-10T02:22:37.998Z",
+        "minClientVersion": "0.1.0"
+      },
+      "notes": {
+        "01a25dc2-8985-7000-85c4-2498e7245ec5": {
+          "evidence": {
+            "locator": {
+              "label": "page",
+              "value": "1"
+            },
+            "blob": "871c5ab713d33f621e5ecdfed6cc74caea56432db528709a90d9c57654fb5bbf",
+            "selectors": [
+              {
+                "type": "PageSelector",
+                "extractor": 1,
+                "page": 1
+              },
+              {
+                "type": "TextPositionSelector",
+                "start": 0,
+                "end": 217
+              },
+              {
+                "exact": "arXiv:2410.24217v3 [cond-mat.quant-gas] 2 Jun 2025\nJoule expansion of a quantum gas\nChristopher J. Ho∗,†, Simon M. Fischer∗, Gevorg Martirosyan,\nSebastian J. Morris, Jiˇrí Etrych, Christoph Eigen, and Zoran Hadzibabic",
+                "type": "TextQuoteSelector",
+                "prefix": "",
+                "suffix": "\nCavendish Laboratory, Universit"
+              }
+            ],
+            "quote": "arXiv:2410.24217v3 [cond-mat.quant-gas] 2 Jun 2025\nJoule expansion of a quantum gas\nChristopher J. Ho∗,†, Simon M. Fischer∗, Gevorg Martirosyan,\nSebastian J. Morris, Jiˇrí Etrych, Christoph Eigen, and Zoran Hadzibabic"
+          },
+          "id": "01a25dc2-8985-7000-85c4-2498e7245ec5",
+          "thinkingText": "",
+          "sourceId": "01a25dc2-82ec-7000-9e75-46534479cf32",
+          "updatedAt": "2026-12-10T02:22:40.005Z",
+          "createdAt": "2026-12-10T02:22:40.005Z",
+          "questions": {}
+        }
+      },
+      "dismissed": {},
+      "questions": {}
+    },
+    "pagetext": {
+      "871c5ab713d33f621e5ecdfed6cc74caea56432db528709a90d9c57654fb5bbf.e1": "2f164c0eed3394635efa86241a6065f1e4112d9276ca6bfbef5bd5e286dfffdd"
+    },
+    "blobs": {
+      "871c5ab713d33f621e5ecdfed6cc74caea56432db528709a90d9c57654fb5bbf": "871c5ab713d33f621e5ecdfed6cc74caea56432db528709a90d9c57654fb5bbf"
+    },
+    "sv": [[391480602, 12], [562288318, 16], [1852702964, 7]]
+  },
+  "restoreStartedEmpty": true,
+  "summaryB": {
+    "ds": [[391480602, [[0, 2]]], [562288318, [[13, 3]]]],
+    "records": {
+      "sources": {
+        "01a25dc2-82ec-7000-9e75-46534479cf32": {
+          "ids": {},
+          "blobs": {
+            "871c5ab713d33f621e5ecdfed6cc74caea56432db528709a90d9c57654fb5bbf": {
+              "pageText": {
+                "sha256": "2f164c0eed3394635efa86241a6065f1e4112d9276ca6bfbef5bd5e286dfffdd",
+                "extractor": 1
+              },
+              "bytes": 1411928,
+              "sha256": "871c5ab713d33f621e5ecdfed6cc74caea56432db528709a90d9c57654fb5bbf",
+              "pageOffset": 0,
+              "name": "arxiv-2410.24217-joule-expansion-quantum-gas.pdf",
+              "mime": "application/pdf"
+            }
+          },
+          "id": "01a25dc2-82ec-7000-9e75-46534479cf32",
+          "annotation": "",
+          "updatedAt": "2026-12-10T02:22:40.005Z",
+          "csl": {
+            "type": "book",
+            "title": "A source",
+            "id": "01a25dc2-82ec-7000-9e75-46534479cf32"
+          },
+          "provenance": {
+            "type": "typed",
+            "title": "typed"
+          },
+          "createdAt": "2026-12-10T02:22:38.316Z"
+        }
+      },
+      "meta": {
+        "locale": "en-US",
+        "schemaVersion": 1,
+        "style": "mla-9",
+        "id": "01a25dc2-81a5-7000-acfb-047f86b50a3e",
+        "title": "Safari check",
+        "createdAt": "2026-12-10T02:22:37.998Z",
+        "minClientVersion": "0.1.0"
+      },
+      "notes": {
+        "01a25dc2-8985-7000-85c4-2498e7245ec5": {
+          "evidence": {
+            "locator": {
+              "label": "page",
+              "value": "1"
+            },
+            "blob": "871c5ab713d33f621e5ecdfed6cc74caea56432db528709a90d9c57654fb5bbf",
+            "selectors": [
+              {
+                "type": "PageSelector",
+                "extractor": 1,
+                "page": 1
+              },
+              {
+                "type": "TextPositionSelector",
+                "start": 0,
+                "end": 217
+              },
+              {
+                "exact": "arXiv:2410.24217v3 [cond-mat.quant-gas] 2 Jun 2025\nJoule expansion of a quantum gas\nChristopher J. Ho∗,†, Simon M. Fischer∗, Gevorg Martirosyan,\nSebastian J. Morris, Jiˇrí Etrych, Christoph Eigen, and Zoran Hadzibabic",
+                "type": "TextQuoteSelector",
+                "prefix": "",
+                "suffix": "\nCavendish Laboratory, Universit"
+              }
+            ],
+            "quote": "arXiv:2410.24217v3 [cond-mat.quant-gas] 2 Jun 2025\nJoule expansion of a quantum gas\nChristopher J. Ho∗,†, Simon M. Fischer∗, Gevorg Martirosyan,\nSebastian J. Morris, Jiˇrí Etrych, Christoph Eigen, and Zoran Hadzibabic"
+          },
+          "id": "01a25dc2-8985-7000-85c4-2498e7245ec5",
+          "thinkingText": "",
+          "sourceId": "01a25dc2-82ec-7000-9e75-46534479cf32",
+          "updatedAt": "2026-12-10T02:22:40.005Z",
+          "createdAt": "2026-12-10T02:22:40.005Z",
+          "questions": {}
+        }
+      },
+      "dismissed": {},
+      "questions": {}
+    },
+    "pagetext": {
+      "871c5ab713d33f621e5ecdfed6cc74caea56432db528709a90d9c57654fb5bbf.e1": "2f164c0eed3394635efa86241a6065f1e4112d9276ca6bfbef5bd5e286dfffdd"
+    },
+    "blobs": {
+      "871c5ab713d33f621e5ecdfed6cc74caea56432db528709a90d9c57654fb5bbf": "871c5ab713d33f621e5ecdfed6cc74caea56432db528709a90d9c57654fb5bbf"
+    },
+    "sv": [[391480602, 12], [562288318, 16], [1852702964, 7]]
+  },
+  "summaryEqual": true,
+  "copyB": {
+    "bytes": {
+      "html": "“arXiv:2410.24217v3 [cond-mat.quant-gas] 2 Jun 2025\nJoule expansion of a quantum gas\nChristopher J. Ho∗,†, Simon M. Fischer∗, Gevorg Martirosyan,\nSebastian J. Morris, Jiˇrí Etrych, Christoph Eigen, and Zoran Hadzibabic” (<i>A Source</i> 1).",
+      "text": "“arXiv:2410.24217v3 [cond-mat.quant-gas] 2 Jun 2025\nJoule expansion of a quantum gas\nChristopher J. Ho∗,†, Simon M. Fischer∗, Gevorg Martirosyan,\nSebastian J. Morris, Jiˇrí Etrych, Christoph Eigen, and Zoran Hadzibabic” (A Source 1)."
+    },
+    "clipboard": {
+      "plain": "�arXiv:2410.24217v3 [cond-mat.quant-gas] 2 Jun 2025\nJoule expansion of a quantum gas\nChristopher J. Ho?,�, Simon M. Fischer?, Gevorg Martirosyan,\nSebastian J. Morris, Ji�r� Etrych, Christoph Eigen, and Zoran Hadzibabic� (A Source 1).",
+      "html": "<head><meta charset=\"UTF-8\"></head><span style=\"caret-color: rgb(0, 0, 0); color: rgb(0, 0, 0); font-family: -webkit-standard; font-size: medium; font-style: normal; font-variant-caps: normal; font-weight: 400; letter-spacing: normal; orphans: 2; text-align: start; text-indent: 0px; text-transform: none; white-space: normal; widows: 2; word-spacing: 0px; -webkit-text-stroke-width: 0px; text-decoration: none; display: inline !important; float: none;\">“arXiv:2410.24217v3 [cond-mat.quant-gas] 2 Jun 2025 Joule expansion of a quantum gas Christopher J. Ho∗,†, Simon M. Fischer∗, Gevorg Martirosyan, Sebastian J. Morris, Jiˇrí Etrych, Christoph Eigen, and Zoran Hadzibabic” (</span><i style=\"caret-color: rgb(0, 0, 0); color: rgb(0, 0, 0); font-size: medium; font-variant-caps: normal; font-weight: 400; letter-spacing: normal; orphans: 2; text-align: start; text-indent: 0px; text-transform: none; white-space: normal; widows: 2; word-spacing: 0px; -webkit-text-stroke-width: 0px; text-decoration: none;\">A Source</i><span style=\"caret-color: rgb(0, 0, 0); color: rgb(0, 0, 0); font-family: -webkit-standard; font-size: medium; font-style: normal; font-variant-caps: normal; font-weight: 400; letter-spacing: normal; orphans: 2; text-align: start; text-indent: 0px; text-transform: none; white-space: normal; widows: 2; word-spacing: 0px; -webkit-text-stroke-width: 0px; text-decoration: none; display: inline !important; float: none;\">1).</span>"
+    }
+  },
+  "copyEqual": true,
+  "readerB": {
+    "pages": 6,
+    "off": null
+  },
+  "coverB": {
+    "cover": 1,
+    "excess": 0,
+    "marks": 18
+  }
+}
