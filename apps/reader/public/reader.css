@@ -9,7 +9,8 @@ body {
 }
 .textLayer {
   position: absolute;
-  inset: 0;
+  left: 0;
+  top: 0;
   overflow: clip;
   line-height: 1;
   text-size-adjust: none;
@@ -64,4 +65,18 @@ body {
   position: absolute;
   background: rgb(255 214 0 / 0.4);
   mix-blend-mode: multiply;
+}
+/* From the pinned pdf_viewer.css: the text layer is laid out unrotated and rotated as a whole. */
+.page {
+  --scale-round-x: 1px;
+  --scale-round-y: 1px;
+}
+[data-main-rotation="90"] {
+  transform: rotate(90deg) translateY(-100%);
+}
+[data-main-rotation="180"] {
+  transform: rotate(180deg) translate(-100%, -100%);
+}
+[data-main-rotation="270"] {
+  transform: rotate(270deg) translateX(-100%);
 }

@@ -29,6 +29,8 @@ interface PageState {
   content: Content;
   canon: CanonicalPage | null; // null: no exact offset map, so no capture or drawing on this page
   rendered: boolean;
+  gen: number; // bumps on every render and unrender, so a late render of an evicted page stops
+  canvas?: HTMLCanvasElement;
   divs?: HTMLElement[];
   divIndex?: Map<Element, number>;
   task?: pdfjs.RenderTask;
@@ -71,6 +73,7 @@ async function open(data: ArrayBuffer) {
   // With `workerPort` a blocked worker hangs silently (decision 0005 follow-up).
   doc = await withTimeout(task.promise, 30_000, 'The PDF reader did not start.');
   const texts: string[] = [];
+  const unmapped: number[] = [];
   for (let n = 1; n <= doc.numPages; n++) {
     const page = await doc.getPage(n);
     const viewport = page.getViewport({ scale: SCALE });
@@ -79,17 +82,21 @@ async function open(data: ArrayBuffer) {
     el.dataset.page = String(n);
     el.style.width = `${viewport.width}px`;
     el.style.height = `${viewport.height}px`;
-    el.style.setProperty('--total-scale-factor', String(SCALE));
+    el.style.setProperty('--total-scale-factor', String(SCALE * viewport.userUnit));
     pagesEl.append(el);
     const content = await page.getTextContent({ disableNormalization: true, includeMarkedContent: true });
     const items = content.items as TextItemLike[];
     const canon = canonicalPage(items);
     const raw = items.map((i) => (i.str === undefined ? '' : i.str + (i.hasEOL ? '\n' : ''))).join('');
     texts.push(canon?.text ?? raw.normalize('NFKC'));
-    pages.push({ n, el, viewport, content, canon, rendered: false });
+    if (!canon) unmapped.push(n);
+    pages.push({ n, el, viewport, content, canon, rendered: false, gen: 0 });
     visible.observe(el);
   }
   send({ type: 'pages', pages: texts, complete: !assetFailed });
+  if (unmapped.length) {
+    send({ type: 'error', message: `Notes are off on page ${unmapped.join(', ')}: its text can't be mapped exactly.` });
+  }
 }
 
 // Pages render only near the viewport (decision 0005: all 288 at once is too slow at 6x throttling).
@@ -105,11 +112,19 @@ const visible = new IntersectionObserver(
   { rootMargin: '150% 0px' },
 );
 
+const cancelled = (e: unknown) =>
+  e instanceof Error && (e.name === 'RenderingCancelledException' || e.name === 'AbortException');
+
+function renderFailed(ps: PageState, e: unknown) {
+  if (!cancelled(e)) send({ type: 'error', message: `Page ${ps.n} could not be drawn.` });
+}
+
 async function render(ps: PageState) {
   if (ps.rendered || !doc) return;
   ps.rendered = true;
+  const gen = ++ps.gen;
   const page = await doc.getPage(ps.n);
-  if (!ps.rendered) return;
+  if (ps.gen !== gen) return;
   const { viewport } = ps;
   const dpr = devicePixelRatio || 1;
   const canvas = document.createElement('canvas');
@@ -120,27 +135,36 @@ async function render(ps: PageState) {
   const textDiv = document.createElement('div');
   textDiv.className = 'textLayer';
   ps.el.append(canvas, textDiv);
-  ps.textLayer = new pdfjs.TextLayer({ textContentSource: ps.content, container: textDiv, viewport });
+  ps.canvas = canvas;
+  const textLayer = new pdfjs.TextLayer({ textContentSource: ps.content, container: textDiv, viewport });
+  ps.textLayer = textLayer;
   ps.task = page.render({ canvas, viewport, ...(dpr !== 1 && { transform: [dpr, 0, 0, dpr, 0, 0] }) });
+  ps.task.promise.catch((e: unknown) => renderFailed(ps, e));
   try {
-    await ps.textLayer.render();
+    await textLayer.render();
   } catch (e) {
-    if (!ps.rendered) return; // cancelled by unrender
-    throw e;
+    renderFailed(ps, e);
+    return;
   }
-  if (!ps.rendered) return;
-  ps.divs = ps.textLayer.textDivs;
+  if (ps.gen !== gen) return;
+  ps.divs = textLayer.textDivs;
   ps.divIndex = new Map(ps.divs.map((d, i) => [d, i]));
   draw(ps);
-  ps.task.promise.catch(() => {}); // cancelled renders reject
 }
 
+// Drops every reference to the page's canvas and spans, and empties the canvas's backing store, so an
+// evicted page holds no pixels.
 function unrender(ps: PageState) {
   if (!ps.rendered) return;
   ps.rendered = false;
+  ps.gen++;
   ps.task?.cancel();
   ps.textLayer?.cancel();
+  if (ps.canvas) ps.canvas.width = ps.canvas.height = 0;
   ps.el.replaceChildren();
+  delete ps.task;
+  delete ps.textLayer;
+  delete ps.canvas;
   delete ps.divs;
   delete ps.divIndex;
 }
@@ -229,9 +253,16 @@ function rawPoint(node: Node, offset: number, side: 'start' | 'end'): { n: numbe
   return { n: ps.n, raw: (ps.canon.base[k] as number) + off };
 }
 
-function capture() {
+// A selection is sent once: `selectionchange` can fire again for an unchanged selection (Firefox under
+// load splits one change across the debounce), and a repeat would bring back a draft the user just saved.
+// `force` re-sends it after the app dropped one that came before the page text was checked.
+let lastSent = '';
+function capture(force = false) {
   const sel = getSelection();
-  if (!sel || sel.rangeCount === 0 || sel.isCollapsed) return;
+  if (!sel || sel.rangeCount === 0 || sel.isCollapsed) {
+    lastSent = '';
+    return;
+  }
   const r = sel.getRangeAt(0);
   const a = rawPoint(r.startContainer, r.startOffset, 'start');
   if (!a) return;
@@ -247,13 +278,16 @@ function capture() {
     send({ type: 'error', message: 'That selection is too long for one note.' });
     return;
   }
+  const key = `${a.n}:${s.start}:${s.end}`;
+  if (key === lastSent && !force) return;
+  lastSent = key;
   send({ type: 'selection', page: a.n, ...s });
 }
 
 let selTimer: ReturnType<typeof setTimeout> | undefined;
 document.addEventListener('selectionchange', () => {
   clearTimeout(selTimer);
-  selTimer = setTimeout(capture, 100);
+  selTimer = setTimeout(() => capture(), 100);
 });
 
 function onMessage({ data: m }: MessageEvent<ToReader>) {
@@ -270,6 +304,8 @@ function onMessage({ data: m }: MessageEvent<ToReader>) {
     open(m.pdf).catch((e: unknown) =>
       send({ type: 'error', message: e instanceof Error ? e.message : 'The PDF could not be opened.' }),
     );
+  } else if (m.type === 'capture') {
+    capture(true);
   } else if (m.type === 'draw') {
     highlights = m.highlights;
     for (const ps of pages) if (ps.divs) draw(ps);

@@ -13,6 +13,7 @@ export type ToReader =
   | { type: 'asset'; id: number; ok: true; data: ArrayBuffer }
   | { type: 'asset'; id: number; ok: false; error: string }
   | { type: 'open'; pdf: ArrayBuffer }
+  | { type: 'capture' } // re-send the current selection: one made before the page text was checked was dropped
   | { type: 'draw'; highlights: Highlight[] };
 
 export type AssetKind = 'cMapUrl' | 'standardFontDataUrl' | 'wasmUrl';
