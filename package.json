@@ -4,10 +4,10 @@
   "type": "module",
   "packageManager": "pnpm@10.28.1",
   "scripts": {
-    "check": "node scripts/gen-styles.mjs && node scripts/gen-schema.mjs && biome check . && pnpm -r typecheck && vitest run",
+    "check": "node scripts/gen-styles.mjs && node scripts/gen-schema.mjs && node scripts/gen-tokens.mjs && biome check . && stylelint \"apps/web/src/**/*.{css,svelte}\" && pnpm -r typecheck && vitest run",
     "e2e": "playwright test",
     "size": "size-limit",
-    "build": "node scripts/gen-styles.mjs && node scripts/gen-schema.mjs && pnpm --filter reader build && pnpm --filter web build",
+    "build": "node scripts/gen-styles.mjs && node scripts/gen-schema.mjs && node scripts/gen-tokens.mjs && pnpm --filter reader build && pnpm --filter web build",
     "frozen": "node scripts/check-frozen.mjs",
     "golden:cite": "vitest run packages/core/src/cite/golden.test.ts --silent=false",
     "golden:notes": "vitest run packages/core/src/cite/notes.golden.test.ts",
@@ -19,7 +19,9 @@
     "@size-limit/file": "^14.3.0",
     "ajv": "^8.20.0",
     "fflate": "0.8.3",
+    "postcss-html": "^2.0.1",
     "size-limit": "^14.3.0",
+    "stylelint": "^18.2.0",
     "typescript": "^6.0.3",
     "vitest": "^5.1.2"
   }

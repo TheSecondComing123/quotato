@@ -179,5 +179,5 @@ $effect(() => {
 
 <style>
   .read { display: grid; gap: 8px; }
-  .reader-host :global(.reader-frame) { width: 100%; height: 75vh; border: 1px solid #ccc; }
+  .reader-host :global(.reader-frame) { width: 100%; height: 75vh; border: 1px solid var(--separator); }
 </style>

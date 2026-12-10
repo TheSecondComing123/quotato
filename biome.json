@@ -16,7 +16,8 @@
       "!.claude",
       "!.remember",
       "!packages/core/src/cite/gen",
-      "!packages/core/src/model/gen"
+      "!packages/core/src/model/gen",
+      "!apps/web/src/lib/styles/*.css"
     ]
   },
   "formatter": {
