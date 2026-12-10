@@ -9,7 +9,7 @@
   },
   "selected": "arXiv:2410.24217v3 [cond-mat.quant-gas] 2 Jun 2025\nJoule expansion of a quantum gas\nChristopher J. Ho∗,†, Simon M. Fischer∗, Gevorg Martirosyan,\nSebastian J. Morris, Jiˇrí Etrych, Christoph Eigen, and Zoran Hadzibabic\n",
   "note": {
-    "id": "01a25fe1-5e57-7000-b59f-711b2603ab3c",
+    "id": "01a25fe4-3945-7000-8715-df4f3e2ab41e",
     "quote": "arXiv:2410.24217v3 [cond-mat.quant-gas] 2 Jun 2025\nJoule expansion of a quantum gas\nChristopher J. Ho∗,†, Simon M. Fischer∗, Gevorg Martirosyan,\nSebastian J. Morris, Jiˇrí Etrych, Christoph Eigen, and Zoran Hadzibabic"
   },
   "quoteMatches": true,
@@ -29,12 +29,12 @@
     }
   },
   "badgeAfter": "backed-up",
-  "download": "/Users/alanbagel/Downloads/Safari check.quotato",
+  "download": "/Users/alanbagel/Downloads/Safari check.quotato-2",
   "summaryA": {
-    "ds": [[1988125508, [[13, 3]]], [2218267566, [[0, 2]]]],
+    "ds": [[2104447769, [[13, 3]]], [3348807656, [[0, 2]]]],
     "records": {
       "sources": {
-        "01a25fe1-57cd-7000-a028-1c458b37d4d3": {
+        "01a25fe4-32b2-7000-9eba-ed6e087d9425": {
           "ids": {},
           "blobs": {
             "871c5ab713d33f621e5ecdfed6cc74caea56432db528709a90d9c57654fb5bbf": {
@@ -49,32 +49,32 @@
               "mime": "application/pdf"
             }
           },
-          "id": "01a25fe1-57cd-7000-a028-1c458b37d4d3",
+          "id": "01a25fe4-32b2-7000-9eba-ed6e087d9425",
           "annotation": "",
-          "updatedAt": "2026-12-10T12:15:34.998Z",
+          "updatedAt": "2026-12-10T12:18:42.116Z",
           "csl": {
             "type": "book",
             "title": "A source",
-            "id": "01a25fe1-57cd-7000-a028-1c458b37d4d3"
+            "id": "01a25fe4-32b2-7000-9eba-ed6e087d9425"
           },
           "provenance": {
             "type": "typed",
             "title": "typed"
           },
-          "createdAt": "2026-12-10T12:15:33.325Z"
+          "createdAt": "2026-12-10T12:18:40.434Z"
         }
       },
       "meta": {
         "locale": "en-US",
         "schemaVersion": 1,
         "style": "mla-9",
-        "id": "01a25fe1-5670-7000-99bd-84585b2ad8db",
+        "id": "01a25fe4-3154-7000-827d-b26fa40a493c",
         "title": "Safari check",
-        "createdAt": "2026-12-10T12:15:32.981Z",
+        "createdAt": "2026-12-10T12:18:40.090Z",
         "minClientVersion": "0.1.0"
       },
       "notes": {
-        "01a25fe1-5e57-7000-b59f-711b2603ab3c": {
+        "01a25fe4-3945-7000-8715-df4f3e2ab41e": {
           "evidence": {
             "locator": {
               "label": "page",
@@ -101,11 +101,11 @@
             ],
             "quote": "arXiv:2410.24217v3 [cond-mat.quant-gas] 2 Jun 2025\nJoule expansion of a quantum gas\nChristopher J. Ho∗,†, Simon M. Fischer∗, Gevorg Martirosyan,\nSebastian J. Morris, Jiˇrí Etrych, Christoph Eigen, and Zoran Hadzibabic"
           },
-          "id": "01a25fe1-5e57-7000-b59f-711b2603ab3c",
+          "id": "01a25fe4-3945-7000-8715-df4f3e2ab41e",
           "thinkingText": "",
-          "sourceId": "01a25fe1-57cd-7000-a028-1c458b37d4d3",
-          "updatedAt": "2026-12-10T12:15:34.999Z",
-          "createdAt": "2026-12-10T12:15:34.999Z",
+          "sourceId": "01a25fe4-32b2-7000-9eba-ed6e087d9425",
+          "updatedAt": "2026-12-10T12:18:42.117Z",
+          "createdAt": "2026-12-10T12:18:42.117Z",
           "questions": {}
         }
       },
@@ -118,14 +118,14 @@
     "blobs": {
       "871c5ab713d33f621e5ecdfed6cc74caea56432db528709a90d9c57654fb5bbf": "871c5ab713d33f621e5ecdfed6cc74caea56432db528709a90d9c57654fb5bbf"
     },
-    "sv": [[1988125508, 16], [2218267566, 12], [3600134290, 7]]
+    "sv": [[1629407726, 7], [2104447769, 16], [3348807656, 12]]
   },
   "restoreStartedEmpty": true,
   "summaryB": {
-    "ds": [[1988125508, [[13, 3]]], [2218267566, [[0, 2]]]],
+    "ds": [[2104447769, [[13, 3]]], [3348807656, [[0, 2]]]],
     "records": {
       "sources": {
-        "01a25fe1-57cd-7000-a028-1c458b37d4d3": {
+        "01a25fe4-32b2-7000-9eba-ed6e087d9425": {
           "ids": {},
           "blobs": {
             "871c5ab713d33f621e5ecdfed6cc74caea56432db528709a90d9c57654fb5bbf": {
@@ -140,32 +140,32 @@
               "mime": "application/pdf"
             }
           },
-          "id": "01a25fe1-57cd-7000-a028-1c458b37d4d3",
+          "id": "01a25fe4-32b2-7000-9eba-ed6e087d9425",
           "annotation": "",
-          "updatedAt": "2026-12-10T12:15:34.998Z",
+          "updatedAt": "2026-12-10T12:18:42.116Z",
           "csl": {
             "type": "book",
             "title": "A source",
-            "id": "01a25fe1-57cd-7000-a028-1c458b37d4d3"
+            "id": "01a25fe4-32b2-7000-9eba-ed6e087d9425"
           },
           "provenance": {
             "type": "typed",
             "title": "typed"
           },
-          "createdAt": "2026-12-10T12:15:33.325Z"
+          "createdAt": "2026-12-10T12:18:40.434Z"
         }
       },
       "meta": {
         "locale": "en-US",
         "schemaVersion": 1,
         "style": "mla-9",
-        "id": "01a25fe1-5670-7000-99bd-84585b2ad8db",
+        "id": "01a25fe4-3154-7000-827d-b26fa40a493c",
         "title": "Safari check",
-        "createdAt": "2026-12-10T12:15:32.981Z",
+        "createdAt": "2026-12-10T12:18:40.090Z",
         "minClientVersion": "0.1.0"
       },
       "notes": {
-        "01a25fe1-5e57-7000-b59f-711b2603ab3c": {
+        "01a25fe4-3945-7000-8715-df4f3e2ab41e": {
           "evidence": {
             "locator": {
               "label": "page",
@@ -192,11 +192,11 @@
             ],
             "quote": "arXiv:2410.24217v3 [cond-mat.quant-gas] 2 Jun 2025\nJoule expansion of a quantum gas\nChristopher J. Ho∗,†, Simon M. Fischer∗, Gevorg Martirosyan,\nSebastian J. Morris, Jiˇrí Etrych, Christoph Eigen, and Zoran Hadzibabic"
           },
-          "id": "01a25fe1-5e57-7000-b59f-711b2603ab3c",
+          "id": "01a25fe4-3945-7000-8715-df4f3e2ab41e",
           "thinkingText": "",
-          "sourceId": "01a25fe1-57cd-7000-a028-1c458b37d4d3",
-          "updatedAt": "2026-12-10T12:15:34.999Z",
-          "createdAt": "2026-12-10T12:15:34.999Z",
+          "sourceId": "01a25fe4-32b2-7000-9eba-ed6e087d9425",
+          "updatedAt": "2026-12-10T12:18:42.117Z",
+          "createdAt": "2026-12-10T12:18:42.117Z",
           "questions": {}
         }
       },
@@ -209,7 +209,7 @@
     "blobs": {
       "871c5ab713d33f621e5ecdfed6cc74caea56432db528709a90d9c57654fb5bbf": "871c5ab713d33f621e5ecdfed6cc74caea56432db528709a90d9c57654fb5bbf"
     },
-    "sv": [[1988125508, 16], [2218267566, 12], [3600134290, 7]]
+    "sv": [[1629407726, 7], [2104447769, 16], [3348807656, 12]]
   },
   "summaryEqual": true,
   "copyB": {

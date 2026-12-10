@@ -81,7 +81,9 @@ async function create(e: SubmitEvent) {
       <button type="button" disabled={opening} onclick={() => picker?.click()}>
         {opening ? strings.opening : strings.openBackup}
       </button>
-      <input type="file" accept=".quotato" hidden bind:this={picker} onchange={open} />
+      <!-- No accept filter: Safari saves a second download of the same name as "x.quotato-2", which
+           it would grey out. The importer checks every file. -->
+      <input type="file" hidden bind:this={picker} onchange={open} />
     </form>
     {#each opened as line}<p role="status">{line}</p>{/each}
     <h2>{strings.yourProjects}</h2>

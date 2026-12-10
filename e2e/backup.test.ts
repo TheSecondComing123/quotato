@@ -111,6 +111,15 @@ test('a hostile backup is refused with its code and leaves nothing behind', asyn
   expect(await stored(page)).toEqual(before);
 });
 
+test('a file that isn’t a backup is refused as one', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.getByText('No projects yet.')).toBeVisible();
+  const before = await stored(page);
+  await openFile(page, `packages/fixtures/pdfs/${JOULE}`);
+  await expect(page.getByText('That didn’t work (F001): this isn’t a Quotato backup.')).toBeVisible();
+  expect(await stored(page)).toEqual(before);
+});
+
 test('a restore whose database can’t be written rolls back and says so', async ({ page, browser }) => {
   await page.goto('/');
   await page.getByLabel('Project title').fill('Rollback');

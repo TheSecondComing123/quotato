@@ -201,8 +201,7 @@ async function app() {
       if (!file) await sleep(250);
     }
     out.download = file ?? null;
-    // Moved out of Downloads so the next run's file gets the plain name again: the picker refuses
-    // Safari's "x.quotato-2" (see docs/poc-result.md).
+    // Moved out of Downloads so runs don't pile up there. It keeps Safari's name, "-2" and all.
     if (file) {
       const kept = `${tmpdir()}/${basename(file)}`;
       copyFileSync(file, kept);
@@ -221,7 +220,7 @@ async function app() {
         () => true,
         () => false,
       );
-      await b.type(await b.el('input[type=file][accept=".quotato"]'), file);
+      await b.type(await b.el('input[type=file]'), file);
       await b.text('Restored “Safari check”.', 60_000);
       await b.link('Safari check');
       await b.saved();
