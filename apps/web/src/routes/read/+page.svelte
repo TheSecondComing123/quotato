@@ -23,7 +23,6 @@ let off: keyof typeof strings.captureOff | undefined = $state();
 let problem = $state('');
 let pending: Selection | undefined = $state();
 let printed = $state('');
-let saved = $state(false);
 
 const ref = $derived(
   session.version >= 0 ? (readSource(session.doc, sourceId)?.blobs[sha] as BlobRef | undefined) : undefined,
@@ -34,6 +33,7 @@ const hashOf = (p: string[]) => sha256(new TextEncoder().encode(JSON.stringify(p
 // On every open the live text is hashed against the stored text (decision 0004). No match, no capture:
 // the PoC has no alignment map.
 async function onPages(live: string[], complete: boolean) {
+  if (pages || off) return; // one result per open
   if (!complete) {
     off = 'fonts';
     return;
@@ -56,10 +56,10 @@ async function onPages(live: string[], complete: boolean) {
     return;
   }
   pages = live;
+  reader?.capture(); // a selection made while the text was being checked was dropped
 }
 
 function onSelection(s: Selection) {
-  saved = false;
   if (!pages || off) return;
   // R7: the quote and its context must be exactly the stored text at those offsets.
   if (!checkSelection(s, pages)) return;
@@ -84,7 +84,7 @@ $effect(() => {
 function save() {
   const s = pending;
   const current = ref;
-  if (!s || !current) return;
+  if (!s || !current || !pages || off) return;
   const value = printed.trim() || String(s.page);
   session.write((doc) => {
     // The printed page is confirmed once per file; later notes add the stored offset.
@@ -106,7 +106,6 @@ function save() {
     });
   });
   pending = undefined;
-  saved = true;
 }
 
 $effect(() => {
@@ -123,7 +122,12 @@ $effect(() => {
       problem = strings.fileMissing;
       return;
     }
-    const r = await startReader(el, { pages: onPages, selection: onSelection, error: (m) => (problem = m) });
+    const fail = (e: unknown) => (problem = e instanceof Error ? e.message : String(e));
+    const r = await startReader(el, {
+      pages: (live, complete) => void onPages(live, complete).catch(fail),
+      selection: onSelection,
+      error: (m) => (problem = m),
+    });
     if (stopped) return r.destroy();
     reader = r;
     r.open(bytes);
@@ -159,10 +163,9 @@ $effect(() => {
       {:else}
         <p>{strings.page} {printed}</p>
       {/if}
-      <button onclick={save} disabled={session.mode !== 'writer'}>{strings.saveNote}</button>
-    {:else if saved}
-      <p role="status">{strings.noteSaved}</p>
+      <button onclick={save} disabled={session.mode !== 'writer' || !pages || !!off}>{strings.saveNote}</button>
     {/if}
+    {#if session.mode === 'writer'}<p aria-live="polite">{session.saving > 0 ? strings.saving : strings.saved}</p>{/if}
   </section>
 
   <div class="reader-host" bind:this={host}></div>

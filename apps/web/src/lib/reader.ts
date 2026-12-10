@@ -17,6 +17,7 @@ export interface ReaderEvents {
 export interface Reader {
   open(pdf: ArrayBuffer): void;
   draw(highlights: Highlight[]): void;
+  capture(): void;
   destroy(): void;
 }
 
@@ -47,9 +48,11 @@ export function startReader(host: HTMLElement, on: ReaderEvents): Promise<Reader
         else if (m.type === 'error') on.error(m.message);
         else if (m.type === 'asset-req') {
           // The name is already checked against a safe pattern; the folder comes from the kind.
-          const res = await fetch(ASSET_DIRS[m.kind] + m.filename).catch(() => null);
-          if (!res?.ok) return post({ type: 'asset', id: m.id, ok: false, error: `no ${m.filename}` });
-          const data = await res.arrayBuffer();
+          // Every request gets a reply, or the reader waits on it forever.
+          const data = await fetch(ASSET_DIRS[m.kind] + m.filename)
+            .then((res) => (res.ok ? res.arrayBuffer() : null))
+            .catch(() => null);
+          if (!data) return post({ type: 'asset', id: m.id, ok: false, error: `no ${m.filename}` });
           post({ type: 'asset', id: m.id, ok: true, data }, [data]);
         }
       };
@@ -60,6 +63,7 @@ export function startReader(host: HTMLElement, on: ReaderEvents): Promise<Reader
       resolve({
         open: (pdf) => post({ type: 'open', pdf }, [pdf]),
         draw: (highlights) => post({ type: 'draw', highlights }),
+        capture: () => post({ type: 'capture' }),
         destroy: () => {
           port.close();
           iframe.remove();

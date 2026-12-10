@@ -1,5 +1,5 @@
 import type { BlobRef, ID } from '@quotato/core/model/types';
-import { addBlobRef } from '@quotato/core/model/ydoc';
+import { addBlobRef, readSource } from '@quotato/core/model/ydoc';
 import type { ProjectSession } from './project.svelte.ts';
 import { quotaCheck } from './quota.svelte.ts';
 
@@ -60,9 +60,10 @@ export const putPageText = (projectId: ID, sha: string, extractor: number, pages
 export const getPageText = (projectId: ID, sha: string, extractor: number) =>
   run<string[] | undefined>('pagetext', 'readonly', (s) => s.get(`${projectId}:${sha}:${extractor}`));
 
-// The blob is stored before the reference, so a reference never points at a missing file.
+// The blob is stored before the reference, so a reference never points at a missing file. Attaching the
+// same file again keeps what the reader learned about it (page offset, page text).
 export async function attachBlob(session: ProjectSession, sourceId: ID, file: File) {
   const ref = await putBlob(session.projectId, await file.arrayBuffer(), file.type, file.name);
-  session.write((doc) => addBlobRef(doc, sourceId, ref));
+  session.write((doc) => addBlobRef(doc, sourceId, { ...readSource(doc, sourceId)?.blobs[ref.sha256], ...ref }));
   return ref;
 }

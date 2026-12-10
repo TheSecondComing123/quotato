@@ -83,7 +83,6 @@ export const strings = {
   printedPage: 'Printed page number',
   printedPageHelp: 'The number printed on this page. Asked once per file.',
   saveNote: 'Save note',
-  noteSaved: 'Note saved.',
   backToProject: 'Back to the project',
   noSources: 'No sources yet.',
   quickCite: 'Quick cite',
