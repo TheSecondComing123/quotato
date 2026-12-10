@@ -1,0 +1,315 @@
+{
+  "about": "Q006 (Suggest): an author that looks malformed. Rule frozen here: flag a name that starts with “By ”, a person’s name (family or given) in all capitals, an author that is the website’s own name (the same text as container-title on a web source), or a site account name (admin, staff, editor, webmaster). Quiet: names their owners write in lowercase, organizations as literal names (acronyms included), a newspaper named as author of an unsigned historic article (NHD booklet p. 33 tip), forum handles, initials.",
+  "counts": {
+    "flagged": 5,
+    "quiet": 5
+  },
+  "cases": [
+    {
+      "id": "q006-01",
+      "style": "mla9",
+      "base": "golden mla-cartwright-web-article",
+      "change": {
+        "author": "byline"
+      },
+      "csl": {
+        "type": "webpage",
+        "author": [
+          {
+            "literal": "By Mark Cartwright"
+          }
+        ],
+        "title": "Foot-Binding",
+        "container-title": "World History Encyclopedia",
+        "issued": {
+          "date-parts": [
+            [
+              2017,
+              9,
+              27
+            ]
+          ]
+        },
+        "URL": "https://www.worldhistory.org/Foot-Binding/"
+      },
+      "expected": [
+        "Q006:author"
+      ],
+      "why": "the byline copied with its “By”"
+    },
+    {
+      "id": "q006-02",
+      "style": "mla9",
+      "base": "holdout/Hagen_final.json entry 6",
+      "change": {
+        "author": "all caps"
+      },
+      "csl": {
+        "type": "book",
+        "author": [
+          {
+            "family": "ISHIGURO",
+            "given": "KAZUO"
+          }
+        ],
+        "title": "Never Let Me Go",
+        "publisher": "Vintage International",
+        "issued": {
+          "date-parts": [
+            [
+              2005
+            ]
+          ]
+        }
+      },
+      "expected": [
+        "Q006:author"
+      ],
+      "why": "a person’s name in capitals"
+    },
+    {
+      "id": "q006-03",
+      "style": "mla9",
+      "base": "golden mla-cartwright-web-article",
+      "change": {
+        "author": "site name"
+      },
+      "csl": {
+        "type": "webpage",
+        "author": [
+          {
+            "literal": "World History Encyclopedia"
+          }
+        ],
+        "title": "Foot-Binding",
+        "container-title": "World History Encyclopedia",
+        "issued": {
+          "date-parts": [
+            [
+              2017,
+              9,
+              27
+            ]
+          ]
+        },
+        "URL": "https://www.worldhistory.org/Foot-Binding/"
+      },
+      "expected": [
+        "Q006:author"
+      ],
+      "why": "the website’s name typed as the author"
+    },
+    {
+      "id": "q006-04",
+      "style": "mla9",
+      "base": "golden mla-guilford-web-article",
+      "change": {
+        "author": "admin"
+      },
+      "csl": {
+        "type": "webpage",
+        "author": [
+          {
+            "literal": "admin"
+          }
+        ],
+        "title": "It Was Normal for Women in Eighteenth and Nineteenth Century China to Have Two Husbands",
+        "container-title": "Quartz",
+        "issued": {
+          "date-parts": [
+            [
+              2015,
+              10,
+              3
+            ]
+          ]
+        },
+        "URL": "https://qz.com/519572/"
+      },
+      "expected": [
+        "Q006:author"
+      ],
+      "why": "a site’s account name (“admin”) as the author"
+    },
+    {
+      "id": "q006-05",
+      "style": "chicago17",
+      "base": "golden chi-dyson-website",
+      "change": {
+        "author": "all caps"
+      },
+      "csl": {
+        "type": "webpage",
+        "author": [
+          {
+            "family": "DYSON",
+            "given": "HANNAH"
+          }
+        ],
+        "title": "Page, Mabeth Hurd (1870–1961)",
+        "title-short": "Page, Mabeth Hurd",
+        "container-title": "The Minnesota Historical Society",
+        "issued": {
+          "date-parts": [
+            [
+              2020,
+              8,
+              20
+            ]
+          ]
+        },
+        "accessed": {
+          "date-parts": [
+            [
+              2021,
+              9,
+              14
+            ]
+          ]
+        },
+        "URL": "https://www.mnopedia.org/person/paige-mabeth-hurd-1870-1961"
+      },
+      "expected": [
+        "Q006:author"
+      ],
+      "why": "as q006-02, in Chicago"
+    },
+    {
+      "id": "q006-06",
+      "style": "mla9",
+      "base": "derived: a real book",
+      "change": {},
+      "csl": {
+        "type": "book",
+        "author": [
+          {
+            "family": "hooks",
+            "given": "bell"
+          }
+        ],
+        "title": "Teaching to Transgress: Education as the Practice of Freedom",
+        "publisher": "Routledge",
+        "issued": {
+          "date-parts": [
+            [
+              1994
+            ]
+          ]
+        }
+      },
+      "expected": [],
+      "why": "an author who writes her name in lowercase"
+    },
+    {
+      "id": "q006-07",
+      "style": "mla9",
+      "base": "derived: a real report",
+      "change": {},
+      "csl": {
+        "type": "report",
+        "author": [
+          {
+            "literal": "NAACP"
+          }
+        ],
+        "title": "Thirty Years of Lynching in the United States, 1889–1918",
+        "publisher": "National Association for the Advancement of Colored People",
+        "issued": {
+          "date-parts": [
+            [
+              1919
+            ]
+          ]
+        }
+      },
+      "expected": [],
+      "why": "an organization’s acronym in capitals"
+    },
+    {
+      "id": "q006-08",
+      "style": "chicago17",
+      "base": "golden chi-lusitania-newspaper-no-author",
+      "change": {
+        "author": "the newspaper"
+      },
+      "csl": {
+        "type": "article-newspaper",
+        "title": "Liner Lusitania Sunk by German Submarine Fleet Rushes to Aid",
+        "title-short": "Liner Lusitania Sunk",
+        "container-title": "Washington Times",
+        "issued": {
+          "date-parts": [
+            [
+              1915,
+              5,
+              7
+            ]
+          ]
+        },
+        "URL": "http://chroniclingamerica.loc.gov/lccn/sn84026749/1915-05-07/ed-1/seq-1",
+        "author": [
+          {
+            "literal": "Washington Times"
+          }
+        ]
+      },
+      "expected": [],
+      "why": "the booklet’s own tip: an unsigned historic article can name the newspaper as author"
+    },
+    {
+      "id": "q006-09",
+      "style": "mla9",
+      "base": "holdout/Chu_final.json entry 6",
+      "change": {},
+      "csl": {
+        "type": "post",
+        "author": [
+          {
+            "literal": "mkb213"
+          }
+        ],
+        "title": "‘Xi Jinping’ upvote this so that people see it when they google Xi Jinping",
+        "container-title": "Reddit",
+        "issued": {
+          "date-parts": [
+            [
+              2018,
+              7,
+              8
+            ]
+          ]
+        },
+        "URL": "www.reddit.com/r/China/comments/8x78nt/xi_jinping_upvote_this_so_that_people_see_it_when/"
+      },
+      "expected": [],
+      "why": "a forum handle is the author MLA wants"
+    },
+    {
+      "id": "q006-10",
+      "style": "chicago17",
+      "base": "golden notes.json note-du-bois-book-offset",
+      "change": {},
+      "csl": {
+        "type": "book",
+        "author": [
+          {
+            "family": "Du Bois",
+            "given": "W. E. B."
+          }
+        ],
+        "title": "The Souls of Black Folk: Essays and Sketches",
+        "publisher": "A. C. McClurg",
+        "publisher-place": "Chicago",
+        "issued": {
+          "date-parts": [
+            [
+              1903
+            ]
+          ]
+        }
+      },
+      "expected": [],
+      "why": "initials in capitals"
+    }
+  ]
+}

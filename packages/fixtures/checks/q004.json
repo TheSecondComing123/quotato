@@ -1,0 +1,285 @@
+{
+  "about": "Q004 (v1 plan V7, I0.4): a note whose quote is someone else’s words inside the source, cited as if the source’s author said them. Rule frozen here: flag when the captured passage lies inside a quotation in the page’s text (an opening quotation mark before it on the page with no closing mark between, and a closing mark after it) and the note has no speaker. Quiet when the speaker is recorded, or when the passage is the author’s own words, even next to or around a short quoted phrase. Passages are from the fixture PDFs, located with poppler’s pdftotext (not Quotato’s pipeline), physical page numbers; quotes keep the text layer’s straight quotation marks.",
+  "counts": {
+    "flagged": 5,
+    "quiet": 5
+  },
+  "cases": [
+    {
+      "id": "q004-01",
+      "pdf": "us-reports-347-483-brown-v-board.pdf",
+      "physicalPage": 11,
+      "quote": "those qualities which are incapable of objective measurement but which make for greatness in a law school",
+      "source": {
+        "type": "legal_case",
+        "title": "Brown v. Board of Education",
+        "authority": "US",
+        "container-title": "U.S. Reports",
+        "volume": "347",
+        "page": "483",
+        "issued": {
+          "date-parts": [
+            [
+              1954
+            ]
+          ]
+        }
+      },
+      "speaker": null,
+      "expected": [
+        "Q004"
+      ],
+      "why": "the opinion quoting Sweatt v. Painter, inside quotation marks"
+    },
+    {
+      "id": "q004-02",
+      "pdf": "us-reports-347-483-brown-v-board.pdf",
+      "physicalPage": 11,
+      "quote": "his ability to study, to engage in discussions and exchange views with other students, and, in general, to learn his profession",
+      "source": {
+        "type": "legal_case",
+        "title": "Brown v. Board of Education",
+        "authority": "US",
+        "container-title": "U.S. Reports",
+        "volume": "347",
+        "page": "483",
+        "issued": {
+          "date-parts": [
+            [
+              1954
+            ]
+          ]
+        }
+      },
+      "speaker": null,
+      "expected": [
+        "Q004"
+      ],
+      "why": "the opinion quoting McLaurin, after an ellipsis inside the quotation marks"
+    },
+    {
+      "id": "q004-03",
+      "pdf": "us-reports-347-483-brown-v-board.pdf",
+      "physicalPage": 12,
+      "quote": "Segregation of white and colored children in public schools has a detrimental effect upon the colored children.",
+      "source": {
+        "type": "legal_case",
+        "title": "Brown v. Board of Education",
+        "authority": "US",
+        "container-title": "U.S. Reports",
+        "volume": "347",
+        "page": "483",
+        "issued": {
+          "date-parts": [
+            [
+              1954
+            ]
+          ]
+        }
+      },
+      "speaker": null,
+      "expected": [
+        "Q004"
+      ],
+      "why": "the first sentence of the Kansas court finding the opinion quotes: inside a quotation that goes on past the selection"
+    },
+    {
+      "id": "q004-04",
+      "pdf": "crisis-1920-10.pdf",
+      "physicalPage": 20,
+      "quote": "I am a Republican; my father before me was a Republican; I come of a long line of Republicans.",
+      "source": {
+        "type": "article-magazine",
+        "author": [
+          {
+            "family": "McKinney",
+            "given": "Ernest R."
+          }
+        ],
+        "title": "The Election Comes",
+        "container-title": "The Crisis",
+        "volume": "20",
+        "issue": "6",
+        "issued": {
+          "date-parts": [
+            [
+              1920,
+              10
+            ]
+          ]
+        }
+      },
+      "speaker": null,
+      "expected": [
+        "Q004"
+      ],
+      "why": "McKinney quoting what other voters say"
+    },
+    {
+      "id": "q004-05",
+      "pdf": "crisis-1920-10.pdf",
+      "physicalPage": 22,
+      "quote": "Equal economic, political and legal rights for all, irrespective of sex or color.",
+      "source": {
+        "type": "article-magazine",
+        "author": [
+          {
+            "family": "McKinney",
+            "given": "Ernest R."
+          }
+        ],
+        "title": "The Election Comes",
+        "container-title": "The Crisis",
+        "volume": "20",
+        "issue": "6",
+        "issued": {
+          "date-parts": [
+            [
+              1920,
+              10
+            ]
+          ]
+        }
+      },
+      "speaker": null,
+      "expected": [
+        "Q004"
+      ],
+      "why": "McKinney quoting a party platform"
+    },
+    {
+      "id": "q004-06",
+      "pdf": "us-reports-347-483-brown-v-board.pdf",
+      "physicalPage": 11,
+      "quote": "those qualities which are incapable of objective measurement but which make for greatness in a law school",
+      "source": {
+        "type": "legal_case",
+        "title": "Brown v. Board of Education",
+        "authority": "US",
+        "container-title": "U.S. Reports",
+        "volume": "347",
+        "page": "483",
+        "issued": {
+          "date-parts": [
+            [
+              1954
+            ]
+          ]
+        }
+      },
+      "speaker": {
+        "name": "Sweatt v. Painter"
+      },
+      "expected": [],
+      "why": "q004-01 with the speaker recorded: the copy is already indirect"
+    },
+    {
+      "id": "q004-07",
+      "pdf": "us-reports-347-483-brown-v-board.pdf",
+      "physicalPage": 13,
+      "quote": "Separate educational facilities are inherently unequal.",
+      "source": {
+        "type": "legal_case",
+        "title": "Brown v. Board of Education",
+        "authority": "US",
+        "container-title": "U.S. Reports",
+        "volume": "347",
+        "page": "483",
+        "issued": {
+          "date-parts": [
+            [
+              1954
+            ]
+          ]
+        }
+      },
+      "speaker": null,
+      "expected": [],
+      "why": "the Court’s own words; the text layer has a stray quotation mark after the period (an OCR footnote mark) but none before"
+    },
+    {
+      "id": "q004-08",
+      "pdf": "us-reports-347-483-brown-v-board.pdf",
+      "physicalPage": 13,
+      "quote": "We conclude that in the field of public education the doctrine of \"separate but equal\" has no place.",
+      "source": {
+        "type": "legal_case",
+        "title": "Brown v. Board of Education",
+        "authority": "US",
+        "container-title": "U.S. Reports",
+        "volume": "347",
+        "page": "483",
+        "issued": {
+          "date-parts": [
+            [
+              1954
+            ]
+          ]
+        }
+      },
+      "speaker": null,
+      "expected": [],
+      "why": "the author’s own sentence holding a short quoted phrase"
+    },
+    {
+      "id": "q004-09",
+      "pdf": "crisis-1920-10.pdf",
+      "physicalPage": 22,
+      "quote": "Let us hope that this year we will be freer men than ever before.",
+      "source": {
+        "type": "article-magazine",
+        "author": [
+          {
+            "family": "McKinney",
+            "given": "Ernest R."
+          }
+        ],
+        "title": "The Election Comes",
+        "container-title": "The Crisis",
+        "volume": "20",
+        "issue": "6",
+        "issued": {
+          "date-parts": [
+            [
+              1920,
+              10
+            ]
+          ]
+        }
+      },
+      "speaker": null,
+      "expected": [],
+      "why": "McKinney’s own words (golden notes.json note-mckinney-magazine)"
+    },
+    {
+      "id": "q004-10",
+      "pdf": "crisis-1920-10.pdf",
+      "physicalPage": 20,
+      "quote": "Yet the awakening is by no means complete for there are hosts of us who close our minds",
+      "source": {
+        "type": "article-magazine",
+        "author": [
+          {
+            "family": "McKinney",
+            "given": "Ernest R."
+          }
+        ],
+        "title": "The Election Comes",
+        "container-title": "The Crisis",
+        "volume": "20",
+        "issue": "6",
+        "issued": {
+          "date-parts": [
+            [
+              1920,
+              10
+            ]
+          ]
+        }
+      },
+      "speaker": null,
+      "expected": [],
+      "why": "the author’s words right before a quotation"
+    }
+  ]
+}

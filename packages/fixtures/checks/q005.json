@@ -1,0 +1,364 @@
+{
+  "about": "Q005 (Suggest): a typed title in the wrong case for the style. Rule frozen here: only typed titles (provenance 'typed'). MLA and Chicago set titles in title case themselves, so they flag only what title case can’t fix: a title in all capitals or all lowercase. APA (v1 V9) flags a typed title in title case, where it wants sentence case. Acronyms, deliberate case, and sentence case with proper nouns stay quiet. `apa7` cases wait for APA (V9).",
+  "counts": {
+    "flagged": 6,
+    "quiet": 5
+  },
+  "cases": [
+    {
+      "id": "q005-01",
+      "style": "mla9",
+      "base": "holdout/Hagen_final.json entry 6",
+      "change": {
+        "title": "all caps"
+      },
+      "csl": {
+        "type": "book",
+        "author": [
+          {
+            "family": "Ishiguro",
+            "given": "Kazuo"
+          }
+        ],
+        "title": "NEVER LET ME GO",
+        "publisher": "Vintage International",
+        "issued": {
+          "date-parts": [
+            [
+              2005
+            ]
+          ]
+        }
+      },
+      "titleOrigin": "typed",
+      "expected": [
+        "Q005:title"
+      ],
+      "why": "a typed title in capitals; title-case styles can’t recover it"
+    },
+    {
+      "id": "q005-02",
+      "style": "chicago17",
+      "base": "golden chi-kershaw-book-one-author",
+      "change": {
+        "title": "all caps"
+      },
+      "csl": {
+        "type": "book",
+        "author": [
+          {
+            "family": "Kershaw",
+            "given": "Alex"
+          }
+        ],
+        "title": "THE BEDFORD BOYS: ONE AMERICAN TOWN'S ULTIMATE D-DAY SACRIFICE",
+        "title-short": "The Bedford Boys",
+        "publisher": "Da Capo Press",
+        "publisher-place": "Cambridge",
+        "issued": {
+          "date-parts": [
+            [
+              2003
+            ]
+          ]
+        }
+      },
+      "titleOrigin": "typed",
+      "expected": [
+        "Q005:title"
+      ],
+      "why": "as q005-01, in Chicago"
+    },
+    {
+      "id": "q005-03",
+      "style": "mla9",
+      "base": "golden mla-cartwright-web-article",
+      "change": {
+        "title": "all caps"
+      },
+      "csl": {
+        "type": "webpage",
+        "author": [
+          {
+            "family": "Cartwright",
+            "given": "Mark"
+          }
+        ],
+        "title": "FOOT-BINDING",
+        "container-title": "World History Encyclopedia",
+        "issued": {
+          "date-parts": [
+            [
+              2017,
+              9,
+              27
+            ]
+          ]
+        },
+        "URL": "https://www.worldhistory.org/Foot-Binding/"
+      },
+      "titleOrigin": "typed",
+      "expected": [
+        "Q005:title"
+      ],
+      "why": "a web page title copied from a banner in capitals"
+    },
+    {
+      "id": "q005-04",
+      "style": "apa7",
+      "base": "golden mla-frost-journal-season",
+      "change": {
+        "style": "APA"
+      },
+      "csl": {
+        "type": "article-journal",
+        "author": [
+          {
+            "family": "Frost",
+            "given": "Jennifer"
+          }
+        ],
+        "title": "Hollywood Gossip as Public Sphere: Hedda Hopper, Reader-Respondents, and the Red Scare, 1947–65",
+        "container-title": "Cinema Journal",
+        "volume": "50",
+        "issue": "2",
+        "issued": {
+          "date-parts": [
+            [
+              2011
+            ]
+          ],
+          "season": 4
+        },
+        "page": "84-103"
+      },
+      "titleOrigin": "typed",
+      "expected": [
+        "Q005:title"
+      ],
+      "why": "a typed article title in title case where APA wants sentence case"
+    },
+    {
+      "id": "q005-05",
+      "style": "apa7",
+      "base": "golden chi-kershaw-book-one-author",
+      "change": {
+        "style": "APA"
+      },
+      "csl": {
+        "type": "book",
+        "author": [
+          {
+            "family": "Kershaw",
+            "given": "Alex"
+          }
+        ],
+        "title": "The Bedford Boys: One American Town's Ultimate D-Day Sacrifice",
+        "title-short": "The Bedford Boys",
+        "publisher": "Da Capo Press",
+        "publisher-place": "Cambridge",
+        "issued": {
+          "date-parts": [
+            [
+              2003
+            ]
+          ]
+        }
+      },
+      "titleOrigin": "typed",
+      "expected": [
+        "Q005:title"
+      ],
+      "why": "a typed book title in title case where APA wants sentence case"
+    },
+    {
+      "id": "q005-06",
+      "style": "chicago17",
+      "base": "golden chi-kershaw-book-one-author",
+      "change": {
+        "title": "lowercase"
+      },
+      "csl": {
+        "type": "book",
+        "author": [
+          {
+            "family": "Kershaw",
+            "given": "Alex"
+          }
+        ],
+        "title": "the bedford boys: one american town's ultimate d-day sacrifice",
+        "title-short": "The Bedford Boys",
+        "publisher": "Da Capo Press",
+        "publisher-place": "Cambridge",
+        "issued": {
+          "date-parts": [
+            [
+              2003
+            ]
+          ]
+        }
+      },
+      "titleOrigin": "typed",
+      "expected": [
+        "Q005:title"
+      ],
+      "why": "all lowercase loses the proper nouns a style can’t restore"
+    },
+    {
+      "id": "q005-07",
+      "style": "mla9",
+      "base": "holdout/Dumayas_Cochlear-Implants.json entry 4",
+      "change": {},
+      "csl": {
+        "type": "article-journal",
+        "author": [
+          {
+            "family": "Crouch",
+            "given": "Robert A."
+          }
+        ],
+        "title": "Letting the deaf Be Deaf",
+        "container-title": "Hastings Center Report",
+        "volume": "27",
+        "issue": "4",
+        "issued": {
+          "date-parts": [
+            [
+              1997,
+              7
+            ]
+          ]
+        },
+        "page": "14–21",
+        "source": "JSTOR",
+        "URL": "https://doi.org/10.2307/3528774"
+      },
+      "titleOrigin": "typed",
+      "expected": [],
+      "why": "real title with a deliberate lowercase “deaf” beside “Deaf”"
+    },
+    {
+      "id": "q005-08",
+      "style": "mla9",
+      "base": "golden chi-history-youtube-video",
+      "change": {},
+      "csl": {
+        "type": "motion_picture",
+        "title": "How WWII and Vietnam Veterans Were Treated Differently",
+        "title-short": "WWII and Vietnam Veterans",
+        "medium": "Video file",
+        "dimensions": "5:01",
+        "container-title": "YouTube",
+        "publisher": "HISTORY",
+        "issued": {
+          "date-parts": [
+            [
+              2019,
+              3,
+              8
+            ]
+          ]
+        },
+        "URL": "https://www.youtube.com/watch?v=7xIWHIYVE8I"
+      },
+      "titleOrigin": "typed",
+      "expected": [],
+      "why": "title case holding an acronym in capitals (WWII)"
+    },
+    {
+      "id": "q005-09",
+      "style": "apa7",
+      "base": "golden mla-frost-journal-season",
+      "change": {
+        "title": "sentence case"
+      },
+      "csl": {
+        "type": "article-journal",
+        "author": [
+          {
+            "family": "Frost",
+            "given": "Jennifer"
+          }
+        ],
+        "title": "Hollywood gossip as public sphere: Hedda Hopper, reader-respondents, and the Red Scare, 1947–65",
+        "container-title": "Cinema Journal",
+        "volume": "50",
+        "issue": "2",
+        "issued": {
+          "date-parts": [
+            [
+              2011
+            ]
+          ],
+          "season": 4
+        },
+        "page": "84-103"
+      },
+      "titleOrigin": "typed",
+      "expected": [],
+      "why": "APA sentence case with proper nouns left capitalized"
+    },
+    {
+      "id": "q005-10",
+      "style": "apa7",
+      "base": "golden chi-kershaw-book-one-author",
+      "change": {
+        "title": "sentence case"
+      },
+      "csl": {
+        "type": "book",
+        "author": [
+          {
+            "family": "Kershaw",
+            "given": "Alex"
+          }
+        ],
+        "title": "The Bedford boys: One American town's ultimate D-Day sacrifice",
+        "title-short": "The Bedford Boys",
+        "publisher": "Da Capo Press",
+        "publisher-place": "Cambridge",
+        "issued": {
+          "date-parts": [
+            [
+              2003
+            ]
+          ]
+        }
+      },
+      "titleOrigin": "typed",
+      "expected": [],
+      "why": "APA sentence case, capital after the colon, proper adjectives kept"
+    },
+    {
+      "id": "q005-11",
+      "style": "apa7",
+      "base": "golden mla-frost-journal-season",
+      "change": {},
+      "csl": {
+        "type": "article-journal",
+        "author": [
+          {
+            "family": "Frost",
+            "given": "Jennifer"
+          }
+        ],
+        "title": "Hollywood Gossip as Public Sphere: Hedda Hopper, Reader-Respondents, and the Red Scare, 1947–65",
+        "container-title": "Cinema Journal",
+        "volume": "50",
+        "issue": "2",
+        "issued": {
+          "date-parts": [
+            [
+              2011
+            ]
+          ],
+          "season": 4
+        },
+        "page": "84-103"
+      },
+      "titleOrigin": "crossref",
+      "expected": [],
+      "why": "looked up, not typed: lookups go through the sentence-case queue at entry (VD7), not Q005"
+    }
+  ]
+}

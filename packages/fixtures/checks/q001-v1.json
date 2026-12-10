@@ -1,0 +1,1721 @@
+{
+  "about": "Q001 for the v1 source kinds and styles (plan I0.4): every golden input from mla9-v1.json and chicago17-v1.json is a valid case in its style (Chicago inputs in Chicago 17 and 18), and one change to it, a required field removed, is a missing-field case. Required fields frozen here, beyond the PoC tables in packages/core/src/checks/fields.ts: an image, map or artifact needs a title or description and a place to find it (archive, URL or container-title; the finding names `archive`); a speech needs its author and date; a letter in an archive needs its author and date; video and film keep the PoC’s title and date; an interview keeps author and date. Chicago 18 requires what Chicago 17 does, except the place of publication (14.30). APA’s cases come with APA (V9). The finding names the need’s first field, as in the PoC.",
+  "counts": {
+    "flagged": 26,
+    "quiet": 30
+  },
+  "cases": [
+    {
+      "id": "q001v1-01",
+      "style": "mla9",
+      "base": "golden mla-goldman-journal-database",
+      "kind": "database article",
+      "change": {},
+      "csl": {
+        "type": "article-journal",
+        "author": [
+          {
+            "family": "Goldman",
+            "given": "Anne"
+          }
+        ],
+        "title": "Questions of Transport: Reading Primo Levi Reading Dante",
+        "container-title": "The Georgia Review",
+        "volume": "64",
+        "issue": "1",
+        "issued": {
+          "date-parts": [
+            [
+              2010
+            ]
+          ],
+          "season": 1
+        },
+        "page": "69-88",
+        "source": "JSTOR",
+        "URL": "https://www.jstor.org/stable/41403188"
+      },
+      "expected": [],
+      "why": "valid: the golden’s own input"
+    },
+    {
+      "id": "q001v1-02",
+      "style": "mla9",
+      "base": "golden mla-goldman-journal-database",
+      "kind": "database article",
+      "change": {
+        "container-title": "removed"
+      },
+      "csl": {
+        "type": "article-journal",
+        "author": [
+          {
+            "family": "Goldman",
+            "given": "Anne"
+          }
+        ],
+        "title": "Questions of Transport: Reading Primo Levi Reading Dante",
+        "volume": "64",
+        "issue": "1",
+        "issued": {
+          "date-parts": [
+            [
+              2010
+            ]
+          ],
+          "season": 1
+        },
+        "page": "69-88",
+        "source": "JSTOR",
+        "URL": "https://www.jstor.org/stable/41403188"
+      },
+      "expected": [
+        "Q001:container-title"
+      ],
+      "why": "database article with no container-title"
+    },
+    {
+      "id": "q001v1-03",
+      "style": "mla9",
+      "base": "golden mla-woman-lawyer-newspaper-archive",
+      "kind": "newspaper",
+      "change": {},
+      "csl": {
+        "type": "article-newspaper",
+        "title": "Woman Lawyer Causes Man’s Disbarment",
+        "container-title": "The New York Times",
+        "issued": {
+          "date-parts": [
+            [
+              1905,
+              10,
+              4
+            ]
+          ]
+        },
+        "URL": "https://nyti.ms/2v0zH5p"
+      },
+      "expected": [],
+      "why": "valid: the golden’s own input"
+    },
+    {
+      "id": "q001v1-04",
+      "style": "mla9",
+      "base": "golden mla-woman-lawyer-newspaper-archive",
+      "kind": "newspaper",
+      "change": {
+        "issued": "removed"
+      },
+      "csl": {
+        "type": "article-newspaper",
+        "title": "Woman Lawyer Causes Man’s Disbarment",
+        "container-title": "The New York Times",
+        "URL": "https://nyti.ms/2v0zH5p"
+      },
+      "expected": [
+        "Q001:issued"
+      ],
+      "why": "newspaper with no issued"
+    },
+    {
+      "id": "q001v1-05",
+      "style": "mla9",
+      "base": "golden mla-hughes-fbi-file",
+      "kind": "archival document",
+      "change": {},
+      "csl": {
+        "type": "document",
+        "title": "Langston Hughes",
+        "genre": "FBI file for Langston Hughes",
+        "part-number": "4",
+        "number": "100-25776",
+        "issued": {
+          "date-parts": [
+            [
+              1944,
+              10,
+              4
+            ]
+          ]
+        },
+        "container-title": "The FBI: Federal Bureau of Investigation",
+        "publisher": "US Department of Justice",
+        "URL": "https://vault.fbi.gov/langston-hughes/langston-hughes-part-04-of-04/view"
+      },
+      "expected": [],
+      "why": "valid: the golden’s own input"
+    },
+    {
+      "id": "q001v1-06",
+      "style": "mla9",
+      "base": "golden mla-benton-letter-archive",
+      "kind": "archival document",
+      "change": {},
+      "csl": {
+        "type": "personal_communication",
+        "genre": "Letter",
+        "author": [
+          {
+            "family": "Benton",
+            "given": "Thomas Hart"
+          }
+        ],
+        "recipient": [
+          {
+            "family": "Fremont",
+            "given": "Charles"
+          }
+        ],
+        "issued": {
+          "date-parts": [
+            [
+              1847,
+              6,
+              22
+            ]
+          ]
+        },
+        "collection-title": "John Charles Fremont Papers",
+        "archive": "Southwest Museum Library",
+        "archive-place": "Los Angeles",
+        "medium": "Manuscript"
+      },
+      "expected": [],
+      "why": "valid: the golden’s own input"
+    },
+    {
+      "id": "q001v1-07",
+      "style": "mla9",
+      "base": "golden mla-benton-letter-archive",
+      "kind": "archival document",
+      "change": {
+        "issued": "removed"
+      },
+      "csl": {
+        "type": "personal_communication",
+        "genre": "Letter",
+        "author": [
+          {
+            "family": "Benton",
+            "given": "Thomas Hart"
+          }
+        ],
+        "recipient": [
+          {
+            "family": "Fremont",
+            "given": "Charles"
+          }
+        ],
+        "collection-title": "John Charles Fremont Papers",
+        "archive": "Southwest Museum Library",
+        "archive-place": "Los Angeles",
+        "medium": "Manuscript"
+      },
+      "expected": [
+        "Q001:issued"
+      ],
+      "why": "archival document with no issued"
+    },
+    {
+      "id": "q001v1-08",
+      "style": "mla9",
+      "base": "golden mla-moore-letter-in-collection",
+      "kind": "collection entry",
+      "change": {},
+      "csl": {
+        "type": "personal_communication",
+        "genre": "Letter",
+        "author": [
+          {
+            "family": "Moore",
+            "given": "Marianne"
+          }
+        ],
+        "recipient": [
+          {
+            "literal": "Bryher"
+          }
+        ],
+        "issued": {
+          "date-parts": [
+            [
+              1954,
+              9,
+              28
+            ]
+          ]
+        },
+        "collection-title": "Bryher Papers",
+        "archive": "Yale U, New Haven, Beinecke Rare Book and Manuscript Library",
+        "archive_location": "GEN MSS 97, box 38, folder 1373"
+      },
+      "expected": [],
+      "why": "valid: the golden’s own input"
+    },
+    {
+      "id": "q001v1-09",
+      "style": "mla9",
+      "base": "golden mla-moore-letter-in-collection",
+      "kind": "collection entry",
+      "change": {
+        "author": "removed"
+      },
+      "csl": {
+        "type": "personal_communication",
+        "genre": "Letter",
+        "recipient": [
+          {
+            "literal": "Bryher"
+          }
+        ],
+        "issued": {
+          "date-parts": [
+            [
+              1954,
+              9,
+              28
+            ]
+          ]
+        },
+        "collection-title": "Bryher Papers",
+        "archive": "Yale U, New Haven, Beinecke Rare Book and Manuscript Library",
+        "archive_location": "GEN MSS 97, box 38, folder 1373"
+      },
+      "expected": [
+        "Q001:author"
+      ],
+      "why": "collection entry with no author"
+    },
+    {
+      "id": "q001v1-10",
+      "style": "mla9",
+      "base": "golden mla-cameron-photograph-museum",
+      "kind": "artifact or museum visit",
+      "change": {},
+      "csl": {
+        "type": "graphic",
+        "author": [
+          {
+            "family": "Cameron",
+            "given": "Julia Margaret"
+          }
+        ],
+        "title": "Alfred, Lord Tennyson",
+        "issued": {
+          "date-parts": [
+            [
+              1866
+            ]
+          ]
+        },
+        "archive": "Metropolitan Museum of Art",
+        "archive-place": "New York City"
+      },
+      "expected": [],
+      "why": "valid: the golden’s own input"
+    },
+    {
+      "id": "q001v1-11",
+      "style": "mla9",
+      "base": "golden mla-cameron-photograph-museum",
+      "kind": "artifact or museum visit",
+      "change": {
+        "archive": "removed"
+      },
+      "csl": {
+        "type": "graphic",
+        "author": [
+          {
+            "family": "Cameron",
+            "given": "Julia Margaret"
+          }
+        ],
+        "title": "Alfred, Lord Tennyson",
+        "issued": {
+          "date-parts": [
+            [
+              1866
+            ]
+          ]
+        },
+        "archive-place": "New York City"
+      },
+      "expected": [
+        "Q001:archive"
+      ],
+      "why": "artifact or museum visit with no archive"
+    },
+    {
+      "id": "q001v1-12",
+      "style": "mla9",
+      "base": "golden mla-bearden-painting-online",
+      "kind": "image",
+      "change": {},
+      "csl": {
+        "type": "graphic",
+        "author": [
+          {
+            "family": "Bearden",
+            "given": "Romare"
+          }
+        ],
+        "title": "The Train",
+        "original-date": {
+          "date-parts": [
+            [
+              1975
+            ]
+          ]
+        },
+        "container-title": "MOMA",
+        "URL": "https://www.moma.org/collection/works/65232?locale=en"
+      },
+      "expected": [],
+      "why": "valid: the golden’s own input"
+    },
+    {
+      "id": "q001v1-13",
+      "style": "mla9",
+      "base": "golden mla-karasik-cartoon-print",
+      "kind": "image",
+      "change": {},
+      "csl": {
+        "type": "graphic",
+        "author": [
+          {
+            "family": "Karasik",
+            "given": "Paul"
+          }
+        ],
+        "genre": "Cartoon",
+        "container-title": "The New Yorker",
+        "issued": {
+          "date-parts": [
+            [
+              2008,
+              4,
+              14
+            ]
+          ]
+        },
+        "page": "49"
+      },
+      "expected": [],
+      "why": "valid: the golden’s own input"
+    },
+    {
+      "id": "q001v1-14",
+      "style": "mla9",
+      "base": "golden mla-karasik-cartoon-print",
+      "kind": "image",
+      "change": {
+        "container-title": "removed"
+      },
+      "csl": {
+        "type": "graphic",
+        "author": [
+          {
+            "family": "Karasik",
+            "given": "Paul"
+          }
+        ],
+        "genre": "Cartoon",
+        "issued": {
+          "date-parts": [
+            [
+              2008,
+              4,
+              14
+            ]
+          ]
+        },
+        "page": "49"
+      },
+      "expected": [
+        "Q001:archive"
+      ],
+      "why": "image with no container-title"
+    },
+    {
+      "id": "q001v1-15",
+      "style": "mla9",
+      "base": "golden mla-sanctuary-film-youtube",
+      "kind": "video",
+      "change": {},
+      "csl": {
+        "type": "motion_picture",
+        "title": "Sanctuary",
+        "director": [
+          {
+            "family": "Richardson",
+            "given": "Tony"
+          }
+        ],
+        "script-writer": [
+          {
+            "family": "Poe",
+            "given": "James"
+          }
+        ],
+        "publisher": "Twentieth Century Fox",
+        "issued": {
+          "date-parts": [
+            [
+              1961
+            ]
+          ]
+        },
+        "container-title": "YouTube",
+        "container-author": [
+          {
+            "literal": "LostCinemaChannel"
+          }
+        ],
+        "available-date": {
+          "date-parts": [
+            [
+              2014,
+              7,
+              17
+            ]
+          ]
+        },
+        "URL": "https://www.youtube.com/watch?v=IMnzFM_Sq8s"
+      },
+      "expected": [],
+      "why": "valid: the golden’s own input"
+    },
+    {
+      "id": "q001v1-16",
+      "style": "mla9",
+      "base": "golden mla-sanctuary-film-youtube",
+      "kind": "video",
+      "change": {
+        "issued": "removed"
+      },
+      "csl": {
+        "type": "motion_picture",
+        "title": "Sanctuary",
+        "director": [
+          {
+            "family": "Richardson",
+            "given": "Tony"
+          }
+        ],
+        "script-writer": [
+          {
+            "family": "Poe",
+            "given": "James"
+          }
+        ],
+        "publisher": "Twentieth Century Fox",
+        "container-title": "YouTube",
+        "container-author": [
+          {
+            "literal": "LostCinemaChannel"
+          }
+        ],
+        "available-date": {
+          "date-parts": [
+            [
+              2014,
+              7,
+              17
+            ]
+          ]
+        },
+        "URL": "https://www.youtube.com/watch?v=IMnzFM_Sq8s"
+      },
+      "expected": [
+        "Q001:issued"
+      ],
+      "why": "video with no issued"
+    },
+    {
+      "id": "q001v1-17",
+      "style": "mla9",
+      "base": "golden mla-asteroid-city-timestamp",
+      "kind": "video with a time stamp",
+      "change": {},
+      "csl": {
+        "type": "motion_picture",
+        "title": "Asteroid City",
+        "director": [
+          {
+            "family": "Anderson",
+            "given": "Wes"
+          }
+        ],
+        "publisher": "Focus Features / Indian Paintbrush",
+        "issued": {
+          "date-parts": [
+            [
+              2023
+            ]
+          ]
+        }
+      },
+      "expected": [],
+      "why": "valid: the golden’s own input"
+    },
+    {
+      "id": "q001v1-18",
+      "style": "mla9",
+      "base": "golden mla-asteroid-city-timestamp",
+      "kind": "video with a time stamp",
+      "change": {
+        "title": "removed"
+      },
+      "csl": {
+        "type": "motion_picture",
+        "director": [
+          {
+            "family": "Anderson",
+            "given": "Wes"
+          }
+        ],
+        "publisher": "Focus Features / Indian Paintbrush",
+        "issued": {
+          "date-parts": [
+            [
+              2023
+            ]
+          ]
+        }
+      },
+      "expected": [
+        "Q001:title"
+      ],
+      "why": "video with a time stamp with no title"
+    },
+    {
+      "id": "q001v1-19",
+      "style": "mla9",
+      "base": "golden mla-lunch-counter-artifact",
+      "kind": "artifact or museum visit",
+      "change": {},
+      "csl": {
+        "type": "graphic",
+        "title": "Greensboro Lunch Counter",
+        "medium": "Artifact",
+        "archive": "National Museum of American History",
+        "archive-place": "Washington, DC"
+      },
+      "expected": [],
+      "why": "valid: the golden’s own input"
+    },
+    {
+      "id": "q001v1-20",
+      "style": "mla9",
+      "base": "golden mla-lunch-counter-artifact",
+      "kind": "artifact or museum visit",
+      "change": {
+        "archive": "removed"
+      },
+      "csl": {
+        "type": "graphic",
+        "title": "Greensboro Lunch Counter",
+        "medium": "Artifact",
+        "archive-place": "Washington, DC"
+      },
+      "expected": [
+        "Q001:archive"
+      ],
+      "why": "artifact or museum visit with no archive"
+    },
+    {
+      "id": "q001v1-21",
+      "style": "chicago17",
+      "base": "golden chi-argentina-map",
+      "kind": "image",
+      "change": {},
+      "csl": {
+        "type": "map",
+        "title": "Argentina Transportation",
+        "issued": {
+          "date-parts": [
+            [
+              2015
+            ]
+          ]
+        },
+        "genre": "Map",
+        "publisher": "Central Intelligence Agency",
+        "URL": "cia.gov/static/1bac46b5c56a9bc450b8d903605a4e7f/Argentina_Transportation.jpg"
+      },
+      "expected": [],
+      "why": "valid: the golden’s own input"
+    },
+    {
+      "id": "q001v1-22",
+      "style": "chicago17",
+      "base": "golden chi-johnson-speech-video",
+      "kind": "video",
+      "change": {},
+      "csl": {
+        "type": "speech",
+        "author": [
+          {
+            "family": "Johnson",
+            "given": "Lyndon B."
+          }
+        ],
+        "title": "First Inaugural Address",
+        "title-short": "Inaugural Address",
+        "genre": "Speech",
+        "issued": {
+          "date-parts": [
+            [
+              1965,
+              1,
+              20
+            ]
+          ]
+        },
+        "medium": "Video file",
+        "dimensions": "13:45",
+        "publisher": "American Presidency Project, University of California, Santa Barbara",
+        "URL": "https://www.presidency.ucsb.edu/documents/the-presidents-inaugural-address"
+      },
+      "expected": [],
+      "why": "valid: the golden’s own input"
+    },
+    {
+      "id": "q001v1-23",
+      "style": "chicago17",
+      "base": "golden chi-johnson-speech-video",
+      "kind": "video",
+      "change": {
+        "issued": "removed"
+      },
+      "csl": {
+        "type": "speech",
+        "author": [
+          {
+            "family": "Johnson",
+            "given": "Lyndon B."
+          }
+        ],
+        "title": "First Inaugural Address",
+        "title-short": "Inaugural Address",
+        "genre": "Speech",
+        "medium": "Video file",
+        "dimensions": "13:45",
+        "publisher": "American Presidency Project, University of California, Santa Barbara",
+        "URL": "https://www.presidency.ucsb.edu/documents/the-presidents-inaugural-address"
+      },
+      "expected": [
+        "Q001:issued"
+      ],
+      "why": "video with no issued"
+    },
+    {
+      "id": "q001v1-24",
+      "style": "chicago17",
+      "base": "golden chi-history-youtube-video",
+      "kind": "video",
+      "change": {},
+      "csl": {
+        "type": "motion_picture",
+        "title": "How WWII and Vietnam Veterans Were Treated Differently",
+        "title-short": "WWII and Vietnam Veterans",
+        "medium": "Video file",
+        "dimensions": "5:01",
+        "container-title": "YouTube",
+        "publisher": "HISTORY",
+        "issued": {
+          "date-parts": [
+            [
+              2019,
+              3,
+              8
+            ]
+          ]
+        },
+        "URL": "https://www.youtube.com/watch?v=7xIWHIYVE8I"
+      },
+      "expected": [],
+      "why": "valid: the golden’s own input"
+    },
+    {
+      "id": "q001v1-25",
+      "style": "chicago17",
+      "base": "golden chi-history-youtube-video",
+      "kind": "video",
+      "change": {
+        "issued": "removed"
+      },
+      "csl": {
+        "type": "motion_picture",
+        "title": "How WWII and Vietnam Veterans Were Treated Differently",
+        "title-short": "WWII and Vietnam Veterans",
+        "medium": "Video file",
+        "dimensions": "5:01",
+        "container-title": "YouTube",
+        "publisher": "HISTORY",
+        "URL": "https://www.youtube.com/watch?v=7xIWHIYVE8I"
+      },
+      "expected": [
+        "Q001:issued"
+      ],
+      "why": "video with no issued"
+    },
+    {
+      "id": "q001v1-26",
+      "style": "chicago17",
+      "base": "golden chi-zacharia-magazine-database",
+      "kind": "database article",
+      "change": {},
+      "csl": {
+        "type": "article-magazine",
+        "author": [
+          {
+            "family": "Zacharia",
+            "given": "Fareed"
+          }
+        ],
+        "title": "Big Fuss Over a Small Deal",
+        "title-short": "Big Fuss",
+        "container-title": "Time",
+        "issued": {
+          "date-parts": [
+            [
+              2013,
+              12,
+              9
+            ]
+          ]
+        },
+        "source": "MasterFILE Main Edition",
+        "archive_location": "92663027"
+      },
+      "expected": [],
+      "why": "valid: the golden’s own input"
+    },
+    {
+      "id": "q001v1-27",
+      "style": "chicago17",
+      "base": "golden chi-zacharia-magazine-database",
+      "kind": "database article",
+      "change": {
+        "container-title": "removed"
+      },
+      "csl": {
+        "type": "article-magazine",
+        "author": [
+          {
+            "family": "Zacharia",
+            "given": "Fareed"
+          }
+        ],
+        "title": "Big Fuss Over a Small Deal",
+        "title-short": "Big Fuss",
+        "issued": {
+          "date-parts": [
+            [
+              2013,
+              12,
+              9
+            ]
+          ]
+        },
+        "source": "MasterFILE Main Edition",
+        "archive_location": "92663027"
+      },
+      "expected": [
+        "Q001:container-title"
+      ],
+      "why": "database article with no container-title"
+    },
+    {
+      "id": "q001v1-28",
+      "style": "chicago17",
+      "base": "golden chi-pegoraro-news-database",
+      "kind": "newspaper",
+      "change": {},
+      "csl": {
+        "type": "article-newspaper",
+        "author": [
+          {
+            "family": "Pegoraro",
+            "given": "Rob"
+          }
+        ],
+        "title": "Apple’s iPhone Is Sleek, Smart and Simple",
+        "title-short": "Apple’s iPhone",
+        "container-title": "Washington Post",
+        "issued": {
+          "date-parts": [
+            [
+              2007,
+              7,
+              5
+            ]
+          ]
+        },
+        "source": "LexisNexis Academic"
+      },
+      "expected": [],
+      "why": "valid: the golden’s own input"
+    },
+    {
+      "id": "q001v1-29",
+      "style": "chicago17",
+      "base": "golden chi-pegoraro-news-database",
+      "kind": "newspaper",
+      "change": {
+        "issued": "removed"
+      },
+      "csl": {
+        "type": "article-newspaper",
+        "author": [
+          {
+            "family": "Pegoraro",
+            "given": "Rob"
+          }
+        ],
+        "title": "Apple’s iPhone Is Sleek, Smart and Simple",
+        "title-short": "Apple’s iPhone",
+        "container-title": "Washington Post",
+        "source": "LexisNexis Academic"
+      },
+      "expected": [
+        "Q001:issued"
+      ],
+      "why": "newspaper with no issued"
+    },
+    {
+      "id": "q001v1-30",
+      "style": "chicago17",
+      "base": "golden chi-beyonce-music-video",
+      "kind": "video with a time stamp",
+      "change": {},
+      "csl": {
+        "type": "motion_picture",
+        "author": [
+          {
+            "literal": "Beyoncé"
+          }
+        ],
+        "title": "Sorry",
+        "director": [
+          {
+            "family": "Joseph",
+            "given": "Kahlil"
+          },
+          {
+            "family": "Knowles",
+            "given": "Beyoncé"
+          }
+        ],
+        "issued": {
+          "date-parts": [
+            [
+              2016,
+              6,
+              22
+            ]
+          ]
+        },
+        "genre": "Music video",
+        "dimensions": "4:25",
+        "URL": "https://youtu.be/QxsmWxxouIM"
+      },
+      "expected": [],
+      "why": "valid: the golden’s own input"
+    },
+    {
+      "id": "q001v1-31",
+      "style": "chicago17",
+      "base": "golden chi-beyonce-music-video",
+      "kind": "video with a time stamp",
+      "change": {
+        "title": "removed"
+      },
+      "csl": {
+        "type": "motion_picture",
+        "author": [
+          {
+            "literal": "Beyoncé"
+          }
+        ],
+        "director": [
+          {
+            "family": "Joseph",
+            "given": "Kahlil"
+          },
+          {
+            "family": "Knowles",
+            "given": "Beyoncé"
+          }
+        ],
+        "issued": {
+          "date-parts": [
+            [
+              2016,
+              6,
+              22
+            ]
+          ]
+        },
+        "genre": "Music video",
+        "dimensions": "4:25",
+        "URL": "https://youtu.be/QxsmWxxouIM"
+      },
+      "expected": [
+        "Q001:title"
+      ],
+      "why": "video with a time stamp with no title"
+    },
+    {
+      "id": "q001v1-32",
+      "style": "chicago17",
+      "base": "golden chi-stamper-audio-interview",
+      "kind": "audio with a time stamp",
+      "change": {},
+      "csl": {
+        "type": "interview",
+        "author": [
+          {
+            "family": "Stamper",
+            "given": "Kory"
+          }
+        ],
+        "title": "From ‘F-Bomb’ to ‘Photobomb,’ How the Dictionary Keeps Up with English",
+        "interviewer": [
+          {
+            "family": "Gross",
+            "given": "Terry"
+          }
+        ],
+        "container-title": "Fresh Air",
+        "publisher": "NPR",
+        "issued": {
+          "date-parts": [
+            [
+              2017,
+              4,
+              19
+            ]
+          ]
+        },
+        "medium": "Audio",
+        "dimensions": "35:25",
+        "URL": "http://www.npr.org/2017/04/19/524618639/from-f-bomb-to-photobomb-how-the-dictionary-keeps-up-with-english"
+      },
+      "expected": [],
+      "why": "valid: the golden’s own input"
+    },
+    {
+      "id": "q001v1-33",
+      "style": "chicago17",
+      "base": "golden chi-stamper-audio-interview",
+      "kind": "audio with a time stamp",
+      "change": {
+        "author": "removed"
+      },
+      "csl": {
+        "type": "interview",
+        "title": "From ‘F-Bomb’ to ‘Photobomb,’ How the Dictionary Keeps Up with English",
+        "interviewer": [
+          {
+            "family": "Gross",
+            "given": "Terry"
+          }
+        ],
+        "container-title": "Fresh Air",
+        "publisher": "NPR",
+        "issued": {
+          "date-parts": [
+            [
+              2017,
+              4,
+              19
+            ]
+          ]
+        },
+        "medium": "Audio",
+        "dimensions": "35:25",
+        "URL": "http://www.npr.org/2017/04/19/524618639/from-f-bomb-to-photobomb-how-the-dictionary-keeps-up-with-english"
+      },
+      "expected": [
+        "Q001:author"
+      ],
+      "why": "audio with a time stamp with no author"
+    },
+    {
+      "id": "q001v1-34",
+      "style": "chicago17",
+      "base": "golden chi-cameron-photograph-museum",
+      "kind": "artifact or museum visit",
+      "change": {},
+      "csl": {
+        "type": "graphic",
+        "author": [
+          {
+            "family": "Cameron",
+            "given": "Julia Margaret"
+          }
+        ],
+        "title": "Alfred, Lord Tennyson",
+        "issued": {
+          "date-parts": [
+            [
+              1866
+            ]
+          ]
+        },
+        "medium": "Photograph",
+        "archive": "Metropolitan Museum of Art",
+        "archive-place": "New York City"
+      },
+      "expected": [],
+      "why": "valid: the golden’s own input"
+    },
+    {
+      "id": "q001v1-35",
+      "style": "chicago17",
+      "base": "golden chi-cameron-photograph-museum",
+      "kind": "artifact or museum visit",
+      "change": {
+        "archive": "removed"
+      },
+      "csl": {
+        "type": "graphic",
+        "author": [
+          {
+            "family": "Cameron",
+            "given": "Julia Margaret"
+          }
+        ],
+        "title": "Alfred, Lord Tennyson",
+        "issued": {
+          "date-parts": [
+            [
+              1866
+            ]
+          ]
+        },
+        "medium": "Photograph",
+        "archive-place": "New York City"
+      },
+      "expected": [
+        "Q001:archive"
+      ],
+      "why": "artifact or museum visit with no archive"
+    },
+    {
+      "id": "q001v1-36",
+      "style": "chicago17",
+      "base": "golden chi-lunch-counter-artifact",
+      "kind": "artifact or museum visit",
+      "change": {},
+      "csl": {
+        "type": "graphic",
+        "title": "Greensboro Lunch Counter",
+        "medium": "Artifact",
+        "archive": "National Museum of American History",
+        "archive-place": "Washington, DC"
+      },
+      "expected": [],
+      "why": "valid: the golden’s own input"
+    },
+    {
+      "id": "q001v1-37",
+      "style": "chicago17",
+      "base": "golden chi-lunch-counter-artifact",
+      "kind": "artifact or museum visit",
+      "change": {
+        "archive": "removed"
+      },
+      "csl": {
+        "type": "graphic",
+        "title": "Greensboro Lunch Counter",
+        "medium": "Artifact",
+        "archive-place": "Washington, DC"
+      },
+      "expected": [
+        "Q001:archive"
+      ],
+      "why": "artifact or museum visit with no archive"
+    },
+    {
+      "id": "q001v1-38",
+      "style": "chicago18",
+      "base": "golden chi-argentina-map",
+      "kind": "image",
+      "change": {},
+      "csl": {
+        "type": "map",
+        "title": "Argentina Transportation",
+        "issued": {
+          "date-parts": [
+            [
+              2015
+            ]
+          ]
+        },
+        "genre": "Map",
+        "publisher": "Central Intelligence Agency",
+        "URL": "cia.gov/static/1bac46b5c56a9bc450b8d903605a4e7f/Argentina_Transportation.jpg"
+      },
+      "expected": [],
+      "why": "valid: the golden’s own input"
+    },
+    {
+      "id": "q001v1-39",
+      "style": "chicago18",
+      "base": "golden chi-johnson-speech-video",
+      "kind": "video",
+      "change": {},
+      "csl": {
+        "type": "speech",
+        "author": [
+          {
+            "family": "Johnson",
+            "given": "Lyndon B."
+          }
+        ],
+        "title": "First Inaugural Address",
+        "title-short": "Inaugural Address",
+        "genre": "Speech",
+        "issued": {
+          "date-parts": [
+            [
+              1965,
+              1,
+              20
+            ]
+          ]
+        },
+        "medium": "Video file",
+        "dimensions": "13:45",
+        "publisher": "American Presidency Project, University of California, Santa Barbara",
+        "URL": "https://www.presidency.ucsb.edu/documents/the-presidents-inaugural-address"
+      },
+      "expected": [],
+      "why": "valid: the golden’s own input"
+    },
+    {
+      "id": "q001v1-40",
+      "style": "chicago18",
+      "base": "golden chi-johnson-speech-video",
+      "kind": "video",
+      "change": {
+        "issued": "removed"
+      },
+      "csl": {
+        "type": "speech",
+        "author": [
+          {
+            "family": "Johnson",
+            "given": "Lyndon B."
+          }
+        ],
+        "title": "First Inaugural Address",
+        "title-short": "Inaugural Address",
+        "genre": "Speech",
+        "medium": "Video file",
+        "dimensions": "13:45",
+        "publisher": "American Presidency Project, University of California, Santa Barbara",
+        "URL": "https://www.presidency.ucsb.edu/documents/the-presidents-inaugural-address"
+      },
+      "expected": [
+        "Q001:issued"
+      ],
+      "why": "video with no issued"
+    },
+    {
+      "id": "q001v1-41",
+      "style": "chicago18",
+      "base": "golden chi-history-youtube-video",
+      "kind": "video",
+      "change": {},
+      "csl": {
+        "type": "motion_picture",
+        "title": "How WWII and Vietnam Veterans Were Treated Differently",
+        "title-short": "WWII and Vietnam Veterans",
+        "medium": "Video file",
+        "dimensions": "5:01",
+        "container-title": "YouTube",
+        "publisher": "HISTORY",
+        "issued": {
+          "date-parts": [
+            [
+              2019,
+              3,
+              8
+            ]
+          ]
+        },
+        "URL": "https://www.youtube.com/watch?v=7xIWHIYVE8I"
+      },
+      "expected": [],
+      "why": "valid: the golden’s own input"
+    },
+    {
+      "id": "q001v1-42",
+      "style": "chicago18",
+      "base": "golden chi-history-youtube-video",
+      "kind": "video",
+      "change": {
+        "issued": "removed"
+      },
+      "csl": {
+        "type": "motion_picture",
+        "title": "How WWII and Vietnam Veterans Were Treated Differently",
+        "title-short": "WWII and Vietnam Veterans",
+        "medium": "Video file",
+        "dimensions": "5:01",
+        "container-title": "YouTube",
+        "publisher": "HISTORY",
+        "URL": "https://www.youtube.com/watch?v=7xIWHIYVE8I"
+      },
+      "expected": [
+        "Q001:issued"
+      ],
+      "why": "video with no issued"
+    },
+    {
+      "id": "q001v1-43",
+      "style": "chicago18",
+      "base": "golden chi-zacharia-magazine-database",
+      "kind": "database article",
+      "change": {},
+      "csl": {
+        "type": "article-magazine",
+        "author": [
+          {
+            "family": "Zacharia",
+            "given": "Fareed"
+          }
+        ],
+        "title": "Big Fuss Over a Small Deal",
+        "title-short": "Big Fuss",
+        "container-title": "Time",
+        "issued": {
+          "date-parts": [
+            [
+              2013,
+              12,
+              9
+            ]
+          ]
+        },
+        "source": "MasterFILE Main Edition",
+        "archive_location": "92663027"
+      },
+      "expected": [],
+      "why": "valid: the golden’s own input"
+    },
+    {
+      "id": "q001v1-44",
+      "style": "chicago18",
+      "base": "golden chi-zacharia-magazine-database",
+      "kind": "database article",
+      "change": {
+        "container-title": "removed"
+      },
+      "csl": {
+        "type": "article-magazine",
+        "author": [
+          {
+            "family": "Zacharia",
+            "given": "Fareed"
+          }
+        ],
+        "title": "Big Fuss Over a Small Deal",
+        "title-short": "Big Fuss",
+        "issued": {
+          "date-parts": [
+            [
+              2013,
+              12,
+              9
+            ]
+          ]
+        },
+        "source": "MasterFILE Main Edition",
+        "archive_location": "92663027"
+      },
+      "expected": [
+        "Q001:container-title"
+      ],
+      "why": "database article with no container-title"
+    },
+    {
+      "id": "q001v1-45",
+      "style": "chicago18",
+      "base": "golden chi-pegoraro-news-database",
+      "kind": "newspaper",
+      "change": {},
+      "csl": {
+        "type": "article-newspaper",
+        "author": [
+          {
+            "family": "Pegoraro",
+            "given": "Rob"
+          }
+        ],
+        "title": "Apple’s iPhone Is Sleek, Smart and Simple",
+        "title-short": "Apple’s iPhone",
+        "container-title": "Washington Post",
+        "issued": {
+          "date-parts": [
+            [
+              2007,
+              7,
+              5
+            ]
+          ]
+        },
+        "source": "LexisNexis Academic"
+      },
+      "expected": [],
+      "why": "valid: the golden’s own input"
+    },
+    {
+      "id": "q001v1-46",
+      "style": "chicago18",
+      "base": "golden chi-pegoraro-news-database",
+      "kind": "newspaper",
+      "change": {
+        "issued": "removed"
+      },
+      "csl": {
+        "type": "article-newspaper",
+        "author": [
+          {
+            "family": "Pegoraro",
+            "given": "Rob"
+          }
+        ],
+        "title": "Apple’s iPhone Is Sleek, Smart and Simple",
+        "title-short": "Apple’s iPhone",
+        "container-title": "Washington Post",
+        "source": "LexisNexis Academic"
+      },
+      "expected": [
+        "Q001:issued"
+      ],
+      "why": "newspaper with no issued"
+    },
+    {
+      "id": "q001v1-47",
+      "style": "chicago18",
+      "base": "golden chi-beyonce-music-video",
+      "kind": "video with a time stamp",
+      "change": {},
+      "csl": {
+        "type": "motion_picture",
+        "author": [
+          {
+            "literal": "Beyoncé"
+          }
+        ],
+        "title": "Sorry",
+        "director": [
+          {
+            "family": "Joseph",
+            "given": "Kahlil"
+          },
+          {
+            "family": "Knowles",
+            "given": "Beyoncé"
+          }
+        ],
+        "issued": {
+          "date-parts": [
+            [
+              2016,
+              6,
+              22
+            ]
+          ]
+        },
+        "genre": "Music video",
+        "dimensions": "4:25",
+        "URL": "https://youtu.be/QxsmWxxouIM"
+      },
+      "expected": [],
+      "why": "valid: the golden’s own input"
+    },
+    {
+      "id": "q001v1-48",
+      "style": "chicago18",
+      "base": "golden chi-beyonce-music-video",
+      "kind": "video with a time stamp",
+      "change": {
+        "title": "removed"
+      },
+      "csl": {
+        "type": "motion_picture",
+        "author": [
+          {
+            "literal": "Beyoncé"
+          }
+        ],
+        "director": [
+          {
+            "family": "Joseph",
+            "given": "Kahlil"
+          },
+          {
+            "family": "Knowles",
+            "given": "Beyoncé"
+          }
+        ],
+        "issued": {
+          "date-parts": [
+            [
+              2016,
+              6,
+              22
+            ]
+          ]
+        },
+        "genre": "Music video",
+        "dimensions": "4:25",
+        "URL": "https://youtu.be/QxsmWxxouIM"
+      },
+      "expected": [
+        "Q001:title"
+      ],
+      "why": "video with a time stamp with no title"
+    },
+    {
+      "id": "q001v1-49",
+      "style": "chicago18",
+      "base": "golden chi-stamper-audio-interview",
+      "kind": "audio with a time stamp",
+      "change": {},
+      "csl": {
+        "type": "interview",
+        "author": [
+          {
+            "family": "Stamper",
+            "given": "Kory"
+          }
+        ],
+        "title": "From ‘F-Bomb’ to ‘Photobomb,’ How the Dictionary Keeps Up with English",
+        "interviewer": [
+          {
+            "family": "Gross",
+            "given": "Terry"
+          }
+        ],
+        "container-title": "Fresh Air",
+        "publisher": "NPR",
+        "issued": {
+          "date-parts": [
+            [
+              2017,
+              4,
+              19
+            ]
+          ]
+        },
+        "medium": "Audio",
+        "dimensions": "35:25",
+        "URL": "http://www.npr.org/2017/04/19/524618639/from-f-bomb-to-photobomb-how-the-dictionary-keeps-up-with-english"
+      },
+      "expected": [],
+      "why": "valid: the golden’s own input"
+    },
+    {
+      "id": "q001v1-50",
+      "style": "chicago18",
+      "base": "golden chi-stamper-audio-interview",
+      "kind": "audio with a time stamp",
+      "change": {
+        "author": "removed"
+      },
+      "csl": {
+        "type": "interview",
+        "title": "From ‘F-Bomb’ to ‘Photobomb,’ How the Dictionary Keeps Up with English",
+        "interviewer": [
+          {
+            "family": "Gross",
+            "given": "Terry"
+          }
+        ],
+        "container-title": "Fresh Air",
+        "publisher": "NPR",
+        "issued": {
+          "date-parts": [
+            [
+              2017,
+              4,
+              19
+            ]
+          ]
+        },
+        "medium": "Audio",
+        "dimensions": "35:25",
+        "URL": "http://www.npr.org/2017/04/19/524618639/from-f-bomb-to-photobomb-how-the-dictionary-keeps-up-with-english"
+      },
+      "expected": [
+        "Q001:author"
+      ],
+      "why": "audio with a time stamp with no author"
+    },
+    {
+      "id": "q001v1-51",
+      "style": "chicago18",
+      "base": "golden chi-cameron-photograph-museum",
+      "kind": "artifact or museum visit",
+      "change": {},
+      "csl": {
+        "type": "graphic",
+        "author": [
+          {
+            "family": "Cameron",
+            "given": "Julia Margaret"
+          }
+        ],
+        "title": "Alfred, Lord Tennyson",
+        "issued": {
+          "date-parts": [
+            [
+              1866
+            ]
+          ]
+        },
+        "medium": "Photograph",
+        "archive": "Metropolitan Museum of Art",
+        "archive-place": "New York City"
+      },
+      "expected": [],
+      "why": "valid: the golden’s own input"
+    },
+    {
+      "id": "q001v1-52",
+      "style": "chicago18",
+      "base": "golden chi-cameron-photograph-museum",
+      "kind": "artifact or museum visit",
+      "change": {
+        "archive": "removed"
+      },
+      "csl": {
+        "type": "graphic",
+        "author": [
+          {
+            "family": "Cameron",
+            "given": "Julia Margaret"
+          }
+        ],
+        "title": "Alfred, Lord Tennyson",
+        "issued": {
+          "date-parts": [
+            [
+              1866
+            ]
+          ]
+        },
+        "medium": "Photograph",
+        "archive-place": "New York City"
+      },
+      "expected": [
+        "Q001:archive"
+      ],
+      "why": "artifact or museum visit with no archive"
+    },
+    {
+      "id": "q001v1-53",
+      "style": "chicago18",
+      "base": "golden chi-lunch-counter-artifact",
+      "kind": "artifact or museum visit",
+      "change": {},
+      "csl": {
+        "type": "graphic",
+        "title": "Greensboro Lunch Counter",
+        "medium": "Artifact",
+        "archive": "National Museum of American History",
+        "archive-place": "Washington, DC"
+      },
+      "expected": [],
+      "why": "valid: the golden’s own input"
+    },
+    {
+      "id": "q001v1-54",
+      "style": "chicago18",
+      "base": "golden chi-lunch-counter-artifact",
+      "kind": "artifact or museum visit",
+      "change": {
+        "archive": "removed"
+      },
+      "csl": {
+        "type": "graphic",
+        "title": "Greensboro Lunch Counter",
+        "medium": "Artifact",
+        "archive-place": "Washington, DC"
+      },
+      "expected": [
+        "Q001:archive"
+      ],
+      "why": "artifact or museum visit with no archive"
+    },
+    {
+      "id": "q001v1-55",
+      "style": "chicago17",
+      "base": "golden chi-kershaw-book-one-author",
+      "kind": null,
+      "change": {
+        "publisher-place": "removed"
+      },
+      "csl": {
+        "type": "book",
+        "author": [
+          {
+            "family": "Kershaw",
+            "given": "Alex"
+          }
+        ],
+        "title": "The Bedford Boys: One American Town's Ultimate D-Day Sacrifice",
+        "title-short": "The Bedford Boys",
+        "publisher": "Da Capo Press",
+        "issued": {
+          "date-parts": [
+            [
+              2003
+            ]
+          ]
+        }
+      },
+      "expected": [
+        "Q001:publisher-place"
+      ],
+      "why": "Chicago 17 requires the place of publication"
+    },
+    {
+      "id": "q001v1-56",
+      "style": "chicago18",
+      "base": "golden chi-kershaw-book-one-author",
+      "kind": null,
+      "change": {
+        "publisher-place": "removed"
+      },
+      "csl": {
+        "type": "book",
+        "author": [
+          {
+            "family": "Kershaw",
+            "given": "Alex"
+          }
+        ],
+        "title": "The Bedford Boys: One American Town's Ultimate D-Day Sacrifice",
+        "title-short": "The Bedford Boys",
+        "publisher": "Da Capo Press",
+        "issued": {
+          "date-parts": [
+            [
+              2003
+            ]
+          ]
+        }
+      },
+      "expected": [],
+      "why": "Chicago 18 no longer requires it (14.30)"
+    }
+  ]
+}

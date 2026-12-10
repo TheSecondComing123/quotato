@@ -1,0 +1,211 @@
+{
+  "about": "Q007 (Suggest): a web source with no date. Rule frozen here: a source of type webpage, post or post-weblog with neither `issued` nor `accessed`. Other types with a URL and no date are Q001’s.",
+  "counts": {
+    "flagged": 4,
+    "quiet": 4
+  },
+  "cases": [
+    {
+      "id": "q007-01",
+      "style": "mla9",
+      "base": "golden mla-cartwright-web-article",
+      "change": {
+        "issued": "removed"
+      },
+      "csl": {
+        "type": "webpage",
+        "author": [
+          {
+            "family": "Cartwright",
+            "given": "Mark"
+          }
+        ],
+        "title": "Foot-Binding",
+        "container-title": "World History Encyclopedia",
+        "URL": "https://www.worldhistory.org/Foot-Binding/"
+      },
+      "expected": [
+        "Q007:issued"
+      ],
+      "why": "a web page with no date at all"
+    },
+    {
+      "id": "q007-02",
+      "style": "mla9",
+      "base": "holdout/Mao_Beauty-Standards.json entry 1",
+      "change": {
+        "issued": "removed"
+      },
+      "csl": {
+        "type": "webpage",
+        "title": "Breeding Society’s Fittest",
+        "container-title": "Facing History and Ourselves",
+        "URL": "www.facinghistory.org/resource-library/breeding-societys-fittest"
+      },
+      "expected": [
+        "Q007:issued"
+      ],
+      "why": "an organization’s page, undated"
+    },
+    {
+      "id": "q007-03",
+      "style": "chicago17",
+      "base": "golden chi-dyson-website",
+      "change": {
+        "issued": "removed",
+        "accessed": "removed"
+      },
+      "csl": {
+        "type": "webpage",
+        "author": [
+          {
+            "family": "Dyson",
+            "given": "Hannah"
+          }
+        ],
+        "title": "Page, Mabeth Hurd (1870–1961)",
+        "title-short": "Page, Mabeth Hurd",
+        "container-title": "The Minnesota Historical Society",
+        "URL": "https://www.mnopedia.org/person/paige-mabeth-hurd-1870-1961"
+      },
+      "expected": [
+        "Q007:issued"
+      ],
+      "why": "as q007-01, in Chicago"
+    },
+    {
+      "id": "q007-04",
+      "style": "mla9",
+      "base": "holdout/Garcia_Little-Prince.json entry 9",
+      "change": {
+        "issued": "removed"
+      },
+      "csl": {
+        "type": "post-weblog",
+        "author": [
+          {
+            "family": "Lahti",
+            "given": "David"
+          }
+        ],
+        "title": "The Little Prince",
+        "container-title": "Reflections on Great Literature",
+        "URL": "greatlit.commons.gc.cuny.edu/the-little-prince/"
+      },
+      "expected": [
+        "Q007:issued"
+      ],
+      "why": "a blog post, undated"
+    },
+    {
+      "id": "q007-05",
+      "style": "mla9",
+      "base": "golden mla-cartwright-web-article",
+      "change": {},
+      "csl": {
+        "type": "webpage",
+        "author": [
+          {
+            "family": "Cartwright",
+            "given": "Mark"
+          }
+        ],
+        "title": "Foot-Binding",
+        "container-title": "World History Encyclopedia",
+        "issued": {
+          "date-parts": [
+            [
+              2017,
+              9,
+              27
+            ]
+          ]
+        },
+        "URL": "https://www.worldhistory.org/Foot-Binding/"
+      },
+      "expected": [],
+      "why": "dated"
+    },
+    {
+      "id": "q007-06",
+      "style": "mla9",
+      "base": "holdout/Mao_Beauty-Standards.json entry 9",
+      "change": {},
+      "csl": {
+        "type": "webpage",
+        "title": "Makeup",
+        "container-title": "Smithsonian",
+        "URL": "www.si.edu/spotlight/health-hygiene-and-beauty/make-up",
+        "accessed": {
+          "date-parts": [
+            [
+              2023,
+              3,
+              12
+            ]
+          ]
+        }
+      },
+      "expected": [],
+      "why": "no date, but the access date is there: what the message asks for"
+    },
+    {
+      "id": "q007-07",
+      "style": "chicago17",
+      "base": "golden chi-dyson-website",
+      "change": {
+        "issued": "removed"
+      },
+      "csl": {
+        "type": "webpage",
+        "author": [
+          {
+            "family": "Dyson",
+            "given": "Hannah"
+          }
+        ],
+        "title": "Page, Mabeth Hurd (1870–1961)",
+        "title-short": "Page, Mabeth Hurd",
+        "container-title": "The Minnesota Historical Society",
+        "accessed": {
+          "date-parts": [
+            [
+              2021,
+              9,
+              14
+            ]
+          ]
+        },
+        "URL": "https://www.mnopedia.org/person/paige-mabeth-hurd-1870-1961"
+      },
+      "expected": [],
+      "why": "access date kept"
+    },
+    {
+      "id": "q007-08",
+      "style": "mla9",
+      "base": "golden mla-goldman-journal-database",
+      "change": {
+        "issued": "removed"
+      },
+      "csl": {
+        "type": "article-journal",
+        "author": [
+          {
+            "family": "Goldman",
+            "given": "Anne"
+          }
+        ],
+        "title": "Questions of Transport: Reading Primo Levi Reading Dante",
+        "container-title": "The Georgia Review",
+        "volume": "64",
+        "issue": "1",
+        "page": "69-88",
+        "source": "JSTOR",
+        "URL": "https://www.jstor.org/stable/41403188"
+      },
+      "expected": [],
+      "why": "a journal article with a URL is not a web source: its missing date is Q001’s"
+    }
+  ]
+}

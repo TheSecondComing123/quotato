@@ -1,0 +1,330 @@
+{
+  "about": "Q008 (Suggest): a URL used where a DOI exists. Rule frozen here: flag a URL that holds a DOI (10.NNNN/…) when `DOI` is empty and the URL isn’t a DOI link itself (doi.org, dx.doi.org, www.doi.org): MLA and Chicago both want the DOI over a publisher page. Quiet: DOI links (MLA writes DOIs that way), URLs with no DOI in them, and sources whose DOI field is set. A DOI that exists but appears nowhere in the source can’t be seen locally; v1.1 verification can.",
+  "counts": {
+    "flagged": 4,
+    "quiet": 5
+  },
+  "cases": [
+    {
+      "id": "q008-01",
+      "style": "mla9",
+      "base": "holdout/Lee_Love-Encoded.json entry 7",
+      "change": {
+        "URL": "publisher page"
+      },
+      "csl": {
+        "type": "article-journal",
+        "author": [
+          {
+            "family": "Zhang",
+            "given": "Ruichen"
+          }
+        ],
+        "title": "Negotiating Censorship through ‘Socialist Recoding’ on the Chinese Internet: Nuances and Potentialities in a Contested Cyberspace",
+        "container-title": "Information, Communication, and Society",
+        "volume": "27",
+        "issue": "1",
+        "issued": {
+          "date-parts": [
+            [
+              2023,
+              2
+            ]
+          ]
+        },
+        "page": "126–42",
+        "URL": "https://www.tandfonline.com/doi/full/10.1080/1369118x.2023.2179373"
+      },
+      "expected": [
+        "Q008:URL"
+      ],
+      "why": "the publisher’s page for an article whose DOI is in that URL"
+    },
+    {
+      "id": "q008-02",
+      "style": "mla9",
+      "base": "holdout/Dumayas_Cochlear-Implants.json entry 0",
+      "change": {
+        "URL": "publisher page"
+      },
+      "csl": {
+        "type": "article-journal",
+        "author": [
+          {
+            "family": "Bradfield",
+            "given": "Owen M."
+          }
+        ],
+        "title": "Hearing Parents’ Voices: Parental Refusal of Cochlear Implants and the Zone of Parental Discretion",
+        "container-title": "Journal of Bioethical Inquiry",
+        "volume": "19",
+        "issue": "1",
+        "issued": {
+          "date-parts": [
+            [
+              2021,
+              12,
+              16
+            ]
+          ]
+        },
+        "page": "143–50",
+        "source": "EBSCOhost",
+        "URL": "https://link.springer.com/article/10.1007/s11673-021-10154-8"
+      },
+      "expected": [
+        "Q008:URL"
+      ],
+      "why": "as q008-01"
+    },
+    {
+      "id": "q008-03",
+      "style": "mla9",
+      "base": "holdout/Dumayas_Cochlear-Implants.json entry 4",
+      "change": {
+        "URL": "publisher page"
+      },
+      "csl": {
+        "type": "article-journal",
+        "author": [
+          {
+            "family": "Crouch",
+            "given": "Robert A."
+          }
+        ],
+        "title": "Letting the deaf Be Deaf",
+        "container-title": "Hastings Center Report",
+        "volume": "27",
+        "issue": "4",
+        "issued": {
+          "date-parts": [
+            [
+              1997,
+              7
+            ]
+          ]
+        },
+        "page": "14–21",
+        "source": "JSTOR",
+        "URL": "https://onlinelibrary.wiley.com/doi/10.2307/3528774"
+      },
+      "expected": [
+        "Q008:URL"
+      ],
+      "why": "as q008-01"
+    },
+    {
+      "id": "q008-04",
+      "style": "chicago17",
+      "base": "derived.json rec-pontikes-three-authors",
+      "change": {
+        "DOI": "removed",
+        "URL": "publisher page"
+      },
+      "csl": {
+        "type": "article-journal",
+        "author": [
+          {
+            "family": "Pontikes",
+            "given": "Elizabeth"
+          },
+          {
+            "family": "Negro",
+            "given": "Giacomo"
+          },
+          {
+            "family": "Rao",
+            "given": "Hayagreeva"
+          }
+        ],
+        "title": "Stained Red: A Study of Stigma by Association to Blacklisted Artists during the “Red Scare” in Hollywood, 1945 to 1960",
+        "title-short": "Stained Red",
+        "container-title": "American Sociological Review",
+        "volume": "75",
+        "issue": "3",
+        "page": "456-478",
+        "issued": {
+          "date-parts": [
+            [
+              2010,
+              6
+            ]
+          ]
+        },
+        "URL": "https://journals.sagepub.com/doi/10.1177/0003122410368929"
+      },
+      "expected": [
+        "Q008:URL"
+      ],
+      "why": "as q008-01, in Chicago"
+    },
+    {
+      "id": "q008-05",
+      "style": "mla9",
+      "base": "holdout/Chu_final.json entry 3",
+      "change": {},
+      "csl": {
+        "type": "article-journal",
+        "author": [
+          {
+            "family": "Dhanani",
+            "given": "Lindsay Y."
+          },
+          {
+            "family": "Franz",
+            "given": "Berkeley"
+          }
+        ],
+        "title": "Why Public Health Framing Matters: An Experimental Study of the Effects of COVID-19 Framing on Prejudice and Xenophobia in the United States",
+        "container-title": "Social Science & Medicine",
+        "volume": "269",
+        "issued": {
+          "date-parts": [
+            [
+              2021,
+              1
+            ]
+          ]
+        },
+        "source": "ScienceDirect",
+        "URL": "https://www.doi.org/10.1016/j.socscimed.2020.113572"
+      },
+      "expected": [],
+      "why": "a doi.org link is the DOI, written the way MLA asks"
+    },
+    {
+      "id": "q008-06",
+      "style": "mla9",
+      "base": "holdout/Dumayas_Cochlear-Implants.json entry 4",
+      "change": {},
+      "csl": {
+        "type": "article-journal",
+        "author": [
+          {
+            "family": "Crouch",
+            "given": "Robert A."
+          }
+        ],
+        "title": "Letting the deaf Be Deaf",
+        "container-title": "Hastings Center Report",
+        "volume": "27",
+        "issue": "4",
+        "issued": {
+          "date-parts": [
+            [
+              1997,
+              7
+            ]
+          ]
+        },
+        "page": "14–21",
+        "source": "JSTOR",
+        "URL": "https://doi.org/10.2307/3528774"
+      },
+      "expected": [],
+      "why": "as q008-05 (https://doi.org/…)"
+    },
+    {
+      "id": "q008-07",
+      "style": "mla9",
+      "base": "golden mla-goldman-journal-database",
+      "change": {},
+      "csl": {
+        "type": "article-journal",
+        "author": [
+          {
+            "family": "Goldman",
+            "given": "Anne"
+          }
+        ],
+        "title": "Questions of Transport: Reading Primo Levi Reading Dante",
+        "container-title": "The Georgia Review",
+        "volume": "64",
+        "issue": "1",
+        "issued": {
+          "date-parts": [
+            [
+              2010
+            ]
+          ],
+          "season": 1
+        },
+        "page": "69-88",
+        "source": "JSTOR",
+        "URL": "https://www.jstor.org/stable/41403188"
+      },
+      "expected": [],
+      "why": "a JSTOR stable link, no DOI in it"
+    },
+    {
+      "id": "q008-08",
+      "style": "chicago17",
+      "base": "derived.json rec-pontikes-three-authors",
+      "change": {
+        "URL": "publisher page"
+      },
+      "csl": {
+        "type": "article-journal",
+        "author": [
+          {
+            "family": "Pontikes",
+            "given": "Elizabeth"
+          },
+          {
+            "family": "Negro",
+            "given": "Giacomo"
+          },
+          {
+            "family": "Rao",
+            "given": "Hayagreeva"
+          }
+        ],
+        "title": "Stained Red: A Study of Stigma by Association to Blacklisted Artists during the “Red Scare” in Hollywood, 1945 to 1960",
+        "title-short": "Stained Red",
+        "container-title": "American Sociological Review",
+        "volume": "75",
+        "issue": "3",
+        "page": "456-478",
+        "issued": {
+          "date-parts": [
+            [
+              2010,
+              6
+            ]
+          ]
+        },
+        "DOI": "10.1177/0003122410368929",
+        "URL": "https://journals.sagepub.com/doi/10.1177/0003122410368929"
+      },
+      "expected": [],
+      "why": "the DOI field is set; the style prints it"
+    },
+    {
+      "id": "q008-09",
+      "style": "chicago17",
+      "base": "golden chi-history-youtube-video",
+      "change": {},
+      "csl": {
+        "type": "motion_picture",
+        "title": "How WWII and Vietnam Veterans Were Treated Differently",
+        "title-short": "WWII and Vietnam Veterans",
+        "medium": "Video file",
+        "dimensions": "5:01",
+        "container-title": "YouTube",
+        "publisher": "HISTORY",
+        "issued": {
+          "date-parts": [
+            [
+              2019,
+              3,
+              8
+            ]
+          ]
+        },
+        "URL": "https://www.youtube.com/watch?v=7xIWHIYVE8I"
+      },
+      "expected": [],
+      "why": "a URL whose digits are not a DOI"
+    }
+  ]
+}

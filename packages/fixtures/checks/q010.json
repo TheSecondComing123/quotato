@@ -1,0 +1,126 @@
+{
+  "about": "Q010 (Fix, NHD projects only): a source with primary or secondary not set. Rule frozen here: in an NHD project, flag each live source with no role; a collection item takes its collection’s role and is never flagged on its own. Sources are named by golden ids; only role, collectionId and deletedAt matter.",
+  "counts": {
+    "flagged": 3,
+    "quiet": 4
+  },
+  "cases": [
+    {
+      "id": "q010-01",
+      "isNhd": true,
+      "sources": [
+        {
+          "id": "kershaw",
+          "role": "secondary"
+        },
+        {
+          "id": "johnson",
+          "role": "primary"
+        },
+        {
+          "id": "ballek"
+        }
+      ],
+      "expected": [
+        "Q010:ballek"
+      ],
+      "why": "one source with no role"
+    },
+    {
+      "id": "q010-02",
+      "isNhd": true,
+      "sources": [
+        {
+          "id": "kershaw"
+        },
+        {
+          "id": "ballek"
+        }
+      ],
+      "expected": [
+        "Q010:kershaw",
+        "Q010:ballek"
+      ],
+      "why": "every source unset"
+    },
+    {
+      "id": "q010-03",
+      "isNhd": true,
+      "sources": [
+        {
+          "id": "kershaw",
+          "role": "secondary"
+        },
+        {
+          "id": "johnson",
+          "role": "primary"
+        }
+      ],
+      "expected": [],
+      "why": "all set"
+    },
+    {
+      "id": "q010-04",
+      "isNhd": false,
+      "sources": [
+        {
+          "id": "kershaw"
+        },
+        {
+          "id": "ballek"
+        }
+      ],
+      "expected": [],
+      "why": "not an NHD project"
+    },
+    {
+      "id": "q010-05",
+      "isNhd": true,
+      "sources": [
+        {
+          "id": "kershaw",
+          "role": "secondary"
+        },
+        {
+          "id": "ballek",
+          "deletedAt": "2026-12-01T00:00:00.000Z"
+        }
+      ],
+      "expected": [],
+      "why": "the unset source is deleted"
+    },
+    {
+      "id": "q010-06",
+      "isNhd": true,
+      "sources": [
+        {
+          "id": "liberiamaps",
+          "role": "primary"
+        },
+        {
+          "id": "griffin",
+          "collectionId": "liberiamaps"
+        }
+      ],
+      "expected": [],
+      "why": "a collection item takes its collection’s role"
+    },
+    {
+      "id": "q010-07",
+      "isNhd": true,
+      "sources": [
+        {
+          "id": "liberiamaps"
+        },
+        {
+          "id": "griffin",
+          "collectionId": "liberiamaps"
+        }
+      ],
+      "expected": [
+        "Q010:liberiamaps"
+      ],
+      "why": "the collection is unset: flagged once, on the collection"
+    }
+  ]
+}

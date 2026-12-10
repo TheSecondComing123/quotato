@@ -1,0 +1,29 @@
+{
+  "about": "Labels for v1’s new codes (Q004–Q008, Q010) on the PoC holdout (plan I0.4), kept apart so the PoC holdout files stay as frozen. Every holdout entry not listed here expects none of the new codes, so each one counts toward the widened false-flag rate. Found by running the frozen rules of q005–q008.json over every entry and reading each hit. Q004 needs a note and Q010 a project role, which holdout entries don’t have, so neither is counted on the holdout. Q008’s three hits are real: a DOI exists and the essay gives the publisher’s link.",
+  "entries": [
+    {
+      "file": "Chu_final.json",
+      "entry": 2,
+      "expected": [
+        "Q008:URL"
+      ],
+      "why": "ajph.aphapublications.org/doi/pdf/10.2105/AJPH.2021.306230: the DOI is in the publisher link"
+    },
+    {
+      "file": "Dumayas_Cochlear-Implants.json",
+      "entry": 1,
+      "expected": [
+        "Q008:URL"
+      ],
+      "why": "journals.plos.org/plosone/article?id=10.1371/journal.pone.0286592"
+    },
+    {
+      "file": "Nelson_Black-Characters-in-Regency-Romance.json",
+      "entry": 9,
+      "expected": [
+        "Q008:URL"
+      ],
+      "why": "oxfordre.com/…/10.1093/acrefore/9780190201098.001.0001/acrefore-9780190201098-e-78"
+    }
+  ]
+}

@@ -62,6 +62,16 @@ Since the holdout is almost clean, H5 recall gates on four hand-made fixtures; t
 
 Two backups the PoC wrote (v1 plan I0.7), made 2026-12-10 by `e2e/make-backup-fixtures.test.ts` (run with `MAKE_FIXTURES=1`): `mla-9.quotato` and `chicago-17-notes.quotato`, one per style the PoC offers. Each holds a looked-up journal article (replayed `doi-10.1353_cj.2011.0009`), a typed telephone interview, and a typed source with the Joule PDF attached, three notes from it, one deleted, and the source's title edited. `*.summary.json` is `window.quotato.summary()` at backup time; `e2e/backup.test.ts` restores each file in an empty browser and expects that summary, so a later format change that can't read a PoC backup fails there.
 
+## checks/
+
+The fixtures for v1’s next six checks and for Q001 on the new kinds (plan I0.4, frozen 2026-12-10 before V7 builds them, PoC D4), apart from `holdout/`, whose test reads every file but the PoC’s `q00N.json` as a bibliography. Each file’s `about` states the rule its labels freeze:
+
+- `q004.json` (5 flagged, 5 quiet): passages from the Brown and *Crisis* PDFs that are someone else’s words inside the source, and look-alikes (the same passage with its speaker recorded, the author’s own words around a quoted phrase, an OCR stray quotation mark). Checked against pdftotext.
+- `q005.json` (6 / 5) title case, `q006.json` (5 / 5) malformed authors, `q007.json` (4 / 4) undated web sources, `q008.json` (4 / 5) a DOI hidden in a publisher URL: one change to a real holdout or golden entry, as in the PoC fixtures. Q005’s `apa7` cases wait for APA.
+- `q010.json` (3 / 4): NHD projects with sources missing primary or secondary.
+- `q001-v1.json` (26 / 30): every v1 golden input as a valid case in MLA 9, Chicago 17 and Chicago 18, and one field removed from each; one case shows Chicago 18 no longer needs the place of publication.
+- `holdout-labels.json`: the new codes’ labels on the PoC holdout’s entries, kept apart from the holdout files. Three real Q008 entries; everything else expects none of the new codes.
+
 ## passages.json
 
 120 anchoring passages, 20 per fixture PDF, picked with poppler's `pdftotext` (not Quotato's pipeline). 39 cross a hyphenated line break. Method and rules are in the file's `about`.
