@@ -42,6 +42,24 @@
 .q-root :where(h1, h2, h3) { text-wrap: balance; }
 /* One focus ring for everything, including controls built with all: unset. */
 .q-root :where(a, button, input, textarea, select, [tabindex]):focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+/* Bare elements, at zero specificity so any component class wins: screens not rebuilt yet still sit on the system. */
+:where(.q-root) :where(a) { color: var(--ink-1); text-decoration-color: var(--ink-3); text-underline-offset: 3px; }
+:where(.q-root) :where(a:hover) { text-decoration-color: currentColor; }
+:where(.q-root) :where(button) {
+  height: var(--control-h-sm); padding: 0 var(--space-2);
+  border: 0; border-radius: var(--radius-sm); background: var(--control); color: var(--ink-1);
+  font: var(--text-label); cursor: pointer;
+}
+:where(.q-root) :where(button:hover) { background: var(--control-hover); }
+:where(.q-root) :where(button[disabled]) { opacity: .45; cursor: default; }
+:where(.q-root) :where(input:not([type=checkbox], [type=radio], [type=file]), select, textarea) {
+  min-height: var(--control-h); padding: 0 var(--space-3);
+  border: 0; border-radius: var(--radius-sm); background: var(--field); color: var(--ink-1);
+  box-shadow: inset 0 0 0 1px var(--border-control); font: var(--text-body);
+}
+:where(.q-root) :where(textarea) { padding: var(--space-2) var(--space-3); }
+:where(.q-root) :where(input::placeholder, textarea::placeholder) { color: var(--ink-3); }
+:where(.q-root) :where(label) { color: var(--ink-2); font: var(--text-label); }
 /* Phosphor duotone 2.1.1 (MIT), inlined: the 0.2-opacity layer is the duotone fill, the rest is the regular-weight line. */
 .q-icon { width: 16px; height: 16px; flex: none; fill: currentColor; }
 

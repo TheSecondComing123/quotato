@@ -85,7 +85,7 @@ const pickedCount = $derived(questions.find((q) => q.id === picked?.id)?.count ?
 
 <style>
   .title { margin: 0; font: var(--text-large-title); letter-spacing: var(--tracking-large-title); }
-  .section { display: grid; gap: var(--space-3); max-width: 720px; }
+  .section { display: grid; gap: var(--space-3); }
   .heading { margin: 0; font: var(--text-heading); }
   .empty { margin: 0; color: var(--ink-2); max-width: var(--measure); }
   .why { margin: 0 0 var(--space-6); color: var(--ink-2); }

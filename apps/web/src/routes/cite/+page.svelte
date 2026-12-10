@@ -37,7 +37,7 @@ async function saveAsProject(e: SubmitEvent) {
 }
 </script>
 
-<main>
+<main class="cite">
   {#if quota.exceeded}<p role="alert">{strings.quotaExceeded}</p>{/if}
   <h1>{strings.quickCite}</h1>
 
@@ -56,3 +56,10 @@ async function saveAsProject(e: SubmitEvent) {
     </form>
   {/if}
 </main>
+
+<style>
+  /* Start's column until V1 folds Quick cite into Start. */
+  .cite { max-width: 720px; margin: 0 auto; padding: var(--space-12) var(--space-6); display: grid; gap: var(--space-4); }
+  .cite h1 { margin: 0; font: var(--text-large-title); letter-spacing: var(--tracking-large-title); }
+  form { display: flex; gap: var(--space-2); }
+</style>
