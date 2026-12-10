@@ -51,11 +51,16 @@ export const writeBackup = (projectId: string, b: Backup) =>
   localStorage.setItem(backupKey(projectId), JSON.stringify(b));
 
 // R14: ask once, on the first save, for storage the browser won't clear on its own; the answer is kept.
+// `persisted` is what the badge shows, so a grant on this page updates it in place.
+export const storage = $state<{ persisted: boolean | undefined }>({ persisted: undefined });
 let persistAsked = false;
 function askPersist() {
   if (persistAsked || localStorage.getItem('quotato:persist') !== null) return;
   persistAsked = true;
-  navigator.storage?.persist?.().then((granted) => localStorage.setItem('quotato:persist', String(granted)));
+  navigator.storage?.persist?.().then((granted) => {
+    storage.persisted = granted;
+    localStorage.setItem('quotato:persist', String(granted));
+  });
 }
 
 const sameBytes = (a: unknown, b: Uint8Array) =>
@@ -126,6 +131,7 @@ export class ProjectSession {
     await this.provider.whenSynced;
     if (this.doc.getMap('meta').size === 0) {
       createProject(this.doc, { id: this.projectId, title: this.newTitle, style: 'mla-9' });
+      askPersist();
     }
     this.watch();
     this.trackSaves(this.provider);
@@ -141,9 +147,6 @@ export class ProjectSession {
       if (origin === provider || !provider.db || this.provider !== provider) return;
       this.saving++;
       this.edits++;
-      const backup = readBackup(this.projectId);
-      if (backup) writeBackup(this.projectId, { ...backup, edits: backup.edits + 1 });
-      askPersist();
       const tx = provider.db.transaction('updates');
       const last = tx.objectStore('updates').openCursor(null, 'prev');
       let stored = false;
@@ -158,6 +161,14 @@ export class ProjectSession {
         this.saving--;
         this.unsaved = true;
       };
+      // After the save is tracked, so a refused localStorage write can't leave it pending.
+      try {
+        const backup = readBackup(this.projectId);
+        if (backup) writeBackup(this.projectId, { ...backup, edits: backup.edits + 1 });
+        askPersist();
+      } catch (e) {
+        if (!quotaCheck(e)) throw e;
+      }
     });
   }
 

@@ -3,7 +3,6 @@ import { type Files, type Imported, type PageText, summarize } from '@quotato/co
 import { uuidv7 } from '@quotato/core/model/id';
 import type { BlobRef } from '@quotato/core/model/types';
 import { IMPORT, readSource } from '@quotato/core/model/ydoc';
-import { IndexeddbPersistence } from 'y-indexeddb';
 import * as Y from 'yjs';
 import { forgetFiles, getBytes, getPageText, putBytes, putPageText } from './storage/files.ts';
 import { dbName, type ProjectSession, readSnapshot, writeBackup } from './storage/project.svelte.ts';
@@ -81,6 +80,38 @@ export async function backUp(session: ProjectSession): Promise<Result<{ missing:
   return ok({ missing: r.value.missing.length });
 }
 
+// The row y-indexeddb writes first when it creates a project's database (its stores, then the whole
+// state), through a transaction whose failure is reported: y-indexeddb's whenSynced never settles when
+// the open fails.
+function writeDoc(projectId: string, doc: Y.Doc): Promise<void> {
+  return new Promise((resolve, reject) => {
+    const open = indexedDB.open(dbName(projectId));
+    open.onupgradeneeded = () => {
+      open.result.createObjectStore('updates', { autoIncrement: true });
+      open.result.createObjectStore('custom');
+    };
+    open.onerror = () => reject(open.error);
+    open.onsuccess = () => {
+      const db = open.result;
+      try {
+        const tx = db.transaction('updates', 'readwrite');
+        tx.objectStore('updates').add(Y.encodeStateAsUpdate(doc));
+        tx.oncomplete = () => {
+          db.close();
+          resolve();
+        };
+        tx.onabort = () => {
+          db.close();
+          reject(tx.error);
+        };
+      } catch (e) {
+        db.close();
+        reject(e);
+      }
+    };
+  });
+}
+
 const exists = async (projectId: string) => (await indexedDB.databases()).some((d) => d.name === dbName(projectId));
 
 type Opened = { projectId: string; copy: boolean; missing: number };
@@ -102,10 +133,7 @@ export async function openBackup(file: File): Promise<Result<Opened>> {
     try {
       for (const [sha, data] of blobs) await putBytes(projectId, sha, data.buffer as ArrayBuffer);
       for (const t of pagetext) await putPageText(projectId, t.sha, t.extractor, t.pages);
-      // y-indexeddb stores the doc's whole state as its first row when it opens the database.
-      const provider = new IndexeddbPersistence(dbName(projectId), doc);
-      await provider.whenSynced;
-      await provider.destroy();
+      await writeDoc(projectId, doc);
       const back = new Y.Doc();
       await readSnapshot(projectId, back);
       if (!Y.equalSnapshots(Y.snapshot(back), Y.snapshot(doc)))
