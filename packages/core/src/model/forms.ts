@@ -110,8 +110,8 @@ export function formToCsl(f: FormFields): Record<(typeof OWNED)[number], unknown
     });
     return csl;
   }
-  // CMOS short title: the main title, before the subtitle.
-  const short = title?.includes(': ') ? title.slice(0, title.indexOf(': ')) : undefined;
+  // CMOS short title: the main title, before the subtitle. Sanitized again, since the cut can split a tag.
+  const short = title?.includes(': ') ? sanitize(title.slice(0, title.indexOf(': '))) : undefined;
   Object.assign(csl, { title, 'title-short': short, volume: t(f.volume), URL: t(f.url) });
   if (f.kind === 'book') {
     Object.assign(csl, {
@@ -165,7 +165,8 @@ export function sourceToForm(s: Pick<Source, 'csl' | 'ids'>): FormFields {
 // lookup state, so a failed one stops offering the form.
 export function saveForm(doc: Y.Doc, f: FormFields, sourceId?: ID): ID {
   const csl = formToCsl(f);
-  const doi = csl.DOI as string | undefined;
+  // The DOI as detected, not as escaped for CSL, so a paste of the same DOI still finds this source.
+  const doi = csl.DOI ? detect(f.doi)?.value : undefined;
   const isbn = csl.ISBN as string | undefined;
   const ids = { ...(doi && { doi }), ...(isbn && { isbn: [isbn] }) };
   let id = sourceId ?? '';

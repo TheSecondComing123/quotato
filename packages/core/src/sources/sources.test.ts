@@ -175,6 +175,11 @@ describe('ingest', () => {
     expect(new Set(Object.values(ingested.value.provenance))).toEqual(new Set(['openlibrary']));
   });
 
+  it('a short title cut through a tag is still clean markup (N4)', () => {
+    const r = ingest({ id: 'x', type: 'book', title: '<i>Gone: With</i> the Wind' }, 'crossref');
+    expect(r.ok && r.value.csl['title-short']).toBe('<i>Gone</i>');
+  });
+
   it('sanitizes every string, names and dates included', () => {
     const r = ingest(
       {

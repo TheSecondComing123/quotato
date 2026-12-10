@@ -136,7 +136,7 @@ function openLibrary(raw: Obj): Result<Omit<CslItem, 'id'>> {
 function lookupRules(csl: Omit<CslItem, 'id'>): Omit<CslItem, 'id'> {
   const title = typeof csl.title === 'string' ? csl.title : '';
   const colon = title.search(/:(?![^<]*>)/); // not the one in <span style="font-variant:small-caps;">
-  if (colon > 0) csl['title-short'] = title.slice(0, colon).trim(); // N4
+  if (colon > 0) csl['title-short'] = sanitize(title.slice(0, colon).trim()); // N4; the cut can split a tag
   // N6: books and chapters cite the year; everything else up to the month.
   const issued = csl.issued as CslDate | undefined;
   if (issued?.['date-parts']) {

@@ -3,6 +3,7 @@ import * as Y from 'yjs';
 import chicago17 from '../../../fixtures/golden/chicago17.json';
 import mla9 from '../../../fixtures/golden/mla9.json';
 import { createCiter, type Locator, type Mode } from '../cite/render';
+import { detect } from '../sources/detect';
 import { sanitize } from '../sources/sanitize';
 import { emptyForm, type FormFields, type FormKind, formToCsl, saveForm, sourceToForm } from './forms';
 import type { CslItem, StyleId } from './types';
@@ -228,6 +229,21 @@ describe('saveForm', () => {
     for (const v of [csl?.title, csl?.publisher]) expect(sanitize(v as string)).toBe(v);
     const f = sourceToForm(readSource(doc, id) as never);
     expect(f).toMatchObject({ title: 'Tom & Jerry <3', people: [p('Ann', 'Smith & Sons')] });
+  });
+
+  it('a short title cut through a tag is still clean markup', () => {
+    const csl = formToCsl({ ...emptyForm('book'), title: '<i>Gone: </i>Wind' });
+    expect(csl['title-short']).toBe('<i>Gone</i>');
+  });
+
+  it('keeps the DOI as detected for identity and escapes it only in CSL', () => {
+    const doi = '10.1002/(SICI)1097-4636(199706)35:4<417::AID-JBM1>3.0.CO;2-K';
+    const doc = new Y.Doc();
+    const id = saveForm(doc, { ...emptyForm('article-journal'), title: 'T', doi });
+    const s = readSource(doc, id);
+    expect(s?.ids.doi).toBe(detect(doi)?.value);
+    expect(s?.csl.DOI).toBe(sanitize(s?.csl.DOI as string));
+    expect(s?.csl.DOI).toContain('&lt;417');
   });
 
   it('a single name is a literal', () => {

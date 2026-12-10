@@ -57,12 +57,78 @@ export const projectSchema = {
   },
 } as const;
 
+// The CSL variables the app reads as structures (the form, checks, citeproc): names and dates.
+const str = { type: 'string' };
+const nameList = {
+  type: 'array',
+  items: {
+    type: 'object',
+    properties: {
+      family: str,
+      given: str,
+      literal: str,
+      suffix: str,
+      'dropping-particle': str,
+      'non-dropping-particle': str,
+    },
+  },
+};
+const datePart = { anyOf: [{ type: 'integer' }, { type: 'string' }] };
+const date = {
+  type: 'object',
+  properties: {
+    'date-parts': { type: 'array', items: { type: 'array', items: datePart } },
+    season: datePart,
+    literal: str,
+    raw: str,
+  },
+};
+const NAMES = [
+  'author',
+  'chair',
+  'collection-editor',
+  'compiler',
+  'composer',
+  'container-author',
+  'contributor',
+  'curator',
+  'director',
+  'editor',
+  'editorial-director',
+  'editor-translator',
+  'executive-producer',
+  'guest',
+  'host',
+  'illustrator',
+  'interviewer',
+  'narrator',
+  'organizer',
+  'original-author',
+  'performer',
+  'producer',
+  'recipient',
+  'reviewed-author',
+  'script-writer',
+  'series-creator',
+  'translator',
+] as const;
+const DATES = ['accessed', 'available-date', 'event-date', 'issued', 'original-date', 'submitted'] as const;
+
 export const sourceSchema = {
   type: 'object',
   required: ['id', 'csl', 'provenance', 'ids', 'blobs', 'annotation', 'createdAt', 'updatedAt'],
   properties: {
     id,
-    csl: { type: 'object', required: ['id', 'type'], properties: { id, type: { type: 'string' } } },
+    csl: {
+      type: 'object',
+      required: ['id', 'type'],
+      properties: {
+        id,
+        type: str,
+        ...Object.fromEntries(NAMES.map((k) => [k, nameList])),
+        ...Object.fromEntries(DATES.map((k) => [k, date])),
+      },
+    },
     provenance: { type: 'object', additionalProperties: { type: 'string' } },
     ids: {
       type: 'object',

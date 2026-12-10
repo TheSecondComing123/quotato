@@ -254,6 +254,12 @@ describe('hostile files are rejected (R13)', () => {
     (plainCsl.getMap('sources').get(id) as Y.Map<unknown>).set('csl', { id, type: 'book' });
     await rejects(pack(plainCsl), 'F012');
 
+    for (const bad of [{ author: 'Smith' }, { author: [{ family: 5 }] }, { issued: { 'date-parts': 2020 } }]) {
+      const doc = bare();
+      createSource(doc, { csl: { type: 'book', ...bad } as never });
+      await rejects(pack(doc), 'F012');
+    }
+
     const otherId = bare();
     await rejects(pack(otherId, {}, { projectId: uuidv7() }), 'F012');
   });
