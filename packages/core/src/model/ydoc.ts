@@ -227,7 +227,7 @@ export const filedUnder = (doc: Y.Doc, note: Note): ID[] => Object.keys(note.que
 const earliestFiled = (doc: Y.Doc, note: Y.Map<unknown>, except: ID): ID | undefined =>
   Object.entries((note.get('questions') as Y.Map<unknown>).toJSON() as Note['questions'])
     .filter(([id]) => id !== except && isLive(doc, id))
-    .sort(([, a], [, b]) => (a.filedAt < b.filedAt ? -1 : 1))[0]?.[0];
+    .sort(([x, a], [y, b]) => (a.filedAt !== b.filedAt ? (a.filedAt < b.filedAt ? -1 : 1) : x < y ? -1 : 1))[0]?.[0];
 
 // The first question a note is filed under becomes its primary.
 export function fileNote(doc: Y.Doc, noteId: ID, questionId: ID) {

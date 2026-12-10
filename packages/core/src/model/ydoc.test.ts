@@ -1,5 +1,5 @@
 import Ajv from 'ajv';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import * as Y from 'yjs';
 import { uuidv7 } from './id';
 import { noteSchema, projectSchema, questionSchema, sourceSchema } from './schema';
@@ -212,6 +212,19 @@ describe('questions', () => {
     expect(readNote(doc, note)?.primaryQuestionId).toBe(q3); // q2 was filed earlier but is deleted
     unfileNote(doc, note, q3);
     expect(readNote(doc, note)?.primaryQuestionId).toBeUndefined(); // only deleted ones left
+  });
+  it('two filings in the same millisecond hand primary on by question id', () => {
+    vi.useFakeTimers({ now: Date.UTC(2026, 11, 10) });
+    try {
+      const doc = new Y.Doc();
+      const note = createNote(doc, { sourceId: createSource(doc, { csl: book }) });
+      const [q1, q2, q3] = ['a', 'b', 'c'].map((t) => createQuestion(doc, t)).sort() as [string, string, string];
+      for (const q of [q1, q3, q2]) fileNote(doc, note, q);
+      deleteQuestion(doc, q1);
+      expect(readNote(doc, note)?.primaryQuestionId).toBe(q2);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
 
