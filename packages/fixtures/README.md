@@ -46,6 +46,8 @@ v1 adds three files for the new source kinds (v1 plan I0.2, frozen 2026-12-10, n
 - `chicago17-v1.json` (9 cases): the booklet examples S0 didn't use (map, two videos, a magazine in a database) and the Turabian 9 quick guide (newspaper in a database, music video, audio interview). A museum photograph and an artifact are derived from the booklet's image template; `noteShortAt` (a short note citing a time stamp) is derived.
 - `chicago18.json` (3 cases): Chicago 17 cases the 18th edition's published change list rewrites (13.23 et al. in notes, 8.160 five-letter prepositions), plus one control. Rules that only make an element optional aren't applied (VD4).
 
+`copy.json` (4 cases, v1 plan I0.3): what one copy puts on the clipboard. A Chicago short-note copy, MLA's `qtd. in` (copied from the MLA Style Center), and Chicago's `quoted in` in full and short form over a real quote in the Souls fixture (derived). APA's copy cases wait for V9: apastyle.apa.org answers scripts with a CAPTCHA.
+
 ## holdout/
 
 151 bibliography entries from 10 MLA-selected student essays (2022–2026) and MNHS's NHD sample bibliography, transcribed into CSL-JSON as written, mistakes kept. Each entry has `asWritten`, `csl`, `proposed` labels (Q001 / Q003 / Q009 only) and `otherMistakes`. Labels: 1 × Q001, 0 × Q003, 0 × Q009. These essays are edited models, so the set measures false flags well and recall barely.

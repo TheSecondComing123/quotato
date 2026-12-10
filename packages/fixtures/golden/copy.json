@@ -1,0 +1,202 @@
+{
+  "about": "Copy goldens for v1 (plan I0.3): what one copy puts on the clipboard, as HTML; plain text is the HTML with tags removed and </p><p> turned into a blank line (as notes.json). Layout follows notes.json: MLA is the quote, then the parenthetical, with the closing period after it; Chicago is the quote as one paragraph, then the note. MLA's indirect case is copied from the MLA Style Center. No free official source shows Chicago's 'quoted in' or a shortened copy, so those are derived and name their rule. APA cases (a quote with its locator, 'as cited in', a personal interview left out of the reference list) are not here yet: apastyle.apa.org answers scripts and the in-app browser with a CAPTCHA, which Quotato's tools don't solve. They are V9's (plan V9 step 1) and get frozen with APA's other goldens there. An APA interview 'in an NHD project' (plan I0.3) has no case: NHD accepts MLA or Chicago only (affiliate summaries of the rule book; owner check I0.1), so an NHD project is never APA.",
+  "sources": {
+    "mla-indirect": "https://style.mla.org/citing-indirect-sources/"
+  },
+  "cases": [
+    {
+      "id": "copy-chicago-short-du-bois",
+      "style": "chicago-17-notes",
+      "mode": "noteShort",
+      "pdf": "souls-of-black-folk-1903.pdf",
+      "physicalPage": 133,
+      "pageOffset": -16,
+      "quote": "He is six feet in height, with a sober face that smiles gravely.",
+      "source": {
+        "id": "dubois",
+        "type": "book",
+        "author": [
+          {
+            "family": "Du Bois",
+            "given": "W. E. B."
+          }
+        ],
+        "title": "The Souls of Black Folk: Essays and Sketches",
+        "publisher": "A. C. McClurg",
+        "publisher-place": "Chicago",
+        "issued": {
+          "date-parts": [
+            [
+              1903
+            ]
+          ]
+        }
+      },
+      "locator": {
+        "label": "page",
+        "value": "117"
+      },
+      "html": "<p>“He is six feet in height, with a sober face that smiles gravely.”</p><p>Du Bois, <i>The Souls of Black Folk</i>, 117.</p>",
+      "derived": [
+        "short note: author's surname, short title, page, as chi-kershaw-book-one-author's short note; the short title is the title before its colon (derived.json N4)"
+      ],
+      "notes": "The Short half of notes.json note-du-bois-book-offset, whose Full copy is there."
+    },
+    {
+      "id": "copy-mla-indirect-pope",
+      "style": "mla-9",
+      "mode": "inText",
+      "quote": "A little learning is a dang’rous thing",
+      "speaker": {
+        "name": "Alexander Pope"
+      },
+      "source": {
+        "id": "damrosch",
+        "type": "book",
+        "author": [
+          {
+            "family": "Damrosch",
+            "given": "Leopold",
+            "suffix": "Jr."
+          }
+        ],
+        "title": "The Imaginative World of Alexander Pope",
+        "publisher": "University of California Press",
+        "issued": {
+          "date-parts": [
+            [
+              1987
+            ]
+          ]
+        }
+      },
+      "locator": {
+        "label": "page",
+        "value": "239"
+      },
+      "html": "“A little learning is a dang’rous thing” (Alexander Pope qtd. in Damrosch 239).",
+      "entry": "Damrosch, Leopold, Jr. <i>The Imaginative World of Alexander Pope</i>. U of California P, 1987.",
+      "derived": [
+        "publisher typed in full and shortened by MLA's rule (derived.json render rules); the page prints 'U of California P'"
+      ],
+      "notes": "The page's second form, with the speaker in the parenthetical: a copied quote can't count on the sentence around it naming Pope. Only Damrosch is in the works-cited list; Pope has no stub in MLA."
+    },
+    {
+      "id": "copy-chicago-indirect-washington-full",
+      "style": "chicago-17-notes",
+      "mode": "noteFull",
+      "pdf": "souls-of-black-folk-1903.pdf",
+      "physicalPage": 58,
+      "pageOffset": -16,
+      "quote": "In all things purely social we can be as separate as the five fingers, and yet one as the hand in all things essential to mutual progress.",
+      "speaker": {
+        "name": "Booker T. Washington"
+      },
+      "original": {
+        "author": [
+          {
+            "family": "Washington",
+            "given": "Booker T."
+          }
+        ],
+        "title": "Atlanta Exposition Address",
+        "issued": {
+          "date-parts": [
+            [
+              1895
+            ]
+          ]
+        }
+      },
+      "source": {
+        "id": "dubois",
+        "type": "book",
+        "author": [
+          {
+            "family": "Du Bois",
+            "given": "W. E. B."
+          }
+        ],
+        "title": "The Souls of Black Folk: Essays and Sketches",
+        "publisher": "A. C. McClurg",
+        "publisher-place": "Chicago",
+        "issued": {
+          "date-parts": [
+            [
+              1903
+            ]
+          ]
+        }
+      },
+      "locator": {
+        "label": "page",
+        "value": "42"
+      },
+      "html": "<p>“In all things purely social we can be as separate as the five fingers, and yet one as the hand in all things essential to mutual progress.”</p><p>Booker T. Washington, “Atlanta Exposition Address,” 1895, quoted in W. E. B. Du Bois, <i>The Souls of Black Folk: Essays and Sketches</i> (Chicago: A. C. McClurg, 1903), 42.</p>",
+      "bibliography": [
+        "Du Bois, W. E. B. <i>The Souls of Black Folk: Essays and Sketches</i>. Chicago: A. C. McClurg, 1903."
+      ],
+      "derived": [
+        "every mode: CMOS's pattern for a source quoted in another, the original's citation, then 'quoted in', then the secondary source's full note with the page; the stub holds only author, title and year (design OriginalStub), so the original is cited from those, title in quotation marks",
+        "bibliography: the secondary source only, the work the student read"
+      ],
+      "notes": "Du Bois quotes Washington's 1895 Atlanta speech on printed p. 42 (physical 58, the fixture's offset of -16). The quote is Du Bois's wording; the page's OCR is garbled, so the text was set from the page image, not the text layer. Whether an NHD bibliography also lists the original as a primary source is NHD's rule (rule book on primary sources found in secondary material; owner check I0.1)."
+    },
+    {
+      "id": "copy-chicago-indirect-washington-short",
+      "style": "chicago-17-notes",
+      "mode": "noteShort",
+      "pdf": "souls-of-black-folk-1903.pdf",
+      "physicalPage": 58,
+      "pageOffset": -16,
+      "quote": "In all things purely social we can be as separate as the five fingers, and yet one as the hand in all things essential to mutual progress.",
+      "speaker": {
+        "name": "Booker T. Washington"
+      },
+      "original": {
+        "author": [
+          {
+            "family": "Washington",
+            "given": "Booker T."
+          }
+        ],
+        "title": "Atlanta Exposition Address",
+        "issued": {
+          "date-parts": [
+            [
+              1895
+            ]
+          ]
+        }
+      },
+      "source": {
+        "id": "dubois",
+        "type": "book",
+        "author": [
+          {
+            "family": "Du Bois",
+            "given": "W. E. B."
+          }
+        ],
+        "title": "The Souls of Black Folk: Essays and Sketches",
+        "publisher": "A. C. McClurg",
+        "publisher-place": "Chicago",
+        "issued": {
+          "date-parts": [
+            [
+              1903
+            ]
+          ]
+        }
+      },
+      "locator": {
+        "label": "page",
+        "value": "42"
+      },
+      "html": "<p>“In all things purely social we can be as separate as the five fingers, and yet one as the hand in all things essential to mutual progress.”</p><p>Washington, “Atlanta Exposition Address,” quoted in Du Bois, <i>The Souls of Black Folk</i>, 42.</p>",
+      "derived": [
+        "every mode: both halves shortened as Chicago shortens each alone (surname, short title), joined by 'quoted in'"
+      ]
+    }
+  ]
+}
