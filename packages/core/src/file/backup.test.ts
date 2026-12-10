@@ -1,0 +1,404 @@
+import { strToU8, type Zippable, zipSync } from 'fflate';
+import { describe, expect, it } from 'vitest';
+import * as Y from 'yjs';
+import { dismiss, snapshot } from '../checks/engine';
+import { check } from '../checks/rules';
+import type { QErrorCode } from '../errors';
+import { emptyForm, saveForm } from '../model/forms';
+import { uuidv7 } from '../model/id';
+import {
+  addBlobRef,
+  createNote,
+  createProject,
+  createSource,
+  MIN_CLIENT_VERSION,
+  SCHEMA_VERSION,
+  setCsl,
+  tombstone,
+} from '../model/ydoc';
+import { canonical, exportBackup, type Files, importBackup, LIMITS, sha256, summarize } from './backup';
+import { badge, STALE_EDITS, STALE_MS } from './badge';
+
+const blob = (b: Uint8Array) => new Blob([b as Uint8Array<ArrayBuffer>]);
+const pdf = strToU8('%PDF-1.7 a small file\n%%EOF');
+const pages = ['First page & more', 'Second page'];
+
+// A project with everything H4 names: a typed source with an escaped "&", an edited field, a file with page
+// text, a highlight note, a long typed quote, a deleted note and a dismissed finding.
+async function project() {
+  const doc = new Y.Doc();
+  createProject(doc, { id: uuidv7(), title: 'History Day', style: 'mla-9' });
+  const book = saveForm(doc, { ...emptyForm('book'), title: 'Tom & Jerry', people: [{ given: 'A', family: 'B' }] });
+  const article = createSource(doc, {
+    csl: { type: 'article-journal', title: 'Old' },
+    provenance: { title: 'crossref' },
+  });
+  setCsl(doc, article, 'title', 'Edited', 'typed');
+  const sha = await sha256(pdf);
+  const pageText = { extractor: 1, sha256: await sha256(strToU8(JSON.stringify(pages))) };
+  addBlobRef(doc, book, {
+    sha256: sha,
+    mime: 'application/pdf',
+    bytes: pdf.length,
+    name: 'a.pdf',
+    pageOffset: 4,
+    pageText,
+  });
+  createNote(doc, {
+    sourceId: book,
+    evidence: {
+      quote: 'First page',
+      selectors: [
+        { type: 'PageSelector', page: 1, extractor: 1 },
+        { type: 'TextPositionSelector', start: 0, end: 10 },
+        { type: 'TextQuoteSelector', exact: 'First page', prefix: '', suffix: ' & more' },
+      ],
+      locator: { label: 'page', value: '5' },
+      blob: sha,
+    },
+  });
+  createNote(doc, { sourceId: article, evidence: { quote: 'x'.repeat(6000), selectors: [] } });
+  tombstone(doc, 'note', createNote(doc, { sourceId: article, thinking: { kind: 'idea', text: 'hmm', blind: false } }));
+  const [finding] = check(snapshot(doc));
+  if (finding) dismiss(doc, snapshot(doc), finding);
+  const files: Files = { blobs: new Map([[sha, pdf]]), pagetext: [{ sha, extractor: 1, pages }] };
+  return { doc, files, sha, book };
+}
+
+const update = (doc: Y.Doc) => Y.encodeStateAsUpdateV2(doc);
+
+async function rejects(file: Uint8Array | Blob, code: QErrorCode, limits = LIMITS) {
+  const r = await importBackup(file instanceof Blob ? file : blob(file), undefined, limits);
+  expect(r.ok ? 'imported' : r.error).toMatchObject({ code });
+}
+
+// A hand-built archive around a doc, for files the exporter would never write.
+function pack(doc: Y.Doc, extra: Zippable = {}, manifest: object = {}) {
+  const meta = doc.getMap('meta');
+  return zipSync(
+    {
+      'manifest.json': strToU8(
+        JSON.stringify({
+          format: 'quotato',
+          formatVersion: 1,
+          schemaVersion: SCHEMA_VERSION,
+          minClientVersion: MIN_CLIENT_VERSION,
+          appVersion: '0.1.0',
+          projectId: meta.get('id'),
+          title: meta.get('title'),
+          exportedAt: 'now',
+          ...manifest,
+        }),
+      ),
+      'doc.yjs': update(doc),
+      ...extra,
+    },
+    { level: 0 },
+  );
+}
+
+const bare = () => {
+  const doc = new Y.Doc();
+  createProject(doc, { id: uuidv7(), title: 'T', style: 'mla-9' });
+  return doc;
+};
+
+// Offsets of each entry's central-directory record and local header, for patching.
+function layout(zip: Uint8Array) {
+  const v = new DataView(zip.buffer, zip.byteOffset, zip.byteLength);
+  const eocd = zip.length - 22;
+  const out = new Map<string, { cd: number; local: number }>();
+  let p = v.getUint32(eocd + 16, true);
+  for (let n = v.getUint16(eocd + 10, true); n > 0; n--) {
+    const len = v.getUint16(p + 28, true);
+    const name = String.fromCharCode(...zip.subarray(p + 46, p + 46 + len));
+    out.set(name, { cd: p, local: v.getUint32(p + 42, true) });
+    p += 46 + len + v.getUint16(p + 30, true) + v.getUint16(p + 32, true);
+  }
+  return { v, out, eocd };
+}
+
+describe('round trip (H4)', () => {
+  it('a backup reads back equal: state vector, delete set, every record, every file and page text', async () => {
+    const { doc, files } = await project();
+    const r = await exportBackup(update(doc), files, '2026-12-09T00:00:00Z');
+    if (!r.ok) throw new Error(r.error.code);
+    expect(r.value.missing).toEqual([]);
+    const back = await importBackup(blob(r.value.zip));
+    if (!back.ok) throw new Error(`${back.error.code} ${back.error.detail}`);
+    expect(canonical(await summarize(back.value.doc, back.value))).toBe(canonical(await summarize(doc, files)));
+    expect(back.value.doc.getMap('notes').size).toBe(3); // the deleted note travels as a tombstone
+    expect(Object.keys(back.value.doc.getMap('dismissed').toJSON())).toHaveLength(1);
+  });
+
+  it('a file this device no longer has is left out and comes back as missing', async () => {
+    const { doc, files, sha } = await project();
+    const r = await exportBackup(update(doc), { blobs: new Map(), pagetext: files.pagetext }, 'now');
+    if (!r.ok) throw new Error(r.error.code);
+    expect(r.value.missing).toEqual([sha]);
+    const back = await importBackup(blob(r.value.zip));
+    expect(back.ok && back.value.missing).toEqual([sha]);
+  });
+
+  it('files and page text nothing refers to are dropped', async () => {
+    const doc = bare();
+    const stray = await sha256(strToU8('stray'));
+    const back = await importBackup(
+      blob(pack(doc, { [`blobs/${stray}`]: strToU8('stray'), [`pagetext/${stray}.e1.json`]: strToU8('[]') })),
+    );
+    expect(back.ok && [back.value.blobs.size, back.value.pagetext.length]).toEqual([0, 0]);
+  });
+});
+
+describe('hostile files are rejected (R13)', () => {
+  it('not a zip, or cut short', async () => {
+    await rejects(strToU8('just text'), 'F001');
+    const zip = pack(bare());
+    await rejects(zip.subarray(0, zip.length - 5), 'F001');
+  });
+
+  it('a zip that is not a Quotato backup', async () => {
+    await rejects(zipSync({ 'README.txt': strToU8('hi') }), 'F001');
+    await rejects(pack(bare(), {}, { format: 'other' }), 'F001');
+  });
+
+  it('corrupt: a changed byte, bad deflate, a local header that disagrees, junk before the first entry', async () => {
+    const zip = pack(bare());
+    const { out } = layout(zip);
+    const flipped = zip.slice();
+    const at = (out.get('doc.yjs')?.local as number) + 30 + 'doc.yjs'.length + 3;
+    flipped[at] = (flipped[at] as number) ^ 0xff;
+    await rejects(flipped, 'F002');
+
+    const text = strToU8(Array.from({ length: 2000 }, (_, i) => (i * 7919).toString(36)).join(','));
+    const deflated = zipSync({ 'manifest.json': strToU8('{}'), 'notes.json': [text, { level: 6 }] });
+    const d = layout(deflated);
+    const garbled = deflated.slice();
+    garbled.fill(
+      0xff,
+      (d.out.get('notes.json')?.local as number) + 30 + 10,
+      (d.out.get('notes.json')?.local as number) + 50,
+    );
+    await rejects(garbled, 'F002');
+
+    const renamed = zip.slice();
+    renamed[(out.get('doc.yjs')?.local as number) + 30] = 'x'.charCodeAt(0);
+    await rejects(renamed, 'F002');
+
+    const shifted = new Uint8Array(zip.length + 4);
+    shifted.set(zip, 4);
+    await rejects(shifted, 'F002');
+  });
+
+  it('encryption, ZIP64 and other compression methods', async () => {
+    const zip = pack(bare());
+    const { v, out, eocd } = layout(zip);
+    const cd = out.get('doc.yjs')?.cd as number;
+    const patched = (f: (d: DataView) => void) => {
+      const z = zip.slice();
+      f(new DataView(z.buffer));
+      return z;
+    };
+    await rejects(
+      patched((d) => d.setUint16(cd + 8, v.getUint16(cd + 8, true) | 1, true)),
+      'F007',
+    );
+    await rejects(
+      patched((d) => d.setUint32(cd + 20, 0xffffffff, true)),
+      'F007',
+    );
+    await rejects(
+      patched((d) => d.setUint16(cd + 10, 12, true)),
+      'F007',
+    );
+    await rejects(
+      patched((d) => d.setUint16(eocd + 10, 0xffff, true)),
+      'F007',
+    );
+  });
+
+  it('names off the allowlist: traversal, absolute, backslash, unknown, duplicate', async () => {
+    for (const name of ['../doc.yjs', '/etc/passwd', 'blobs\\x', 'evil.js', 'blobs/../../x', 'pagetext/ab.e1.json']) {
+      await rejects(pack(bare(), { [name]: strToU8('x') }), 'F008');
+    }
+    const a = `blobs/${'a'.repeat(64)}`;
+    const b = `blobs/${'b'.repeat(64)}`;
+    const zip = pack(bare(), { [a]: strToU8('1'), [b]: strToU8('2') });
+    const { out } = layout(zip);
+    for (const at of [(out.get(b)?.cd as number) + 46, (out.get(b)?.local as number) + 30]) zip.set(strToU8(a), at);
+    await rejects(zip, 'F008');
+  });
+
+  it('a document that builds on updates it does not carry', async () => {
+    const doc = bare();
+    const before = Y.encodeStateVector(doc);
+    createSource(doc, { csl: { type: 'book', title: 'Later' } });
+    const zip = pack(bare(), {}, {});
+    const partial = pack(doc, { 'doc.yjs': Y.encodeStateAsUpdateV2(doc, before) });
+    await rejects(partial, 'F011');
+    await rejects(pack(bare(), { 'doc.yjs': strToU8('not yjs at all') }), 'F011');
+    expect((await importBackup(blob(zip))).ok).toBe(true);
+  });
+
+  it('records in the wrong shape', async () => {
+    const wrongStyle = bare();
+    wrongStyle.getMap('meta').set('style', 'apa');
+    await rejects(pack(wrongStyle), 'F012');
+
+    const orphan = bare();
+    createNote(orphan, { sourceId: uuidv7(), evidence: { quote: 'q', selectors: [] } });
+    await rejects(pack(orphan), 'F012');
+
+    const plainCsl = bare();
+    const id = createSource(plainCsl, { csl: { type: 'book' } });
+    (plainCsl.getMap('sources').get(id) as Y.Map<unknown>).set('csl', { id, type: 'book' });
+    await rejects(pack(plainCsl), 'F012');
+
+    const otherId = bare();
+    await rejects(pack(otherId, {}, { projectId: uuidv7() }), 'F012');
+  });
+
+  it('markup outside citeproc’s subset in a citation field (R4)', async () => {
+    for (const csl of [
+      { type: 'book', title: '<img src=x onerror=alert(1)>' },
+      { type: 'book', author: [{ family: '<svg onload=alert(1)>' }] },
+      { type: 'book', title: 'raw & unescaped' },
+    ]) {
+      const doc = bare();
+      createSource(doc, { csl });
+      await rejects(pack(doc), 'F013');
+    }
+  });
+
+  it('made by a newer Quotato', async () => {
+    await rejects(pack(bare(), {}, { formatVersion: 2 }), 'F009');
+    await rejects(pack(bare(), {}, { minClientVersion: '9.0.0' }), 'F009');
+    const doc = bare();
+    doc.getMap('meta').set('minClientVersion', '0.10.0');
+    await rejects(pack(doc), 'F009');
+  });
+
+  it('a file or page text that does not match its hash or size', async () => {
+    const { doc, sha } = await project();
+    const pt = `pagetext/${sha}.e1.json`;
+    await rejects(pack(doc, { [`blobs/${sha}`]: strToU8('%PDF-1.7 something else') }), 'F010');
+    await rejects(pack(doc, { [`blobs/${sha}`]: pdf, [pt]: strToU8('["tampered"]') }), 'F010');
+  });
+});
+
+describe('caps (R13)', () => {
+  it('each cap passes at its limit and fails one over', async () => {
+    const doc = bare();
+    const zip = pack(doc, { 'README.txt': strToU8('x'.repeat(100)) });
+    const sizes = layout(zip);
+    const total = [...sizes.out.keys()].reduce(
+      (a, n) => a + sizes.v.getUint32((sizes.out.get(n)?.cd as number) + 24, true),
+      0,
+    );
+    const docLen = update(doc).length;
+    const at = (o: Partial<typeof LIMITS>) => ({ ...LIMITS, ...o });
+    expect((await importBackup(blob(zip), undefined, at({ total, doc: docLen, entries: 3 }))).ok).toBe(true);
+    await rejects(zip, 'F003', at({ total: total - 1 }));
+    await rejects(zip, 'F004', at({ doc: docLen - 1 }));
+    await rejects(zip, 'F005', at({ entries: 2 }));
+  });
+
+  it('a bomb is refused before anything is inflated', async () => {
+    const bomb = zipSync({
+      'manifest.json': strToU8('{}'),
+      'README.txt': [new Uint8Array(50 * 1024 * 1024), { level: 9 }],
+    });
+    await rejects(bomb, 'F006');
+    await rejects(pack(bare(), { 'doc.yjs': new Uint8Array(LIMITS.doc + 1) }), 'F004');
+  });
+
+  it('5,000 entries pass and 5,001 fail', async () => {
+    const extra = (n: number) =>
+      Object.fromEntries(
+        Array.from({ length: n }, (_, i) => [`blobs/${i.toString(16).padStart(64, '0')}`, strToU8('x')]),
+      );
+    expect((await importBackup(blob(pack(bare(), extra(LIMITS.entries - 2))))).ok).toBe(true);
+    await rejects(pack(bare(), extra(LIMITS.entries - 1)), 'F005');
+  });
+
+  it('a valid backup of exactly 300 MB unpacked imports, one byte more fails', { timeout: 120_000 }, async () => {
+    const big = new Uint8Array(LIMITS.total);
+    const doc = bare();
+    const id = createSource(doc, { csl: { type: 'book' } });
+    const build = async (len: number) => {
+      const data = big.subarray(0, len);
+      const d = new Y.Doc();
+      Y.applyUpdateV2(d, update(doc));
+      addBlobRef(d, id, { sha256: await sha256(data), mime: 'application/pdf', bytes: len, name: 'big.pdf' });
+      return { d, data, sha: await sha256(data) };
+    };
+    // The blob's size is in the doc, so settle the size and the doc together.
+    let len = LIMITS.total - 4096;
+    let zip = new Uint8Array();
+    for (let i = 0; i < 4; i++) {
+      const { d, data, sha } = await build(len);
+      zip = pack(d, { [`blobs/${sha}`]: data });
+      const { v, out } = layout(zip);
+      const total = [...out.values()].reduce((a, e) => a + v.getUint32(e.cd + 24, true), 0);
+      if (total === LIMITS.total) break;
+      len += LIMITS.total - total;
+    }
+    const r = await importBackup(blob(zip));
+    expect(r.ok ? r.value.blobs.size : r.error).toBe(1);
+    const { d, data, sha } = await build(len);
+    await rejects(pack(d, { [`blobs/${sha}`]: data, 'README.txt': strToU8('!') }), 'F003');
+  });
+
+  it('a valid backup at exactly 20:1 imports, one byte more fails', async () => {
+    const doc = bare();
+    const make = (n: number) => pack(doc, { 'README.txt': [new Uint8Array(n), { level: 9 }] });
+    const totalOf = (zip: Uint8Array) => {
+      const { v, out } = layout(zip);
+      return [...out.values()].reduce((a, e) => a + v.getUint32(e.cd + 24, true), 0);
+    };
+    // Unpacked minus 20 x packed climbs by 1 per added byte and drops by 19 when the packed size grows:
+    // find where it crosses zero, then step to the exact boundary and just past it.
+    const gap = (n: number) => totalOf(make(n)) - LIMITS.ratio * make(n).length;
+    let lo = 1;
+    let hi = 1 << 20;
+    while (hi - lo > 1) {
+      const mid = (lo + hi) >> 1;
+      if (gap(mid) < 0) lo = mid;
+      else hi = mid;
+    }
+    let n = Math.max(1, lo - 200);
+    while (gap(n) !== 0) n++;
+    expect((await importBackup(blob(make(n)))).ok).toBe(true);
+    let over = n + 1;
+    while (gap(over) <= 0) over++;
+    await rejects(make(over), 'F006');
+  });
+});
+
+describe('badge (R14)', () => {
+  const now = 1_000 * STALE_MS;
+  const fresh = { at: now - 1000, edits: 0 };
+  it('a fresh backup is Backed up, even with persistence denied', () => {
+    expect(badge({ persisted: true, quotaError: false, backup: fresh, now })).toBe('backed-up');
+    expect(badge({ persisted: false, quotaError: false, backup: fresh, now })).toBe('backed-up');
+  });
+  it('edits after a backup: 49 still count as backed up, 50 do not', () => {
+    const at = (edits: number, persisted: boolean) =>
+      badge({ persisted, quotaError: false, backup: { ...fresh, edits }, now });
+    expect(at(STALE_EDITS - 1, true)).toBe('backed-up');
+    expect(at(STALE_EDITS, true)).toBe('device-only');
+    expect(at(STALE_EDITS, false)).toBe('at-risk');
+  });
+  it('a backup expires after 24 hours', () => {
+    const at = (age: number) => badge({ persisted: true, quotaError: false, backup: { at: now - age, edits: 0 }, now });
+    expect(at(STALE_MS - 1)).toBe('backed-up');
+    expect(at(STALE_MS)).toBe('device-only');
+  });
+  it('denied persist() is At risk until a backup exists; unknown is Device only', () => {
+    expect(badge({ persisted: false, quotaError: false, now })).toBe('at-risk');
+    expect(badge({ persisted: undefined, quotaError: false, now })).toBe('device-only');
+  });
+  it('a quota error is At risk even right after a backup', () => {
+    expect(badge({ persisted: true, quotaError: true, backup: fresh, now })).toBe('at-risk');
+  });
+});

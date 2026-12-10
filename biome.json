@@ -15,7 +15,8 @@
       "!scripts",
       "!.claude",
       "!.remember",
-      "!packages/core/src/cite/gen"
+      "!packages/core/src/cite/gen",
+      "!packages/core/src/model/gen"
     ]
   },
   "formatter": {
