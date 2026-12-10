@@ -20,6 +20,9 @@ importers:
       ajv:
         specifier: ^8.20.0
         version: 8.20.0
+      fflate:
+        specifier: 0.8.3
+        version: 0.8.3
       size-limit:
         specifier: ^14.3.0
         version: 14.3.0
