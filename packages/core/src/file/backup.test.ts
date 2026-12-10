@@ -12,6 +12,7 @@ import {
   createProject,
   createQuestion,
   createSource,
+  deleteQuestion,
   fileNote,
   MIN_CLIENT_VERSION,
   SCHEMA_VERSION,
@@ -61,7 +62,7 @@ async function project() {
     },
   });
   fileNote(doc, filed, createQuestion(doc, 'Why did salt get iodized?'));
-  tombstone(doc, 'question', createQuestion(doc, 'A deleted question'));
+  deleteQuestion(doc, createQuestion(doc, 'A deleted question'));
   createNote(doc, { sourceId: article, evidence: { quote: 'x'.repeat(6000), selectors: [] } });
   tombstone(doc, 'note', createNote(doc, { sourceId: article, thinking: { kind: 'idea', text: 'hmm', blind: false } }));
   const [finding] = check(snapshot(doc));

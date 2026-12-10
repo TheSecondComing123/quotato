@@ -138,9 +138,9 @@ export function createNote(doc: Y.Doc, init: NewNote): ID {
   return id;
 }
 
-export function tombstone(doc: Y.Doc, kind: 'source' | 'note' | 'question', id: ID) {
+export function tombstone(doc: Y.Doc, kind: 'source' | 'note', id: ID) {
   doc.transact(() => {
-    const m = record({ source: sources, note: notes, question: questions }[kind](doc), id);
+    const m = record({ source: sources, note: notes }[kind](doc), id);
     const t = now();
     setLeaves(m, { deletedAt: t, updatedAt: t });
   }, USER);
@@ -212,16 +212,26 @@ export function renameQuestion(doc: Y.Doc, id: ID, text: string) {
   doc.transact(() => setLeaves(record(questions(doc), id), { text, updatedAt: now() }), USER);
 }
 
+const isLive = (doc: Y.Doc, id: ID) => {
+  const q = readQuestion(doc, id);
+  return q !== undefined && !q.deletedAt;
+};
+const mustBeLive = (doc: Y.Doc, id: ID) => {
+  if (!isLive(doc, id)) throw new Error('no such question');
+};
+
 // The questions a note is filed under, leaving out deleted ones; none means Unsorted.
-export const filedUnder = (doc: Y.Doc, note: Note): ID[] =>
-  Object.keys(note.questions).filter((id) => {
-    const q = readQuestion(doc, id);
-    return q !== undefined && !q.deletedAt;
-  });
+export const filedUnder = (doc: Y.Doc, note: Note): ID[] => Object.keys(note.questions).filter((id) => isLive(doc, id));
+
+// The earliest-filed live question of a note's, leaving one out; the primary falls back to it.
+const earliestFiled = (doc: Y.Doc, note: Y.Map<unknown>, except: ID): ID | undefined =>
+  Object.entries((note.get('questions') as Y.Map<unknown>).toJSON() as Note['questions'])
+    .filter(([id]) => id !== except && isLive(doc, id))
+    .sort(([, a], [, b]) => (a.filedAt < b.filedAt ? -1 : 1))[0]?.[0];
 
 // The first question a note is filed under becomes its primary.
 export function fileNote(doc: Y.Doc, noteId: ID, questionId: ID) {
-  record(questions(doc), questionId);
+  mustBeLive(doc, questionId);
   doc.transact(() => {
     const m = record(notes(doc), noteId);
     setLeaf(m.get('questions') as Y.Map<unknown>, questionId, { order: noteId, filedAt: now() });
@@ -236,20 +246,29 @@ export function unfileNote(doc: Y.Doc, noteId: ID, questionId: ID) {
     const m = record(notes(doc), noteId);
     const filed = m.get('questions') as Y.Map<unknown>;
     setLeaf(filed, questionId, undefined);
-    if (m.get('primaryQuestionId') === questionId) {
-      const left = Object.entries(filed.toJSON() as Note['questions']);
-      const next = left.sort(([, a], [, b]) => (a.filedAt < b.filedAt ? -1 : 1))[0]?.[0];
-      setLeaf(m, 'primaryQuestionId', next);
-    }
+    if (m.get('primaryQuestionId') === questionId) setLeaf(m, 'primaryQuestionId', earliestFiled(doc, m, questionId));
     setLeaf(m, 'updatedAt', now());
   }, USER);
 }
 
 export function setPrimaryQuestion(doc: Y.Doc, noteId: ID, questionId: ID) {
+  mustBeLive(doc, questionId);
   doc.transact(() => {
     const m = record(notes(doc), noteId);
     if (!(m.get('questions') as Y.Map<unknown>).has(questionId)) throw new Error('not filed under that question');
     setLeaves(m, { primaryQuestionId: questionId, updatedAt: now() });
+  }, USER);
+}
+
+// Notes filed under it stay filed (a deleted question is just left out); the ones it was primary for hand
+// primary to their earliest-filed live question.
+export function deleteQuestion(doc: Y.Doc, id: ID) {
+  doc.transact(() => {
+    const t = now();
+    setLeaves(record(questions(doc), id), { deletedAt: t, updatedAt: t });
+    for (const m of notes(doc).values())
+      if (m.get('primaryQuestionId') === id)
+        setLeaves(m, { primaryQuestionId: earliestFiled(doc, m, id), updatedAt: t });
   }, USER);
 }
 

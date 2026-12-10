@@ -9,6 +9,7 @@ import {
   createProject,
   createQuestion,
   createSource,
+  deleteQuestion,
   filedUnder,
   fileNote,
   listNotes,
@@ -169,7 +170,7 @@ describe('questions', () => {
     const ids = Array.from({ length: 8 }, (_, i) => createQuestion(doc, `Q${i + 1}`));
     expect(listQuestions(doc).map((q) => q.colour)).toEqual([1, 2, 3, 4, 5, 6, 7, 8]);
     expect(() => createQuestion(doc, 'one too many')).toThrow();
-    tombstone(doc, 'question', ids[1] as string);
+    deleteQuestion(doc, ids[1] as string);
     const again = createQuestion(doc, 'takes slot 2');
     expect(readQuestion(doc, again)?.colour).toBe(2);
     renameQuestion(doc, again, 'renamed');
@@ -190,12 +191,27 @@ describe('questions', () => {
     unfileNote(doc, note, q1);
     expect(readNote(doc, note)?.primaryQuestionId).toBe(q2);
     expect(() => setPrimaryQuestion(doc, note, q1)).toThrow();
-    tombstone(doc, 'question', q2);
+    deleteQuestion(doc, q2);
     expect(filedUnder(doc, readNote(doc, note) as never)).toEqual([]); // filed only under a deleted one: Unsorted
+    expect(readNote(doc, note)?.primaryQuestionId).toBeUndefined();
+    expect(() => fileNote(doc, note, q2)).toThrow();
+    expect(() => fileNote(doc, note, uuidv7())).toThrow();
     unfileNote(doc, note, q2);
     expect(readNote(doc, note)).toMatchObject({ questions: {} });
-    expect(readNote(doc, note)?.primaryQuestionId).toBeUndefined();
-    expect(() => fileNote(doc, note, uuidv7())).toThrow();
+  });
+
+  it('a deleted question hands primary to the earliest live one, and is never picked again', () => {
+    const doc = new Y.Doc();
+    const note = createNote(doc, { sourceId: createSource(doc, { csl: book }) });
+    const [q1, q2, q3] = ['a', 'b', 'c'].map((t) => createQuestion(doc, t)) as [string, string, string];
+    for (const q of [q1, q2, q3]) fileNote(doc, note, q);
+    deleteQuestion(doc, q2);
+    expect(readNote(doc, note)?.primaryQuestionId).toBe(q1); // not its primary: untouched
+    expect(() => setPrimaryQuestion(doc, note, q2)).toThrow();
+    deleteQuestion(doc, q1);
+    expect(readNote(doc, note)?.primaryQuestionId).toBe(q3); // q2 was filed earlier but is deleted
+    unfileNote(doc, note, q3);
+    expect(readNote(doc, note)?.primaryQuestionId).toBeUndefined(); // only deleted ones left
   });
 });
 

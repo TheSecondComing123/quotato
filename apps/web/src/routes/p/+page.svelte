@@ -1,6 +1,7 @@
 <script lang="ts">
 import { MAX_QUESTIONS, type Question } from '@quotato/core/model/types';
-import { filedUnder, listNotes, listQuestions, tombstone } from '@quotato/core/model/ydoc';
+import { deleteQuestion, filedUnder, listNotes, listQuestions } from '@quotato/core/model/ydoc';
+import { tick } from 'svelte';
 import QuestionSheet from '#lib/QuestionSheet.svelte';
 import { useSession } from '#lib/session.ts';
 import { strings } from '#lib/strings.ts';
@@ -23,12 +24,26 @@ const questions = $derived.by(() => {
   return listQuestions(session.doc).map((q) => ({ ...q, count: filed.filter((f) => f.includes(q.id)).length }));
 });
 const pickedCount = $derived(questions.find((q) => q.id === picked?.id)?.count ?? 0);
+
+// Saving the eighth question removes "Add a question", and deleting one removes its row: the sheet's
+// own focus return then has nowhere to go, so focus lands on the heading once the sheet has closed.
+let heading: HTMLElement;
+let deleted = false;
+let wasAdding = false;
+let wasDeleting = false;
+$effect(() => {
+  const full = wasAdding && !adding && questions.length >= MAX_QUESTIONS;
+  if (full || (wasDeleting && !deleting && deleted)) tick().then(() => heading.focus());
+  if (!deleting) deleted = false;
+  wasAdding = adding;
+  wasDeleting = deleting;
+});
 </script>
 
 <h1 class="title">{session.title}</h1>
 
 <section class="section" aria-labelledby="questions">
-  <h2 id="questions" class="heading">{strings.questions}</h2>
+  <h2 id="questions" class="heading" tabindex="-1" bind:this={heading}>{strings.questions}</h2>
   {#if questions.length === 0}
     <p class="empty">{strings.homeEmpty}</p>
   {:else}
@@ -74,7 +89,8 @@ const pickedCount = $derived(questions.find((q) => q.id === picked?.id)?.count ?
       disabled={!writer}
       onclick={() => {
         const q = picked;
-        if (q) session.write((doc) => tombstone(doc, 'question', q.id));
+        if (q) session.write((doc) => deleteQuestion(doc, q.id));
+        deleted = true;
         deleting = false;
       }}
     >
