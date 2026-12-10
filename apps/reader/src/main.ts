@@ -105,7 +105,7 @@ const visible = new IntersectionObserver(
     for (const e of entries) {
       const ps = pages[Number((e.target as HTMLElement).dataset.page) - 1];
       if (!ps) continue;
-      if (e.isIntersecting) void render(ps);
+      if (e.isIntersecting) render(ps).catch((err: unknown) => renderFailed(ps, err));
       else unrender(ps);
     }
   },

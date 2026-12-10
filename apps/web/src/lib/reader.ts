@@ -48,8 +48,8 @@ export function startReader(host: HTMLElement, on: ReaderEvents): Promise<Reader
         else if (m.type === 'error') on.error(m.message);
         else if (m.type === 'asset-req') {
           // The name is already checked against a safe pattern; the folder comes from the kind.
-          // Every request gets a reply, or the reader waits on it forever.
-          const data = await fetch(ASSET_DIRS[m.kind] + m.filename)
+          // Every request gets a reply, or the reader waits on it forever; the deadline covers the body too.
+          const data = await fetch(ASSET_DIRS[m.kind] + m.filename, { signal: AbortSignal.timeout(30_000) })
             .then((res) => (res.ok ? res.arrayBuffer() : null))
             .catch(() => null);
           if (!data) return post({ type: 'asset', id: m.id, ok: false, error: `no ${m.filename}` });

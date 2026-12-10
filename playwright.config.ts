@@ -13,6 +13,7 @@ export default defineConfig({
       name: 'timing',
       use: { ...devices['Desktop Chrome'] },
       grep: /@timing/,
+      workers: 1, // the two timing tests must not run at the same time either
       dependencies: ['chromium', 'firefox', 'webkit'],
     },
   ],

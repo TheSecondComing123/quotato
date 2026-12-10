@@ -23,6 +23,7 @@ let off: keyof typeof strings.captureOff | undefined = $state();
 let problem = $state('');
 let pending: Selection | undefined = $state();
 let printed = $state('');
+let received = false; // one page-text result per open, claimed before any await
 
 const ref = $derived(
   session.version >= 0 ? (readSource(session.doc, sourceId)?.blobs[sha] as BlobRef | undefined) : undefined,
@@ -32,8 +33,10 @@ const hashOf = (p: string[]) => sha256(new TextEncoder().encode(JSON.stringify(p
 
 // On every open the live text is hashed against the stored text (decision 0004). No match, no capture:
 // the PoC has no alignment map.
+// A read-only tab still checks the text, so saved highlights draw; `off` only stops new notes.
 async function onPages(live: string[], complete: boolean) {
-  if (pages || off) return; // one result per open
+  if (received) return;
+  received = true;
   if (!complete) {
     off = 'fonts';
     return;
@@ -63,6 +66,8 @@ function onSelection(s: Selection) {
   if (!pages || off) return;
   // R7: the quote and its context must be exactly the stored text at those offsets.
   if (!checkSelection(s, pages)) return;
+  // The same selection delivered again keeps the draft, and any printed page already typed.
+  if (pending && pending.page === s.page && pending.start === s.start && pending.end === s.end) return;
   pending = s;
   printed = String(s.page + (ref?.pageOffset ?? 0));
 }

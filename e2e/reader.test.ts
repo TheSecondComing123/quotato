@@ -64,6 +64,41 @@ test('select text, save notes with their printed page, and the highlight comes b
   await expect(printed).toHaveCount(0);
 });
 
+test('a page scrolled far away gives back its canvas, and draws again on return', async ({ page }) => {
+  await openInReader(page, JOULE);
+  const frame = frameOf(page);
+  await frame.waitForSelector('.page[data-page="1"] .textLayer span[role="presentation"]');
+  await frame.evaluate(() => {
+    (window as unknown as { first: HTMLCanvasElement }).first = document.querySelector(
+      '.page[data-page="1"] canvas',
+    ) as HTMLCanvasElement;
+    document.querySelector('.page[data-page="6"]')?.scrollIntoView();
+  });
+  await expect
+    .poll(() =>
+      frame.evaluate(() => {
+        const c = (window as unknown as { first: HTMLCanvasElement }).first;
+        return [c.isConnected, c.width, c.height];
+      }),
+    )
+    .toEqual([false, 0, 0]);
+  await frame.evaluate(() => document.querySelector('.page[data-page="1"]')?.scrollIntoView());
+  await frame.waitForSelector('.page[data-page="1"] .textLayer span[role="presentation"]');
+  expect(await frame.locator('.page[data-page="1"] canvas').count()).toBe(1);
+});
+
+test('a second, read-only tab still draws saved highlights', async ({ page }) => {
+  await openInReader(page, JOULE);
+  expect(await selectQuote(frameOf(page), 1, QUOTE)).toBe(true);
+  const note = await saveSelection(page);
+  await saved(page);
+  const second = await page.context().newPage();
+  await second.goto(page.url());
+  await readerReady(second); // `off` is set before the text check ends, so wait for the highlight itself
+  await frameOf(second).waitForSelector(`.page[data-page="1"] .hl[data-note="${note.id}"]`);
+  expect(await readerReady(second)).toEqual({ pages: 6, off: 'readOnly' });
+});
+
 test('a changed text after the first open turns capture off for that file', async ({ page }) => {
   await openInReader(page, JOULE);
   await page.evaluate(

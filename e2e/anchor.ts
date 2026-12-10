@@ -71,10 +71,10 @@ export async function selectQuote(frame: Frame, pageNo: number, quote: string): 
   );
 }
 
-// How well the drawn highlight matches the harness's own range, by sampling a grid of points in each box:
-// `cover` is the worst word box's share inside the highlight, `excess` the share of highlight outside the
-// words. Points, not summed areas: `Range.getClientRects` returns overlapping boxes (a text run and the
-// span it fills), which would count twice.
+// How well the drawn highlight matches the harness's own range, by sampling points: `cover` is the worst
+// word box's share inside the highlight (a grid in each box); `excess` is the share of the highlight's
+// painted area outside the words (one 1 px grid over all of it, each point counted once). Points, not
+// summed areas: `Range.getClientRects` returns overlapping boxes (a text run and the span it fills).
 export async function coverage(
   frame: Frame,
   pageNo: number,
@@ -110,9 +110,19 @@ export async function coverage(
         const ps = points(w);
         cover = Math.min(cover, ps.filter((p) => inside(marks, p)).length / ps.length);
       }
-      const markPoints = marks.flatMap(points);
-      const excess = markPoints.filter((p) => !inside(words, p)).length / markPoints.length;
-      return { cover, excess };
+      const left = Math.min(...marks.map((r) => r.left));
+      const top = Math.min(...marks.map((r) => r.top));
+      const right = Math.max(...marks.map((r) => r.right));
+      const bottom = Math.max(...marks.map((r) => r.bottom));
+      let painted = 0;
+      let outside = 0;
+      for (let x = left + 0.5; x < right; x++)
+        for (let y = top + 0.5; y < bottom; y++) {
+          if (!inside(marks, [x, y])) continue;
+          painted++;
+          if (!inside(words, [x, y])) outside++;
+        }
+      return { cover, excess: painted ? outside / painted : 1 };
     },
     { n: pageNo, id: noteId, none },
   );
