@@ -40,6 +40,12 @@ Crossref's CSL-JSON uses Crossref type names and `name` for organizations; inges
 
 35 citation goldens in all. Copied cases don't show every mode; `derived.json` does.
 
+v1 adds three files for the new source kinds (v1 plan I0.2, frozen 2026-12-10, nothing reads them yet):
+
+- `mla9-v1.json` (11 cases): MLA Style Center ninth-edition pages (database article, newspaper, archival documents, a letter in a collection, images, a museum photograph, video, a time stamp). One case, an artifact with no maker or date, is derived.
+- `chicago17-v1.json` (9 cases): the booklet examples S0 didn't use (map, two videos, a magazine in a database) and the Turabian 9 quick guide (newspaper in a database, music video, audio interview). A museum photograph and an artifact are derived from the booklet's image template; `noteShortAt` (a short note citing a time stamp) is derived.
+- `chicago18.json` (3 cases): Chicago 17 cases the 18th edition's published change list rewrites (13.23 et al. in notes, 8.160 five-letter prepositions), plus one control. Rules that only make an element optional aren't applied (VD4).
+
 ## holdout/
 
 151 bibliography entries from 10 MLA-selected student essays (2022–2026) and MNHS's NHD sample bibliography, transcribed into CSL-JSON as written, mistakes kept. Each entry has `asWritten`, `csl`, `proposed` labels (Q001 / Q003 / Q009 only) and `otherMistakes`. Labels: 1 × Q001, 0 × Q003, 0 × Q009. These essays are edited models, so the set measures false flags well and recall barely.

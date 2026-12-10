@@ -1,0 +1,366 @@
+{
+  "about": "MLA 9 goldens for the v1 source kinds (v1 plan I0.2), copied from the MLA Style Center. Pages that carry the note 'This post relates to content in the eighth edition' are not used; the rest are ninth-edition guidance. Italics are as the pages set them (<i>/<em>), not derived. Inputs are best guesses at the CSL-JSON a v1 form will produce; where CSL has no settled variable (an upload credit, a description in place of a title, an archive box and folder), V3's forms decide the input and the expected output stays as frozen here. MLA's ninth-edition pages give no audio example and no parent-collection entry: the Asteroid City time stamp covers time-based media, and collections are covered in Chicago (chicago17.json, liberiamaps and reagan).",
+  "sources": {
+    "image": "https://style.mla.org/works-cited/citations-by-format/image/",
+    "online": "https://style.mla.org/works-cited/citations-by-format/online-works/",
+    "movies": "https://style.mla.org/works-cited/citations-by-format/movies-videos-and-television-shows/",
+    "digital-archives": "https://style.mla.org/citing-work-in-digital-archives/",
+    "physical-archives": "https://style.mla.org/citing-materials-physical-archives/",
+    "dialogue": "https://style.mla.org/quote-dialogue-film-tv/"
+  },
+  "cases": [
+    {
+      "id": "mla-goldman-journal-database",
+      "kind": "database article",
+      "source": "online, Journal Article in a Database",
+      "input": {
+        "id": "goldman",
+        "type": "article-journal",
+        "author": [
+          {
+            "family": "Goldman",
+            "given": "Anne"
+          }
+        ],
+        "title": "Questions of Transport: Reading Primo Levi Reading Dante",
+        "container-title": "The Georgia Review",
+        "volume": "64",
+        "issue": "1",
+        "issued": {
+          "date-parts": [
+            [
+              2010
+            ]
+          ],
+          "season": 1
+        },
+        "page": "69-88",
+        "source": "JSTOR",
+        "URL": "https://www.jstor.org/stable/41403188"
+      },
+      "entry": "Goldman, Anne. “Questions of Transport: Reading Primo Levi Reading Dante.” <i>The Georgia Review</i>, vol. 64, no. 1, spring 2010, pp. 69–88. <i>JSTOR</i>, www.jstor.org/stable/41403188.",
+      "derived": [
+        "page range with an en dash: this page sets a hyphen, MLA's other ninth-edition examples and the Frost case an en dash"
+      ]
+    },
+    {
+      "id": "mla-woman-lawyer-newspaper-archive",
+      "kind": "newspaper",
+      "source": "digital-archives, Example 3",
+      "input": {
+        "id": "womanlawyer",
+        "type": "article-newspaper",
+        "title": "Woman Lawyer Causes Man’s Disbarment",
+        "container-title": "The New York Times",
+        "issued": {
+          "date-parts": [
+            [
+              1905,
+              10,
+              4
+            ]
+          ]
+        },
+        "URL": "https://nyti.ms/2v0zH5p"
+      },
+      "entry": "“Woman Lawyer Causes Man’s Disbarment.” <i>The New York Times</i>, 4 Oct. 1905, nyti.ms/2v0zH5p.",
+      "derived": [
+        "comma after the italic title set roman (the page puts it inside <em>)"
+      ]
+    },
+    {
+      "id": "mla-hughes-fbi-file",
+      "kind": "archival document",
+      "source": "digital-archives, Example 4",
+      "input": {
+        "id": "hughesfbi",
+        "type": "document",
+        "title": "Langston Hughes",
+        "genre": "FBI file for Langston Hughes",
+        "part-number": "4",
+        "number": "100-25776",
+        "issued": {
+          "date-parts": [
+            [
+              1944,
+              10,
+              4
+            ]
+          ]
+        },
+        "container-title": "The FBI: Federal Bureau of Investigation",
+        "publisher": "US Department of Justice",
+        "URL": "https://vault.fbi.gov/langston-hughes/langston-hughes-part-04-of-04/view"
+      },
+      "entry": "“Langston Hughes.” FBI file for Langston Hughes, part 4, document no. 100-25776, 4 Oct. 1944. <i>The FBI: Federal Bureau of Investigation</i>, US Department of Justice, vault.fbi.gov/langston-hughes/langston-hughes-part-04-of-04/view.",
+      "inText": {
+        "locator": {
+          "label": "page",
+          "value": "3"
+        },
+        "html": "(“Langston Hughes” 3)"
+      },
+      "derived": [
+        "the page sets the website title as two italic runs ('The FBI:' and 'Federal Bureau of Investigation'); one run here"
+      ]
+    },
+    {
+      "id": "mla-benton-letter-archive",
+      "kind": "archival document",
+      "source": "physical-archives, Letters",
+      "input": {
+        "id": "benton",
+        "type": "personal_communication",
+        "genre": "Letter",
+        "author": [
+          {
+            "family": "Benton",
+            "given": "Thomas Hart"
+          }
+        ],
+        "recipient": [
+          {
+            "family": "Fremont",
+            "given": "Charles"
+          }
+        ],
+        "issued": {
+          "date-parts": [
+            [
+              1847,
+              6,
+              22
+            ]
+          ]
+        },
+        "collection-title": "John Charles Fremont Papers",
+        "archive": "Southwest Museum Library",
+        "archive-place": "Los Angeles",
+        "medium": "Manuscript"
+      },
+      "entry": "Benton, Thomas Hart. Letter to Charles Fremont. 22 June 1847. John Charles Fremont Papers, Southwest Museum Library, Los Angeles. Manuscript.",
+      "derived": []
+    },
+    {
+      "id": "mla-moore-letter-in-collection",
+      "kind": "collection entry",
+      "source": "physical-archives, Letters",
+      "input": {
+        "id": "moore",
+        "type": "personal_communication",
+        "genre": "Letter",
+        "author": [
+          {
+            "family": "Moore",
+            "given": "Marianne"
+          }
+        ],
+        "recipient": [
+          {
+            "literal": "Bryher"
+          }
+        ],
+        "issued": {
+          "date-parts": [
+            [
+              1954,
+              9,
+              28
+            ]
+          ]
+        },
+        "collection-title": "Bryher Papers",
+        "archive": "Yale U, New Haven, Beinecke Rare Book and Manuscript Library",
+        "archive_location": "GEN MSS 97, box 38, folder 1373"
+      },
+      "entry": "Moore, Marianne. Letter to Bryher. 28 Sept. 1954. Bryher Papers, Yale U, New Haven, Beinecke Rare Book and Manuscript Library, GEN MSS 97, box 38, folder 1373.",
+      "derived": [],
+      "notes": "An item in a named archival collection: the collection is the container, roman (MLA sets unpublished collection names roman, as both letters on the page show)."
+    },
+    {
+      "id": "mla-cameron-photograph-museum",
+      "kind": "artifact or museum visit",
+      "source": "image, A Photograph Viewed in Person",
+      "input": {
+        "id": "cameron",
+        "type": "graphic",
+        "author": [
+          {
+            "family": "Cameron",
+            "given": "Julia Margaret"
+          }
+        ],
+        "title": "Alfred, Lord Tennyson",
+        "issued": {
+          "date-parts": [
+            [
+              1866
+            ]
+          ]
+        },
+        "archive": "Metropolitan Museum of Art",
+        "archive-place": "New York City"
+      },
+      "entry": "Cameron, Julia Margaret. <i>Alfred, Lord Tennyson</i>. 1866, Metropolitan Museum of Art, New York City.",
+      "derived": []
+    },
+    {
+      "id": "mla-bearden-painting-online",
+      "kind": "image",
+      "source": "image, A Painting Viewed Online",
+      "input": {
+        "id": "bearden",
+        "type": "graphic",
+        "author": [
+          {
+            "family": "Bearden",
+            "given": "Romare"
+          }
+        ],
+        "title": "The Train",
+        "original-date": {
+          "date-parts": [
+            [
+              1975
+            ]
+          ]
+        },
+        "container-title": "MOMA",
+        "URL": "https://www.moma.org/collection/works/65232?locale=en"
+      },
+      "entry": "Bearden, Romare. <i>The Train</i>. 1975. <i>MOMA</i>, www.moma.org/collection/works/65232?locale=en.",
+      "derived": [],
+      "notes": "1975 is when the work was made, not when the site published it, so it follows the title with a period and the site has no date."
+    },
+    {
+      "id": "mla-karasik-cartoon-print",
+      "kind": "image",
+      "source": "image, An Untitled Image from a Print Magazine",
+      "input": {
+        "id": "karasik",
+        "type": "graphic",
+        "author": [
+          {
+            "family": "Karasik",
+            "given": "Paul"
+          }
+        ],
+        "genre": "Cartoon",
+        "container-title": "The New Yorker",
+        "issued": {
+          "date-parts": [
+            [
+              2008,
+              4,
+              14
+            ]
+          ]
+        },
+        "page": "49"
+      },
+      "entry": "Karasik, Paul. Cartoon. <i>The New Yorker</i>, 14 Apr. 2008, p. 49.",
+      "derived": []
+    },
+    {
+      "id": "mla-sanctuary-film-youtube",
+      "kind": "video",
+      "source": "movies, A Movie Viewed Online",
+      "input": {
+        "id": "sanctuary",
+        "type": "motion_picture",
+        "title": "Sanctuary",
+        "director": [
+          {
+            "family": "Richardson",
+            "given": "Tony"
+          }
+        ],
+        "script-writer": [
+          {
+            "family": "Poe",
+            "given": "James"
+          }
+        ],
+        "publisher": "Twentieth Century Fox",
+        "issued": {
+          "date-parts": [
+            [
+              1961
+            ]
+          ]
+        },
+        "container-title": "YouTube",
+        "container-author": [
+          {
+            "literal": "LostCinemaChannel"
+          }
+        ],
+        "available-date": {
+          "date-parts": [
+            [
+              2014,
+              7,
+              17
+            ]
+          ]
+        },
+        "URL": "https://www.youtube.com/watch?v=IMnzFM_Sq8s"
+      },
+      "entry": "Richardson, Tony, director. <i>Sanctuary</i>. Screenplay by James Poe, Twentieth Century Fox, 1961. <i>YouTube</i>, uploaded by LostCinemaChannel, 17 July 2014, www.youtube.com/watch?v=IMnzFM_Sq8s.",
+      "derived": [],
+      "notes": "CSL has no uploader; container-author and available-date are a guess V3 settles."
+    },
+    {
+      "id": "mla-asteroid-city-timestamp",
+      "kind": "video with a time stamp",
+      "source": "dialogue, Work Cited and the short quotation",
+      "input": {
+        "id": "asteroidcity",
+        "type": "motion_picture",
+        "title": "Asteroid City",
+        "director": [
+          {
+            "family": "Anderson",
+            "given": "Wes"
+          }
+        ],
+        "publisher": "Focus Features / Indian Paintbrush",
+        "issued": {
+          "date-parts": [
+            [
+              2023
+            ]
+          ]
+        }
+      },
+      "entry": "<i>Asteroid City</i>. Directed by Wes Anderson, Focus Features / Indian Paintbrush, 2023.",
+      "inText": {
+        "locator": {
+          "label": "timestamp",
+          "value": "1:22:13–18"
+        },
+        "html": "(<i>Asteroid City</i> 1:22:13–18)"
+      },
+      "derived": [
+        "in-text title: the page's citation is (1:22:13–18) because its sentence already names the film; a copied citation can't rely on that, so it keys to the entry's first element as MLA requires"
+      ]
+    },
+    {
+      "id": "mla-lunch-counter-artifact",
+      "kind": "artifact or museum visit",
+      "source": "derived: the Cameron photograph pattern on the image page, with no creator and no date",
+      "input": {
+        "id": "lunchcounter",
+        "type": "graphic",
+        "title": "Greensboro Lunch Counter",
+        "medium": "Artifact",
+        "archive": "National Museum of American History",
+        "archive-place": "Washington, DC"
+      },
+      "entry": "<i>Greensboro Lunch Counter</i>. National Museum of American History, Washington, DC.",
+      "derived": [
+        "every mode: MLA cites an artifact like an artwork seen in a museum; with no creator the entry starts with the title, and with no date the museum follows it after a period. The medium is optional in MLA and left out, as in the Cameron entry. Same input as chi-lunch-counter-artifact"
+      ]
+    }
+  ]
+}

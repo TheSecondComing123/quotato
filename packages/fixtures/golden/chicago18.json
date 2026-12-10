@@ -1,0 +1,164 @@
+{
+  "about": "Chicago 18 goldens (v1 plan I0.2, VD4): Chicago 17 cases whose output the 18th edition changes, rewritten by the change list Chicago publishes free ('What's New in the 18th Edition'). Every mode here is derived and names its rule. Rules that only make an element optional (14.30 place of publication, 13.26 a journal's month or season) are not applied: those cases render as in Chicago 17, and the choice to drop them belongs to VD4. A control case the 18th leaves alone is included so a change can't spread past its rule.",
+  "source": "https://www.chicagomanualofstyle.org/help-tools/what-s-new.html",
+  "rules": {
+    "13.23": "In a note, up to two authors are listed; with more than two, only the first, followed by 'et al.' A bibliography entry lists up to six.",
+    "8.160": "Prepositions of five letters or more are capitalized in a title (title case)."
+  },
+  "cases": [
+    {
+      "id": "chi18-kennedy-book-three-authors",
+      "from": "chicago17.json chi-kennedy-book-three-authors",
+      "input": {
+        "id": "kennedy",
+        "type": "book",
+        "author": [
+          {
+            "family": "Kennedy",
+            "given": "David M."
+          },
+          {
+            "family": "Cohen",
+            "given": "Lizabeth"
+          },
+          {
+            "family": "Bailey",
+            "given": "Thomas"
+          }
+        ],
+        "title": "The American Pageant: A History of the American People",
+        "title-short": "The American Pageant",
+        "publisher": "Wadsworth",
+        "publisher-place": "Boston",
+        "issued": {
+          "date-parts": [
+            [
+              2010
+            ]
+          ]
+        }
+      },
+      "bibliography": "Kennedy, David M., Lizabeth Cohen, and Thomas Bailey. <i>The American Pageant: A History of the American People</i>. Boston: Wadsworth, 2010.",
+      "noteFull": {
+        "locator": {
+          "label": "page",
+          "value": "642"
+        },
+        "html": "David M. Kennedy et al., <i>The American Pageant: A History of the American People</i> (Boston: Wadsworth, 2010), 642."
+      },
+      "noteShort": {
+        "locator": {
+          "label": "page",
+          "value": "744"
+        },
+        "html": "Kennedy et al., <i>The American Pageant</i>, 744."
+      },
+      "rulesApplied": [
+        "13.23"
+      ]
+    },
+    {
+      "id": "chi18-pontikes-three-authors",
+      "from": "derived.json rec-pontikes-three-authors (the normalized input)",
+      "input": {
+        "type": "article-journal",
+        "author": [
+          {
+            "family": "Pontikes",
+            "given": "Elizabeth"
+          },
+          {
+            "family": "Negro",
+            "given": "Giacomo"
+          },
+          {
+            "family": "Rao",
+            "given": "Hayagreeva"
+          }
+        ],
+        "title": "Stained Red: A Study of Stigma by Association to Blacklisted Artists during the “Red Scare” in Hollywood, 1945 to 1960",
+        "title-short": "Stained Red",
+        "container-title": "American Sociological Review",
+        "volume": "75",
+        "issue": "3",
+        "page": "456-478",
+        "issued": {
+          "date-parts": [
+            [
+              2010,
+              6
+            ]
+          ]
+        },
+        "DOI": "10.1177/0003122410368929",
+        "id": "pontikes"
+      },
+      "bibliography": "Pontikes, Elizabeth, Giacomo Negro, and Hayagreeva Rao. “Stained Red: A Study of Stigma by Association to Blacklisted Artists During the ‘Red Scare’ in Hollywood, 1945 to 1960.” <i>American Sociological Review</i> 75, no. 3 (June 2010): 456–78. https://doi.org/10.1177/0003122410368929.",
+      "noteFull": {
+        "locator": {
+          "label": "page",
+          "value": "460"
+        },
+        "html": "Elizabeth Pontikes et al., “Stained Red: A Study of Stigma by Association to Blacklisted Artists During the ‘Red Scare’ in Hollywood, 1945 to 1960,” <i>American Sociological Review</i> 75, no. 3 (June 2010): 460, https://doi.org/10.1177/0003122410368929."
+      },
+      "noteShort": {
+        "locator": {
+          "label": "page",
+          "value": "460"
+        },
+        "html": "Pontikes et al., “Stained Red,” 460."
+      },
+      "rulesApplied": [
+        "13.23",
+        "8.160"
+      ],
+      "notes": "Crossref gives 'during' lowercase; Chicago 17 title case kept it (a preposition), Chicago 18 capitalizes it (six letters)."
+    },
+    {
+      "id": "chi18-klingaman-book-two-authors",
+      "from": "chicago17.json chi-klingaman-book-two-authors",
+      "input": {
+        "id": "klingaman",
+        "type": "book",
+        "author": [
+          {
+            "family": "Klingaman",
+            "given": "William K."
+          },
+          {
+            "family": "Klingaman",
+            "given": "Nicholas P."
+          }
+        ],
+        "title": "The Year Without Summer: 1816 and the Volcano That Darkened the World and Changed History",
+        "title-short": "The Year Without Summer",
+        "publisher": "St. Martin's Press",
+        "publisher-place": "New York",
+        "issued": {
+          "date-parts": [
+            [
+              2013
+            ]
+          ]
+        }
+      },
+      "bibliography": "Klingaman, William K., and Nicholas P. Klingaman. <i>The Year Without Summer: 1816 and the Volcano That Darkened the World and Changed History</i>. New York: St. Martin’s Press, 2013.",
+      "noteFull": {
+        "locator": {
+          "label": "page",
+          "value": "102"
+        },
+        "html": "William K. Klingaman and Nicholas P. Klingaman, <i>The Year Without Summer: 1816 and the Volcano That Darkened the World and Changed History</i> (New York: St. Martin’s Press, 2013), 102."
+      },
+      "noteShort": {
+        "locator": {
+          "label": "page",
+          "value": "187"
+        },
+        "html": "Klingaman and Klingaman, <i>The Year Without Summer</i>, 187."
+      },
+      "rulesApplied": [],
+      "notes": "Control: two authors stay listed in notes under 13.23."
+    }
+  ]
+}

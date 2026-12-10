@@ -1,0 +1,368 @@
+{
+  "about": "Chicago 17 notes-bibliography goldens for the v1 source kinds (v1 plan I0.2). From two free official sources: examples in NHD's Annotated Bibliography Booklet that chicago17.json didn't use (transcribed then, same rules: curly quotes and roman punctuation after italics are listed under derived), and the Turabian 9 citation quick guide on chicagomanualofstyle.org (Turabian 9 follows CMOS 17; italics as the page sets them). No free official example shows an artifact seen in a museum, or a note citing a time stamp: those modes are derived and say so. Booklet examples with a printing error that changes the citation (Jackson's 'ww2 online.org', the African-American Mosaic note) stay out, as before. `noteShortAt` is a shortened note citing a time stamp.",
+  "sources": {
+    "booklet": "https://nhd.org/wp-content/uploads/2023/02/Annotated-Bibliography-Booklet-FINAL.pdf",
+    "turabian": "https://www.chicagomanualofstyle.org/turabian/turabian-notes-and-bibliography-citation-quick-guide.html"
+  },
+  "cases": [
+    {
+      "id": "chi-argentina-map",
+      "kind": "image",
+      "source": "booklet printed p. 25, Photograph or map (on the internet), second example",
+      "input": {
+        "id": "argentinamap",
+        "type": "map",
+        "title": "Argentina Transportation",
+        "issued": {
+          "date-parts": [
+            [
+              2015
+            ]
+          ]
+        },
+        "genre": "Map",
+        "publisher": "Central Intelligence Agency",
+        "URL": "cia.gov/static/1bac46b5c56a9bc450b8d903605a4e7f/Argentina_Transportation.jpg"
+      },
+      "bibliography": "<i>Argentina Transportation</i>. 2015. Map. Central Intelligence Agency. cia.gov/static/1bac46b5c56a9bc450b8d903605a4e7f/Argentina_Transportation.jpg.",
+      "noteFull": {
+        "html": "<i>Argentina Transportation</i>, 2015, map, Central Intelligence Agency, cia.gov/static/1bac46b5c56a9bc450b8d903605a4e7f/Argentina_Transportation.jpg."
+      },
+      "noteShort": {
+        "html": "<i>Argentina Transportation</i>."
+      },
+      "derived": [
+        "punctuation after italics set roman"
+      ],
+      "notes": "The URL is printed without https:// and kept that way."
+    },
+    {
+      "id": "chi-johnson-speech-video",
+      "kind": "video",
+      "source": "booklet printed p. 31, Video recording of a speech or public statement",
+      "input": {
+        "id": "lbj",
+        "type": "speech",
+        "author": [
+          {
+            "family": "Johnson",
+            "given": "Lyndon B."
+          }
+        ],
+        "title": "First Inaugural Address",
+        "title-short": "Inaugural Address",
+        "genre": "Speech",
+        "issued": {
+          "date-parts": [
+            [
+              1965,
+              1,
+              20
+            ]
+          ]
+        },
+        "medium": "Video file",
+        "dimensions": "13:45",
+        "publisher": "American Presidency Project, University of California, Santa Barbara",
+        "URL": "https://www.presidency.ucsb.edu/documents/the-presidents-inaugural-address"
+      },
+      "bibliography": "Johnson, Lyndon B. “First Inaugural Address.” Speech, January 20, 1965. Video file, 13:45. American Presidency Project, University of California, Santa Barbara. https://www.presidency.ucsb.edu/documents/the-presidents-inaugural-address.",
+      "noteFull": {
+        "html": "Lyndon B. Johnson, “First Inaugural Address,” speech, January 20, 1965, video file, 13:45, American Presidency Project, University of California, Santa Barbara, https://www.presidency.ucsb.edu/documents/the-presidents-inaugural-address."
+      },
+      "noteShort": {
+        "html": "Johnson, “Inaugural Address.”"
+      },
+      "derived": [],
+      "notes": "Same shape as chi-truman-speech-audio. 13:45 is the recording's length, not a time stamp."
+    },
+    {
+      "id": "chi-history-youtube-video",
+      "kind": "video",
+      "source": "booklet printed p. 34, Video from a user-contributed web source",
+      "input": {
+        "id": "wwiivets",
+        "type": "motion_picture",
+        "title": "How WWII and Vietnam Veterans Were Treated Differently",
+        "title-short": "WWII and Vietnam Veterans",
+        "medium": "Video file",
+        "dimensions": "5:01",
+        "container-title": "YouTube",
+        "publisher": "HISTORY",
+        "issued": {
+          "date-parts": [
+            [
+              2019,
+              3,
+              8
+            ]
+          ]
+        },
+        "URL": "https://www.youtube.com/watch?v=7xIWHIYVE8I"
+      },
+      "bibliography": "“How WWII and Vietnam Veterans Were Treated Differently.” Video file, 5:01. YouTube. Posted by HISTORY, March 8, 2019. https://www.youtube.com/watch?v=7xIWHIYVE8I.",
+      "noteFull": {
+        "html": "“How WWII and Vietnam Veterans Were Treated Differently,” video file, 5:01, YouTube, posted by HISTORY, March 8, 2019, https://www.youtube.com/watch?v=7xIWHIYVE8I."
+      },
+      "noteShort": {
+        "html": "“WWII and Vietnam Veterans.”"
+      },
+      "derived": [],
+      "notes": "YouTube is roman in the booklet: a platform, not a publication. 'Posted by' has no CSL role; the input is a guess V3 settles."
+    },
+    {
+      "id": "chi-zacharia-magazine-database",
+      "kind": "database article",
+      "source": "booklet printed p. 29, Magazine Article (in a database)",
+      "input": {
+        "id": "zacharia",
+        "type": "article-magazine",
+        "author": [
+          {
+            "family": "Zacharia",
+            "given": "Fareed"
+          }
+        ],
+        "title": "Big Fuss Over a Small Deal",
+        "title-short": "Big Fuss",
+        "container-title": "Time",
+        "issued": {
+          "date-parts": [
+            [
+              2013,
+              12,
+              9
+            ]
+          ]
+        },
+        "source": "MasterFILE Main Edition",
+        "archive_location": "92663027"
+      },
+      "bibliography": "Zacharia, Fareed. “Big Fuss Over a Small Deal.” <i>Time</i>, December 9, 2013. MasterFILE Main Edition (92663027).",
+      "noteFull": {
+        "locator": {
+          "label": "page",
+          "value": "29"
+        },
+        "html": "Fareed Zacharia, “Big Fuss Over a Small Deal,” <i>Time</i>, December 9, 2013, 29, MasterFILE Main Edition (92663027)."
+      },
+      "noteShort": {
+        "locator": {
+          "label": "page",
+          "value": "29"
+        },
+        "html": "Zacharia, “Big Fuss,” 29."
+      },
+      "derived": [
+        "curly quotes",
+        "punctuation after italics set roman",
+        "one space before (92663027) in the note; the booklet prints two"
+      ],
+      "notes": "'Zacharia' as printed (the columnist spells it Zakaria). Same database shape as chi-gadoua-newspaper-database."
+    },
+    {
+      "id": "chi-pegoraro-news-database",
+      "kind": "newspaper",
+      "source": "turabian, News or Magazine Article, note 3, shortened note 8, bibliography",
+      "input": {
+        "id": "pegoraro",
+        "type": "article-newspaper",
+        "author": [
+          {
+            "family": "Pegoraro",
+            "given": "Rob"
+          }
+        ],
+        "title": "Apple’s iPhone Is Sleek, Smart and Simple",
+        "title-short": "Apple’s iPhone",
+        "container-title": "Washington Post",
+        "issued": {
+          "date-parts": [
+            [
+              2007,
+              7,
+              5
+            ]
+          ]
+        },
+        "source": "LexisNexis Academic"
+      },
+      "bibliography": "Pegoraro, Rob. “Apple’s iPhone Is Sleek, Smart and Simple.” <i>Washington Post</i>, July 5, 2007. LexisNexis Academic.",
+      "noteFull": {
+        "html": "Rob Pegoraro, “Apple’s iPhone Is Sleek, Smart and Simple,” <i>Washington Post</i>, July 5, 2007, LexisNexis Academic."
+      },
+      "noteShort": {
+        "html": "Pegoraro, “Apple’s iPhone.”"
+      },
+      "derived": []
+    },
+    {
+      "id": "chi-beyonce-music-video",
+      "kind": "video with a time stamp",
+      "source": "turabian, Audiovisual Content, note 2, shortened note 4, bibliography",
+      "input": {
+        "id": "sorry",
+        "type": "motion_picture",
+        "author": [
+          {
+            "literal": "Beyoncé"
+          }
+        ],
+        "title": "Sorry",
+        "director": [
+          {
+            "family": "Joseph",
+            "given": "Kahlil"
+          },
+          {
+            "family": "Knowles",
+            "given": "Beyoncé"
+          }
+        ],
+        "issued": {
+          "date-parts": [
+            [
+              2016,
+              6,
+              22
+            ]
+          ]
+        },
+        "genre": "Music video",
+        "dimensions": "4:25",
+        "URL": "https://youtu.be/QxsmWxxouIM"
+      },
+      "bibliography": "Beyoncé. “Sorry.” Directed by Kahlil Joseph and Beyoncé Knowles. June 22, 2016. Music video, 4:25. https://youtu.be/QxsmWxxouIM.",
+      "noteFull": {
+        "html": "Beyoncé, “Sorry,” directed by Kahlil Joseph and Beyoncé Knowles, June 22, 2016, music video, 4:25, https://youtu.be/QxsmWxxouIM."
+      },
+      "noteShort": {
+        "html": "Beyoncé, “Sorry.”"
+      },
+      "noteShortAt": {
+        "locator": {
+          "label": "timestamp",
+          "value": "2:10"
+        },
+        "html": "Beyoncé, “Sorry,” at 2:10."
+      },
+      "derived": [
+        "noteShortAt: the time stamp as it shows in the player, after 'at', the form CMOS uses for a point in a recording; no free official example shows it"
+      ]
+    },
+    {
+      "id": "chi-stamper-audio-interview",
+      "kind": "audio with a time stamp",
+      "source": "turabian, Audiovisual Content, note 1, shortened note 3, bibliography",
+      "input": {
+        "id": "stamper",
+        "type": "interview",
+        "author": [
+          {
+            "family": "Stamper",
+            "given": "Kory"
+          }
+        ],
+        "title": "From ‘F-Bomb’ to ‘Photobomb,’ How the Dictionary Keeps Up with English",
+        "interviewer": [
+          {
+            "family": "Gross",
+            "given": "Terry"
+          }
+        ],
+        "container-title": "Fresh Air",
+        "publisher": "NPR",
+        "issued": {
+          "date-parts": [
+            [
+              2017,
+              4,
+              19
+            ]
+          ]
+        },
+        "medium": "Audio",
+        "dimensions": "35:25",
+        "URL": "http://www.npr.org/2017/04/19/524618639/from-f-bomb-to-photobomb-how-the-dictionary-keeps-up-with-english"
+      },
+      "bibliography": "Stamper, Kory. “From ‘F-Bomb’ to ‘Photobomb,’ How the Dictionary Keeps Up with English.” Interview by Terry Gross. <i>Fresh Air</i>, NPR, April 19, 2017. Audio, 35:25. http://www.npr.org/2017/04/19/524618639/from-f-bomb-to-photobomb-how-the-dictionary-keeps-up-with-english.",
+      "noteFull": {
+        "html": "Kory Stamper, “From ‘F-Bomb’ to ‘Photobomb,’ How the Dictionary Keeps Up with English,” interview by Terry Gross, <i>Fresh Air</i>, NPR, April 19, 2017, audio, 35:25, http://www.npr.org/2017/04/19/524618639/from-f-bomb-to-photobomb-how-the-dictionary-keeps-up-with-english."
+      },
+      "noteShort": {
+        "html": "Stamper, interview."
+      },
+      "noteShortAt": {
+        "locator": {
+          "label": "timestamp",
+          "value": "12:40"
+        },
+        "html": "Stamper, interview, at 12:40."
+      },
+      "derived": [
+        "noteShortAt, as in chi-beyonce-music-video"
+      ],
+      "notes": "Turabian's short form for an interview is the interviewee plus 'interview', not the title."
+    },
+    {
+      "id": "chi-cameron-photograph-museum",
+      "kind": "artifact or museum visit",
+      "source": "derived: the booklet's image template (printed p. 25) with the museum and city in place of a URL",
+      "input": {
+        "id": "cameron",
+        "type": "graphic",
+        "author": [
+          {
+            "family": "Cameron",
+            "given": "Julia Margaret"
+          }
+        ],
+        "title": "Alfred, Lord Tennyson",
+        "issued": {
+          "date-parts": [
+            [
+              1866
+            ]
+          ]
+        },
+        "medium": "Photograph",
+        "archive": "Metropolitan Museum of Art",
+        "archive-place": "New York City"
+      },
+      "bibliography": "Cameron, Julia Margaret. <i>Alfred, Lord Tennyson</i>. 1866. Photograph. Metropolitan Museum of Art, New York City.",
+      "noteFull": {
+        "html": "Julia Margaret Cameron, <i>Alfred, Lord Tennyson</i>, 1866, photograph, Metropolitan Museum of Art, New York City."
+      },
+      "noteShort": {
+        "html": "Cameron, <i>Alfred, Lord Tennyson</i>."
+      },
+      "derived": [
+        "every mode: the booklet's template 'Artist. Title. Date. Type of image. Organization.' with 'Museum, City' as the organization, the same input as mla-cameron-photograph-museum"
+      ]
+    },
+    {
+      "id": "chi-lunch-counter-artifact",
+      "kind": "artifact or museum visit",
+      "source": "derived: the booklet's image template, with no creator and no date (both 'if known')",
+      "input": {
+        "id": "lunchcounter",
+        "type": "graphic",
+        "title": "Greensboro Lunch Counter",
+        "medium": "Artifact",
+        "archive": "National Museum of American History",
+        "archive-place": "Washington, DC"
+      },
+      "bibliography": "<i>Greensboro Lunch Counter</i>. Artifact. National Museum of American History, Washington, DC.",
+      "noteFull": {
+        "html": "<i>Greensboro Lunch Counter</i>, artifact, National Museum of American History, Washington, DC."
+      },
+      "noteShort": {
+        "html": "<i>Greensboro Lunch Counter</i>."
+      },
+      "derived": [
+        "every mode, as in chi-cameron-photograph-museum"
+      ],
+      "notes": "An object with no maker or date given, as NHD students often cite from a museum visit."
+    }
+  ]
+}
