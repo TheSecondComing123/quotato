@@ -149,6 +149,7 @@ const here = (route: string, q?: string) =>
           >
             {#snippet trigger(props)}
               <Button {...props} variant="ghost">
+                <span class="q-mark" aria-hidden="true">{session?.title?.trim().charAt(0).toUpperCase()}</span>
                 <span class="project-title">{session?.title ?? ''}</span>
                 <Icon name="caret-down" />
               </Button>
@@ -218,7 +219,7 @@ const here = (route: string, q?: string) =>
     </nav>
   {/if}
 
-  <main class="main">
+  <main class="q-content">
     {#if quota.exceeded}<p role="alert">{strings.quotaExceeded}</p>{/if}
     {#if !session || session.mode === 'loading'}
       <p class="loading">{strings.loading}</p>
@@ -246,29 +247,30 @@ const here = (route: string, q?: string) =>
   .shell--bare { display: block; }
   .sidebar {
     position: sticky; top: 0; height: 100dvh; overflow-y: auto;
-    display: flex; flex-direction: column; gap: var(--space-1);
-    padding: var(--space-3); border-right: 1px solid var(--separator);
+    display: flex; flex-direction: column; gap: 2px;
+    padding: var(--space-3) var(--space-2);
   }
   .shell--rail .sidebar { align-items: center; padding: var(--space-2); }
   .sidebar > :global(.q-btn) { align-self: start; }
   .shell--rail :global(.q-icon) { width: 18px; height: 18px; }
   .project { display: flex; align-items: center; gap: var(--space-1); margin-bottom: var(--space-2); }
-  .project :global(.q-btn--ghost) { flex: 1; min-width: 0; justify-content: space-between; color: var(--ink-1); }
-  .project-title { overflow: hidden; text-overflow: ellipsis; font: var(--text-headline); }
+  .project :global(.q-btn--ghost) { flex: 1; min-width: 0; padding: 0 var(--space-2); color: var(--ink-1); }
+  .project-title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; text-align: start; font: var(--text-headline); }
   .nav { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 2px; }
   .item {
     display: flex; align-items: center; gap: var(--space-2);
-    height: var(--control-h); padding: 0 var(--space-2); border-radius: var(--radius-sm);
-    font: var(--text-body); color: var(--ink-1); text-decoration: none;
+    height: var(--control-h-sm); padding: 0 var(--space-2); border-radius: var(--radius-sm);
+    font: var(--text-small); color: var(--ink-1); text-decoration: none;
   }
+  .item :global(.q-icon) { color: var(--ink-2); }
   .shell--rail .item { width: var(--hit); height: var(--hit); padding: 0; justify-content: center; }
   .item:hover { background: var(--control-hover); }
-  .item[aria-current='page'] { background: var(--control); font: var(--text-body-medium); }
+  .item[aria-current='page'] { background: var(--surface); box-shadow: var(--ring); font: var(--text-label); }
+  .item[aria-current='page'] :global(.q-icon) { color: var(--primary); }
   .item--sub { padding-left: var(--space-8); }
   .label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .count { font: var(--text-locator); color: var(--ink-2); }
+  .count { font: var(--text-locator); color: var(--ink-3); }
   .group { margin: var(--space-4) 0 var(--space-1); padding: 0 var(--space-2); font: var(--text-locator); color: var(--ink-2); }
   .foot { margin-top: auto; padding-top: var(--space-4); display: grid; gap: var(--space-2); font: var(--text-caption); color: var(--ink-2); }
-  .main { min-width: 0; padding: var(--space-8); display: grid; gap: var(--space-6); align-content: start; }
   .loading { color: var(--ink-2); }
 </style>

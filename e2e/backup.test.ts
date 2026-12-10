@@ -62,7 +62,7 @@ test('a backup restores exactly in an empty browser, highlights over the same wo
   await expect(b.getByText('A source, edited')).toBeVisible();
   await expect(b.getByText(deleted?.quote.slice(0, 40) as string)).toHaveCount(0);
 
-  await b.getByRole('link', { name: 'Read' }).click();
+  await b.getByRole('link', { name: 'Read', exact: true }).click();
   expect(await readerReady(b)).toEqual({ pages: 6 }); // stored page text matched, so notes are on
   for (const n of made) {
     const c = await coverage(frameOf(b), n.page, n.quote, n.id);

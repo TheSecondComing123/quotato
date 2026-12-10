@@ -47,8 +47,12 @@ async function create(e: SubmitEvent) {
 
 <main class="start">
   {#if quota.exceeded}<p role="alert">{strings.quotaExceeded}</p>{/if}
-  <h1 class="title">{strings.appName}</h1>
+  <header class="brand">
+    <span class="q-mark" aria-hidden="true">Q</span>
+    <h1 class="title">{strings.appName}</h1>
+  </header>
 
+  <div class="q-card panel">
   <form class="new" onsubmit={create}>
     <Field label={strings.projectTitle} hideLabel placeholder={strings.projectTitle} bind:value={title} />
     <Button variant="primary" type="submit">{strings.newProject}</Button>
@@ -67,21 +71,30 @@ async function create(e: SubmitEvent) {
     {:else}
       <ul class="q-list">
         {#each projects ?? [] as p (p.id)}
-          <li><a class="q-row" href="/p/?id={p.id}"><Icon name="folder-open" /><span class="q-row__title">{p.title}</span></a></li>
+          <li>
+            <a class="q-row" href="/p/?id={p.id}">
+              <span class="q-mark" aria-hidden="true">{p.title.trim().charAt(0).toUpperCase()}</span>
+              <span class="q-row__title">{p.title}</span>
+            </a>
+          </li>
         {/each}
       </ul>
     {/if}
   </section>
-  <p><a href="/cite/">{strings.quickCite}</a></p>
+  </div>
+  <p class="cite"><Icon name="quotes" /><a href="/cite/">{strings.quickCite}</a></p>
 </main>
 
 <style>
-  .start { max-width: 720px; margin: 0 auto; padding: var(--space-12) var(--space-6); display: grid; gap: var(--space-6); }
-  .title { margin: 0; font: var(--text-display); letter-spacing: var(--tracking-display); }
+  .start { max-width: 640px; margin: 0 auto; padding: var(--space-12) var(--space-6); display: grid; gap: var(--space-4); }
+  .brand { display: flex; align-items: center; gap: var(--space-2); }
+  .title { margin: 0; font: var(--text-title); letter-spacing: var(--tracking-title); }
+  .panel { display: grid; gap: var(--space-6); }
+  .cite { margin: 0; display: flex; align-items: center; gap: var(--space-2); color: var(--ink-2); }
   .new { display: flex; gap: var(--space-2); align-items: center; }
   .new > :global(div:first-child) { flex: 1; }
   .section { display: grid; gap: var(--space-3); }
-  .heading { margin: 0; font: var(--text-heading); }
+  .heading { margin: 0; font: var(--text-headline); }
   .empty { margin: 0; color: var(--ink-2); }
   .q-row { color: var(--ink-1); text-decoration: none; }
 </style>

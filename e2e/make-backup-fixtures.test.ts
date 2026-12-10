@@ -46,7 +46,7 @@ async function make(page: Page, name: string, style: 'mla-9' | 'chicago-17-notes
   await expect(input).toHaveValue('');
 
   const projectUrl = page.url();
-  await page.getByRole('link', { name: 'Read' }).click();
+  await page.getByRole('link', { name: 'Read', exact: true }).click();
   expect(await readerReady(page)).toEqual({ pages: 6 });
   for (const q of quotes) {
     expect(await selectQuote(frameOf(page), q.page, q.quote)).toBe(true);

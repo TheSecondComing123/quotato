@@ -211,6 +211,6 @@ export async function openInReader(page: Page, pdf: string) {
   const input = page.getByLabel('Attach a PDF');
   await input.setInputFiles(pdf);
   await expect(input).toHaveValue('');
-  await page.getByRole('link', { name: 'Read' }).click();
+  await page.getByRole('link', { name: 'Read', exact: true }).click();
   return readerReady(page);
 }

@@ -45,11 +45,15 @@ async function saveAsProject(e: SubmitEvent) {
 
 <main class="cite">
   {#if quota.exceeded}<p role="alert">{strings.quotaExceeded}</p>{/if}
-  <h1>{strings.quickCite}</h1>
+  <header class="brand">
+    <a class="q-mark" href="/" aria-label={strings.appName}>Q</a>
+    <h1 class="title">{strings.quickCite}</h1>
+  </header>
 
   {#if session.mode === 'reader'}
     <p role="status">{strings.otherTab} <button onclick={() => session.takeOver()}>{strings.useHere}</button></p>
   {/if}
+  <div class="q-card panel">
   <SaveStatus {session} />
 
   {#if session.mode !== 'loading'}
@@ -61,11 +65,15 @@ async function saveAsProject(e: SubmitEvent) {
       </button>
     </form>
   {/if}
+  </div>
 </main>
 
 <style>
   /* Start's column until V1 folds Quick cite into Start. */
   .cite { max-width: 720px; margin: 0 auto; padding: var(--space-12) var(--space-6); display: grid; gap: var(--space-4); }
-  .cite h1 { margin: 0; font: var(--text-large-title); letter-spacing: var(--tracking-large-title); }
+  .brand { display: flex; align-items: center; gap: var(--space-2); }
+  .brand .q-mark { text-decoration: none; }
+  .title { margin: 0; font: var(--text-title); letter-spacing: var(--tracking-title); }
+  .panel { display: grid; gap: var(--space-4); }
   form { display: flex; gap: var(--space-2); }
 </style>

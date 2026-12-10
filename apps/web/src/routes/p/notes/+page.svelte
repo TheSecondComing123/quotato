@@ -1,8 +1,10 @@
 <script lang="ts">
 import { filedUnder, listNotes, listSources, readQuestion } from '@quotato/core/model/ydoc';
+import PageBar from '#lib/PageBar.svelte';
 import { useSession } from '#lib/session.ts';
 import { strings } from '#lib/strings.ts';
 import Chip from '#lib/ui/Chip.svelte';
+import Empty from '#lib/ui/Empty.svelte';
 import { page } from '$app/state';
 
 // A plain list until the board is built (ui-plan.md, Build order 7). ?q= is a question id or "unsorted".
@@ -23,10 +25,10 @@ const shown = $derived(
 );
 </script>
 
-<h1 class="title">{q === 'unsorted' ? strings.unsorted : (question?.text ?? strings.notes)}</h1>
+<PageBar title={q === 'unsorted' ? strings.unsorted : (question?.text ?? strings.notes)} />
 
 {#if shown.length === 0}
-  <p class="empty">{notes.length === 0 ? strings.notesEmpty : strings.notesEmptyHere}</p>
+  <Empty icon="note" text={notes.length === 0 ? strings.notesEmpty : strings.notesEmptyHere} />
 {:else}
   <ul class="notes">
     {#each shown as n (n.id)}
@@ -51,7 +53,5 @@ const shown = $derived(
 {/if}
 
 <style>
-  .title { margin: 0; font: var(--text-large-title); letter-spacing: var(--tracking-large-title); }
-  .empty { margin: 0; color: var(--ink-2); max-width: var(--measure); }
   .notes { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-3); max-width: 720px; }
 </style>

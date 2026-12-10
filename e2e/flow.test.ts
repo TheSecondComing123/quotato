@@ -97,7 +97,7 @@ test('the done-when flow: cite, project, 20 highlights, copies, back up, restore
   const input = galileo(page).getByLabel('Attach a PDF');
   await input.setInputFiles(`packages/fixtures/pdfs/${PDF}`);
   await expect(input).toHaveValue('');
-  await galileo(page).getByRole('link', { name: 'Read' }).click();
+  await galileo(page).getByRole('link', { name: 'Read', exact: true }).click();
   expect((await readerReady(page)).pages).toBeGreaterThan(0);
   const made: { id: string; page: number; quote: string }[] = [];
   for (const p of chosen) {
@@ -150,7 +150,7 @@ test('the done-when flow: cite, project, 20 highlights, copies, back up, restore
   for (const [i, id] of three.entries())
     expect(await copied(b, b.locator(`li[data-note="${id}"] button`).first())).toEqual(copies[i]);
 
-  await galileo(b).getByRole('link', { name: 'Read' }).click();
+  await galileo(b).getByRole('link', { name: 'Read', exact: true }).click();
   expect((await readerReady(b)).pages).toBeGreaterThan(0);
   expect((await notes(b)).map((n) => n.id).sort()).toEqual(made.map((n) => n.id).sort());
   for (const n of made) {

@@ -3,6 +3,7 @@ import type { BlobRef, Note } from '@quotato/core/model/types';
 import { addBlobRef, createNote, listNotes, readSource } from '@quotato/core/model/ydoc';
 import { EXTRACTOR } from '@quotato/core/reader/canonical';
 import { checkSelection, type FromReader, type Highlight } from '@quotato/core/reader/protocol';
+import PageBar from '#lib/PageBar.svelte';
 import { type Reader, startReader } from '#lib/reader.ts';
 import { useSession } from '#lib/session.ts';
 import { getBytes, getPageText, putPageText, sha256 } from '#lib/storage/files.ts';
@@ -158,8 +159,8 @@ $effect(() => {
 });
 </script>
 
+<PageBar title={ref?.name ?? strings.pickFile} />
 <div class="read">
-  <h1 class="title">{ref?.name ?? strings.pickFile}</h1>
   {#if problem}<p role="alert">{problem}</p>{/if}
   {#if off}<p role="status">{strings.captureOff[off]}</p>{/if}
 
@@ -181,6 +182,5 @@ $effect(() => {
 
 <style>
   .read { display: grid; gap: var(--space-2); }
-  .title { margin: 0; font: var(--text-title); letter-spacing: var(--tracking-title); }
   .reader-host :global(.reader-frame) { width: 100%; height: 75vh; border: 1px solid var(--separator); }
 </style>

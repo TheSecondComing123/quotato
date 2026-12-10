@@ -1,4 +1,5 @@
 <script lang="ts">
+import PageBar from '#lib/PageBar.svelte';
 import Sources from '#lib/Sources.svelte';
 import { useSession } from '#lib/session.ts';
 import { strings } from '#lib/strings.ts';
@@ -7,9 +8,5 @@ import { strings } from '#lib/strings.ts';
 const session = useSession();
 </script>
 
-<h1 class="title">{strings.sources}</h1>
+<PageBar title={strings.sources} />
 <Sources {session} full />
-
-<style>
-  .title { margin: 0; font: var(--text-large-title); letter-spacing: var(--tracking-large-title); }
-</style>

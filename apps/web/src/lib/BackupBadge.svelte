@@ -4,6 +4,8 @@ import { backUp } from '#lib/backup.ts';
 import { type ProjectSession, readBackup, readPersisted, storage } from '#lib/storage/project.svelte.ts';
 import { quota } from '#lib/storage/quota.svelte.ts';
 import { strings } from '#lib/strings.ts';
+import Button from '#lib/ui/Button.svelte';
+import Icon from '#lib/ui/Icon.svelte';
 
 let { session }: { session: ProjectSession } = $props();
 let now = $state(Date.now());
@@ -41,10 +43,13 @@ async function run() {
 }
 </script>
 
-<p data-badge={level} role="status">
-  {level === 'backed-up' && backup
-    ? strings.badge['backed-up'](new Date(backup.at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }))
-    : strings.badge[level]}
-  <button onclick={run} disabled={busy}>{busy ? strings.backingUp : strings.backUp}</button>
-</p>
+<div class="q-backup" data-badge={level} role="status">
+  <Icon name={level === 'backed-up' ? 'check-circle' : level === 'at-risk' ? 'warning' : 'hard-drives'} />
+  <p class="q-backup__text">
+    {level === 'backed-up' && backup
+      ? strings.badge['backed-up'](new Date(backup.at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }))
+      : strings.badge[level]}
+  </p>
+  <Button size="sm" onclick={run} disabled={busy}>{busy ? strings.backingUp : strings.backUp}</Button>
+</div>
 {#if message}<p role="alert">{message}</p>{/if}

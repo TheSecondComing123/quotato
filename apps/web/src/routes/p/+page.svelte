@@ -1,11 +1,13 @@
 <script lang="ts">
 import { MAX_QUESTIONS, type Question } from '@quotato/core/model/types';
 import { deleteQuestion, filedUnder, listNotes, listQuestions } from '@quotato/core/model/ydoc';
+import PageBar from '#lib/PageBar.svelte';
 import QuestionSheet from '#lib/QuestionSheet.svelte';
 import { useSession } from '#lib/session.ts';
 import { strings } from '#lib/strings.ts';
 import Button from '#lib/ui/Button.svelte';
 import Chip from '#lib/ui/Chip.svelte';
+import Empty from '#lib/ui/Empty.svelte';
 import Menu from '#lib/ui/Menu.svelte';
 import Sheet from '#lib/ui/Sheet.svelte';
 
@@ -27,12 +29,12 @@ const pickedCount = $derived(questions.find((q) => q.id === picked?.id)?.count ?
 let heading: HTMLElement | undefined = $state();
 </script>
 
-<h1 class="title">{session.title}</h1>
+<PageBar />
 
 <section class="section" aria-labelledby="questions">
   <h2 id="questions" class="heading" tabindex="-1" bind:this={heading}>{strings.questions}</h2>
   {#if questions.length === 0}
-    <p class="empty">{strings.homeEmpty}</p>
+    <Empty icon="highlighter" text={strings.homeEmpty} />
   {:else}
     <ul class="q-list">
       {#each questions as q (q.id)}
@@ -59,7 +61,9 @@ let heading: HTMLElement | undefined = $state();
     </ul>
   {/if}
   {#if questions.length < MAX_QUESTIONS}
-    <div><Button icon="plus" disabled={!writer} onclick={() => (adding = true)}>{strings.addQuestion}</Button></div>
+    <div>
+      <Button variant="primary" icon="plus" disabled={!writer} onclick={() => (adding = true)}>{strings.addQuestion}</Button>
+    </div>
   {:else}
     <p class="empty">{strings.maxQuestions(MAX_QUESTIONS)}</p>
   {/if}
@@ -86,9 +90,8 @@ let heading: HTMLElement | undefined = $state();
 </Sheet>
 
 <style>
-  .title { margin: 0; font: var(--text-large-title); letter-spacing: var(--tracking-large-title); }
   .section { display: grid; gap: var(--space-3); }
-  .heading { margin: 0; font: var(--text-heading); }
+  .heading { margin: 0; font: var(--text-headline); }
   .empty { margin: 0; color: var(--ink-2); max-width: var(--measure); }
   .why { margin: 0 0 var(--space-6); color: var(--ink-2); }
   .actions { display: flex; justify-content: end; gap: var(--space-2); }

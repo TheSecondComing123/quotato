@@ -26,7 +26,7 @@ Kept:
 - Quotes in serif, the student's own words in sans. A student can tell at a glance what they may quote and what they wrote.
 - One highlighter colour per research question, shown everywhere the question shows: highlights, chips, sidebar dots, note cards.
 - Read keeps the pen (pick a question, then highlight) and the "On this page" rail.
-- Quiet ink-on-white chrome: one primary button per view, ink not a hue, rings not borders.
+- Quiet chrome: one primary button per view, rings not borders. Since v3 the primary is Quotato's teal, not ink (see [Design system v3](#design-system-v3)).
 - Phosphor duotone icons, 16 px in controls.
 
 Changed (agreed 2026-12-09):
@@ -317,23 +317,23 @@ Board: the design system's colour section; every value is in its `tokens.json`. 
 | Q1 | `#fce9a8` | `#8d6000` | `#4a3c12` | `#f0c75e` | `#7a5200` |
 | Q2 | `#cfe6f7` | `#1f6fb2` | `#173549` | `#7fbdf0` | `#174f80` |
 | Q3 | `#f7d6dc` | `#b3365b` | `#4d1f2b` | `#f29bb1` | `#8c2444` |
-| Unsorted | `#e8eaed` | `#6b717a` | `#26292e` | `#a3a8b0` | `#4a4f57` |
+| Unsorted | `#e3e9e9` | `#5d696a` | `#252c2d` | `#a1acac` | `#455052` |
 
 Light-theme numbers:
 
 | Check | Q1 | Q2 | Q3 | Bar |
 | --- | --- | --- | --- | --- |
 | Ink on `surface` (white) | 5.52 | 5.28 | 5.84 | 4.5 (text) |
-| Ink on `bg` | 5.06 | 4.84 | 5.35 | 4.5 |
+| Ink on `bg` | 4.79 | 4.58 | 5.07 | 4.5 |
 | Ink underline on its own tint | 4.56 | 4.10 | 4.34 | 3.0 (non-text) |
-| `on-highlight` text on tint | 15.6 | 14.7 | 14.0 | 4.5 |
+| `on-highlight` text on tint | 15.1 | 14.2 | 13.6 | 4.5 |
 | Tint on white | 1.21 | 1.29 | 1.35 | none: paint, never the only cue |
 
 - Dark theme: every ink is ≥ 8.5:1 on `surface`, and text on the tints is ≥ 9.8:1. Contrast theme: every ink is ≥ 6:1.
 - Colour vision: the inks are ΔE ≥ 38 apart under deuteranopia, ≥ 37 under protanopia and ≥ 35 under tritanopia. Dec 8's Q2 and Q3 inks were ΔE 23 apart under deuteranopia. That is why yellow / pink / mint became yellow / blue / rose, and why blue left the check colour.
 - Colour never works alone. Chips say Q1, Q2 or Q3, the pen says "Q2", and the rail cards name the question.
-- `selection` is darker than `unsorted` (`#bfc5ce` vs `#e8eaed` light; `#3b414a` dark), so a live selection never looks like a saved highlight.
-- Checks are neutral: `finding` `#3d434c` on `finding-bg` `#eef0f3` (8.74:1). Focus is ink. Blue means Q2 and nothing else.
+- `selection` is darker than `unsorted` (`#bcc7c7` vs `#e3e9e9` light; `#3a4546` dark), so a live selection never looks like a saved highlight.
+- Checks are neutral: `finding` `#364244` on `finding-bg` `#edf2f2` (9.2:1). Focus and the primary action are Quotato's teal (`#00766d`), a hue no question uses. Blue means Q2 and nothing else.
 - Forced colours (Windows high contrast; ChromeOS has none): highlights draw as `Mark` with a `CanvasText` underline, and chips keep their labels.
 
 
@@ -381,7 +381,7 @@ Both are SIL Open Font License 1.1 with no Reserved Font Name, so subsetting and
 | `quote` | 16/26 serif | 400 | A source's words |
 | `quote-compact` | 14/22 serif | 400 | Quotes on cards and in lists |
 
-- **Hierarchy:** each step down a screen drops size or weight, never both at once and never back up. Screen title (24) → section head (16) → row title (14/500) → metadata (12). Row titles are never larger than the section head above them.
+- **Hierarchy:** each step down a screen drops size or weight, never both at once and never back up. Since v3 the screen title lives in the top bar: top bar title (14/600) → section head (14/600) → row title (13/500) → metadata (12). Row titles are never larger than the section head above them. Chrome (sidebar items, rows, buttons, menus) is 13 px; what a student reads or writes (quotes, notes, fields) keeps 14 to 16.
 
 ## Design system changes
 
@@ -405,6 +405,17 @@ Design system v2 is published over the Dec 8 version (same artifact); the canvas
 | Removed | `.q-stat`, `.q-panel__link`, the hub panels |
 
 The app takes `bundle.css` and the generated `tokens.css` as plain CSS. The PoC uses no Tailwind, and v1 doesn't add it.
+
+### Design system v3
+
+After V0 the owner found the shell "pretty ugly": all grey, a black button, small flat text, a big title on every page. v3 (2026-12-10) changes the direction before V1 builds on it. Picked: colour as meaning, light by default, a thin top bar, dense chrome.
+
+- **Colour.** Neutrals carry a cool slate-teal cast instead of flat grey. `primary` and `focus` become Quotato's teal (`#00766d` light, 5.5:1 with white text; `#5cc6bb` dark), a hue none of the three question colours uses. Teal marks the primary action, the current page's icon, the project mark and empty-state marks; question colours stay the only colour on content. The question tints and inks are unchanged, so the colour-vision numbers above still hold.
+- **Shell.** The sidebar sits on `bg`; the screen is one white content panel (`.q-content`) inset 8 px, with a ring. The current sidebar item is lifted onto `surface` with a ring. A project shows as a teal mark with its first letter (`.q-mark`) in the project menu and on Start.
+- **Top bar.** Each screen's big title is gone. A 44 px bar (`.q-topbar`, `bar-h`) at the top of the panel shows "project / screen", with the screen's own actions on its right. Home shows the project name alone.
+- **Density.** Sidebar items 28 px at 13 px; rows, buttons and menu items at 13 px. Lists sit flat on the panel (`.q-list` has no card) and hover with the new `row-hover`, lighter than `control-hover`.
+- **New:** tokens `row-hover`, `bar-h`; components `.q-content`, `.q-topbar`, `.q-mark`, `.q-empty` (an icon tile, one sentence), `.q-backup` (the backup badge with its state icon). `display` and `large-title` are left for Print.
+- The published design-system artifact is still v2; `tokens.json` here is the source until it is republished.
 
 ## Motion
 
