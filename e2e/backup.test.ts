@@ -120,6 +120,23 @@ test('a file that isn’t a backup is refused as one', async ({ page }) => {
   expect(await stored(page)).toEqual(before);
 });
 
+// v1 plan I0.7: backups the PoC wrote keep restoring to the same project through every later format change.
+for (const [style, title] of [
+  ['mla-9', 'PoC backup MLA'],
+  ['chicago-17-notes', 'PoC backup Chicago'],
+]) {
+  test(`a PoC-era ${style} backup restores exactly`, async ({ page }) => {
+    await page.goto('/');
+    await expect(page.getByText('No projects yet.')).toBeVisible();
+    await openFile(page, `packages/fixtures/backups/${style}.quotato`);
+    await expect(page.getByText(`Restored “${title}”.`)).toBeVisible();
+    await page.getByRole('link', { name: title }).click();
+    await expect(page.getByText('Saved', { exact: true })).toBeVisible();
+    const frozen = JSON.parse(readFileSync(`packages/fixtures/backups/${style}.summary.json`, 'utf8'));
+    expect(JSON.parse(JSON.stringify(await summary(page)))).toEqual(frozen);
+  });
+}
+
 test('a restore whose database can’t be written rolls back and says so', async ({ page, browser }) => {
   await page.goto('/');
   await page.getByLabel('Project title').fill('Rollback');

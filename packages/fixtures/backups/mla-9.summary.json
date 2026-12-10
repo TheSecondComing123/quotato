@@ -1,0 +1,339 @@
+{
+  "sv": [
+    [
+      514960868,
+      7
+    ],
+    [
+      1647099463,
+      28
+    ],
+    [
+      2273264098,
+      72
+    ],
+    [
+      2545347911,
+      25
+    ]
+  ],
+  "ds": [
+    [
+      514960868,
+      [
+        [
+          4,
+          1
+        ]
+      ]
+    ],
+    [
+      1647099463,
+      [
+        [
+          0,
+          2
+        ],
+        [
+          3,
+          1
+        ],
+        [
+          11,
+          1
+        ]
+      ]
+    ],
+    [
+      2273264098,
+      [
+        [
+          3,
+          1
+        ],
+        [
+          10,
+          1
+        ],
+        [
+          12,
+          1
+        ],
+        [
+          33,
+          1
+        ],
+        [
+          58,
+          2
+        ],
+        [
+          62,
+          2
+        ],
+        [
+          67,
+          1
+        ],
+        [
+          69,
+          3
+        ]
+      ]
+    ],
+    [
+      2545347911,
+      [
+        [
+          2,
+          3
+        ],
+        [
+          7,
+          14
+        ]
+      ]
+    ]
+  ],
+  "records": {
+    "meta": {
+      "schemaVersion": 1,
+      "minClientVersion": "0.1.0",
+      "id": "01a261ad-7741-7000-ac35-ac6ae51f1fc0",
+      "title": "PoC backup MLA",
+      "style": "mla-9",
+      "locale": "en-US",
+      "createdAt": "2026-12-10T20:38:07.950Z"
+    },
+    "sources": {
+      "01a261ad-777a-7000-8761-df2852c70e7c": {
+        "csl": {
+          "type": "article-journal",
+          "id": "01a261ad-777a-7000-8761-df2852c70e7c",
+          "author": [
+            {
+              "family": "Frost",
+              "given": "Jennifer"
+            }
+          ],
+          "title": "Hollywood Gossip as Public Sphere: Hedda Hopper, Reader-Respondents, and the Red Scare, 1947–1965",
+          "container-title": "Cinema Journal",
+          "volume": "50",
+          "issue": "2",
+          "page": "84-103",
+          "issued": {
+            "date-parts": [
+              [
+                2011,
+                12
+              ]
+            ]
+          },
+          "DOI": "10.1353/cj.2011.0009",
+          "title-short": "Hollywood Gossip as Public Sphere"
+        },
+        "provenance": {
+          "type": "crossref",
+          "author": "crossref",
+          "title": "crossref",
+          "container-title": "crossref",
+          "volume": "crossref",
+          "issue": "crossref",
+          "page": "crossref",
+          "issued": "crossref",
+          "DOI": "crossref",
+          "title-short": "crossref"
+        },
+        "blobs": {},
+        "annotation": "",
+        "id": "01a261ad-777a-7000-8761-df2852c70e7c",
+        "ids": {
+          "doi": "10.1353/cj.2011.0009"
+        },
+        "lookup": "done",
+        "createdAt": "2026-12-10T20:38:07.994Z",
+        "updatedAt": "2026-12-10T20:38:08.005Z"
+      },
+      "01a261ad-77f3-7000-ae3b-4886bc752c82": {
+        "csl": {
+          "type": "interview",
+          "author": [
+            {
+              "family": "Johnson",
+              "given": "Matthew"
+            }
+          ],
+          "interviewer": [
+            {
+              "literal": "author"
+            }
+          ],
+          "issued": {
+            "date-parts": [
+              [
+                2012
+              ]
+            ]
+          },
+          "genre": "telephone interview",
+          "id": "01a261ad-77f3-7000-ae3b-4886bc752c82"
+        },
+        "provenance": {
+          "type": "typed",
+          "author": "typed",
+          "interviewer": "typed",
+          "issued": "typed",
+          "genre": "typed"
+        },
+        "blobs": {},
+        "annotation": "",
+        "id": "01a261ad-77f3-7000-ae3b-4886bc752c82",
+        "ids": {},
+        "createdAt": "2026-12-10T20:38:08.115Z",
+        "updatedAt": "2026-12-10T20:38:08.115Z"
+      },
+      "01a261ad-7835-7000-8dd7-4fa135eefb46": {
+        "csl": {
+          "type": "book",
+          "title": "Joule expansion of a quantum gas, edited",
+          "id": "01a261ad-7835-7000-8dd7-4fa135eefb46"
+        },
+        "provenance": {
+          "type": "typed",
+          "title": "typed"
+        },
+        "blobs": {
+          "871c5ab713d33f621e5ecdfed6cc74caea56432db528709a90d9c57654fb5bbf": {
+            "sha256": "871c5ab713d33f621e5ecdfed6cc74caea56432db528709a90d9c57654fb5bbf",
+            "mime": "application/pdf",
+            "bytes": 1411928,
+            "name": "arxiv-2410.24217-joule-expansion-quantum-gas.pdf",
+            "pageText": {
+              "extractor": 1,
+              "sha256": "2f164c0eed3394635efa86241a6065f1e4112d9276ca6bfbef5bd5e286dfffdd"
+            },
+            "pageOffset": 0
+          }
+        },
+        "annotation": "",
+        "id": "01a261ad-7835-7000-8dd7-4fa135eefb46",
+        "ids": {},
+        "createdAt": "2026-12-10T20:38:08.182Z",
+        "updatedAt": "2026-12-10T20:38:09.515Z"
+      }
+    },
+    "notes": {
+      "01a261ad-7b06-7000-9f80-21c6b7377b58": {
+        "questions": {},
+        "thinkingText": "",
+        "id": "01a261ad-7b06-7000-9f80-21c6b7377b58",
+        "sourceId": "01a261ad-7835-7000-8dd7-4fa135eefb46",
+        "evidence": {
+          "quote": "In these ex-\nperiments, a gas is initially confined to a part of a thermally\ninsulated vessel and then allowed to freely expand and fill the\nentire volume without doing work on its surroundings.",
+          "selectors": [
+            {
+              "type": "PageSelector",
+              "page": 1,
+              "extractor": 1
+            },
+            {
+              "type": "TextPositionSelector",
+              "start": 973,
+              "end": 1167
+            },
+            {
+              "type": "TextQuoteSelector",
+              "exact": "In these ex-\nperiments, a gas is initially confined to a part of a thermally\ninsulated vessel and then allowed to freely expand and fill the\nentire volume without doing work on its surroundings.",
+              "prefix": "irst law of thermodynamics [3]. ",
+              "suffix": " While\nthe original experiments "
+            }
+          ],
+          "locator": {
+            "label": "page",
+            "value": "1"
+          },
+          "blob": "871c5ab713d33f621e5ecdfed6cc74caea56432db528709a90d9c57654fb5bbf"
+        },
+        "createdAt": "2026-12-10T20:38:08.902Z",
+        "updatedAt": "2026-12-10T20:38:09.548Z",
+        "deletedAt": "2026-12-10T20:38:09.548Z"
+      },
+      "01a261ad-7bde-7000-9c5f-0e7acf3207cc": {
+        "questions": {},
+        "thinkingText": "",
+        "id": "01a261ad-7bde-7000-9c5f-0e7acf3207cc",
+        "sourceId": "01a261ad-7835-7000-8dd7-4fa135eefb46",
+        "evidence": {
+          "quote": "Joule expansion of a Bose gas. (a) Our setup consists of two\ncylindrical optical box traps, shown in green.",
+          "selectors": [
+            {
+              "type": "PageSelector",
+              "page": 1,
+              "extractor": 1
+            },
+            {
+              "type": "TextPositionSelector",
+              "start": 4070,
+              "end": 4177
+            },
+            {
+              "type": "TextQuoteSelector",
+              "exact": "Joule expansion of a Bose gas. (a) Our setup consists of two\ncylindrical optical box traps, shown in green.",
+              "prefix": " threshold\ncondensation\nFIG. 1. ",
+              "suffix": " We prepare a quantum-\ndegenerat"
+            }
+          ],
+          "locator": {
+            "label": "page",
+            "value": "1"
+          },
+          "blob": "871c5ab713d33f621e5ecdfed6cc74caea56432db528709a90d9c57654fb5bbf"
+        },
+        "createdAt": "2026-12-10T20:38:09.119Z",
+        "updatedAt": "2026-12-10T20:38:09.119Z"
+      },
+      "01a261ad-7cb5-7000-a248-6db565e7cf23": {
+        "questions": {},
+        "thinkingText": "",
+        "id": "01a261ad-7cb5-7000-a248-6db565e7cf23",
+        "sourceId": "01a261ad-7835-7000-8dd7-4fa135eefb46",
+        "evidence": {
+          "quote": "We then rapidly switch off the inner trap,\nallowing the gas to fill the outer one, and measure the temper-\nature after the gas has thermalized",
+          "selectors": [
+            {
+              "type": "PageSelector",
+              "page": 1,
+              "extractor": 1
+            },
+            {
+              "type": "TextPositionSelector",
+              "start": 3057,
+              "end": 3199
+            },
+            {
+              "type": "TextQuoteSelector",
+              "exact": "We then rapidly switch off the inner trap,\nallowing the gas to fill the outer one, and measure the temper-\nature after the gas has thermalized",
+              "prefix": " the resonance\nat 402.7 G [20]. ",
+              "suffix": " [21].\nWe start with the ideal-g"
+            }
+          ],
+          "locator": {
+            "label": "page",
+            "value": "1"
+          },
+          "blob": "871c5ab713d33f621e5ecdfed6cc74caea56432db528709a90d9c57654fb5bbf"
+        },
+        "createdAt": "2026-12-10T20:38:09.334Z",
+        "updatedAt": "2026-12-10T20:38:09.334Z"
+      }
+    },
+    "questions": {},
+    "dismissed": {}
+  },
+  "blobs": {
+    "871c5ab713d33f621e5ecdfed6cc74caea56432db528709a90d9c57654fb5bbf": "871c5ab713d33f621e5ecdfed6cc74caea56432db528709a90d9c57654fb5bbf"
+  },
+  "pagetext": {
+    "871c5ab713d33f621e5ecdfed6cc74caea56432db528709a90d9c57654fb5bbf.e1": "2f164c0eed3394635efa86241a6065f1e4112d9276ca6bfbef5bd5e286dfffdd"
+  }
+}

@@ -50,6 +50,10 @@ Since the holdout is almost clean, H5 recall gates on four hand-made fixtures; t
 - `q002.json` (4 flagged, 4 quiet): notes with and without locators.
 - `q009.json`: 5 source lists with real duplicates (one DOI in two forms, ISBN-10 vs ISBN-13, ISBN vs DOI for one book, typed vs looked up) plus near misses that must stay quiet.
 
+## backups/
+
+Two backups the PoC wrote (v1 plan I0.7), made 2026-12-10 by `e2e/make-backup-fixtures.test.ts` (run with `MAKE_FIXTURES=1`): `mla-9.quotato` and `chicago-17-notes.quotato`, one per style the PoC offers. Each holds a looked-up journal article (replayed `doi-10.1353_cj.2011.0009`), a typed telephone interview, and a typed source with the Joule PDF attached, three notes from it, one deleted, and the source's title edited. `*.summary.json` is `window.quotato.summary()` at backup time; `e2e/backup.test.ts` restores each file in an empty browser and expects that summary, so a later format change that can't read a PoC backup fails there.
+
 ## passages.json
 
 120 anchoring passages, 20 per fixture PDF, picked with poppler's `pdftotext` (not Quotato's pipeline). 39 cross a hyphenated line break. Method and rules are in the file's `about`.
