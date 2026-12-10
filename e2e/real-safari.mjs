@@ -3,9 +3,9 @@
 // WebDriver input. Each WebDriver session starts with empty website data, which stands in for "clear
 // site data". The script overwrites the system clipboard and puts its plain text back at the end.
 import { execFileSync } from 'node:child_process';
-import { readdirSync, statSync, writeFileSync } from 'node:fs';
-import { homedir } from 'node:os';
-import { resolve } from 'node:path';
+import { copyFileSync, readdirSync, statSync, unlinkSync, writeFileSync } from 'node:fs';
+import { homedir, tmpdir } from 'node:os';
+import { basename, resolve } from 'node:path';
 
 const D = 'http://localhost:4444';
 const APP = 'http://localhost:4173';
@@ -195,11 +195,20 @@ async function app() {
     let file;
     for (let i = 0; i < 40 && !file; i++) {
       file = readdirSync(dir)
-        .filter((f) => f.endsWith('.quotato') && statSync(`${dir}/${f}`).mtimeMs >= t0 - 1000)
+        // Safari names a second file with the same name "x.quotato-2".
+        .filter((f) => /\.quotato(-\d+)?$/.test(f) && statSync(`${dir}/${f}`).mtimeMs >= t0 - 1000)
         .map((f) => `${dir}/${f}`)[0];
       if (!file) await sleep(250);
     }
     out.download = file ?? null;
+    // Moved out of Downloads so the next run's file gets the plain name again: the picker refuses
+    // Safari's "x.quotato-2" (see docs/poc-result.md).
+    if (file) {
+      const kept = `${tmpdir()}/${basename(file)}`;
+      copyFileSync(file, kept);
+      unlinkSync(file);
+      file = kept;
+    }
     out.summaryA = await a.jsAsync('window.quotato.summary().then(arguments[0])');
     await a.close();
     if (!file) throw new Error('no .quotato in ~/Downloads');
@@ -234,6 +243,7 @@ async function app() {
     }
   } catch (e) {
     out.error = String(e.stack ?? e);
+    out.page = await a.js('return document.body.innerText').catch(() => null);
     await a.close();
   }
   return out;
