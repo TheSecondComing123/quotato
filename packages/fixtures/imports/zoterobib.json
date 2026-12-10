@@ -1,0 +1,198 @@
+{
+  "about": "One ZoteroBib bibliography of six golden sources, exported as RIS (`zoterobib.ris`) and BibTeX (`zoterobib.bib`) the way zbib.org does it: each DOI or ISBN looked up with translation-server’s `/search`, then the items posted to `/export?format=ris` and `/export?format=bibtex` (zotero/zoterobib, src/js/zotero-translation-client.js). Run 2026-12-10 against translation-server dc641b4 on localhost, the same Zotero translators zbib.org and Zotero desktop use. Each case’s `fields` are Zotero’s own CSL-JSON for that item (`/export?format=csljson`), and both files must import to them; `mla9` is the golden entry where those fields equal the golden’s. Item order is the files’ order. `accessed` (RIS Y2, BibTeX urldate) is the export date and isn’t pinned.",
+  "files": [
+    "zoterobib.ris",
+    "zoterobib.bib"
+  ],
+  "cases": [
+    {
+      "id": "zoterobib-frost",
+      "golden": "derived.json rec-frost-journal",
+      "expected": {
+        "fields": {
+          "author": [
+            {
+              "family": "Frost",
+              "given": "Jennifer"
+            }
+          ],
+          "title": "Hollywood Gossip as Public Sphere: Hedda Hopper, Reader-Respondents, and the Red Scare, 1947–1965",
+          "container-title": "Cinema Journal",
+          "issued": {
+            "date-parts": [
+              [
+                2011,
+                12
+              ]
+            ]
+          },
+          "DOI": "10.1353/cj.2011.0009",
+          "ISSN": "1527-2087"
+        },
+        "mla9": "Frost, Jennifer. “Hollywood Gossip as Public Sphere: Hedda Hopper, Reader-Respondents, and the Red Scare, 1947–1965.” <i>Cinema Journal</i>, vol. 50, no. 2, Dec. 2011, pp. 84–103, https://doi.org/10.1353/cj.2011.0009."
+      }
+    },
+    {
+      "id": "zoterobib-pontikes",
+      "golden": "derived.json rec-pontikes-three-authors",
+      "expected": {
+        "fields": {
+          "author": [
+            {
+              "family": "Pontikes",
+              "given": "Elizabeth"
+            },
+            {
+              "family": "Negro",
+              "given": "Giacomo"
+            },
+            {
+              "family": "Rao",
+              "given": "Hayagreeva"
+            }
+          ],
+          "title": "Stained Red: A Study of Stigma by Association to Blacklisted Artists during the “Red Scare” in Hollywood, 1945 to 1960",
+          "container-title": "American Sociological Review",
+          "issued": {
+            "date-parts": [
+              [
+                2010,
+                6
+              ]
+            ]
+          },
+          "DOI": "10.1177/0003122410368929",
+          "ISSN": "0003-1224, 1939-8271"
+        },
+        "mla9": "Pontikes, Elizabeth, et al. “Stained Red: A Study of Stigma by Association to Blacklisted Artists during the ‘Red Scare’ in Hollywood, 1945 to 1960.” <i>American Sociological Review</i>, vol. 75, no. 3, June 2010, pp. 456–78, https://doi.org/10.1177/0003122410368929."
+      }
+    },
+    {
+      "id": "zoterobib-uekotter",
+      "golden": "derived.json rec-uekotter-diacritic",
+      "expected": {
+        "fields": {
+          "author": [
+            {
+              "family": "Uekötter",
+              "given": "Frank"
+            }
+          ],
+          "title": "In Search of a Dust Bowl Narrative for the Twenty-First Century",
+          "container-title": "Great Plains Quarterly",
+          "issued": {
+            "date-parts": [
+              [
+                2020
+              ]
+            ]
+          },
+          "DOI": "10.1353/gpq.2020.0020",
+          "ISSN": "2333-5092"
+        },
+        "mla9": "Uekötter, Frank. “In Search of a Dust Bowl Narrative for the Twenty-First Century.” <i>Great Plains Quarterly</i>, vol. 40, no. 2, 2020, pp. 161–68, https://doi.org/10.1353/gpq.2020.0020."
+      }
+    },
+    {
+      "id": "zoterobib-kirk",
+      "golden": "derived.json rec-kirk-editor-only",
+      "expected": {
+        "fields": {
+          "editor": [
+            {
+              "family": "Kirk",
+              "given": "John A."
+            }
+          ],
+          "title": "The Civil Rights Movement: A Documentary Reader",
+          "issued": {
+            "date-parts": [
+              [
+                2020,
+                1,
+                15
+              ]
+            ]
+          },
+          "DOI": "10.1002/9781119414261",
+          "ISBN": "9781118737163",
+          "publisher": "Wiley"
+        },
+        "mla9": null
+      },
+      "why": "Zotero keeps the exact day (2020-01-15) where the golden has the year, and its RIS writes the editor as A3. Imported as written: the file is wrong, not the import, and the review queue and checks show it. No MLA entry is pinned, since any would be a judgment on bad data."
+    },
+    {
+      "id": "zoterobib-burns",
+      "golden": "derived.json rec-burns-chapter",
+      "expected": {
+        "fields": {
+          "author": [
+            {
+              "family": "Burns",
+              "given": "Stewart"
+            }
+          ],
+          "editor": [
+            {
+              "family": "Burns",
+              "given": "Stewart"
+            }
+          ],
+          "title": "January",
+          "container-title": "Daybreak of Freedom …",
+          "issued": {
+            "date-parts": [
+              [
+                1997,
+                10,
+                20
+              ]
+            ]
+          },
+          "DOI": "10.5149/9780807882917_burns.12",
+          "ISBN": "9780807823606",
+          "publisher": "University of North Carolina Press"
+        },
+        "mla9": null
+      },
+      "why": "Crossref lists Burns as both author and editor of the book; Zotero keeps both. Imported as written: the file is wrong, not the import, and the review queue and checks show it. No MLA entry is pinned, since any would be a judgment on bad data."
+    },
+    {
+      "id": "zoterobib-wiesel",
+      "golden": "derived.json rec-wiesel-translator",
+      "expected": {
+        "fields": {
+          "author": [
+            {
+              "family": "Wiesel",
+              "given": "Elie"
+            },
+            {
+              "family": "Wiesel",
+              "given": "Elie"
+            }
+          ],
+          "editor": [
+            {
+              "family": "Wiesel",
+              "given": "Marion"
+            }
+          ],
+          "title": "Night",
+          "issued": {
+            "date-parts": [
+              [
+                2006
+              ]
+            ]
+          },
+          "ISBN": "9780374500016",
+          "publisher": "Hill & Wang"
+        },
+        "mla9": null
+      },
+      "why": "Zotero’s ISBN lookup lists Elie Wiesel twice and Marion Wiesel as editor, not translator, with the publisher as Hill & Wang. Imported as written: the file is wrong, not the import, and the review queue and checks show it. No MLA entry is pinned, since any would be a judgment on bad data."
+    }
+  ]
+}

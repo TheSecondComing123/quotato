@@ -87,7 +87,9 @@ Import fixtures (plan I0.5), frozen before V3 builds import:
 - `crossref-*.ris` and `crossref-*.bib`: Crossref’s own RIS and BibTeX for three golden DOIs, byte for byte as doi.org served them on 2026-12-10 (the BibTeX starts with a space). `files.json` gives each file’s expected fields and MLA 9 entry. Crossref’s RIS for Pontikes carries only the main title, so its expected entry has it too.
 - `paste-mla9.json` (18 entries) and `paste-chicago17.json` (22): a pasted Works Cited and Bibliography built from the goldens, as HTML and as plain text, with each entry’s expected fields.
 
-Still to come: the NoodleTools, EBSCO, JSTOR, ProQuest and Gale exports (school login, owner task) and the Zotero and ZoteroBib ones.
+- `zoterobib.ris` and `zoterobib.bib`: a six-source ZoteroBib bibliography exported through Zotero’s translators, the way zbib.org does it, with `zoterobib.json` giving each item’s fields. Three carry real lookup errors (a doubled author, a translator filed as editor), kept as written.
+
+Still to come: the NoodleTools, EBSCO, JSTOR, ProQuest and Gale exports (school login, owner task).
 
 ## passages.json
 

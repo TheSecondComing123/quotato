@@ -1,2 +1,4 @@
 # Auto detect text files and perform LF normalization
 * text=auto
+# Fixtures are frozen byte for byte (scripts/check-frozen.mjs): no line-ending conversion.
+packages/fixtures/** -text
