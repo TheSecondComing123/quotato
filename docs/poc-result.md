@@ -14,7 +14,7 @@ Gates and kill lines are in [poc-prd.md](poc-prd.md); how each was built is in `
 | --- | --- | --- | --- |
 | H1 Citations | 30 / 30 golden cases match exactly; style fixes are tracked patches | 115 / 115 golden modes match (HTML and text) over 23 official cases (8 MLA, 15 Chicago) and 12 derived ones; 3 / 3 note goldens through the app's copy path. 13 cases needed patches, 8 of them NHD-only | Pass, with a style fork (D16, decision 0008) |
 | H2 Anchoring | ≥ 99% of ≥ 100 highlights on 6 PDFs capture the right quote and page and redraw over the same words, in all three engines | 120 / 120 in each engine (20 / 20 per PDF), smallest word-box cover 99.9%; stored page text identical across engines | Pass (decision 0009) |
-| H3 Reader isolation | Spike S1e passes in Chrome, Safari and Firefox | Passes in Chromium, Firefox and Playwright WebKit; app worst lateness on the 288-page book at 6x throttle 56–98 ms over 6 runs (bar 200 ms) | Pass in the three engines; **real Safari open** (decision 0005) |
+| H3 Reader isolation | Spike S1e passes in Chrome, Safari and Firefox | Passes in Chromium, Firefox and Playwright WebKit; app worst lateness on the 288-page book at 6x throttle 56–98 ms over 6 runs in M3, and 57, 99 and 72 ms after M5 (bar 200 ms) | Pass in the three engines; **real Safari open** (decision 0005) |
 | H4 Durability | A backup restores exactly in an empty browser | Equal state vector, delete set, records (edited field and tombstone included), file and page-text hashes; every highlight covers its words; in all three engines. Hostile files refused with their own code; every cap holds at its limit and fails one over | Pass (decision 0010) |
 | H5 Checks | Recall ≥ 90% per code on frozen fixtures; ≤ 1 false flag per 20 clean entries | Recall 14 / 14 Q001, 4 / 4 Q002, 12 / 12 Q003, 4 / 4 Q009; false flags 3 / 178 (1.7%, Wilson 95% 0.6–4.8%) | Pass (M4) |
 
@@ -37,7 +37,7 @@ One harness change: Playwright's WebKit can't fulfill a recorded redirect, so th
 
 | Requirement | Bar | Measured | Note |
 | --- | --- | --- | --- |
-| R1 paste → citation | < 150 ms with recorded responses | 34–39 ms median in M1, 14 ms in M2 | **Rerun on a quiet machine pending.** After M4 the median read 120 ms with Zoom and Xcode loading the machine; an A/B showed the load, not the code (`check()` costs 0.02 ms for one source) |
+| R1 paste → citation | < 150 ms with recorded responses | 34–39 ms median in M1, 14 ms in M2; after M5, 15.0 ms median and 17.9 ms p95 over 20 runs | Pass. After M4 one run read 120 ms with Zoom and an Xcode build loading the machine; the rerun after M5 (load average 3.2) matches M2 |
 | R3 copy bytes | Every mode equals its golden | All recorded and manual cases, all modes | Safari user activation: **manual check open** (decision 0006) |
 | R14 badge | At risk in Safari | Device only / Backed up / At risk tested as a pure function and in e2e | Real Safari At risk: **manual check open** |
 
@@ -51,7 +51,6 @@ These decide whether the verdict above stands.
    - check that a citation copies with italics, and that the badge reads At risk before the first backup
    - record the Safari version and pass or fail in 0005, 0006 and here
 2. **A real Chromebook** (owner): the same app flow once, at 1366 × 768.
-3. **Timing rerun** on a quiet machine (no Zoom or Xcode build): `pnpm exec playwright test --project=timing`. Paste < 150 ms and lateness < 200 ms.
 
 If Safari fails 0005, the reader moves to its own registrable domain (H3's kill line). If it fails 0006, citations render before the click and the clipboard gets plain blobs (0006's fallback).
 
