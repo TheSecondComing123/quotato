@@ -28,9 +28,13 @@ const LOOKUP_HOSTS =
 
 // `before` can hold a response back, e.g. to keep a lookup in flight.
 export async function replay(context: BrowserContext, before?: (url: string) => Promise<void>) {
+  // Playwright's WebKit can't fulfill a redirect status, so there the chain is followed here and the
+  // last response served. Chromium and Firefox still get each hop, so the CSP sees every host.
+  const follow = context.browser()?.browserType().name() === 'webkit';
   await context.route(LOOKUP_HOSTS, async (route) => {
     await before?.(route.request().url());
-    const hit = replies.get(key(route.request().url()));
+    let hit = replies.get(key(route.request().url()));
+    while (follow && hit?.location) hit = replies.get(key(hit.location));
     return hit
       ? route.fulfill({
           status: hit.status,
