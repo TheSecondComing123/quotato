@@ -153,3 +153,31 @@ test('a changed text after the first open turns capture off for that file', asyn
   // The sidebar's backup badge is a status too.
   await expect(page.getByRole('status').filter({ hasText: 'reads differently' })).toBeVisible();
 });
+
+test('a highlight takes its primary question’s colour, and grey while unsorted', async ({ page }) => {
+  await openInReader(page, JOULE);
+  expect(await selectQuote(frameOf(page), 1, QUOTE)).toBe(true);
+  const note = await saveSelection(page);
+  const hl = readerFrame(page).locator(`.hl[data-note="${note.id}"]`).first();
+  const fill = () => hl.evaluate((el) => getComputedStyle(el).backgroundColor);
+  await expect(hl).toHaveAttribute('data-tone', 'unsorted');
+  expect(await fill()).toBe('rgb(227, 233, 233)');
+  await page.evaluate((id) => {
+    type Doc = unknown;
+    const h = (
+      window as unknown as {
+        quotato: {
+          session: { write(fn: (doc: Doc) => void): void };
+          createQuestion(doc: Doc, text: string): string;
+          fileNote(doc: Doc, note: string, question: string): void;
+        };
+      }
+    ).quotato;
+    h.session.write((doc) => {
+      h.createQuestion(doc, 'First');
+      h.fileNote(doc, id, h.createQuestion(doc, 'Second'));
+    });
+  }, note.id);
+  await expect(hl).toHaveAttribute('data-tone', 'q2');
+  expect(await fill()).toBe('rgb(207, 230, 247)');
+});

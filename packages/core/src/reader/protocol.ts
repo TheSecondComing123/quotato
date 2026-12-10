@@ -1,8 +1,12 @@
 // Messages over the reader's MessageChannel (R7, decision 0005). The reader runs PDF.js on untrusted files,
 // so everything it sends is checked here before the app uses it.
 
+// A question's colour slot past 3 has no tint of its own and shows as unsorted (ui/Chip.svelte).
+export type Tone = 'q1' | 'q2' | 'q3' | 'unsorted';
+
 export interface Highlight {
   id: string;
+  tone: Tone;
   page: number; // 1-based physical page
   start: number; // canonical offsets
   end: number;

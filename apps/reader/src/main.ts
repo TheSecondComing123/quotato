@@ -212,6 +212,7 @@ function draw(ps: PageState) {
       const d = document.createElement('div');
       d.className = 'hl';
       d.dataset.note = h.id;
+      d.dataset.tone = h.tone;
       d.style.left = `${r.left - origin.left}px`;
       d.style.top = `${r.top - origin.top}px`;
       d.style.width = `${r.width}px`;

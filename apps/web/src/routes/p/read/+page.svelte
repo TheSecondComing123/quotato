@@ -1,8 +1,8 @@
 <script lang="ts">
 import type { BlobRef, Note } from '@quotato/core/model/types';
-import { addBlobRef, createNote, listNotes, readSource } from '@quotato/core/model/ydoc';
+import { addBlobRef, createNote, listNotes, readQuestion, readSource } from '@quotato/core/model/ydoc';
 import { EXTRACTOR } from '@quotato/core/reader/canonical';
-import { checkSelection, type FromReader, type Highlight } from '@quotato/core/reader/protocol';
+import { checkSelection, type FromReader, type Highlight, type Tone } from '@quotato/core/reader/protocol';
 import PageBar from '#lib/PageBar.svelte';
 import { type Reader, startReader } from '#lib/reader.ts';
 import { useSession } from '#lib/session.ts';
@@ -81,7 +81,9 @@ const highlights = (notes: Note[]): Highlight[] =>
     const pos = ev?.selectors.find((x) => x.type === 'TextPositionSelector');
     if (ev?.blob !== sha || pageSel?.type !== 'PageSelector' || pageSel.extractor !== EXTRACTOR) return [];
     if (pos?.type !== 'TextPositionSelector') return [];
-    return [{ id: n.id, page: pageSel.page, start: pos.start, end: pos.end }];
+    const colour = n.primaryQuestionId && readQuestion(session.doc, n.primaryQuestionId)?.colour;
+    const tone: Tone = colour && colour <= 3 ? `q${colour as 1 | 2 | 3}` : 'unsorted';
+    return [{ id: n.id, tone, page: pageSel.page, start: pos.start, end: pos.end }];
   });
 
 $effect(() => {

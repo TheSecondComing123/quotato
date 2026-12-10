@@ -1,4 +1,5 @@
 <script lang="ts">
+import { readingText } from '@quotato/core/cite/note';
 import { filedUnder, listNotes, listSources, readQuestion } from '@quotato/core/model/ydoc';
 import PageBar from '#lib/PageBar.svelte';
 import { useSession } from '#lib/session.ts';
@@ -33,7 +34,7 @@ const shown = $derived(
   <ul class="notes">
     {#each shown as n (n.id)}
       <li class="q-card q-note" data-note={n.id}>
-        {#if n.evidence}<blockquote class="q-note__quote q-note__quote--compact">{n.evidence.quote}</blockquote>{/if}
+        {#if n.evidence}<blockquote class="q-note__quote q-note__quote--compact">{readingText(n.evidence.quote)}</blockquote>{/if}
         {#if n.thinking?.text}<p class="q-note__thought">{n.thinking.text}</p>{/if}
         <div class="q-note__source">
           <b>{n.source}</b>

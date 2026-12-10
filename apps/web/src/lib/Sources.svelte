@@ -1,6 +1,6 @@
 <script lang="ts">
 import { type Finding, snapshot } from '@quotato/core/checks/engine';
-import { noteCopy } from '@quotato/core/cite/note';
+import { noteCopy, readingText } from '@quotato/core/cite/note';
 import { emptyForm, type FormFields, saveForm, sourceToForm } from '@quotato/core/model/forms';
 import type { ID, Source, StyleId } from '@quotato/core/model/types';
 import { createNote, listNotes, listSources, readProject, setProjectStyle, tombstone } from '@quotato/core/model/ydoc';
@@ -223,11 +223,11 @@ const heading = (s: Source) => {
           />
         </section>
         <section>
-          <h4>{strings.notes} · {strings.unsorted}</h4>
+          <h4>{strings.notes}</h4>
           <ul class="notes">
             {#each notesOf(s.id) as n (n.id)}
               <li data-note={n.id}>
-                <q>{n.evidence?.quote}</q>
+                <q>{readingText(n.evidence?.quote ?? '')}</q>
                 {#if n.evidence?.locator}<span>{strings.page} {n.evidence.locator.value}</span>{/if}
                 <Findings {session} findings={findings.filter((f) => f.targetId === n.id)} />
                 <button onclick={() => copyNote(s.id, n.id, n.evidence?.quote ?? '', n.evidence?.locator)}>
