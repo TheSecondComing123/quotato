@@ -110,4 +110,26 @@ export const strings = {
   tryAgain: 'Try again',
   quotaExceeded:
     "Your browser is out of storage space for Quotato, so the last change wasn't saved. Free up space, then try again.",
+  // Findings (M4): the concept doc's student wording; no codes, no "error".
+  finding: (f: { code: string; field?: string; detail?: string }): string => {
+    if (f.code === 'Q002') return 'Add the page this quote is on.';
+    if (f.code === 'Q009') return 'You added this source twice.';
+    if (f.code === 'Q003') {
+      return `${f.detail} is where you found it, not who ${f.field === 'author' ? 'wrote' : 'published'} it.`;
+    }
+    const missing: Record<string, string> = {
+      title: 'Missing title.',
+      publisher: "Missing publisher. It's usually on the title page.",
+      'publisher-place': "Missing the city it was published in. It's usually on the title page.",
+      issued: 'Missing date.',
+      'container-title': 'Missing the name of the journal, magazine, website or book it was in.',
+      page: 'Missing page numbers. Add them, or a DOI or link.',
+      URL: 'Missing the link.',
+      volume: 'Missing volume number.',
+      author: 'Missing the name of the person.',
+    };
+    return missing[f.field ?? ''] ?? `Missing ${f.field}.`;
+  },
+  findingFix: 'Move it to where you found it',
+  findingDismiss: 'Ignore',
 } as const;

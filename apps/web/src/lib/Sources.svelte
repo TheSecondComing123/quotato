@@ -1,10 +1,13 @@
 <script lang="ts">
+import { snapshot } from '@quotato/core/checks/engine';
+import { check } from '@quotato/core/checks/rules';
 import { noteCopy } from '@quotato/core/cite/note';
 import { emptyForm, type FormFields, saveForm, sourceToForm } from '@quotato/core/model/forms';
 import type { ID, Source, StyleId } from '@quotato/core/model/types';
 import { createNote, listNotes, listSources, readProject, setProjectStyle, tombstone } from '@quotato/core/model/ydoc';
 import { type Locator, MODES, type Mode, type Rendered, render, setItems } from '#lib/cite.ts';
 import { copyCitation } from '#lib/copy.ts';
+import Findings from '#lib/Findings.svelte';
 import { type PasteResult, paste, retryPending } from '#lib/quickcite.svelte.ts';
 import SafeCitationHtml from '#lib/SafeCitationHtml.svelte';
 import SourceForm from '#lib/SourceForm.svelte';
@@ -32,6 +35,7 @@ const style: StyleId = $derived(
 );
 const sources = $derived(session.version >= 0 ? listSources(session.doc) : []);
 const notesOf = (id: ID) => (session.version >= 0 ? listNotes(session.doc, id) : []);
+const findings = $derived(session.version >= 0 && session.mode !== 'loading' ? check(snapshot(session.doc)) : []);
 
 $effect(() => {
   if (writer) retryPending(session);
@@ -179,6 +183,7 @@ const heading = (s: Source) => {
         {/if}
         <label>{strings.page} <input size="6" bind:value={pages[s.id]} /></label>
         <button disabled={!writer} onclick={() => (editing = { id: s.id, form: sourceToForm(s) })}>{strings.edit}</button>
+        <Findings {session} findings={findings.filter((f) => f.targetId === s.id)} />
       {/if}
 
       {#if full}
@@ -209,6 +214,7 @@ const heading = (s: Source) => {
               <li data-note={n.id}>
                 <q>{n.evidence?.quote}</q>
                 {#if n.evidence?.locator}<span>{strings.page} {n.evidence.locator.value}</span>{/if}
+                <Findings {session} findings={findings.filter((f) => f.targetId === n.id)} />
                 <button onclick={() => copyNote(s.id, n.id, n.evidence?.quote ?? '', n.evidence?.locator)}>
                   {copiedKey === `note:${n.id}` ? strings.copied : strings.copyNote}
                 </button>
