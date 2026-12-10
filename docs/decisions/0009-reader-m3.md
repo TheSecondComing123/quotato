@@ -59,6 +59,45 @@ The harness now waits on text spans and on `saving === 0`. The perfect score got
 - H3: passes in the engines that can be automated. The Safari rerun from 0005 is the one open item.
 - Over appetite: no.
 
-Known gaps for v1:
-- A page whose clusters don't normalize to the whole-page NFKC has capture turned off silently: there's no message. None of the fixtures has one.
-- The app CSP blocks the inline `style` attributes of `app.html` and SvelteKit's route announcer (console errors since M0).
+## After the checkpoint: Codex review and state audit
+
+Codex reviewed the M3 range for code quality and ran a state audit with the `/state-audit` method: 18 findings, 14 distinct after merging duplicates. All were checked against the code. Taken and fixed:
+
+- **Rotated pages.** The reader CSS lacked the viewer's `[data-main-rotation]` transforms and `--scale-round-*` variables, and the text scale left out `viewport.userUnit`. On a page rotated by 90°, the highlight sat in a band over the wrong lines; screenshots of a rotated copy of the Joule paper show it before and after. H2 can't see this kind of bug: it compares the highlight with the text layer, and the two shift together. The canvas is what the reader sees.
+- **Evicted pages kept their canvas.** `unrender` now drops the render task, the text layer and the canvas, and zeroes the canvas's backing store. A generation token stops a late render of an evicted page.
+- **Render failures were hidden.** Canvas errors were swallowed and text-layer errors became unhandled rejections. Cancels (`RenderingCancelledException`, `AbortException`) are now ignored, and real failures reach the reader's error message.
+- **Unmapped pages were silent.** A page with no exact offset map now shows "Notes are off on page …".
+- **Page-text results.** One result is accepted per open. Saving requires checked text and no capture-off state. A storage error in the check shows as a message instead of leaving capture off without a word.
+- **A selection made while the text was being checked was dropped.** The app now asks the reader to re-send it.
+- **"Note saved" appeared before the write committed.** The read page now shows the session's Saving… / Saved state, like the project page.
+- **An asset whose body failed to download** left the reader waiting forever. It now gets a failed reply.
+- **Attaching the same file again erased its confirmed page offset and page-text reference.** `attachBlob` now merges with the existing reference.
+- **Harness.**
+  - Coverage is now measured by sampling points: `getClientRects` returns overlapping boxes, which summed areas counted twice. The highlight may lie at most 10% outside the words.
+  - The six page-text hashes are frozen and asserted in every browser, which tests H2's "page text differs between browsers" kill line directly.
+  - Notes are found by id rather than by count.
+
+Declined, with reasons in the run's `decisions.md`:
+- A non-numeric printed page: "xii" is a valid locator.
+- A too-long selection leaves the earlier draft in place: no wrong data.
+- A lock-takeover race: possible only, M0 code, and nothing is lost.
+
+A second Codex round on the fixes found 7 more, all fixed:
+- My one-result-per-open check skipped validation in a read-only tab, so saved highlights didn't draw there. A test now opens a second tab, and it fails without the fix.
+- Two page-text results could still race.
+- A forced re-send could reset a printed page the user had typed.
+- The excess check gave every box the same weight regardless of size.
+- A render-setup failure escaped the error message.
+- An asset request had no deadline.
+- The two timing tests could run at once.
+
+A new test checks that a page scrolled far away gives back its canvas and draws again. Declined:
+- "Saved" can show after a failed IndexedDB write. That code is in M0's `ProjectSession` and is shared with the project page, so it's a separate fix.
+- Automated tests for rotation and for an injected render failure: rotation was checked by screenshots.
+
+Found while rerunning:
+- **Firefox under load could send one selection twice.** Its `selectionchange` events for a single change arrived more than 100 ms apart and split across the debounce. The second copy brought back the draft just saved: the harness saved it as the next passage and ran one behind for four passages (116/120). The reader now sends a selection only when it differs from the last one sent. A regression test fires an extra `selectionchange` after a save; it fails without the fix. H2 is 120/120 in all three browsers again, under heavy machine load.
+- **Timing tests ran in parallel with the rest.** Both timing tests, M1's paste timing included, are tagged `@timing` and run alone, after everything else.
+- **The lateness gate is not re-measured after the fixes.** The machine was loaded by parallel sessions (load average 11 to 16). Under that load, the fixed reader measured 153 to 549 ms and the pre-fix reader 408 to 432 ms, in back-to-back runs. That shows no sign of a regression, but it isn't a gate number. The gate numbers above came from a quiet machine; rerun the probe when the machine is quiet.
+
+Known gap for v1: the app CSP blocks the inline `style` attributes of `app.html` and SvelteKit's route announcer (console errors since M0).
