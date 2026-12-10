@@ -1,7 +1,7 @@
 <script lang="ts">
 import { badge } from '@quotato/core/file/badge';
 import { backUp } from '#lib/backup.ts';
-import { type ProjectSession, readBackup, storage } from '#lib/storage/project.svelte.ts';
+import { type ProjectSession, readBackup, readPersisted, storage } from '#lib/storage/project.svelte.ts';
 import { quota } from '#lib/storage/quota.svelte.ts';
 import { strings } from '#lib/strings.ts';
 
@@ -11,7 +11,7 @@ let busy = $state(false);
 let message = $state('');
 
 $effect(() => {
-  navigator.storage?.persisted?.().then((p) => (storage.persisted = p));
+  readPersisted();
   // A backup goes stale after 24 h even on an idle page.
   const tick = setInterval(() => (now = Date.now()), 60_000);
   const focus = () => (now = Date.now());
@@ -34,8 +34,7 @@ const level = $derived(badge({ persisted: storage.persisted, quotaError: quota.e
 async function run() {
   busy = true;
   message = '';
-  const r = await backUp(session);
-  busy = false;
+  const r = await backUp(session).finally(() => (busy = false));
   now = Date.now();
   if (!r.ok) message = strings.backupFailed(r.error.code, strings.backupErrors[r.error.code] ?? '');
   else if (r.value.missing) message = strings.filesLeftOut(r.value.missing);

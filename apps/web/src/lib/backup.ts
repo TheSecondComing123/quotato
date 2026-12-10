@@ -5,7 +5,8 @@ import type { BlobRef } from '@quotato/core/model/types';
 import { IMPORT, readSource } from '@quotato/core/model/ydoc';
 import * as Y from 'yjs';
 import { forgetFiles, getBytes, getPageText, putBytes, putPageText } from './storage/files.ts';
-import { dbName, type ProjectSession, readSnapshot, writeBackup } from './storage/project.svelte.ts';
+import { askPersist, dbName, type ProjectSession, readSnapshot, writeBackup } from './storage/project.svelte.ts';
+import { quotaCheck } from './storage/quota.svelte.ts';
 import type { Req } from './workers/backup.worker.ts';
 
 const WATCHDOG_MS = 10_000;
@@ -75,8 +76,13 @@ export async function backUp(session: ProjectSession): Promise<Result<{ missing:
   a.download = fileName(session.title);
   a.click();
   setTimeout(() => URL.revokeObjectURL(url), 60_000);
-  // Edits made while the worker ran aren't in the file.
-  writeBackup(session.projectId, { at: Date.now(), edits: session.edits - edits });
+  // Edits made while the worker ran aren't in the file. A full localStorage shows the quota banner; the
+  // download has already started either way.
+  try {
+    writeBackup(session.projectId, { at: Date.now(), edits: session.edits - edits });
+  } catch (e) {
+    if (!quotaCheck(e)) throw e;
+  }
   return ok({ missing: r.value.missing.length });
 }
 
@@ -146,6 +152,7 @@ export async function openBackup(file: File): Promise<Result<Opened>> {
       await forgetFiles(projectId).catch(() => undefined);
       return err('F015', String(e));
     }
+    askPersist(); // R14: a restore is this project's first save here
     return ok({ projectId, copy, missing: missing.length });
   });
 }

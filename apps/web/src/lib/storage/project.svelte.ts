@@ -21,15 +21,28 @@ export function readSnapshot(projectId: string, doc: Y.Doc): Promise<void> {
     open.onerror = () => (open.error?.name === 'AbortError' ? resolve() : reject(open.error));
     open.onsuccess = () => {
       const db = open.result;
-      const all = db.transaction('updates').objectStore('updates').getAll();
-      all.onsuccess = () => {
-        Y.transact(doc, () => {
-          for (const u of all.result as Uint8Array[]) Y.applyUpdate(doc, u);
-        });
+      // Closed on every outcome: an open connection blocks deleting the database.
+      try {
+        const all = db.transaction('updates').objectStore('updates').getAll();
+        all.onsuccess = () => {
+          db.close();
+          try {
+            Y.transact(doc, () => {
+              for (const u of all.result as Uint8Array[]) Y.applyUpdate(doc, u);
+            });
+            resolve();
+          } catch (e) {
+            reject(e);
+          }
+        };
+        all.onerror = () => {
+          db.close();
+          reject(all.error);
+        };
+      } catch (e) {
         db.close();
-        resolve();
-      };
-      all.onerror = () => reject(all.error);
+        reject(e);
+      }
     };
   });
 }
@@ -54,12 +67,19 @@ export const writeBackup = (projectId: string, b: Backup) =>
 // `persisted` is what the badge shows, so a grant on this page updates it in place.
 export const storage = $state<{ persisted: boolean | undefined }>({ persisted: undefined });
 let persistAsked = false;
-function askPersist() {
+let decided = false; // persist() answered on this page; a status read started before it is stale
+export function askPersist() {
   if (persistAsked || localStorage.getItem('quotato:persist') !== null) return;
   persistAsked = true;
   navigator.storage?.persist?.().then((granted) => {
+    decided = true;
     storage.persisted = granted;
     localStorage.setItem('quotato:persist', String(granted));
+  });
+}
+export function readPersisted() {
+  navigator.storage?.persisted?.().then((p) => {
+    if (!decided) storage.persisted = p;
   });
 }
 
