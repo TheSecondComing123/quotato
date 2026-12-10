@@ -1,5 +1,6 @@
 import type * as Y from 'yjs';
 import { detect } from '../sources/detect';
+import { sanitize, unescapeText } from '../sources/sanitize';
 import type { CslItem, ID, Origin, Source } from './types';
 import { createSource, setCsl, setSourceFields, USER } from './ydoc';
 
@@ -72,13 +73,14 @@ const OWNED = [
   'URL',
 ] as const;
 
-const t = (s: string) => s.trim() || undefined;
+// R4: typed text is escaped like every other ingest path; the form shows it unescaped.
+const t = (s: string) => sanitize(s.trim()) || undefined;
 
 // One name with no given name (Aristotle, an organization) is a literal.
 const names = (people: Person[]) => {
   const out = people
     .filter((p) => p.family.trim() || p.given.trim())
-    .map((p) => (p.given.trim() ? { family: p.family.trim(), given: p.given.trim() } : { literal: p.family.trim() }));
+    .map((p) => (p.given.trim() ? { family: t(p.family) ?? '', given: t(p.given) } : { literal: t(p.family) }));
   return out.length ? out : undefined;
 };
 
@@ -122,13 +124,13 @@ export function formToCsl(f: FormFields): Record<(typeof OWNED)[number], unknown
       'container-title': t(f.container),
       issue: t(f.issue),
       page: t(f.pages),
-      DOI: doi?.kind === 'doi' ? doi.value : undefined,
+      DOI: doi?.kind === 'doi' ? sanitize(doi.value) : undefined,
     });
   }
   return csl;
 }
 
-const str = (v: unknown) => (typeof v === 'string' || typeof v === 'number' ? String(v) : '');
+const str = (v: unknown) => (typeof v === 'string' ? unescapeText(v) : typeof v === 'number' ? String(v) : '');
 
 // Prefill (R1): a failed lookup opens the form with its identifier and whatever fields it has.
 export function sourceToForm(s: Pick<Source, 'csl' | 'ids'>): FormFields {
@@ -136,7 +138,7 @@ export function sourceToForm(s: Pick<Source, 'csl' | 'ids'>): FormFields {
   const kind: FormKind = c.type === 'interview' || c.type === 'article-journal' ? c.type : 'book';
   const f = emptyForm(kind);
   const people = (c.author as { family?: string; given?: string; literal?: string }[] | undefined) ?? [];
-  if (people.length) f.people = people.map((p) => ({ given: p.given ?? '', family: p.family ?? p.literal ?? '' }));
+  if (people.length) f.people = people.map((p) => ({ given: str(p.given), family: str(p.family ?? p.literal) }));
   const d = c.issued as { 'date-parts'?: number[][]; season?: number } | undefined;
   const [y, m, day] = d?.['date-parts']?.[0] ?? [];
   Object.assign(f, {

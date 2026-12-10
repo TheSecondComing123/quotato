@@ -3,6 +3,7 @@ import * as Y from 'yjs';
 import chicago17 from '../../../fixtures/golden/chicago17.json';
 import mla9 from '../../../fixtures/golden/mla9.json';
 import { createCiter, type Locator, type Mode } from '../cite/render';
+import { sanitize } from '../sources/sanitize';
 import { emptyForm, type FormFields, type FormKind, formToCsl, saveForm, sourceToForm } from './forms';
 import type { CslItem, StyleId } from './types';
 import { createSource, readSource } from './ydoc';
@@ -208,6 +209,25 @@ describe('saveForm', () => {
       issued: { 'date-parts': [[2021]] },
       editor: [{ family: 'E' }],
     });
+  });
+
+  it('escapes typed text like any ingest path (R4) and shows it unescaped again', () => {
+    const doc = new Y.Doc();
+    const id = saveForm(doc, {
+      ...emptyForm('book'),
+      people: [p('Ann', 'Smith & Sons')],
+      title: 'Tom & Jerry <3',
+      publisher: '<img src=x onerror=alert(1)>Penguin',
+    });
+    const csl = readSource(doc, id)?.csl;
+    expect(csl).toMatchObject({
+      title: 'Tom &amp; Jerry &lt;3',
+      publisher: 'Penguin',
+      author: [{ family: 'Smith &amp; Sons', given: 'Ann' }],
+    });
+    for (const v of [csl?.title, csl?.publisher]) expect(sanitize(v as string)).toBe(v);
+    const f = sourceToForm(readSource(doc, id) as never);
+    expect(f).toMatchObject({ title: 'Tom & Jerry <3', people: [p('Ann', 'Smith & Sons')] });
   });
 
   it('a single name is a literal', () => {

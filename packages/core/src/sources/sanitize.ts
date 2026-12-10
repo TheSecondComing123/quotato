@@ -76,6 +76,9 @@ function scan(input: string, textOnly: boolean): string {
   return out;
 }
 
+// For showing a stored string as plain text in a form: undoes the three escapes `text` makes.
+export const unescapeText = (s: string) => s.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
+
 const NAMED: Record<string, string> = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ' };
 
 function text(s: string): string {

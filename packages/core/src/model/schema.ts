@@ -92,7 +92,7 @@ export const noteSchema = {
       type: 'object',
       required: ['quote', 'selectors'],
       properties: {
-        quote: { type: 'string', minLength: 1, maxLength: 5000 },
+        quote: { type: 'string', minLength: 1 }, // typed notes have no cap; the reader's 5,000 is per message
         selectors: { type: 'array', items: selectorSchema },
         locator: { type: 'object', required: ['label', 'value'] },
         blob: sha256,
