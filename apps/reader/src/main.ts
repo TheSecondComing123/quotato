@@ -124,8 +124,9 @@ async function render(ps: PageState) {
   ps.task = page.render({ canvas, viewport, ...(dpr !== 1 && { transform: [dpr, 0, 0, dpr, 0, 0] }) });
   try {
     await ps.textLayer.render();
-  } catch {
-    return; // cancelled by unrender
+  } catch (e) {
+    if (!ps.rendered) return; // cancelled by unrender
+    throw e;
   }
   if (!ps.rendered) return;
   ps.divs = ps.textLayer.textDivs;
