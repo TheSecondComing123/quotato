@@ -39,6 +39,11 @@ describe('token contrast', () => {
     expect(contrast(colour(ink, 'dark'), colour('surface', 'dark'))).toBeGreaterThanOrEqual(8.5);
     expect(contrast(colour(ink, 'contrast'), colour('surface', 'contrast'))).toBeGreaterThanOrEqual(6);
   });
+  // Unsorted and question slots 4 to 8 draw their outlines and underlines in it: a graphic, so 3.
+  it.each(THEMES)('%s: the neutral ink clears 3 on its tint, surface and bg', (theme) => {
+    for (const ground of ['unsorted', 'surface', 'bg'])
+      expect(contrast(colour('unsorted-ink', theme), colour(ground, theme)), ground).toBeGreaterThanOrEqual(3);
+  });
   it.each(THEMES)('%s: text on every tint clears 4.5 (9.8 in dark)', (theme) => {
     for (const tint of TINTS) {
       const ratio = contrast(colour('on-highlight', theme), colour(tint, theme));
@@ -73,6 +78,11 @@ describe('style gate', () => {
     ['a { color: red; }', 'color-named'],
     ['a { font: 600 14px/20px sans-serif; }', 'declaration-property-value-allowed-list'],
     ['a { border-radius: 8px; }', 'declaration-property-value-allowed-list'],
+    ['a { color: rgb(0 0 0 / var(--alpha)); }', 'declaration-property-value-allowed-list'],
+    ['a { border-inline-color: rgb(0 0 0); }', 'declaration-property-value-allowed-list'],
+    ['a { border-block-end: 1px solid rgb(0 0 0); }', 'declaration-property-value-allowed-list'],
+    ['a { box-shadow: 0 0 4px rgb(0 0 0); }', 'declaration-property-value-allowed-list'],
+    ['a { animation: spin 200ms linear; }', 'declaration-property-value-allowed-list'],
     ['a { padding: 10px; }', 'declaration-property-value-allowed-list'],
     ['a { transition: opacity 200ms ease; }', 'declaration-property-value-allowed-list'],
     ['a { transition: all var(--dur-hover) var(--ease-hover); }', 'declaration-property-value-disallowed-list'],
@@ -87,6 +97,8 @@ describe('style gate', () => {
   font: var(--text-body); color: var(--ink-1); padding: var(--space-2) 6px; gap: 2px;
   margin-inline-start: calc(-1 * var(--space-3)); border-radius: var(--radius-sm);
   transition: opacity var(--dur-menu) var(--ease-out), transform var(--dur-menu) var(--ease-out);
+  border-top: 1px solid var(--separator); outline: 2px solid var(--focus);
+  box-shadow: inset 0 0 0 1px var(--border-control), var(--ring);
 }
 /* stylelint-disable-next-line -- raw: a print sample */
 b { color: #1a1a1a; }`),

@@ -2,8 +2,13 @@
 // and curve is a token, and spacing sits on the 4 px grid (1, 2 and 6 px allowed for hairlines and insets).
 // Built-in rules only. The one escape hatch is a disable comment with a reason:
 // /* stylelint-disable-next-line -- raw: <why> */
-const VAR = /var\(--[\w-]+\)/;
+const VAR = /^var\(--[\w-]+\)$/;
 const KEYWORD = /^(0|none|inherit|currentColor|transparent|50%)$/;
+// Border and outline shorthands: a width, a style and a colour token.
+const LINE = /^(?:\d+px\s+)?(?:solid|dashed|dotted)\s+var\(--[\w-]+\)$/;
+// A shadow token, or offsets with a colour token, comma-separated.
+const SHADOW_TERM = String.raw`(?:var\(--[\w-]+\)|(?:inset\s+)?(?:-?\d+(?:px)?\s+){2,4}var\(--[\w-]+\))`;
+const SHADOW = new RegExp(String.raw`^${SHADOW_TERM}(?:,\s*${SHADOW_TERM})*$`);
 // A px length that is a multiple of 4, or 1, 2 or 6.
 const PX = String.raw`-?(?:1|2|6|0|\d*[02468][048]|\d*[13579][26]|[48])px`;
 const SPACE_TERM = String.raw`(?:${PX}|0|auto|var\(--[\w-]+\)|calc\([^;]*var\(--[\w-]+\)[^;]*\))`;
@@ -19,8 +24,10 @@ export default {
     'color-no-hex': true,
     'color-named': 'never',
     'declaration-property-value-allowed-list': {
-      '/^(color|background|background-color|border|border-(top|right|bottom|left|color)|outline|outline-color|fill|stroke|caret-color|accent-color|text-decoration-color|box-shadow)$/':
+      '/^(color|background|background-color|border(-(top|right|bottom|left|inline|block)(-(start|end))?)?-color|outline-color|fill|stroke|caret-color|accent-color|text-decoration-color)$/':
         [VAR, KEYWORD],
+      '/^(border(-(top|right|bottom|left|inline|block)(-(start|end))?)?|outline)$/': [LINE, KEYWORD],
+      'box-shadow': [SHADOW, KEYWORD],
       font: [/^var\(--text-[\w-]+\)$/, 'inherit'],
       'letter-spacing': [/^var\(--tracking-[\w-]+\)$/, '0', 'normal'],
       'font-weight': ['400', '500', '600'],
@@ -28,6 +35,7 @@ export default {
       '/^(transition|animation)-(duration|delay)$/': [/^var\(--dur-[\w-]+\)$/, '0s'],
       '/^(transition|animation)-timing-function$/': [/^var\(--ease-[\w-]+\)$/],
       transition: [TRANSITION],
+      animation: [/^(?:none|[\w-]+ var\(--dur-[\w-]+\) var\(--ease-[\w-]+\)(?: [\w-]+)*)$/],
       '/^(padding|margin|gap|row-gap|column-gap)(-.+)?$/': [SPACE],
     },
     'declaration-property-value-disallowed-list': {
