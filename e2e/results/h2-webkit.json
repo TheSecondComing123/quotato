@@ -1,0 +1,14 @@
+{
+  "browser": "webkit",
+  "total": "120/120",
+  "perFixture": {
+    "arxiv-2410.24217-joule-expansion-quantum-gas.pdf": "20/20",
+    "arxiv-2412.20407-egyptian-kings-eclipse.pdf": "20/20",
+    "arxiv-2501.15884-galileo-satellite-navigation.pdf": "20/20",
+    "crisis-1920-10.pdf": "20/20",
+    "souls-of-black-folk-1903.pdf": "20/20",
+    "us-reports-347-483-brown-v-board.pdf": "20/20"
+  },
+  "minCover": 0.9952897989602352,
+  "misses": []
+}

@@ -28,7 +28,8 @@ export const matchesQuote = (captured: string, quote: string) =>
 // Returns false when the words aren't found.
 export async function selectQuote(frame: Frame, pageNo: number, quote: string): Promise<boolean> {
   await frame.evaluate((n) => document.querySelector(`.page[data-page="${n}"]`)?.scrollIntoView(), pageNo);
-  await frame.waitForSelector(`.page[data-page="${pageNo}"] .textLayer span`, { timeout: 15_000 });
+  // Text spans only: in a tagged PDF the first span is a `markedContent` wrapper, never visible.
+  await frame.waitForSelector(`.page[data-page="${pageNo}"] .textLayer span[role="presentation"]`, { timeout: 15_000 });
   return frame.evaluate(
     ({ n, source }) => {
       const layer = document.querySelector(`.page[data-page="${n}"] .textLayer`);
@@ -122,6 +123,12 @@ export async function readerReady(page: Page) {
   );
   return page.evaluate(() => (window as unknown as Hook).quotato.state());
 }
+
+// Before a reload: the note writes must have reached IndexedDB, as a user waits for them to save.
+export const saved = (page: Page) =>
+  page.waitForFunction(
+    () => (window as unknown as { quotato: { session: { saving: number } } }).quotato.session.saving === 0,
+  );
 
 export async function notes(page: Page) {
   return page.evaluate(() => {

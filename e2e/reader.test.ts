@@ -1,5 +1,14 @@
 import { expect, test } from '@playwright/test';
-import { coverage, frameOf, matchesQuote, openInReader, readerReady, saveSelection, selectQuote } from './anchor';
+import {
+  coverage,
+  frameOf,
+  matchesQuote,
+  openInReader,
+  readerReady,
+  saved,
+  saveSelection,
+  selectQuote,
+} from './anchor';
 
 const JOULE = 'packages/fixtures/pdfs/arxiv-2410.24217-joule-expansion-quantum-gas.pdf';
 const QUOTE =
@@ -25,6 +34,7 @@ test('select text, save a note with its page, and the highlight comes back after
   await expect(page.getByRole('region', { name: 'Selected text' }).locator('blockquote')).toBeVisible();
   await expect(page.getByLabel('Printed page number')).toHaveCount(0);
 
+  await saved(page);
   await page.reload();
   expect(await readerReady(page)).toEqual({ pages: 6 });
   expect(await coverage(frameOf(page), 1, QUOTE, note.id)).toBeGreaterThan(0.9);
