@@ -4,7 +4,8 @@ import type { ProjectSession } from './project.svelte.ts';
 import { quotaCheck } from './quota.svelte.ts';
 
 // Files live outside the Y.Doc: `blobs` keyed projectId:sha256, `pagetext` keyed
-// projectId:sha256:extractor (immutable once written).
+// projectId:sha256:extractor (immutable once written). File bytes are stored as an ArrayBuffer: WebKit
+// refuses Blobs in IndexedDB in ephemeral sessions (Safari private windows).
 const DB = 'quotato-files';
 
 let db: Promise<IDBDatabase> | undefined;
@@ -27,8 +28,10 @@ async function run<T>(store: 'blobs' | 'pagetext', mode: IDBTransactionMode, op:
   return new Promise<T>((resolve, reject) => {
     tx.oncomplete = () => resolve(req.result);
     tx.onerror = tx.onabort = () => {
-      quotaCheck(tx.error);
-      reject(tx.error);
+      // A failed request leaves tx.error null; the request holds the reason.
+      const error = req.error ?? tx.error;
+      quotaCheck(error);
+      reject(error);
     };
   });
 }
@@ -41,12 +44,15 @@ export async function sha256(bytes: ArrayBuffer) {
 
 export async function putBlob(projectId: ID, bytes: ArrayBuffer, mime: string, name: string): Promise<BlobRef> {
   const ref = { sha256: await sha256(bytes), mime, bytes: bytes.byteLength, name };
-  await run('blobs', 'readwrite', (s) => s.put(new Blob([bytes], { type: mime }), `${projectId}:${ref.sha256}`));
+  await run('blobs', 'readwrite', (s) => s.put(bytes, `${projectId}:${ref.sha256}`));
   return ref;
 }
 
-export const getBlob = (projectId: ID, sha: string) =>
-  run<Blob | undefined>('blobs', 'readonly', (s) => s.get(`${projectId}:${sha}`));
+// M2 stored Blobs; those are still read.
+export async function getBytes(projectId: ID, sha: string): Promise<ArrayBuffer | undefined> {
+  const v = await run<ArrayBuffer | Blob | undefined>('blobs', 'readonly', (s) => s.get(`${projectId}:${sha}`));
+  return v instanceof Blob ? v.arrayBuffer() : v;
+}
 
 export const putPageText = (projectId: ID, sha: string, extractor: number, pages: string[]) =>
   run('pagetext', 'readwrite', (s) => s.put(pages, `${projectId}:${sha}:${extractor}`));

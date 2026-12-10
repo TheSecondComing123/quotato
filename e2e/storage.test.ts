@@ -65,7 +65,7 @@ test('a blob and its reference survive reload', async ({ page }) => {
         const r = indexedDB.open('quotato-files');
         r.onsuccess = () => {
           const g = r.result.transaction('blobs').objectStore('blobs').get(key);
-          g.onsuccess = async () => resolve(g.result ? await (g.result as Blob).text() : null);
+          g.onsuccess = () => resolve(g.result ? new TextDecoder().decode(g.result as ArrayBuffer) : null);
         };
       }),
     `01936d2a-0000-7000-8000-000000000001:${sha}`,

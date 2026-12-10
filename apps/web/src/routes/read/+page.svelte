@@ -4,7 +4,7 @@ import { addBlobRef, createNote, listNotes, readSource } from '@quotato/core/mod
 import { EXTRACTOR } from '@quotato/core/reader/canonical';
 import { checkSelection, type FromReader, type Highlight } from '@quotato/core/reader/protocol';
 import { type Reader, startReader } from '#lib/reader.ts';
-import { getBlob, getPageText, putPageText, sha256 } from '#lib/storage/files.ts';
+import { getBytes, getPageText, putPageText, sha256 } from '#lib/storage/files.ts';
 import { ProjectSession } from '#lib/storage/project.svelte.ts';
 import { strings } from '#lib/strings.ts';
 import { page } from '$app/state';
@@ -118,15 +118,15 @@ $effect(() => {
     // Test hook: e2e reads notes and capture state through this.
     Object.assign(window, { quotato: { session, listNotes, state: () => ({ pages: pages?.length, off }) } });
     if (session.mode === 'reader') off = 'readOnly';
-    const blob = await getBlob(projectId, sha);
-    if (!blob) {
+    const bytes = await getBytes(projectId, sha);
+    if (!bytes) {
       problem = strings.fileMissing;
       return;
     }
     const r = await startReader(el, { pages: onPages, selection: onSelection, error: (m) => (problem = m) });
     if (stopped) return r.destroy();
     reader = r;
-    r.open(await blob.arrayBuffer());
+    r.open(bytes);
   })().catch((e: unknown) => (problem = e instanceof Error ? e.message : String(e)));
   const guard = (e: BeforeUnloadEvent) => {
     if (session.saving > 0) e.preventDefault();
