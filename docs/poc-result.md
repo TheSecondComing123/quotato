@@ -1,12 +1,12 @@
 # Quotato PoC: result
 
-Status: draft · Updated 2026-12-09 · Final once the manual checks below are in
+Status: draft · Updated 2026-12-10 · Final once the manual checks below are in
 
 Gates and kill lines are in [poc-prd.md](poc-prd.md); how each was built is in `docs/decisions/` and the log in [poc-plan.md](poc-plan.md).
 
 ## Verdict
 
-**Go for v1, pending the open checks below.** Real Safari passed the app flow; a hang on repeated opens of the 288-page book in automated Safari and a Chromebook run are still open. Every automated gate is green in Chromium, Firefox and WebKit, and the PRD's done-when flow passes end to end in all three. H1 tripped its kill line in S1c and the decision it calls for was made (D16: keep a style fork). What's left can only be checked by a person: real Safari and a Chromebook.
+**Go for v1, pending the open checks below.** Real Safari passed the app flow and H3's lateness bar; 0006's 3000 ms delay and a Chromebook run are still open. Every automated gate is green in Chromium, Firefox and WebKit, and the PRD's done-when flow passes end to end in all three. H1 tripped its kill line in S1c and the decision it calls for was made (D16: keep a style fork). What's left: one Safari clipboard case and a Chromebook.
 
 ## Hypotheses
 
@@ -14,7 +14,7 @@ Gates and kill lines are in [poc-prd.md](poc-prd.md); how each was built is in `
 | --- | --- | --- | --- |
 | H1 Citations | 30 / 30 golden cases match exactly; style fixes are tracked patches | 115 / 115 golden modes match (HTML and text) over 23 official cases (8 MLA, 15 Chicago) and 12 derived ones; 3 / 3 note goldens through the app's copy path. 13 cases needed patches, 8 of them NHD-only | Pass, with a style fork (D16, decision 0008) |
 | H2 Anchoring | ≥ 99% of ≥ 100 highlights on 6 PDFs capture the right quote and page and redraw over the same words, in all three engines | 120 / 120 in each engine (20 / 20 per PDF), smallest word-box cover 99.9%; stored page text identical across engines | Pass (decision 0009) |
-| H3 Reader isolation | Spike S1e passes in Chrome, Safari and Firefox | Passes in Chromium, Firefox and Playwright WebKit; app worst lateness on the 288-page book at 6x throttle 56–98 ms over 6 runs in M3, and 57, 99 and 72 ms after M5 (bar 200 ms) | Pass in the three engines and in real Safari's app flow; Safari lateness unmeasured and repeated 288-page opens hung under automation (decision 0005) |
+| H3 Reader isolation | Spike S1e passes in Chrome, Safari and Firefox | Passes in Chromium, Firefox and Playwright WebKit; app worst lateness on the 288-page book at 6x throttle 56–98 ms over 6 runs in M3, and 57, 99 and 72 ms after M5 (bar 200 ms) | Pass in the three engines and in real Safari 27.2: worst lateness 9, 21 and 5 ms on the 288-page book, unthrottled (decision 0005) |
 | H4 Durability | A backup restores exactly in an empty browser | Equal state vector, delete set, records (edited field and tombstone included), file and page-text hashes; every highlight covers its words; in all three engines. Hostile files refused with their own code; every cap holds at its limit and fails one over | Pass (decision 0010) |
 | H5 Checks | Recall ≥ 90% per code on frozen fixtures; ≤ 1 false flag per 20 clean entries | Recall 14 / 14 Q001, 4 / 4 Q002, 12 / 12 Q003, 4 / 4 Q009; false flags 3 / 178 (1.7%, Wilson 95% 0.6–4.8%) | Pass (M4) |
 
@@ -45,11 +45,12 @@ One harness change: Playwright's WebKit can't fulfill a recorded redirect, so th
 
 These decide whether the verdict above stands.
 
-1. **Safari lateness and hangs.** The M3 reader opened the 288-page book and scrolled to page 288 in real Safari twice (the probe didn't record a number in those runs: the script's bug). The next runs hung: one never got a reader within 90 s, and one stopped answering WebDriver, which left Safari attached to a dead session. 0005 saw the same with the spike ("later runs in the same automated window hung"). Cause unknown; it may be the automation window, not the app. Needs a by-hand look in Safari: open the book three times in a row and watch for a hang, with Web Inspector's timeline for lateness.
-2. **0006's 3000 ms delay** in real Safari (click, wait for the worker, check the clipboard).
-3. **A real Chromebook** (owner): the same app flow once, at 1366 × 768.
+1. **0006's 3000 ms delay** in real Safari (click, wait for the worker, check the clipboard).
+2. **A real Chromebook** (owner): the same app flow once, at 1366 × 768.
 
-If Safari fails 0005, the reader moves to its own registrable domain (H3's kill line). If it fails 0006, citations render before the click and the clipboard gets plain blobs (0006's fallback).
+If Safari fails 0006, citations render before the click and the clipboard gets plain blobs (0006's fallback).
+
+Also seen, not blocking: automated Safari stalled 3 times in its first runs on 2026-12-10 (twice at Back up, once opening the reader) and not in the 15 opens after. Cause unknown (0005).
 
 ## Real Safari run
 
@@ -59,9 +60,12 @@ Safari 27.2 through `safaridriver` (`e2e/real-safari.mjs`, results in `e2e/resul
 - Attached the Joule PDF; the reader opened 6 pages. A real mouse drag selected four lines on page 1; the saved note's quote equals the selection, and the highlight covers it (cover 1.0, excess 0).
 - "Copy with citation": both clipboard flavors written, italics in the HTML.
 - Back up downloaded `Safari check.quotato`; the badge turned Backed up.
+- The system clipboard's plain text equals the app's copy bytes, and its HTML has the italics.
 - A new session (empty) restored it through Open a backup: the summary equals the original, the note copies to the same bytes, and the highlight is redrawn over the same words (cover 1.0, excess 0).
 
-Not rechecked by planting a bug in Safari: Safari stayed attached to the hung lateness session. The same assertions caught planted bugs in Playwright (M5, M6).
+Rerun on 2026-12-10 with the stricter pass check (empty sessions, At risk, the system clipboard): 4 passes in a row. Not rechecked by planting a bug in Safari; the same assertions caught planted bugs in Playwright (M5, M6).
+
+Found here: Safari saves a second backup of the same project as `Safari check.quotato-2`, and "Open a backup" (`accept=".quotato"`) refuses it, so someone who backs up twice in Safari has to rename the file to restore it. The script moves each download out of Downloads so its runs don't collide.
 
 ## Known and left for v1
 

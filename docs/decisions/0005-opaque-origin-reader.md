@@ -1,6 +1,6 @@
 # 0005 Opaque-origin reader (S1e, H3)
 
-Status: proposed (accepted once the manual Safari check below passes)
+Status: accepted 2026-12-10 (real Safari 27.2; see the last section)
 
 ## Context
 
@@ -137,4 +137,7 @@ Result: 4x passes (worst 117 ms, under 200). 6x fails the bar in 1 of 3 runs (21
 - With the probe fixed, the next runs hung: one had no reader after 90 s, one stopped answering WebDriver and left Safari attached to a dead session, so no lateness number was taken. This repeats the spike's "later runs hung" note. Whether it is the automation window or the reader is unknown; it needs a by-hand check.
 - The Joule PDF opened, a real mouse drag captured a note, and the highlight redrew after a backup restore (`docs/poc-result.md`, "Real Safari run").
 
-Status stays proposed until Safari lateness is measured.
+## Safari 27.2, rerun (safaridriver, 2026-12-10)
+
+- Lateness on the 288-page book, opened in the app and scrolled to page 288: worst 9, 21 and 5 ms over 3 runs, no throttling (WebDriver can't throttle Safari). Bar 200 ms. The probe is live: on the same page it read 3 ms idle and 287 ms after a 300 ms busy loop.
+- The hang came back once: the first app-flow runs this morning stalled twice at Back up and once with no 6-page reader after 90 s. The next 15 reader opens (8 in a row by reload and new session, 4 app flows, 3 lateness runs) all opened in about 0.5 s. Still unexplained; it hasn't recurred since.
