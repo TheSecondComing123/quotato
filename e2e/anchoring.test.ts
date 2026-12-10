@@ -1,5 +1,5 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { expect, test } from '@playwright/test';
+import { expect, type Page, test } from '@playwright/test';
 import {
   coverage,
   frameOf,
@@ -28,11 +28,32 @@ interface Passage {
 const { passages } = JSON.parse(readFileSync('packages/fixtures/passages.json', 'utf8')) as { passages: Passage[] };
 const pdfs = [...new Set(passages.map((p) => p.pdf))];
 
+// H2's kill line includes "page text differs between browsers": each report carries this hash per file.
+const storedTextHash = (page: Page) =>
+  page.evaluate(async () => {
+    const q = new URL(location.href).searchParams;
+    const db = await new Promise<IDBDatabase>((resolve) => {
+      const r = indexedDB.open('quotato-files');
+      r.onsuccess = () => resolve(r.result);
+    });
+    const pages = await new Promise<unknown>((resolve) => {
+      const g = db
+        .transaction('pagetext')
+        .objectStore('pagetext')
+        .get(`${q.get('p')}:${q.get('b')}:1`);
+      g.onsuccess = () => resolve(g.result);
+    });
+    const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(JSON.stringify(pages)));
+    return Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, '0')).join('');
+  });
+
 test('H2: frozen passages anchor and re-render', async ({ page, browserName }) => {
   test.setTimeout(30 * 60_000);
   const results: { id: string; pdf: string; hit: boolean; reason?: string; cover?: number }[] = [];
+  const pageText: Record<string, string> = {}; // sha256 of the stored canonical text, compared across browsers
   for (const pdf of pdfs) {
     const state = await openInReader(page, `packages/fixtures/pdfs/${pdf}`);
+    pageText[pdf] = await storedTextHash(page);
     const mine = passages.filter((p) => p.pdf === pdf);
     const saved = new Map<string, string>(); // passage id -> note id
     let notesSaved = 0; // misses with a wrong quote still save a note
@@ -76,6 +97,7 @@ test('H2: frozen passages anchor and re-render', async ({ page, browserName }) =
   const report = {
     browser: browserName,
     total: per(results),
+    pageText,
     perFixture: Object.fromEntries(pdfs.map((pdf) => [pdf, per(results.filter((r) => r.pdf === pdf))])),
     minCover: Math.min(...results.filter((r) => r.hit).map((r) => r.cover as number)),
     misses: results.filter((r) => !r.hit),

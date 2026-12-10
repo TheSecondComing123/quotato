@@ -1,6 +1,14 @@
 {
   "browser": "webkit",
   "total": "120/120",
+  "pageText": {
+    "arxiv-2410.24217-joule-expansion-quantum-gas.pdf": "2f164c0eed3394635efa86241a6065f1e4112d9276ca6bfbef5bd5e286dfffdd",
+    "arxiv-2412.20407-egyptian-kings-eclipse.pdf": "c054ea0031d050e60a36f84183608a7916387c8f29e40e514c885620a99a4821",
+    "arxiv-2501.15884-galileo-satellite-navigation.pdf": "88979fd16224529a3dfe5199b42d8ae64dfceb5e86df6faf55b7ce997fb5d506",
+    "crisis-1920-10.pdf": "bb5874e788a5a163515fb6102683f4eb269e397e3fb41c21b201b8b30d959487",
+    "souls-of-black-folk-1903.pdf": "08fb31b299ab6f57f71ed29a0e2408e278525f9754aa993dfe381b988484f96d",
+    "us-reports-347-483-brown-v-board.pdf": "289a48677627d3ecdc1d9b291316cd8a3c776f13a1672ebfac952bdf891af558"
+  },
   "perFixture": {
     "arxiv-2410.24217-joule-expansion-quantum-gas.pdf": "20/20",
     "arxiv-2412.20407-egyptian-kings-eclipse.pdf": "20/20",
