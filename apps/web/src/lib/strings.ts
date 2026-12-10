@@ -171,6 +171,7 @@ export const strings = {
   saved: 'Saved',
   notSaved: "Not saved: the browser refused to store the last change. It's still here in this tab.",
   tryAgain: 'Try again',
+  leaveUnsaved: 'This project has a change the browser hasn’t stored yet. Leave it anyway?',
   quotaExceeded:
     "Your browser is out of storage space for Quotato, so the last change wasn't saved. Free up space, then try again.",
   // Findings (M4): the concept doc's student wording; no codes, no "error".

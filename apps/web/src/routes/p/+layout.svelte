@@ -32,7 +32,7 @@ import Icon from '#lib/ui/Icon.svelte';
 import type { IconName } from '#lib/ui/icons.ts';
 import Menu from '#lib/ui/Menu.svelte';
 import { tooltip } from '#lib/ui/tooltip.ts';
-import { goto } from '$app/navigation';
+import { beforeNavigate, goto } from '$app/navigation';
 import { page } from '$app/state';
 
 let { children } = $props();
@@ -85,6 +85,13 @@ $effect(() => {
     removeEventListener('beforeunload', guard);
     s.close();
   };
+});
+
+// Leaving the project inside the app closes its session, as unloading the page does: ask the same first.
+beforeNavigate((nav) => {
+  if (nav.willUnload || !session) return;
+  const stays = nav.to?.route.id?.startsWith('/p') && nav.to.url.searchParams.get('id') === id;
+  if (!stays && (session.saving > 0 || session.unsaved) && !confirm(strings.leaveUnsaved)) nav.cancel();
 });
 
 const href = (path: string, query = '') => `${path}?id=${id}${query}`;

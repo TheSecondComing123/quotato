@@ -13,6 +13,7 @@ type Hook = {
   createSource(doc: Doc, init: object): string;
   createNote(doc: Doc, init: object): string;
   listQuestions(doc: Doc): { id: string }[];
+  createQuestion(doc: Doc, text: string): string;
   fileNote(doc: Doc, note: string, question: string): void;
 };
 
@@ -88,6 +89,47 @@ test('questions: add, rename and delete through the sheet and the ⋯ menu, by k
   await page.getByRole('dialog').getByRole('button', { name: 'Delete question' }).click();
   await expect(main.getByText('Write the questions your paper answers.')).toBeVisible();
   await expect(sidebar(page).getByRole('link', { name: /^Why did salt/ })).toHaveCount(0);
+});
+
+test('focus has somewhere to go when the eighth question or a deleted one takes its target away', async ({ page }) => {
+  await newProject(page, 'Eight');
+  await page.evaluate(() => {
+    const h = (window as unknown as { quotato: Hook }).quotato;
+    h.session.write((doc) => {
+      for (let i = 1; i <= 7; i++) h.createQuestion(doc, `Question ${i}`);
+    });
+  });
+  const main = page.getByRole('main');
+  const heading = main.getByRole('heading', { name: 'Questions' });
+  await main.getByRole('button', { name: 'Add a question' }).focus();
+  await page.keyboard.press('Enter');
+  await field(page, 'Add a question').fill('Question 8');
+  await page.keyboard.press('Enter');
+  await expect(main.getByRole('button', { name: 'Add a question' })).toHaveCount(0); // the eighth: no more
+  await expect(heading).toBeFocused();
+
+  const last = main.getByRole('listitem').filter({ hasText: 'Question 8' });
+  await last.getByRole('button', { name: 'Question options' }).click();
+  await page.getByRole('menuitem', { name: 'Delete question' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Delete question' }).click();
+  await expect(main.getByRole('listitem')).toHaveCount(7);
+  await expect(heading).toBeFocused();
+});
+
+test('the menu on the bottom row opens upward when there is no room below', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 420 });
+  await newProject(page, 'Short window');
+  await page.evaluate(() => {
+    const h = (window as unknown as { quotato: Hook }).quotato;
+    h.session.write((doc) => {
+      for (let i = 1; i <= 8; i++) h.createQuestion(doc, `Question ${i}`);
+    });
+  });
+  const last = page.getByRole('main').getByRole('listitem').last();
+  await last.scrollIntoViewIfNeeded();
+  await last.getByRole('button', { name: 'Question options' }).click();
+  await expect(page.getByRole('menuitem', { name: 'Rename' })).toBeInViewport({ ratio: 1 });
+  await expect(page.getByRole('menuitem', { name: 'Delete question' })).toBeInViewport({ ratio: 1 });
 });
 
 test('a note filed under a question survives reload and backup restore', async ({ page, browser }) => {

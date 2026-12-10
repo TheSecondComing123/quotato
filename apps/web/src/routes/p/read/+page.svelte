@@ -121,6 +121,11 @@ $effect(() => {
   wasReader = session.mode === 'reader';
 });
 
+// Apart from the reader below, so losing the lock to another tab turns capture off without reloading the file.
+$effect(() => {
+  if (session.mode === 'reader') off = 'readOnly';
+});
+
 $effect(() => {
   if (!host) return;
   const el = host;
@@ -130,7 +135,6 @@ $effect(() => {
     Object.assign((window as unknown as { quotato: object }).quotato, {
       state: () => ({ pages: pages?.length, off }),
     });
-    if (session.mode === 'reader') off = 'readOnly';
     const bytes = await getBytes(projectId, sha);
     if (!bytes) {
       problem = strings.fileMissing;

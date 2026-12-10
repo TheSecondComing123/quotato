@@ -95,6 +95,7 @@ export class ProjectSession {
   doc = new Y.Doc();
   private provider: IndexeddbPersistence | undefined;
   private release: (() => void) | undefined;
+  private closed = false;
 
   constructor(
     readonly projectId: string,
@@ -105,6 +106,7 @@ export class ProjectSession {
     if (await this.acquire(false)) await this.attach();
     else {
       await readSnapshot(this.projectId, this.doc);
+      if (this.closed) return;
       this.watch();
       this.mode = 'reader';
     }
@@ -125,7 +127,10 @@ export class ProjectSession {
     fn(this.doc);
   }
 
+  // Leaving the project: writes are refused from now on, and an open still in flight stops where it is.
   close() {
+    this.closed = true;
+    this.mode = 'loading';
     this.provider?.destroy();
     this.release?.();
   }
@@ -134,7 +139,7 @@ export class ProjectSession {
     return new Promise((acquired) => {
       navigator.locks
         .request(dbName(this.projectId), steal ? { steal: true } : { ifAvailable: true }, (lock) => {
-          if (!lock) return acquired(false);
+          if (!lock || this.closed) return acquired(false);
           acquired(true);
           return new Promise<void>((r) => {
             this.release = r;
@@ -147,8 +152,10 @@ export class ProjectSession {
   }
 
   private async attach() {
+    if (this.closed) return;
     this.provider = new IndexeddbPersistence(dbName(this.projectId), this.doc);
     await this.provider.whenSynced;
+    if (this.closed) return;
     if (this.doc.getMap('meta').size === 0) {
       createProject(this.doc, { id: this.projectId, title: this.newTitle, style: 'mla-9' });
       askPersist();

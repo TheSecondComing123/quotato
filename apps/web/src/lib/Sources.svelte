@@ -35,13 +35,17 @@ const style: StyleId = $derived(
 );
 const sources = $derived(session.version >= 0 ? listSources(session.doc) : []);
 const notesOf = (id: ID) => (session.version >= 0 ? listNotes(session.doc, id) : []);
-let findings: Finding[] = $state([]);
+// Findings come back from the worker a moment after an edit. Only the set made from the current version
+// shows, so a Fix made from older values can't overwrite a newer edit.
+let checked: { version: number; findings: Finding[] } = $state({ version: -1, findings: [] });
+const findings = $derived(checked.version === session.version ? checked.findings : []);
 
 $effect(() => {
   if (session.version < 0 || session.mode === 'loading') return;
+  const version = session.version;
   let stale = false;
   runChecks(snapshot(session.doc)).then((f) => {
-    if (!stale) findings = f ?? [];
+    if (!stale) checked = { version, findings: f ?? [] };
   });
   return () => {
     stale = true;

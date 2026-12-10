@@ -4,6 +4,7 @@ import {
   frameOf,
   matchesQuote,
   openInReader,
+  readerFrame,
   readerReady,
   saved,
   saveSelection,
@@ -101,6 +102,29 @@ test('a second, read-only tab still draws saved highlights', async ({ page }) =>
     .first()
     .waitFor({ timeout: 30_000 });
   expect(await readerReady(second)).toEqual({ pages: 6, off: 'readOnly' });
+});
+
+test('losing the project to another tab turns capture off and keeps the open file and its highlights', async ({
+  page,
+}) => {
+  await openInReader(page, JOULE);
+  expect(await selectQuote(frameOf(page), 1, QUOTE)).toBe(true);
+  const note = await saveSelection(page);
+  await saved(page);
+  await frameOf(page).evaluate(() => Object.assign(self, { sameFrame: true }));
+  const second = await page.context().newPage();
+  await second.goto(page.url());
+  await second.getByRole('button', { name: 'Use it here' }).click();
+  expect(await readerReady(second)).toEqual({ pages: 6 });
+
+  await expect(page.getByText('This project is open in another tab.')).toBeVisible();
+  await expect
+    .poll(() =>
+      page.evaluate(() => (window as unknown as { quotato: { state(): { off?: string } } }).quotato.state().off),
+    )
+    .toBe('readOnly');
+  expect(await frameOf(page).evaluate(() => (self as unknown as { sameFrame?: boolean }).sameFrame)).toBe(true);
+  await expect(readerFrame(page).locator(`.page[data-page="1"] .hl[data-note="${note.id}"]`).first()).toBeAttached();
 });
 
 test('a changed text after the first open turns capture off for that file', async ({ page }) => {
