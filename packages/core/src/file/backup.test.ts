@@ -328,24 +328,28 @@ describe('caps (R13)', () => {
     const build = async (len: number) => {
       const data = big.subarray(0, len);
       const d = new Y.Doc();
+      d.clientID = 1; // a random id's encoded length would move the total between tries
       Y.applyUpdateV2(d, update(doc));
       addBlobRef(d, id, { sha256: await sha256(data), mime: 'application/pdf', bytes: len, name: 'big.pdf' });
       return { d, data, sha: await sha256(data) };
     };
+    const totalOf = (zip: Uint8Array) => {
+      const { v, out } = layout(zip);
+      return [...out.values()].reduce((a, e) => a + v.getUint32(e.cd + 24, true), 0);
+    };
     // The blob's size is in the doc, so settle the size and the doc together.
     let len = LIMITS.total - 4096;
-    let zip = new Uint8Array();
-    for (let i = 0; i < 4; i++) {
-      const { d, data, sha } = await build(len);
-      zip = pack(d, { [`blobs/${sha}`]: data });
-      const { v, out } = layout(zip);
-      const total = [...out.values()].reduce((a, e) => a + v.getUint32(e.cd + 24, true), 0);
-      if (total === LIMITS.total) break;
-      len += LIMITS.total - total;
+    let built = await build(len);
+    let zip = pack(built.d, { [`blobs/${built.sha}`]: built.data });
+    for (let i = 0; i < 4 && totalOf(zip) !== LIMITS.total; i++) {
+      len += LIMITS.total - totalOf(zip);
+      built = await build(len);
+      zip = pack(built.d, { [`blobs/${built.sha}`]: built.data });
     }
+    expect(totalOf(zip)).toBe(LIMITS.total);
     const r = await importBackup(blob(zip));
     expect(r.ok ? r.value.blobs.size : r.error).toBe(1);
-    const { d, data, sha } = await build(len);
+    const { d, data, sha } = built;
     await rejects(pack(d, { [`blobs/${sha}`]: data, 'README.txt': strToU8('!') }), 'F003');
   });
 
