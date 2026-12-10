@@ -452,7 +452,7 @@ Starts after M6 is green. Each step ends with its e2e test passing in Chromium, 
 2. **Base components** as Svelte 5 components over the `q-` classes: Button, Seg, Field, Chip, Dot, Badge, Finding, Card, Menu, Popover, Sheet, Tooltip. Menus and sheets get focus trapping and Esc here, once.
 3. **Shell and routes:** Start, the project layout with sidebar and rail, the route table, and the R9 read-only banner.
 4. **Quick cite and first run** on Start, with the timed first-run e2e (paste → copy, ≤ 10 s of app time).
-5. **Sources:** the list, side panel, Add source sheet, attach a file, and "Add a quote" for non-PDF sources.
+5. **Sources:** the list, side panel, Add source sheet, attach a file, and "Add a quote" for non-PDF sources. Q002 in `packages/core/src/checks/rules.ts` learns the source kind, since today it fires on any quote with no locator (see [Sources that aren't PDFs](#sources-that-arent-pdfs)); rerun the H5 holdout after.
 6. **Read:** do the [performance measurement](#performance-to-measure-before-building) first, then:
    - the protocol additions in `packages/core/src/reader/protocol.ts` and the guard
    - draw tones, markers and dark pages in `apps/reader`
@@ -467,13 +467,13 @@ Starts after M6 is green. Each step ends with its e2e test passing in Chromium, 
 
 | Kept | Notes |
 | --- | --- |
-| `packages/core`: `model/*`, `cite/*`, `sources/*`, `reader/canonical.ts`, `reader/protocol.ts`, `errors.ts` | The product logic and its tests. The protocol is extended, not replaced |
+| `packages/core`: `model/*`, `cite/*`, `sources/*`, `checks/*`, `file/*`, `reader/canonical.ts`, `reader/protocol.ts`, `errors.ts` | The product logic and its tests. The protocol is extended, not replaced |
 | `apps/reader` | Same sandbox and guard. `reader.css` gains the tones, markers and dark pages |
-| `apps/web/src/lib/workers/*` (`cite.worker`, `lookup.worker`, `rpc`) | Unchanged |
+| `apps/web/src/lib/workers/*` (`cite.worker`, `lookup.worker`, `backup.worker`, `rpc`) | Unchanged |
 | `apps/web/src/lib/storage/*`, `projects.ts` | Unchanged; the R9 lock becomes the read-only banner |
-| `cite.ts`, `copy.ts`, `purify.ts`, `reader.ts`, `strings.ts`, `SafeCitationHtml.svelte`, `quickcite.svelte.ts` | Logic kept. `strings.ts` takes the new copy |
+| `cite.ts`, `copy.ts`, `purify.ts`, `reader.ts`, `backup.ts`, `strings.ts`, `SafeCitationHtml.svelte`, `quickcite.svelte.ts` | Logic kept. `strings.ts` takes the new copy |
 
-**Thrown away:** `routes/*` (`+page.svelte`, `cite`, `read`), `Sources.svelte` and `SourceForm.svelte` markup. The form's validation logic moves into the new Add source sheet.
+**Thrown away:** `routes/*` (`+page.svelte`, `cite`, `read`), `Sources.svelte`, `SourceForm.svelte`, `Findings.svelte`, `SaveStatus.svelte` and `BackupBadge.svelte` markup. The form's validation logic moves into the new Add source sheet.
 
 ## Research
 
