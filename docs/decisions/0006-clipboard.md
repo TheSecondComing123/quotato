@@ -1,6 +1,6 @@
 # 0006 Clipboard: ClipboardItem with worker-resolved promises
 
-Status: proposed (accepted once the manual Safari check below passes)
+Status: accepted 2026-12-10 (real Safari 27.2; see the last section)
 
 ## Context
 
@@ -62,3 +62,15 @@ Keep the S1f design: call `navigator.clipboard.write` synchronously in the click
 ## Safari 27.2, the app (safaridriver, 2026-12-09)
 
 A real click on "Copy with citation" in the app (cite worker render, short delay) put both `text/plain` and `text/html` on the system clipboard, with the title in `<i>`, before and after a backup restore. The 3000 ms path is still unchecked, so Status stays proposed.
+
+## Safari 27.2, worker delays (safaridriver, 2026-12-10)
+
+The spike page (`spikes/s1ef/safari.mjs copy`), a fresh page load per delay, the status read right after the click to prove the handler ran (the 2026-12-09 click never reached it):
+
+| Delay | Status after click | Write | System clipboard |
+| --- | --- | --- | --- |
+| 50 ms | pending | ok | plain ends `(delay 50)`; HTML has `<i>The Souls of Black Folk</i>` |
+| 3000 ms (twice) | pending | ok | same, `(delay 3000)` |
+| 6000 ms | pending | ok | same, `(delay 6000)` |
+
+Control: `navigator.clipboard.write` from a script with no click was refused (`NotAllowedError`), so the passes above went through Safari's gesture check.

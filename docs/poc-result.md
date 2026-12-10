@@ -6,7 +6,7 @@ Gates and kill lines are in [poc-prd.md](poc-prd.md); how each was built is in `
 
 ## Verdict
 
-**Go for v1, pending the open checks below.** Real Safari passed the app flow and H3's lateness bar; 0006's 3000 ms delay and a Chromebook run are still open. Every automated gate is green in Chromium, Firefox and WebKit, and the PRD's done-when flow passes end to end in all three. H1 tripped its kill line in S1c and the decision it calls for was made (D16: keep a style fork). What's left: one Safari clipboard case and a Chromebook.
+**Go for v1, pending a Chromebook run.** Real Safari passed the app flow, H3's lateness bar and 0006's long worker delays. Every automated gate is green in Chromium, Firefox and WebKit, and the PRD's done-when flow passes end to end in all three. H1 tripped its kill line in S1c and the decision it calls for was made (D16: keep a style fork).
 
 ## Hypotheses
 
@@ -38,17 +38,14 @@ One harness change: Playwright's WebKit can't fulfill a recorded redirect, so th
 | Requirement | Bar | Measured | Note |
 | --- | --- | --- | --- |
 | R1 paste → citation | < 150 ms with recorded responses | 34–39 ms median in M1, 14 ms in M2; after M5, 15.0 ms median and 17.9 ms p95 over 20 runs | Pass. After M4 one run read 120 ms with Zoom and an Xcode build loading the machine; the rerun after M5 (load average 3.2) matches M2 |
-| R3 copy bytes | Every mode equals its golden | All recorded and manual cases, all modes | Real Safari 27.2: a real click on "Copy with citation" put both `text/plain` and `text/html` on the system clipboard, italics kept, before and after restore. The 3000 ms worker delay from 0006 is still unchecked |
+| R3 copy bytes | Every mode equals its golden | All recorded and manual cases, all modes | Real Safari 27.2: a real click on "Copy with citation" put both `text/plain` and `text/html` on the system clipboard, italics kept, before and after restore. On the 0006 spike page, writes with the worker replying after 3000 ms (twice) and 6000 ms succeeded with italics kept; a write with no click was refused |
 | R14 badge | At risk in Safari | Device only / Backed up / At risk tested as a pure function and in e2e | Pass in real Safari 27.2: `persisted()` false, badge At risk, then Backed up after the download |
 
 ## Still open
 
-These decide whether the verdict above stands.
+This decides whether the verdict above stands.
 
-1. **0006's 3000 ms delay** in real Safari (click, wait for the worker, check the clipboard).
-2. **A real Chromebook** (owner): the same app flow once, at 1366 × 768.
-
-If Safari fails 0006, citations render before the click and the clipboard gets plain blobs (0006's fallback).
+1. **A real Chromebook** (owner): the same app flow once, at 1366 × 768.
 
 Also seen, not blocking: automated Safari stalled 3 times in its first runs on 2026-12-10 (twice at Back up, once opening the reader) and not in the 15 opens after. Cause unknown (0005).
 
