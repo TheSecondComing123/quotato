@@ -119,7 +119,7 @@ test('a rich paste keeps the italics', async ({ page }) => {
   await expect(page.locator('#target i')).toHaveText('Cinema Journal');
 });
 
-test('paste to citation is under 150 ms (median and p95 over 20 runs)', async ({ page }) => {
+test('paste to citation is under 150 ms (median and p95 over 20 runs)', { tag: '@timing' }, async ({ page }) => {
   const ms: number[] = [];
   for (let i = 0; i < 20; i++) {
     await fresh(page);

@@ -14,30 +14,54 @@ const JOULE = 'packages/fixtures/pdfs/arxiv-2410.24217-joule-expansion-quantum-g
 const QUOTE =
   'In these experiments, a gas is initially confined to a part of a thermally insulated vessel and then allowed to freely expand and fill the entire volume without doing work on its surroundings.';
 
-test('select text, save a note with its page, and the highlight comes back after a reload', async ({ page }) => {
+const PAGE_2 = 'Here T is the initial temperature, Tc the condensation temperature for the initial gas density';
+
+test('select text, save notes with their printed page, and the highlight comes back after a reload', async ({
+  page,
+}) => {
   expect(await openInReader(page, JOULE)).toEqual({ pages: 6 });
   const frame = frameOf(page);
   expect(await frame.evaluate(() => self.origin)).toBe('null');
   expect(await selectQuote(frame, 1, QUOTE)).toBe(true);
   // Asked once per file: the printed page, prefilled with the physical page.
-  await expect(page.getByLabel('Printed page number')).toHaveValue('1');
-  const note = await saveSelection(page, 0);
+  const printed = page.getByLabel('Printed page number');
+  await expect(printed).toHaveValue('1');
+  await printed.fill('101');
+  const note = await saveSelection(page);
   expect(note.page).toBe(1);
-  expect(note.locator).toBe('1');
+  expect(note.locator).toBe('101');
   expect(matchesQuote(note.quote, QUOTE)).toBe(true);
   expect(note.quote).toContain('\n'); // canonical text keeps its line ends
+  // A repeated selectionchange for the same selection doesn't bring the saved draft back.
+  await frame.evaluate(() => document.dispatchEvent(new Event('selectionchange')));
+  await page.waitForTimeout(300);
+  await expect(page.getByRole('region', { name: 'Selected text' }).locator('blockquote')).toHaveCount(0);
 
-  // Once confirmed, the printed page isn't asked again.
-  expect(await selectQuote(frame, 1, 'Our setup allows studies of Joule expansion for any interaction strength')).toBe(
-    true,
-  );
+  // Once confirmed, the printed page isn't asked again; another physical page gets the same offset.
+  expect(await selectQuote(frame, 2, PAGE_2)).toBe(true);
   await expect(page.getByRole('region', { name: 'Selected text' }).locator('blockquote')).toBeVisible();
-  await expect(page.getByLabel('Printed page number')).toHaveCount(0);
+  await expect(printed).toHaveCount(0);
+  const second = await saveSelection(page);
+  expect([second.page, second.locator]).toEqual([2, '102']);
 
   await saved(page);
   await page.reload();
   expect(await readerReady(page)).toEqual({ pages: 6 });
-  expect(await coverage(frameOf(page), 1, QUOTE, note.id)).toBeGreaterThan(0.9);
+  const { cover, excess } = await coverage(frameOf(page), 1, QUOTE, note.id);
+  expect(cover).toBeGreaterThan(0.9);
+  expect(excess).toBeLessThan(0.1);
+
+  // Attaching the same file again keeps the confirmed offset.
+  await page.getByRole('link', { name: 'Back to the project' }).click();
+  const input = page.getByLabel('Attach a PDF');
+  await input.setInputFiles(JOULE);
+  await expect(input).toHaveValue('');
+  await expect(page.getByText('Saved', { exact: true })).toBeVisible();
+  await page.getByRole('link', { name: 'Read' }).click();
+  expect(await readerReady(page)).toEqual({ pages: 6 });
+  expect(await selectQuote(frameOf(page), 2, PAGE_2)).toBe(true);
+  await expect(page.getByRole('region', { name: 'Selected text' })).toContainText('102');
+  await expect(printed).toHaveCount(0);
 });
 
 test('a changed text after the first open turns capture off for that file', async ({ page }) => {

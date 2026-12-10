@@ -71,34 +71,50 @@ export async function selectQuote(frame: Frame, pageNo: number, quote: string): 
   );
 }
 
-// Share of each word box (the harness's own range) covered by the drawn highlight, worst box first.
-export async function coverage(frame: Frame, pageNo: number, quote: string, noteId: string): Promise<number> {
-  if (!(await selectQuote(frame, pageNo, quote))) return 0;
+// How well the drawn highlight matches the harness's own range, by sampling a grid of points in each box:
+// `cover` is the worst word box's share inside the highlight, `excess` the share of highlight outside the
+// words. Points, not summed areas: `Range.getClientRects` returns overlapping boxes (a text run and the
+// span it fills), which would count twice.
+export async function coverage(
+  frame: Frame,
+  pageNo: number,
+  quote: string,
+  noteId: string,
+): Promise<{ cover: number; excess: number }> {
+  const none = { cover: 0, excess: 1 };
+  if (!(await selectQuote(frame, pageNo, quote))) return none;
   await frame.evaluate(() => getSelection()?.removeAllRanges());
   await frame
     .waitForSelector(`.page[data-page="${pageNo}"] .hl[data-note="${noteId}"]`, { timeout: 5_000 })
     .catch(() => null);
   return frame.evaluate(
-    ({ n, id }) => {
+    ({ n, id, none }) => {
+      const big = (r: DOMRect) => r.width >= 0.5 && r.height >= 0.5;
       const range = (window as unknown as { harnessRange: Range }).harnessRange;
-      const words = [...range.getClientRects()].filter((r) => r.width >= 0.5 && r.height >= 0.5);
-      const marks = [...document.querySelectorAll(`.page[data-page="${n}"] .hl[data-note="${id}"]`)].map((e) =>
-        e.getBoundingClientRect(),
-      );
-      if (!words.length || !marks.length) return 0;
-      let worst = 1;
+      const words = [...range.getClientRects()].filter(big);
+      const marks = [...document.querySelectorAll(`.page[data-page="${n}"] .hl[data-note="${id}"]`)]
+        .map((e) => e.getBoundingClientRect())
+        .filter(big);
+      if (!words.length || !marks.length) return none;
+      const points = (r: DOMRect) => {
+        const out: [number, number][] = [];
+        for (let i = 0; i < 8; i++)
+          for (let j = 0; j < 3; j++)
+            out.push([r.left + ((i + 0.5) / 8) * r.width, r.top + ((j + 0.5) / 3) * r.height]);
+        return out;
+      };
+      const inside = (rs: DOMRect[], [x, y]: [number, number]) =>
+        rs.some((r) => x >= r.left && x <= r.right && y >= r.top && y <= r.bottom);
+      let cover = 1;
       for (const w of words) {
-        let covered = 0;
-        for (const m of marks) {
-          const x = Math.max(0, Math.min(w.right, m.right) - Math.max(w.left, m.left));
-          const y = Math.max(0, Math.min(w.bottom, m.bottom) - Math.max(w.top, m.top));
-          covered += x * y;
-        }
-        worst = Math.min(worst, covered / (w.width * w.height));
+        const ps = points(w);
+        cover = Math.min(cover, ps.filter((p) => inside(marks, p)).length / ps.length);
       }
-      return worst;
+      const markPoints = marks.flatMap(points);
+      const excess = markPoints.filter((p) => !inside(words, p)).length / markPoints.length;
+      return { cover, excess };
     },
-    { n: pageNo, id: noteId },
+    { n: pageNo, id: noteId, none },
   );
 }
 
@@ -145,14 +161,25 @@ export async function notes(page: Page) {
   });
 }
 
-// Waits for the app's capture panel, saves, and returns the new note.
-export async function saveSelection(page: Page, before: number) {
+// Waits for the app's capture panel, saves, and returns the one note that save added.
+export async function saveSelection(page: Page) {
+  const before = new Set((await notes(page)).map((n) => n.id));
   const panel = page.getByRole('region', { name: 'Selected text' });
   await expect(panel.locator('blockquote')).toBeVisible({ timeout: 5_000 });
   // The printed page field (asked once per file) keeps what the app prefilled: physical page + offset.
   await panel.getByRole('button', { name: 'Save note' }).click();
-  await expect.poll(async () => (await notes(page)).length, { timeout: 5_000 }).toBe(before + 1);
-  return (await notes(page)).at(-1) as Awaited<ReturnType<typeof notes>>[number];
+  // By id, not by count: a count that drifts once would misattribute every later note.
+  let added: Awaited<ReturnType<typeof notes>> = [];
+  await expect
+    .poll(
+      async () => {
+        added = (await notes(page)).filter((n) => !before.has(n.id));
+        return added.length;
+      },
+      { timeout: 15_000 },
+    )
+    .toBe(1);
+  return added[0] as (typeof added)[number];
 }
 
 export const frameOf = (page: Page) => {

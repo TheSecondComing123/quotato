@@ -17,6 +17,7 @@
     "souls-of-black-folk-1903.pdf": "20/20",
     "us-reports-347-483-brown-v-board.pdf": "20/20"
   },
-  "minCover": 0.9990539262062441,
+  "minCover": 1,
+  "maxExcess": 0,
   "misses": []
 }
