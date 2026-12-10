@@ -10,7 +10,8 @@
     "build": "node scripts/gen-styles.mjs && pnpm --filter reader build && pnpm --filter web build",
     "frozen": "node scripts/check-frozen.mjs",
     "golden:cite": "vitest run packages/core/src/cite/golden.test.ts --silent=false",
-    "golden:notes": "vitest run packages/core/src/cite/notes.golden.test.ts"
+    "golden:notes": "vitest run packages/core/src/cite/notes.golden.test.ts",
+    "holdout": "vitest run packages/core/src/checks/holdout.test.ts --silent=false"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.10",

@@ -1,0 +1,97 @@
+import { describe, expect, it } from 'vitest';
+import * as Y from 'yjs';
+import { createNote, createProject, createSource, setCsl } from '../model/ydoc';
+import { applyFix, CHECKFIX, dismiss, type Snapshot, snapshot } from './engine';
+import { check } from './rules';
+
+function project(style: 'mla-9' | 'chicago-17-notes' = 'mla-9') {
+  const doc = new Y.Doc();
+  createProject(doc, { id: 'p', title: 'T', style });
+  return doc;
+}
+
+const jstorBook = { type: 'book', title: 'Land of Hope', publisher: 'JSTOR', issued: { 'date-parts': [[1989]] } };
+
+describe('dismissal (R11)', () => {
+  it('hides a finding until its target changes', () => {
+    const doc = project();
+    const id = createSource(doc, {
+      csl: { type: 'book', title: 'Never Let Me Go', issued: { 'date-parts': [[2005]] } },
+    });
+    const [f] = check(snapshot(doc));
+    expect(f).toMatchObject({ code: 'Q001', targetId: id, field: 'publisher' });
+
+    dismiss(doc, snapshot(doc), f as NonNullable<typeof f>);
+    expect(check(snapshot(doc))).toEqual([]);
+
+    setCsl(doc, id, 'title', 'Never Let Me Go: A Novel', 'typed');
+    expect(check(snapshot(doc))).toMatchObject([{ code: 'Q001', targetId: id, field: 'publisher' }]);
+  });
+
+  it('works for a note: dismiss Q002, edit the quote, it returns', () => {
+    const doc = project();
+    const sourceId = createSource(doc, { csl: jstorBook });
+    const noteId = createNote(doc, { sourceId, evidence: { quote: 'a defenceless people', selectors: [] } });
+    const q002 = () => check(snapshot(doc)).filter((f) => f.code === 'Q002');
+    dismiss(doc, snapshot(doc), q002()[0] as NonNullable<ReturnType<typeof q002>[0]>);
+    expect(q002()).toEqual([]);
+    doc.transact(() => {
+      const n = doc.getMap<Y.Map<unknown>>('notes').get(noteId) as Y.Map<unknown>;
+      n.set('evidence', { quote: 'suddenly made free', selectors: [] });
+    });
+    expect(q002()).toMatchObject([{ targetId: noteId }]);
+  });
+});
+
+describe('fixes', () => {
+  it('Q003 moves the platform to `source` in one checkfix transaction', () => {
+    const doc = project();
+    const id = createSource(doc, { csl: jstorBook });
+    const f = check(snapshot(doc)).find((x) => x.code === 'Q003');
+    expect(f).toMatchObject({ field: 'publisher', detail: 'JSTOR' });
+
+    const origins: unknown[] = [];
+    doc.on('afterTransaction', (t) => origins.push(t.origin));
+    applyFix(doc, f?.fix ?? []);
+    expect(origins).toEqual([CHECKFIX]);
+
+    const s = snapshot(doc).sources[0];
+    expect(s?.csl).toMatchObject({ source: 'JSTOR' });
+    expect(s?.csl.publisher).toBeUndefined();
+    expect(s?.provenance.source).toBe('typed');
+    // The fix leaves the missing publisher for the student to fill in.
+    expect(check(snapshot(doc))).toEqual([{ code: 'Q001', targetId: id, field: 'publisher' }]);
+  });
+
+  it('Q003 on an author keeps the real authors', () => {
+    const doc = project();
+    createSource(doc, {
+      csl: { ...jstorBook, publisher: 'Beacon Press', author: [{ literal: 'ProQuest' }, { family: 'Grossman' }] },
+    });
+    applyFix(doc, check(snapshot(doc)).find((x) => x.code === 'Q003')?.fix ?? []);
+    expect(snapshot(doc).sources[0]?.csl).toMatchObject({ author: [{ family: 'Grossman' }], source: 'ProQuest' });
+  });
+});
+
+it('checks never write to the snapshot', () => {
+  const doc = project('chicago-17-notes');
+  const a = createSource(doc, { csl: jstorBook, ids: { isbn: ['0226309959'] } });
+  createSource(doc, { csl: { type: 'book', title: 'Land of hope' }, ids: { isbn: ['9780226309958'] } });
+  createNote(doc, { sourceId: a, evidence: { quote: 'q', selectors: [] } });
+  const freeze = <T>(o: T): T => {
+    if (o && typeof o === 'object') for (const v of Object.values(o)) freeze(v);
+    return Object.freeze(o);
+  };
+  const snap: Snapshot = freeze(snapshot(doc));
+  expect(check(snap).map((f) => f.code)).toEqual(expect.arrayContaining(['Q001', 'Q002', 'Q003', 'Q009']));
+});
+
+it('Q009 matches a URL across scheme, www, case in the host and a trailing slash', () => {
+  const doc = project();
+  const a = createSource(doc, {
+    csl: { type: 'webpage', title: 'Makeup', URL: 'https://www.si.edu/spotlight/make-up/' },
+  });
+  const b = createSource(doc, { csl: { type: 'webpage', title: 'Make-up', URL: 'WWW.SI.EDU/spotlight/make-up' } });
+  createSource(doc, { csl: { type: 'webpage', title: 'Hygiene', URL: 'www.si.edu/spotlight/hygiene' } });
+  expect(check(snapshot(doc)).filter((f) => f.code === 'Q009')).toEqual([{ code: 'Q009', targetId: b, related: a }]);
+});
