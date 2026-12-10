@@ -65,7 +65,7 @@ Safari 27.2 through `safaridriver` (`e2e/real-safari.mjs`, results in `e2e/resul
 
 Rerun on 2026-12-10 with the stricter pass check (empty sessions, At risk, the system clipboard): 4 passes in a row. Not rechecked by planting a bug in Safari; the same assertions caught planted bugs in Playwright (M5, M6).
 
-Found here: Safari saves a second backup of the same project as `Safari check.quotato-2`, and "Open a backup" (`accept=".quotato"`) refuses it, so someone who backs up twice in Safari has to rename the file to restore it. The script moves each download out of Downloads so its runs don't collide.
+Found here and fixed: Safari saves a second backup of the same project as `Safari check.quotato-2`, and "Open a backup" (`accept=".quotato"`) refused it (3 of 3 runs: "One or more files could not be selected"). The picker now has no filter; the importer refuses anything that isn't a backup (F001, e2e in three engines). With `Safari check.quotato` already in Downloads, real Safari saved `-2` and restored it with every check passing.
 
 ## Known and left for v1
 
