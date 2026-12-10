@@ -1,3 +1,4 @@
+import type { Backup } from '@quotato/core/file/badge';
 import { createProject, readProject } from '@quotato/core/model/ydoc';
 import { IndexeddbPersistence } from 'y-indexeddb';
 import * as Y from 'yjs';
@@ -8,11 +9,11 @@ import { quotaCheck } from './quota.svelte.ts';
 // one-shot snapshot, never writes, and can take the lock over.
 export type Mode = 'loading' | 'writer' | 'reader';
 
-const dbName = (projectId: string) => `quotato:${projectId}`;
+export const dbName = (projectId: string) => `quotato:${projectId}`;
 
 // Reads y-indexeddb's update log without attaching a provider: IndexeddbPersistence writes on every
 // open, and a non-holder must never write. Relies on y-indexeddb's store name, so y-indexeddb is pinned.
-function readSnapshot(projectId: string, doc: Y.Doc): Promise<void> {
+export function readSnapshot(projectId: string, doc: Y.Doc): Promise<void> {
   return new Promise((resolve, reject) => {
     const open = indexedDB.open(dbName(projectId));
     // The database doesn't exist yet: abort so this read doesn't create it.
@@ -40,6 +41,23 @@ export async function readTitle(projectId: string): Promise<string> {
   return readProject(doc).title ?? strings.untitledProject;
 }
 
+// R14: the last verified backup of a project and the edits made here since, kept on this device.
+const backupKey = (projectId: string) => `quotato:backup:${projectId}`;
+export function readBackup(projectId: string): Backup | undefined {
+  const v = localStorage.getItem(backupKey(projectId));
+  return v ? (JSON.parse(v) as Backup) : undefined;
+}
+export const writeBackup = (projectId: string, b: Backup) =>
+  localStorage.setItem(backupKey(projectId), JSON.stringify(b));
+
+// R14: ask once, on the first save, for storage the browser won't clear on its own; the answer is kept.
+let persistAsked = false;
+function askPersist() {
+  if (persistAsked || localStorage.getItem('quotato:persist') !== null) return;
+  persistAsked = true;
+  navigator.storage?.persist?.().then((granted) => localStorage.setItem('quotato:persist', String(granted)));
+}
+
 const sameBytes = (a: unknown, b: Uint8Array) =>
   a instanceof Uint8Array && a.length === b.length && a.every((x, i) => x === b[i]);
 
@@ -48,6 +66,7 @@ export class ProjectSession {
   version = $state(0); // bumps on every doc change so views re-read
   saving = $state(0); // writes not yet committed to IndexedDB
   unsaved = $state(false); // a write the browser refused; cleared only by `retry`
+  edits = 0; // local updates since this tab opened the project
   doc = new Y.Doc();
   private provider: IndexeddbPersistence | undefined;
   private release: (() => void) | undefined;
@@ -121,6 +140,10 @@ export class ProjectSession {
     this.doc.on('update', (update: Uint8Array, origin: unknown) => {
       if (origin === provider || !provider.db || this.provider !== provider) return;
       this.saving++;
+      this.edits++;
+      const backup = readBackup(this.projectId);
+      if (backup) writeBackup(this.projectId, { ...backup, edits: backup.edits + 1 });
+      askPersist();
       const tx = provider.db.transaction('updates');
       const last = tx.objectStore('updates').openCursor(null, 'prev');
       let stored = false;

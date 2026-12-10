@@ -10,7 +10,12 @@ export interface Backup {
   edits: number; // edits since the snapshot it holds
 }
 
-export function badge(s: { persisted: boolean | undefined; quotaError: boolean; backup?: Backup; now: number }): Badge {
+export function badge(s: {
+  persisted: boolean | undefined;
+  quotaError: boolean;
+  backup?: Backup | undefined;
+  now: number;
+}): Badge {
   if (s.quotaError) return 'at-risk';
   if (s.backup && s.backup.edits < STALE_EDITS && s.now - s.backup.at < STALE_MS) return 'backed-up';
   return s.persisted === false ? 'at-risk' : 'device-only';

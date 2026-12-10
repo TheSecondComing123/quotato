@@ -1,0 +1,128 @@
+import { err, ok, type Result } from '@quotato/core/errors';
+import { type Files, type Imported, type PageText, summarize } from '@quotato/core/file/backup';
+import { uuidv7 } from '@quotato/core/model/id';
+import type { BlobRef } from '@quotato/core/model/types';
+import { IMPORT, readSource } from '@quotato/core/model/ydoc';
+import { IndexeddbPersistence } from 'y-indexeddb';
+import * as Y from 'yjs';
+import { forgetFiles, getBytes, getPageText, putBytes, putPageText } from './storage/files.ts';
+import { dbName, type ProjectSession, readSnapshot, writeBackup } from './storage/project.svelte.ts';
+import type { Req } from './workers/backup.worker.ts';
+
+const WATCHDOG_MS = 10_000;
+
+// A fresh worker per job, terminated after. Applying a Yjs update has no time bound of its own, so a
+// hostile one is stopped from here.
+function job<T>(req: Req, transfer: Transferable[] = []): Promise<Result<T>> {
+  const worker = new Worker(new URL('./workers/backup.worker.ts', import.meta.url), { type: 'module' });
+  return new Promise((resolve) => {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const done = (r: Result<T>) => {
+      clearTimeout(timer);
+      worker.terminate();
+      resolve(r);
+    };
+    worker.onmessage = ({ data }) => {
+      if (data.type === 'applying') timer ??= setTimeout(() => done(err('F014')), WATCHDOG_MS);
+      else done(data.result);
+    };
+    worker.onerror = (e) => done(err('F015', e.message));
+    worker.postMessage(req, transfer);
+  });
+}
+
+// Every file the doc refers to, tombstoned sources included (a backup is the exact snapshot).
+function refsOf(doc: Y.Doc): BlobRef[] {
+  const out = new Map<string, BlobRef>();
+  for (const id of doc.getMap('sources').keys()) {
+    for (const ref of Object.values(readSource(doc, id)?.blobs ?? {}))
+      out.set(`${ref.sha256}:${ref.pageText?.extractor}`, ref);
+  }
+  return [...out.values()];
+}
+
+async function filesOf(projectId: string, refs: BlobRef[]): Promise<Files> {
+  const blobs = new Map<string, Uint8Array>();
+  const pagetext: PageText[] = [];
+  for (const ref of refs) {
+    const bytes = blobs.has(ref.sha256) ? undefined : await getBytes(projectId, ref.sha256);
+    if (bytes) blobs.set(ref.sha256, new Uint8Array(bytes));
+    if (!ref.pageText) continue;
+    const pages = await getPageText(projectId, ref.sha256, ref.pageText.extractor);
+    if (pages) pagetext.push({ sha: ref.sha256, extractor: ref.pageText.extractor, pages });
+  }
+  return { blobs, pagetext };
+}
+
+const fileName = (title: string) => `${title.replace(/[^\p{L}\p{N} _-]+/gu, '').trim() || 'project'}.quotato`;
+
+// R12: snapshot, read the files it refers to, build and verify in the worker, then download. `missing`
+// counts files this device doesn't have, which the backup can't hold.
+export async function backUp(session: ProjectSession): Promise<Result<{ missing: number }>> {
+  const update = Y.encodeStateAsUpdateV2(session.doc);
+  const refs = refsOf(session.doc); // read with the snapshot, before any await
+  const edits = session.edits;
+  const files = await filesOf(session.projectId, refs);
+  const r = await job<{ zip: Uint8Array; missing: string[] }>(
+    { type: 'export', update, files, exportedAt: new Date().toISOString() },
+    [...files.blobs.values()].map((b) => b.buffer as ArrayBuffer),
+  );
+  if (!r.ok) return r;
+  const url = URL.createObjectURL(
+    new Blob([r.value.zip as Uint8Array<ArrayBuffer>], { type: 'application/octet-stream' }),
+  );
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = fileName(session.title);
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 60_000);
+  // Edits made while the worker ran aren't in the file.
+  writeBackup(session.projectId, { at: Date.now(), edits: session.edits - edits });
+  return ok({ missing: r.value.missing.length });
+}
+
+const exists = async (projectId: string) => (await indexedDB.databases()).some((d) => d.name === dbName(projectId));
+
+type Opened = { projectId: string; copy: boolean; missing: number };
+
+// R13: Restore keeps the id when no project here has it; otherwise Open as copy, under a new id. The
+// project's lock is held throughout, its files go in before its doc, and the doc is read back and compared
+// before anything counts as done; on any failure everything written is removed.
+export async function openBackup(file: File): Promise<Result<Opened>> {
+  const r = await job<Omit<Imported, 'doc'>>({ type: 'import', file });
+  if (!r.ok) return r;
+  const { manifest, update, blobs, pagetext, missing } = r.value;
+  const copy = await exists(manifest.projectId);
+  const projectId = copy ? uuidv7() : manifest.projectId;
+  return navigator.locks.request(dbName(projectId), { ifAvailable: true }, async (lock): Promise<Result<Opened>> => {
+    if (!lock || (await exists(projectId))) return err('F015', 'the project appeared while opening');
+    const doc = new Y.Doc();
+    Y.applyUpdateV2(doc, update, IMPORT);
+    if (copy) doc.transact(() => doc.getMap('meta').set('id', projectId), IMPORT);
+    try {
+      for (const [sha, data] of blobs) await putBytes(projectId, sha, data.buffer as ArrayBuffer);
+      for (const t of pagetext) await putPageText(projectId, t.sha, t.extractor, t.pages);
+      // y-indexeddb stores the doc's whole state as its first row when it opens the database.
+      const provider = new IndexeddbPersistence(dbName(projectId), doc);
+      await provider.whenSynced;
+      await provider.destroy();
+      const back = new Y.Doc();
+      await readSnapshot(projectId, back);
+      if (!Y.equalSnapshots(Y.snapshot(back), Y.snapshot(doc)))
+        throw new Error('the saved project reads back differently');
+    } catch (e) {
+      await new Promise((done) => {
+        const del = indexedDB.deleteDatabase(dbName(projectId));
+        del.onsuccess = del.onerror = del.onblocked = done;
+      });
+      await forgetFiles(projectId).catch(() => undefined);
+      return err('F015', String(e));
+    }
+    return ok({ projectId, copy, missing: missing.length });
+  });
+}
+
+// Test hook for the H4 gate: what a restore must reproduce, from what this device holds.
+export async function summaryOf(session: ProjectSession) {
+  return summarize(session.doc, await filesOf(session.projectId, refsOf(session.doc)));
+}

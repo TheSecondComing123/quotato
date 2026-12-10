@@ -4,6 +4,7 @@ import type { BlobRef, CslItem, ID, Note, Origin, Project, Source } from './type
 
 // Transaction origins. Only USER lands on the undo stack (v1).
 export const USER = 'user';
+export const IMPORT = 'import';
 
 export const SCHEMA_VERSION = 1;
 export const MIN_CLIENT_VERSION = '0.1.0';

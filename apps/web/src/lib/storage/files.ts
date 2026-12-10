@@ -42,10 +42,20 @@ export async function sha256(bytes: ArrayBuffer) {
   return hex(await crypto.subtle.digest('SHA-256', bytes));
 }
 
+export const putBytes = (projectId: ID, sha: string, bytes: ArrayBuffer) =>
+  run('blobs', 'readwrite', (s) => s.put(bytes, `${projectId}:${sha}`));
+
 export async function putBlob(projectId: ID, bytes: ArrayBuffer, mime: string, name: string): Promise<BlobRef> {
   const ref = { sha256: await sha256(bytes), mime, bytes: bytes.byteLength, name };
-  await run('blobs', 'readwrite', (s) => s.put(bytes, `${projectId}:${ref.sha256}`));
+  await putBytes(projectId, ref.sha256, bytes);
   return ref;
+}
+
+// Removes every file and page text kept under a project (a restore that failed part way).
+export async function forgetFiles(projectId: ID) {
+  const keys = IDBKeyRange.bound(`${projectId}:`, `${projectId}:\uffff`);
+  await run('blobs', 'readwrite', (s) => s.delete(keys));
+  await run('pagetext', 'readwrite', (s) => s.delete(keys));
 }
 
 // M2 stored Blobs; those are still read.
