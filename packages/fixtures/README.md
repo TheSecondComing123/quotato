@@ -89,7 +89,9 @@ Import fixtures (plan I0.5), frozen before V3 builds import:
 
 - `zoterobib.ris` and `zoterobib.bib`: a six-source ZoteroBib bibliography exported through Zotero’s translators, the way zbib.org does it, with `zoterobib.json` giving each item’s fields. Three carry real lookup errors (a doubled author, a translator filed as editor), kept as written.
 
-Still to come: the NoodleTools, EBSCO, JSTOR, ProQuest and Gale exports (school login, owner task).
+- `jstor-*.ris`: JSTOR’s RIS for Balleck, Goldman and Crouch, exported by the owner, cased in `files.json`. The season sits only in JSTOR’s C1 note, and Crouch’s title loses its colon.
+
+Still to come: the NoodleTools, EBSCO, ProQuest and Gale exports (school login, owner task).
 
 ## passages.json
 
