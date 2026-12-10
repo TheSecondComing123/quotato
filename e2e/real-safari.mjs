@@ -285,9 +285,15 @@ try {
   const passed =
     phase === 'app'
       ? !result.error &&
+        result.startedEmpty &&
+        result.restoreStartedEmpty &&
+        result.badgeBefore === 'at-risk' &&
         result.quoteMatches &&
         result.summaryEqual &&
         result.copyEqual &&
+        [result.copyA, result.copyB].every(
+          (c) => c.clipboard.plain === c.bytes.text && c.clipboard.html.includes('<i'),
+        ) &&
         [result.coverA, result.coverB].every((c) => c.cover >= 0.9 && c.excess <= 0.1)
       : result.every((r) => !r.error && r.worst < 200);
   if (!passed) process.exitCode = 1;

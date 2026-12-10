@@ -110,3 +110,44 @@ test('a hostile backup is refused with its code and leaves nothing behind', asyn
   await expect(page.getByText('No projects yet.')).toBeVisible();
   expect(await stored(page)).toEqual(before);
 });
+
+test('a restore whose database can’t be written rolls back and says so', async ({ page, browser }) => {
+  await page.goto('/');
+  await page.getByLabel('Project title').fill('Rollback');
+  await page.getByRole('button', { name: 'New project' }).click();
+  await expect(page.getByText('Saved', { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Add manually' }).click();
+  await page.locator('form.source-form').getByLabel('Title').fill('A source');
+  await page.getByRole('button', { name: 'Save source' }).click();
+  const input = page.getByLabel('Attach a PDF');
+  await input.setInputFiles(`packages/fixtures/pdfs/${JOULE}`);
+  await expect(input).toHaveValue('');
+  const [download] = await Promise.all([
+    page.waitForEvent('download'),
+    page.getByRole('button', { name: 'Back up' }).click(),
+  ]);
+  const file = await download.path();
+
+  const fresh = await browser.newContext();
+  const b = await fresh.newPage();
+  await b.goto('/');
+  await expect(b.getByText('No projects yet.')).toBeVisible();
+  // The project's database can't be created: its upgrade is aborted. The file store still works, so the
+  // file goes in first and has to be taken out again.
+  await b.evaluate(() => {
+    const open = IDBFactory.prototype.open;
+    IDBFactory.prototype.open = function (this: IDBFactory, name: string, version?: number) {
+      const r = open.call(this, name, version as number);
+      if (name.startsWith('quotato:')) r.addEventListener('upgradeneeded', () => r.transaction?.abort());
+      return r;
+    };
+  });
+  await openFile(b, file);
+  await expect(b.getByText(/That didn’t work \(F015\)/)).toBeVisible();
+  await expect(b.getByRole('button', { name: 'Open a backup' })).toBeEnabled();
+  await expect(b.getByText('No projects yet.')).toBeVisible();
+  const after = await stored(b);
+  expect(after.names.filter((n) => n?.startsWith('quotato:'))).toEqual([]);
+  expect(after.keys).toEqual([]);
+  await fresh.close();
+});
