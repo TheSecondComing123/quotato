@@ -1,6 +1,7 @@
 <script lang="ts">
 import { createSource } from '@quotato/core/model/ydoc';
 import { listProjects, newProject } from '#lib/projects.ts';
+import SaveStatus from '#lib/SaveStatus.svelte';
 import Sources from '#lib/Sources.svelte';
 import { attachBlob } from '#lib/storage/files.ts';
 import { ProjectSession } from '#lib/storage/project.svelte.ts';
@@ -29,7 +30,7 @@ $effect(() => {
   Object.assign(window, { quotato: { session: s, attachBlob, createSource } });
   // Leaving with an uncommitted write would drop it: ask first.
   const guard = (e: BeforeUnloadEvent) => {
-    if (s.saving > 0) e.preventDefault();
+    if (s.saving > 0 || s.unsaved) e.preventDefault();
   };
   addEventListener('beforeunload', guard);
   return () => {
@@ -66,7 +67,7 @@ async function create(e: SubmitEvent) {
   {:else}
     <p><a href="/">{strings.yourProjects}</a></p>
     <h1>{session.title} {#if session.mode === 'reader'}<small>({strings.readOnly})</small>{/if}</h1>
-    {#if session.mode === 'writer'}<p aria-live="polite">{session.saving > 0 ? strings.saving : strings.saved}</p>{/if}
+    <SaveStatus {session} />
     {#if session.mode === 'reader'}
       <p role="status">{strings.otherTab} <button onclick={() => session?.takeOver()}>{strings.useHere}</button></p>
     {/if}

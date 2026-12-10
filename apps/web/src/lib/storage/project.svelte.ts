@@ -2,6 +2,7 @@ import { createProject, readProject } from '@quotato/core/model/ydoc';
 import { IndexeddbPersistence } from 'y-indexeddb';
 import * as Y from 'yjs';
 import { strings } from '#lib/strings.ts';
+import { quotaCheck } from './quota.svelte.ts';
 
 // R9 / D5: one writer per project. The Web Lock holder attaches y-indexeddb; any other tab loads a
 // one-shot snapshot, never writes, and can take the lock over.
@@ -39,10 +40,14 @@ export async function readTitle(projectId: string): Promise<string> {
   return readProject(doc).title ?? strings.untitledProject;
 }
 
+const sameBytes = (a: unknown, b: Uint8Array) =>
+  a instanceof Uint8Array && a.length === b.length && a.every((x, i) => x === b[i]);
+
 export class ProjectSession {
   mode: Mode = $state('loading');
   version = $state(0); // bumps on every doc change so views re-read
   saving = $state(0); // writes not yet committed to IndexedDB
+  unsaved = $state(false); // a write the browser refused; cleared only by `retry`
   doc = new Y.Doc();
   private provider: IndexeddbPersistence | undefined;
   private release: (() => void) | undefined;
@@ -108,16 +113,48 @@ export class ProjectSession {
     this.mode = 'writer';
   }
 
-  // y-indexeddb doesn't await its writes, and a page that navigates away drops an uncommitted
-  // IndexedDB transaction. Its listener issues the readwrite transaction first; a readonly one on the
-  // same store, created after it, completes only once that write has committed.
+  // y-indexeddb doesn't await its writes or check them, and a page that navigates away drops an
+  // uncommitted IndexedDB transaction. Its listener issues the readwrite transaction first; a readonly one
+  // on the same store, created after it, runs once that write has committed or aborted. The store's last
+  // row tells which: this update's bytes, or an older row.
   private trackSaves(provider: IndexeddbPersistence) {
-    this.doc.on('update', (_u: Uint8Array, origin: unknown) => {
+    this.doc.on('update', (update: Uint8Array, origin: unknown) => {
       if (origin === provider || !provider.db || this.provider !== provider) return;
       this.saving++;
       const tx = provider.db.transaction('updates');
-      tx.oncomplete = tx.onabort = tx.onerror = () => this.saving--;
+      const last = tx.objectStore('updates').openCursor(null, 'prev');
+      let stored = false;
+      last.onsuccess = () => {
+        stored = sameBytes(last.result?.value, update);
+      };
+      tx.oncomplete = () => {
+        this.saving--;
+        if (!stored) this.unsaved = true;
+      };
+      tx.onabort = tx.onerror = () => {
+        this.saving--;
+        this.unsaved = true;
+      };
     });
+  }
+
+  // After a refused write the doc holds a change the database doesn't, and every later update from this
+  // tab builds on it (Yjs can't apply them on load without it). So recovery stores the whole state as one
+  // row, which y-indexeddb reads like any other update.
+  retry() {
+    const db = this.provider?.db;
+    if (!db) return;
+    this.saving++;
+    const tx = db.transaction('updates', 'readwrite');
+    tx.objectStore('updates').add(Y.encodeStateAsUpdate(this.doc));
+    tx.oncomplete = () => {
+      this.saving--;
+      this.unsaved = false;
+    };
+    tx.onabort = tx.onerror = () => {
+      this.saving--;
+      quotaCheck(tx.error);
+    };
   }
 
   // Another tab stole the lock: stop accepting edits now; destroy() closes the database only after

@@ -4,6 +4,7 @@ import { addBlobRef, createNote, listNotes, readSource } from '@quotato/core/mod
 import { EXTRACTOR } from '@quotato/core/reader/canonical';
 import { checkSelection, type FromReader, type Highlight } from '@quotato/core/reader/protocol';
 import { type Reader, startReader } from '#lib/reader.ts';
+import SaveStatus from '#lib/SaveStatus.svelte';
 import { getBytes, getPageText, putPageText, sha256 } from '#lib/storage/files.ts';
 import { ProjectSession } from '#lib/storage/project.svelte.ts';
 import { strings } from '#lib/strings.ts';
@@ -138,7 +139,7 @@ $effect(() => {
     r.open(bytes);
   })().catch((e: unknown) => (problem = e instanceof Error ? e.message : String(e)));
   const guard = (e: BeforeUnloadEvent) => {
-    if (session.saving > 0) e.preventDefault();
+    if (session.saving > 0 || session.unsaved) e.preventDefault();
   };
   addEventListener('beforeunload', guard);
   return () => {
@@ -170,7 +171,7 @@ $effect(() => {
       {/if}
       <button onclick={save} disabled={session.mode !== 'writer' || !pages || !!off}>{strings.saveNote}</button>
     {/if}
-    {#if session.mode === 'writer'}<p aria-live="polite">{session.saving > 0 ? strings.saving : strings.saved}</p>{/if}
+    <SaveStatus {session} />
   </section>
 
   <div class="reader-host" bind:this={host}></div>

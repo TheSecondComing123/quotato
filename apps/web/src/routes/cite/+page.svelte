@@ -2,6 +2,7 @@
 import { uuidv7 } from '@quotato/core/model/id';
 import { listSources, tombstone } from '@quotato/core/model/ydoc';
 import { newProject, QUICK_CITE_KEY } from '#lib/projects.ts';
+import SaveStatus from '#lib/SaveStatus.svelte';
 import Sources from '#lib/Sources.svelte';
 import { ProjectSession } from '#lib/storage/project.svelte.ts';
 import { quota, watchQuota } from '#lib/storage/quota.svelte.ts';
@@ -43,7 +44,7 @@ async function saveAsProject(e: SubmitEvent) {
   {#if session.mode === 'reader'}
     <p role="status">{strings.otherTab} <button onclick={() => session.takeOver()}>{strings.useHere}</button></p>
   {/if}
-  {#if session.mode === 'writer'}<p aria-live="polite">{session.saving > 0 ? strings.saving : strings.saved}</p>{/if}
+  <SaveStatus {session} />
 
   {#if session.mode !== 'loading'}
     <Sources {session} />

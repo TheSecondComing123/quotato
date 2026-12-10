@@ -106,6 +106,8 @@ export const strings = {
   copied: 'Copied',
   saving: 'Saving…',
   saved: 'Saved',
+  notSaved: "Not saved: the browser refused to store the last change. It's still here in this tab.",
+  tryAgain: 'Try again',
   quotaExceeded:
     "Your browser is out of storage space for Quotato, so the last change wasn't saved. Free up space, then try again.",
 } as const;
