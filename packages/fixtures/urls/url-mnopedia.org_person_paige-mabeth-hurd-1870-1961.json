@@ -1,0 +1,22 @@
+{
+  "id": "https://www.mnopedia.org/person/paige-mabeth-hurd-1870-1961",
+  "recordedAt": "2026-12-10T21:01:37.065Z",
+  "requests": [
+    {
+      "url": "http://127.0.0.1:1969/web",
+      "method": "POST",
+      "requestBody": "https://www.mnopedia.org/person/paige-mabeth-hurd-1870-1961",
+      "status": 200,
+      "contentType": "application/json; charset=utf-8",
+      "body": "[{\"key\":\"77NQQHNL\",\"version\":0,\"itemType\":\"webpage\",\"creators\":[{\"firstName\":\"Hannah\",\"lastName\":\"Dyson\",\"creatorType\":\"author\"}],\"tags\":[],\"title\":\"Paige, Mabeth Hurd (1870–1961) | MNopedia\",\"url\":\"https://www.mnhs.org/mnopedia/search/index/person/paige-mabeth-hurd-1870-1961\",\"abstractNote\":\"In 1922, Mabeth Hurd Paige became one of the first four women to be elected to the Minnesota House of Representatives. Before the ratification of the Nineteenth Amendment, she was a public speaker and an advocate for women’s suffrage and helped found the Minnesota branch of the League of Women Voters. Paige also studied both art and law, and was admitted to the bar. She was involved in charity and volunteer work that she continued until her death in 1961.\",\"language\":\"en\",\"accessDate\":\"2026-12-10T21:01:37Z\"}]"
+    },
+    {
+      "url": "http://127.0.0.1:1969/export?format=csljson",
+      "method": "POST",
+      "requestBody": "[{\"key\":\"77NQQHNL\",\"version\":0,\"itemType\":\"webpage\",\"creators\":[{\"firstName\":\"Hannah\",\"lastName\":\"Dyson\",\"creatorType\":\"author\"}],\"tags\":[],\"title\":\"Paige, Mabeth Hurd (1870–1961) | MNopedia\",\"url\":\"https://www.mnhs.org/mnopedia/search/index/person/paige-mabeth-hurd-1870-1961\",\"abstractNote\":\"In 1922, Mabeth Hurd Paige became one of the first four women to be elected to the Minnesota House of Representatives. Before the ratification of the Nineteenth Amendment, she was a public speaker and an advocate for women’s suffrage and helped found the Minnesota branch of the League of Women Voters. Paige also studied both art and law, and was admitted to the bar. She was involved in charity and volunteer work that she continued until her death in 1961.\",\"language\":\"en\",\"accessDate\":\"2026-12-10T21:01:37Z\"}]",
+      "status": 200,
+      "contentType": "application/json",
+      "body": "[\n\t{\n\t\t\"id\": \"77NQQHNL\",\n\t\t\"type\": \"webpage\",\n\t\t\"abstract\": \"In 1922, Mabeth Hurd Paige became one of the first four women to be elected to the Minnesota House of Representatives. Before the ratification of the Nineteenth Amendment, she was a public speaker and an advocate for women’s suffrage and helped found the Minnesota branch of the League of Women Voters. Paige also studied both art and law, and was admitted to the bar. She was involved in charity and volunteer work that she continued until her death in 1961.\",\n\t\t\"language\": \"en\",\n\t\t\"title\": \"Paige, Mabeth Hurd (1870–1961) | MNopedia\",\n\t\t\"URL\": \"https://www.mnhs.org/mnopedia/search/index/person/paige-mabeth-hurd-1870-1961\",\n\t\t\"author\": [\n\t\t\t{\n\t\t\t\t\"family\": \"Dyson\",\n\t\t\t\t\"given\": \"Hannah\"\n\t\t\t}\n\t\t],\n\t\t\"accessed\": {\n\t\t\t\"date-parts\": [\n\t\t\t\t[\n\t\t\t\t\t\"2026\",\n\t\t\t\t\t12,\n\t\t\t\t\t10\n\t\t\t\t]\n\t\t\t]\n\t\t}\n\t}\n]"
+    }
+  ]
+}

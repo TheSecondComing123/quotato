@@ -1,0 +1,22 @@
+{
+  "id": "https://millercenter.org/the-presidency/presidential-speeches/april-16-1945-first-speech-congress",
+  "recordedAt": "2026-12-10T21:01:34.932Z",
+  "requests": [
+    {
+      "url": "http://127.0.0.1:1969/web",
+      "method": "POST",
+      "requestBody": "https://millercenter.org/the-presidency/presidential-speeches/april-16-1945-first-speech-congress",
+      "status": 200,
+      "contentType": "application/json; charset=utf-8",
+      "body": "[{\"key\":\"EZP8A9IR\",\"version\":0,\"itemType\":\"webpage\",\"creators\":[],\"tags\":[],\"date\":\"2016-10-20T13:35:39-04:00\",\"url\":\"https://millercenter.org/the-presidency/presidential-speeches/april-16-1945-first-speech-congress\",\"title\":\"April 16, 1945: First Speech to Congress | Miller Center\",\"language\":\"en\",\"accessDate\":\"2026-12-10T21:01:34Z\",\"shortTitle\":\"April 16, 1945\"}]"
+    },
+    {
+      "url": "http://127.0.0.1:1969/export?format=csljson",
+      "method": "POST",
+      "requestBody": "[{\"key\":\"EZP8A9IR\",\"version\":0,\"itemType\":\"webpage\",\"creators\":[],\"tags\":[],\"date\":\"2016-10-20T13:35:39-04:00\",\"url\":\"https://millercenter.org/the-presidency/presidential-speeches/april-16-1945-first-speech-congress\",\"title\":\"April 16, 1945: First Speech to Congress | Miller Center\",\"language\":\"en\",\"accessDate\":\"2026-12-10T21:01:34Z\",\"shortTitle\":\"April 16, 1945\"}]",
+      "status": 200,
+      "contentType": "application/json",
+      "body": "[\n\t{\n\t\t\"id\": \"EZP8A9IR\",\n\t\t\"type\": \"webpage\",\n\t\t\"language\": \"en\",\n\t\t\"title\": \"April 16, 1945: First Speech to Congress | Miller Center\",\n\t\t\"title-short\": \"April 16, 1945\",\n\t\t\"URL\": \"https://millercenter.org/the-presidency/presidential-speeches/april-16-1945-first-speech-congress\",\n\t\t\"accessed\": {\n\t\t\t\"date-parts\": [\n\t\t\t\t[\n\t\t\t\t\t\"2026\",\n\t\t\t\t\t12,\n\t\t\t\t\t10\n\t\t\t\t]\n\t\t\t]\n\t\t},\n\t\t\"issued\": {\n\t\t\t\"date-parts\": [\n\t\t\t\t[\n\t\t\t\t\t\"2016\",\n\t\t\t\t\t10,\n\t\t\t\t\t20\n\t\t\t\t]\n\t\t\t]\n\t\t}\n\t}\n]"
+    }
+  ]
+}

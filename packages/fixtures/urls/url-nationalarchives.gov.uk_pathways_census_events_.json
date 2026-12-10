@@ -1,0 +1,14 @@
+{
+  "id": "https://www.nationalarchives.gov.uk/pathways/census/events/",
+  "recordedAt": "2026-12-10T21:01:35.304Z",
+  "requests": [
+    {
+      "url": "http://127.0.0.1:1969/web",
+      "method": "POST",
+      "requestBody": "https://www.nationalarchives.gov.uk/pathways/census/events/",
+      "status": 400,
+      "contentType": "text/plain; charset=utf-8",
+      "body": "Remote page not found"
+    }
+  ]
+}

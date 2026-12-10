@@ -1,0 +1,22 @@
+{
+  "id": "https://www.kpbs.org/news/2020/oct/19/american-masters-walter-winchell-power-gossip",
+  "recordedAt": "2026-12-10T21:01:15.307Z",
+  "requests": [
+    {
+      "url": "http://127.0.0.1:1969/web",
+      "method": "POST",
+      "requestBody": "https://www.kpbs.org/news/2020/oct/19/american-masters-walter-winchell-power-gossip",
+      "status": 200,
+      "contentType": "application/json; charset=utf-8",
+      "body": "[{\"key\":\"DLZE46BL\",\"version\":0,\"itemType\":\"webpage\",\"creators\":[{\"firstName\":\"Jennifer\",\"lastName\":\"Robinson\",\"creatorType\":\"author\"}],\"tags\":[],\"title\":\"AMERICAN MASTERS: Walter Winchell: The Power Of Gossip\",\"websiteTitle\":\"KPBS Public Media\",\"date\":\"2020-10-19T16:18:35\",\"url\":\"https://www.kpbs.org/news/arts-culture/2020/10/19/american-masters-walter-winchell-power-gossip\",\"abstractNote\":\"Stream or tune in Tuesday, Oct. 20, 2020 at 9 p.m. on KPBS TV + Saturday, Oct. 24 at 4 p.m. on KPBS 2\",\"language\":\"en\",\"accessDate\":\"2026-12-10T21:01:15Z\",\"shortTitle\":\"AMERICAN MASTERS\"}]"
+    },
+    {
+      "url": "http://127.0.0.1:1969/export?format=csljson",
+      "method": "POST",
+      "requestBody": "[{\"key\":\"DLZE46BL\",\"version\":0,\"itemType\":\"webpage\",\"creators\":[{\"firstName\":\"Jennifer\",\"lastName\":\"Robinson\",\"creatorType\":\"author\"}],\"tags\":[],\"title\":\"AMERICAN MASTERS: Walter Winchell: The Power Of Gossip\",\"websiteTitle\":\"KPBS Public Media\",\"date\":\"2020-10-19T16:18:35\",\"url\":\"https://www.kpbs.org/news/arts-culture/2020/10/19/american-masters-walter-winchell-power-gossip\",\"abstractNote\":\"Stream or tune in Tuesday, Oct. 20, 2020 at 9 p.m. on KPBS TV + Saturday, Oct. 24 at 4 p.m. on KPBS 2\",\"language\":\"en\",\"accessDate\":\"2026-12-10T21:01:15Z\",\"shortTitle\":\"AMERICAN MASTERS\"}]",
+      "status": 200,
+      "contentType": "application/json",
+      "body": "[\n\t{\n\t\t\"id\": \"DLZE46BL\",\n\t\t\"type\": \"webpage\",\n\t\t\"abstract\": \"Stream or tune in Tuesday, Oct. 20, 2020 at 9 p.m. on KPBS TV + Saturday, Oct. 24 at 4 p.m. on KPBS 2\",\n\t\t\"container-title\": \"KPBS Public Media\",\n\t\t\"language\": \"en\",\n\t\t\"title\": \"AMERICAN MASTERS: Walter Winchell: The Power Of Gossip\",\n\t\t\"title-short\": \"AMERICAN MASTERS\",\n\t\t\"URL\": \"https://www.kpbs.org/news/arts-culture/2020/10/19/american-masters-walter-winchell-power-gossip\",\n\t\t\"author\": [\n\t\t\t{\n\t\t\t\t\"family\": \"Robinson\",\n\t\t\t\t\"given\": \"Jennifer\"\n\t\t\t}\n\t\t],\n\t\t\"accessed\": {\n\t\t\t\"date-parts\": [\n\t\t\t\t[\n\t\t\t\t\t\"2026\",\n\t\t\t\t\t12,\n\t\t\t\t\t10\n\t\t\t\t]\n\t\t\t]\n\t\t},\n\t\t\"issued\": {\n\t\t\t\"date-parts\": [\n\t\t\t\t[\n\t\t\t\t\t\"2020\",\n\t\t\t\t\t10,\n\t\t\t\t\t19\n\t\t\t\t]\n\t\t\t]\n\t\t}\n\t}\n]"
+    }
+  ]
+}

@@ -1,0 +1,22 @@
+{
+  "id": "https://www.cbsnews.com/chicago/news/encyclopaedia-britannica-to-end-print-editions/",
+  "recordedAt": "2026-12-10T21:01:13.764Z",
+  "requests": [
+    {
+      "url": "http://127.0.0.1:1969/web",
+      "method": "POST",
+      "requestBody": "https://www.cbsnews.com/chicago/news/encyclopaedia-britannica-to-end-print-editions/",
+      "status": 200,
+      "contentType": "application/json; charset=utf-8",
+      "body": "[{\"key\":\"RZHJTBDR\",\"version\":0,\"itemType\":\"webpage\",\"creators\":[],\"tags\":[],\"date\":\"2012-03-13\",\"url\":\"https://www.cbsnews.com/chicago/news/encyclopaedia-britannica-to-end-print-editions/\",\"title\":\"Encyclopaedia Britannica To End Print Editions - CBS Chicago\",\"abstractNote\":\"Encyclopaedia Britannica Inc. said Tuesday that it will stop publishing print editions of its flagship encyclopedia for the first time since the sets were originally published more than 200 years ago.\",\"language\":\"en-US\",\"accessDate\":\"2026-12-10T21:01:13Z\"}]"
+    },
+    {
+      "url": "http://127.0.0.1:1969/export?format=csljson",
+      "method": "POST",
+      "requestBody": "[{\"key\":\"RZHJTBDR\",\"version\":0,\"itemType\":\"webpage\",\"creators\":[],\"tags\":[],\"date\":\"2012-03-13\",\"url\":\"https://www.cbsnews.com/chicago/news/encyclopaedia-britannica-to-end-print-editions/\",\"title\":\"Encyclopaedia Britannica To End Print Editions - CBS Chicago\",\"abstractNote\":\"Encyclopaedia Britannica Inc. said Tuesday that it will stop publishing print editions of its flagship encyclopedia for the first time since the sets were originally published more than 200 years ago.\",\"language\":\"en-US\",\"accessDate\":\"2026-12-10T21:01:13Z\"}]",
+      "status": 200,
+      "contentType": "application/json",
+      "body": "[\n\t{\n\t\t\"id\": \"RZHJTBDR\",\n\t\t\"type\": \"webpage\",\n\t\t\"abstract\": \"Encyclopaedia Britannica Inc. said Tuesday that it will stop publishing print editions of its flagship encyclopedia for the first time since the sets were originally published more than 200 years ago.\",\n\t\t\"language\": \"en-US\",\n\t\t\"title\": \"Encyclopaedia Britannica To End Print Editions - CBS Chicago\",\n\t\t\"URL\": \"https://www.cbsnews.com/chicago/news/encyclopaedia-britannica-to-end-print-editions/\",\n\t\t\"accessed\": {\n\t\t\t\"date-parts\": [\n\t\t\t\t[\n\t\t\t\t\t\"2026\",\n\t\t\t\t\t12,\n\t\t\t\t\t10\n\t\t\t\t]\n\t\t\t]\n\t\t},\n\t\t\"issued\": {\n\t\t\t\"date-parts\": [\n\t\t\t\t[\n\t\t\t\t\t2012,\n\t\t\t\t\t3,\n\t\t\t\t\t13\n\t\t\t\t]\n\t\t\t]\n\t\t}\n\t}\n]"
+    }
+  ]
+}

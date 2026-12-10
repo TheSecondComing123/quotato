@@ -1,0 +1,22 @@
+{
+  "id": "https://www.youtube.com/watch?v=7xIWHIYVE8I",
+  "recordedAt": "2026-12-10T21:01:20.795Z",
+  "requests": [
+    {
+      "url": "http://127.0.0.1:1969/web",
+      "method": "POST",
+      "requestBody": "https://www.youtube.com/watch?v=7xIWHIYVE8I",
+      "status": 200,
+      "contentType": "application/json; charset=utf-8",
+      "body": "[{\"key\":\"L8CDG6YM\",\"version\":0,\"itemType\":\"videoRecording\",\"creators\":[{\"name\":\"HISTORY\",\"creatorType\":\"author\"}],\"tags\":[],\"title\":\"How WWII and Vietnam Veterans Were Treated Differently | History\",\"url\":\"https://www.youtube.com/watch?v=7xIWHIYVE8I\",\"runningTime\":\"5:2\",\"date\":\"2019-03-08\",\"abstractNote\":\"WWII and Vietnam Veterans put their lives on the line for their country. But their treatment by government and civilians were completely different.#HISTORY #...\",\"libraryCatalog\":\"YouTube\",\"accessDate\":\"2026-12-10T21:01:20Z\"}]"
+    },
+    {
+      "url": "http://127.0.0.1:1969/export?format=csljson",
+      "method": "POST",
+      "requestBody": "[{\"key\":\"L8CDG6YM\",\"version\":0,\"itemType\":\"videoRecording\",\"creators\":[{\"name\":\"HISTORY\",\"creatorType\":\"author\"}],\"tags\":[],\"title\":\"How WWII and Vietnam Veterans Were Treated Differently | History\",\"url\":\"https://www.youtube.com/watch?v=7xIWHIYVE8I\",\"runningTime\":\"5:2\",\"date\":\"2019-03-08\",\"abstractNote\":\"WWII and Vietnam Veterans put their lives on the line for their country. But their treatment by government and civilians were completely different.#HISTORY #...\",\"libraryCatalog\":\"YouTube\",\"accessDate\":\"2026-12-10T21:01:20Z\"}]",
+      "status": 200,
+      "contentType": "application/json",
+      "body": "[\n\t{\n\t\t\"id\": \"L8CDG6YM\",\n\t\t\"type\": \"motion_picture\",\n\t\t\"abstract\": \"WWII and Vietnam Veterans put their lives on the line for their country. But their treatment by government and civilians were completely different.#HISTORY #...\",\n\t\t\"dimensions\": \"5:2\",\n\t\t\"source\": \"YouTube\",\n\t\t\"title\": \"How WWII and Vietnam Veterans Were Treated Differently | History\",\n\t\t\"URL\": \"https://www.youtube.com/watch?v=7xIWHIYVE8I\",\n\t\t\"author\": [\n\t\t\t{\n\t\t\t\t\"literal\": \"HISTORY\"\n\t\t\t}\n\t\t],\n\t\t\"accessed\": {\n\t\t\t\"date-parts\": [\n\t\t\t\t[\n\t\t\t\t\t\"2026\",\n\t\t\t\t\t12,\n\t\t\t\t\t10\n\t\t\t\t]\n\t\t\t]\n\t\t},\n\t\t\"issued\": {\n\t\t\t\"date-parts\": [\n\t\t\t\t[\n\t\t\t\t\t2019,\n\t\t\t\t\t3,\n\t\t\t\t\t8\n\t\t\t\t]\n\t\t\t]\n\t\t}\n\t}\n]"
+    }
+  ]
+}

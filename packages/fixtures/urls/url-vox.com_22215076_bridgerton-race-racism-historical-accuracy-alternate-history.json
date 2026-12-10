@@ -1,0 +1,22 @@
+{
+  "id": "https://www.vox.com/22215076/bridgerton-race-racism-historical-accuracy-alternate-history",
+  "recordedAt": "2026-12-10T21:01:36.021Z",
+  "requests": [
+    {
+      "url": "http://127.0.0.1:1969/web",
+      "method": "POST",
+      "requestBody": "https://www.vox.com/22215076/bridgerton-race-racism-historical-accuracy-alternate-history",
+      "status": 200,
+      "contentType": "application/json; charset=utf-8",
+      "body": "[{\"key\":\"8EM6ZZ5F\",\"version\":0,\"itemType\":\"webpage\",\"creators\":[{\"firstName\":\"Aja\",\"lastName\":\"Romano\",\"creatorType\":\"author\"}],\"tags\":[],\"title\":\"Why Bridgerton’s depiction of race is so unsatisfying\",\"websiteTitle\":\"Vox\",\"date\":\"2021-01-07T19:00:00+00:00\",\"url\":\"https://www.vox.com/22215076/bridgerton-race-racism-historical-accuracy-alternate-history\",\"abstractNote\":\"Bridgerton wants to have Black characters while handwaving the reality of racism. Should it?\",\"language\":\"en-US\",\"accessDate\":\"2026-12-10T21:01:36Z\"}]"
+    },
+    {
+      "url": "http://127.0.0.1:1969/export?format=csljson",
+      "method": "POST",
+      "requestBody": "[{\"key\":\"8EM6ZZ5F\",\"version\":0,\"itemType\":\"webpage\",\"creators\":[{\"firstName\":\"Aja\",\"lastName\":\"Romano\",\"creatorType\":\"author\"}],\"tags\":[],\"title\":\"Why Bridgerton’s depiction of race is so unsatisfying\",\"websiteTitle\":\"Vox\",\"date\":\"2021-01-07T19:00:00+00:00\",\"url\":\"https://www.vox.com/22215076/bridgerton-race-racism-historical-accuracy-alternate-history\",\"abstractNote\":\"Bridgerton wants to have Black characters while handwaving the reality of racism. Should it?\",\"language\":\"en-US\",\"accessDate\":\"2026-12-10T21:01:36Z\"}]",
+      "status": 200,
+      "contentType": "application/json",
+      "body": "[\n\t{\n\t\t\"id\": \"8EM6ZZ5F\",\n\t\t\"type\": \"webpage\",\n\t\t\"abstract\": \"Bridgerton wants to have Black characters while handwaving the reality of racism. Should it?\",\n\t\t\"container-title\": \"Vox\",\n\t\t\"language\": \"en-US\",\n\t\t\"title\": \"Why Bridgerton’s depiction of race is so unsatisfying\",\n\t\t\"URL\": \"https://www.vox.com/22215076/bridgerton-race-racism-historical-accuracy-alternate-history\",\n\t\t\"author\": [\n\t\t\t{\n\t\t\t\t\"family\": \"Romano\",\n\t\t\t\t\"given\": \"Aja\"\n\t\t\t}\n\t\t],\n\t\t\"accessed\": {\n\t\t\t\"date-parts\": [\n\t\t\t\t[\n\t\t\t\t\t\"2026\",\n\t\t\t\t\t12,\n\t\t\t\t\t10\n\t\t\t\t]\n\t\t\t]\n\t\t},\n\t\t\"issued\": {\n\t\t\t\"date-parts\": [\n\t\t\t\t[\n\t\t\t\t\t\"2021\",\n\t\t\t\t\t1,\n\t\t\t\t\t7\n\t\t\t\t]\n\t\t\t]\n\t\t}\n\t}\n]"
+    }
+  ]
+}

@@ -58,6 +58,14 @@ Since the holdout is almost clean, H5 recall gates on four hand-made fixtures; t
 - `q002.json` (4 flagged, 4 quiet): notes with and without locators.
 - `q009.json`: 5 source lists with real duplicates (one DOI in two forms, ISBN-10 vs ISBN-13, ISBN vs DOI for one book, typed vs looked up) plus near misses that must stay quiet.
 
+## urls/
+
+URL lookups (plan I0.6), kept out of `recorded/`, which the tests and e2e replay read as DOI and ISBN lookups. Recorded 2026-12-10 through translation-server run with Node on localhost, unmodified, at commit dc641b4 (2026-12-07; translators 474691f): the app's `POST /web` with the page URL as plain text, then `POST /export?format=csljson` with what it returned. The server's default user agent, from a home connection. `accessed` in each export is the recording date, so replay pins the clock or ignores it.
+
+- 16 pages come back as items: news (NPR, CBS Chicago, KQED, KPBS, Vox), museum items (Art Institute of Chicago, MFA Boston), government and archive pages (archives.gov, NPS, the American Presidency Project, Miller Center, MNopedia), blogs (Library Company, World Literature Today) and two YouTube videos.
+- Several are wrong in the ways students meet: the MFA item and one YouTube video come back untitled, NPS gives its mailing address as the author, Miller Center’s title ends in “| Miller Center”, and most news pages lose their site name.
+- 8 fail, and stay as the app’s manual-form cases: 403 from MoMA, loc.gov (twice, Chronicling America included), the FBI vault, World History Encyclopedia and the Smithsonian; 429 from the Met; a dead link at the UK National Archives (400).
+
 ## backups/
 
 Two backups the PoC wrote (v1 plan I0.7), made 2026-12-10 by `e2e/make-backup-fixtures.test.ts` (run with `MAKE_FIXTURES=1`): `mla-9.quotato` and `chicago-17-notes.quotato`, one per style the PoC offers. Each holds a looked-up journal article (replayed `doi-10.1353_cj.2011.0009`), a typed telephone interview, and a typed source with the Joule PDF attached, three notes from it, one deleted, and the source's title edited. `*.summary.json` is `window.quotato.summary()` at backup time; `e2e/backup.test.ts` restores each file in an empty browser and expects that summary, so a later format change that can't read a PoC backup fails there.

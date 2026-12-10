@@ -1,0 +1,22 @@
+{
+  "id": "https://www.archives.gov/milestone-documents/brown-v-board-of-education",
+  "recordedAt": "2026-12-10T21:01:35.542Z",
+  "requests": [
+    {
+      "url": "http://127.0.0.1:1969/web",
+      "method": "POST",
+      "requestBody": "https://www.archives.gov/milestone-documents/brown-v-board-of-education",
+      "status": 200,
+      "contentType": "application/json; charset=utf-8",
+      "body": "[{\"key\":\"2XIFFLPB\",\"version\":0,\"itemType\":\"webpage\",\"creators\":[],\"tags\":[],\"title\":\"Brown v. Board of Education (1954)\",\"websiteTitle\":\"National Archives\",\"date\":\"2021-09-29T08:23:42-04:00\",\"url\":\"https://www.archives.gov/milestone-documents/brown-v-board-of-education\",\"abstractNote\":\"EnlargeDownload Link Citation: Brown v. Board of Education of Topeka, Opinion; May 17, 1954; Records of the Supreme Court of the United States; Record Group 267; National Archives. View All Pages in the National Archives Catalog View Transcript In this milestone decision, the Supreme Court ruled that separating children in public schools on the basis of race was unconstitutional. It signaled the end of legalized racial segregation in the schools of the United States, overruling the \\\"separate but equal\\\" principle set forth in the 1896 Plessy v. Ferguson case. On May 17, 1954, U.S.\",\"language\":\"en\",\"accessDate\":\"2026-12-10T21:01:35Z\"}]"
+    },
+    {
+      "url": "http://127.0.0.1:1969/export?format=csljson",
+      "method": "POST",
+      "requestBody": "[{\"key\":\"2XIFFLPB\",\"version\":0,\"itemType\":\"webpage\",\"creators\":[],\"tags\":[],\"title\":\"Brown v. Board of Education (1954)\",\"websiteTitle\":\"National Archives\",\"date\":\"2021-09-29T08:23:42-04:00\",\"url\":\"https://www.archives.gov/milestone-documents/brown-v-board-of-education\",\"abstractNote\":\"EnlargeDownload Link Citation: Brown v. Board of Education of Topeka, Opinion; May 17, 1954; Records of the Supreme Court of the United States; Record Group 267; National Archives. View All Pages in the National Archives Catalog View Transcript In this milestone decision, the Supreme Court ruled that separating children in public schools on the basis of race was unconstitutional. It signaled the end of legalized racial segregation in the schools of the United States, overruling the \\\"separate but equal\\\" principle set forth in the 1896 Plessy v. Ferguson case. On May 17, 1954, U.S.\",\"language\":\"en\",\"accessDate\":\"2026-12-10T21:01:35Z\"}]",
+      "status": 200,
+      "contentType": "application/json",
+      "body": "[\n\t{\n\t\t\"id\": \"2XIFFLPB\",\n\t\t\"type\": \"webpage\",\n\t\t\"abstract\": \"EnlargeDownload Link Citation: Brown v. Board of Education of Topeka, Opinion; May 17, 1954; Records of the Supreme Court of the United States; Record Group 267; National Archives. View All Pages in the National Archives Catalog View Transcript In this milestone decision, the Supreme Court ruled that separating children in public schools on the basis of race was unconstitutional. It signaled the end of legalized racial segregation in the schools of the United States, overruling the \\\"separate but equal\\\" principle set forth in the 1896 Plessy v. Ferguson case. On May 17, 1954, U.S.\",\n\t\t\"container-title\": \"National Archives\",\n\t\t\"language\": \"en\",\n\t\t\"title\": \"Brown v. Board of Education (1954)\",\n\t\t\"URL\": \"https://www.archives.gov/milestone-documents/brown-v-board-of-education\",\n\t\t\"accessed\": {\n\t\t\t\"date-parts\": [\n\t\t\t\t[\n\t\t\t\t\t\"2026\",\n\t\t\t\t\t12,\n\t\t\t\t\t10\n\t\t\t\t]\n\t\t\t]\n\t\t},\n\t\t\"issued\": {\n\t\t\t\"date-parts\": [\n\t\t\t\t[\n\t\t\t\t\t\"2021\",\n\t\t\t\t\t9,\n\t\t\t\t\t29\n\t\t\t\t]\n\t\t\t]\n\t\t}\n\t}\n]"
+    }
+  ]
+}

@@ -1,0 +1,22 @@
+{
+  "id": "https://www.kqed.org/arts/13911806/two-indian-half-sisters-are-the-talk-of-bridgerton-and-modern-day-india-too",
+  "recordedAt": "2026-12-10T21:01:14.185Z",
+  "requests": [
+    {
+      "url": "http://127.0.0.1:1969/web",
+      "method": "POST",
+      "requestBody": "https://www.kqed.org/arts/13911806/two-indian-half-sisters-are-the-talk-of-bridgerton-and-modern-day-india-too",
+      "status": 200,
+      "contentType": "application/json; charset=utf-8",
+      "body": "[{\"key\":\"42FRBPWG\",\"version\":0,\"itemType\":\"webpage\",\"creators\":[],\"tags\":[],\"title\":\"Two Indian Half-Sisters are the Talk of 'Bridgerton'—and Modern-Day India, Too | KQED\",\"url\":\"https://www.kqed.org/arts/13911806/two-indian-half-sisters-are-the-talk-of-bridgerton-and-modern-day-india-too\",\"abstractNote\":\"The popularity of Kate and Edwina Sharma in the Netflix show has sparked talk of colorism, colonialism and women's rights.\",\"date\":\"2022-04-12\",\"language\":\"en\",\"accessDate\":\"2026-12-10T21:01:14Z\"}]"
+    },
+    {
+      "url": "http://127.0.0.1:1969/export?format=csljson",
+      "method": "POST",
+      "requestBody": "[{\"key\":\"42FRBPWG\",\"version\":0,\"itemType\":\"webpage\",\"creators\":[],\"tags\":[],\"title\":\"Two Indian Half-Sisters are the Talk of 'Bridgerton'—and Modern-Day India, Too | KQED\",\"url\":\"https://www.kqed.org/arts/13911806/two-indian-half-sisters-are-the-talk-of-bridgerton-and-modern-day-india-too\",\"abstractNote\":\"The popularity of Kate and Edwina Sharma in the Netflix show has sparked talk of colorism, colonialism and women's rights.\",\"date\":\"2022-04-12\",\"language\":\"en\",\"accessDate\":\"2026-12-10T21:01:14Z\"}]",
+      "status": 200,
+      "contentType": "application/json",
+      "body": "[\n\t{\n\t\t\"id\": \"42FRBPWG\",\n\t\t\"type\": \"webpage\",\n\t\t\"abstract\": \"The popularity of Kate and Edwina Sharma in the Netflix show has sparked talk of colorism, colonialism and women's rights.\",\n\t\t\"language\": \"en\",\n\t\t\"title\": \"Two Indian Half-Sisters are the Talk of 'Bridgerton'—and Modern-Day India, Too | KQED\",\n\t\t\"URL\": \"https://www.kqed.org/arts/13911806/two-indian-half-sisters-are-the-talk-of-bridgerton-and-modern-day-india-too\",\n\t\t\"accessed\": {\n\t\t\t\"date-parts\": [\n\t\t\t\t[\n\t\t\t\t\t\"2026\",\n\t\t\t\t\t12,\n\t\t\t\t\t10\n\t\t\t\t]\n\t\t\t]\n\t\t},\n\t\t\"issued\": {\n\t\t\t\"date-parts\": [\n\t\t\t\t[\n\t\t\t\t\t2022,\n\t\t\t\t\t4,\n\t\t\t\t\t12\n\t\t\t\t]\n\t\t\t]\n\t\t}\n\t}\n]"
+    }
+  ]
+}

@@ -1,0 +1,22 @@
+{
+  "id": "https://www.youtube.com/watch?v=IMnzFM_Sq8s",
+  "recordedAt": "2026-12-10T21:01:19.773Z",
+  "requests": [
+    {
+      "url": "http://127.0.0.1:1969/web",
+      "method": "POST",
+      "requestBody": "https://www.youtube.com/watch?v=IMnzFM_Sq8s",
+      "status": 200,
+      "contentType": "application/json; charset=utf-8",
+      "body": "[{\"key\":\"NUF68CW7\",\"version\":0,\"itemType\":\"webpage\",\"url\":\"https://www.youtube.com/watch?v=IMnzFM_Sq8s\",\"title\":\"- YouTube\",\"abstractNote\":\"Enjoy the videos and music you love, upload original content, and share it all with friends, family, and the world on YouTube.\",\"accessDate\":\"2026-12-10T21:01:19Z\"}]"
+    },
+    {
+      "url": "http://127.0.0.1:1969/export?format=csljson",
+      "method": "POST",
+      "requestBody": "[{\"key\":\"NUF68CW7\",\"version\":0,\"itemType\":\"webpage\",\"url\":\"https://www.youtube.com/watch?v=IMnzFM_Sq8s\",\"title\":\"- YouTube\",\"abstractNote\":\"Enjoy the videos and music you love, upload original content, and share it all with friends, family, and the world on YouTube.\",\"accessDate\":\"2026-12-10T21:01:19Z\"}]",
+      "status": 200,
+      "contentType": "application/json",
+      "body": "[\n\t{\n\t\t\"id\": \"NUF68CW7\",\n\t\t\"type\": \"webpage\",\n\t\t\"abstract\": \"Enjoy the videos and music you love, upload original content, and share it all with friends, family, and the world on YouTube.\",\n\t\t\"title\": \"- YouTube\",\n\t\t\"URL\": \"https://www.youtube.com/watch?v=IMnzFM_Sq8s\",\n\t\t\"accessed\": {\n\t\t\t\"date-parts\": [\n\t\t\t\t[\n\t\t\t\t\t\"2026\",\n\t\t\t\t\t12,\n\t\t\t\t\t10\n\t\t\t\t]\n\t\t\t]\n\t\t}\n\t}\n]"
+    }
+  ]
+}

@@ -1,0 +1,22 @@
+{
+  "id": "https://www.npr.org/2017/04/19/524618639/from-f-bomb-to-photobomb-how-the-dictionary-keeps-up-with-english",
+  "recordedAt": "2026-12-10T21:01:12.580Z",
+  "requests": [
+    {
+      "url": "http://127.0.0.1:1969/web",
+      "method": "POST",
+      "requestBody": "https://www.npr.org/2017/04/19/524618639/from-f-bomb-to-photobomb-how-the-dictionary-keeps-up-with-english",
+      "status": 200,
+      "contentType": "application/json; charset=utf-8",
+      "body": "[{\"key\":\"L9C6MGUP\",\"version\":0,\"itemType\":\"newspaperArticle\",\"creators\":[{\"firstName\":\"Terry\",\"lastName\":\"Gross\",\"creatorType\":\"author\"}],\"tags\":[],\"title\":\"From 'F-Bomb' To 'Photobomb,' How The Dictionary Keeps Up With English\",\"abstractNote\":\"For a new word to enter the dictionary, it must meet three criteria: widespread use, sustained use and meaningful use. Merriam-Webster lexicographer Kory Stamper explains the process in Word by Word.\",\"publicationTitle\":\"NPR\",\"date\":\"2017-04-19T13:32:00-04:00\",\"section\":\"Author Interviews\",\"language\":\"en\",\"url\":\"https://www.npr.org/2017/04/19/524618639/from-f-bomb-to-photobomb-how-the-dictionary-keeps-up-with-english\",\"libraryCatalog\":\"NPR\",\"accessDate\":\"2026-12-10T21:01:12Z\"}]"
+    },
+    {
+      "url": "http://127.0.0.1:1969/export?format=csljson",
+      "method": "POST",
+      "requestBody": "[{\"key\":\"L9C6MGUP\",\"version\":0,\"itemType\":\"newspaperArticle\",\"creators\":[{\"firstName\":\"Terry\",\"lastName\":\"Gross\",\"creatorType\":\"author\"}],\"tags\":[],\"title\":\"From 'F-Bomb' To 'Photobomb,' How The Dictionary Keeps Up With English\",\"abstractNote\":\"For a new word to enter the dictionary, it must meet three criteria: widespread use, sustained use and meaningful use. Merriam-Webster lexicographer Kory Stamper explains the process in Word by Word.\",\"publicationTitle\":\"NPR\",\"date\":\"2017-04-19T13:32:00-04:00\",\"section\":\"Author Interviews\",\"language\":\"en\",\"url\":\"https://www.npr.org/2017/04/19/524618639/from-f-bomb-to-photobomb-how-the-dictionary-keeps-up-with-english\",\"libraryCatalog\":\"NPR\",\"accessDate\":\"2026-12-10T21:01:12Z\"}]",
+      "status": 200,
+      "contentType": "application/json",
+      "body": "[\n\t{\n\t\t\"id\": \"L9C6MGUP\",\n\t\t\"type\": \"article-newspaper\",\n\t\t\"abstract\": \"For a new word to enter the dictionary, it must meet three criteria: widespread use, sustained use and meaningful use. Merriam-Webster lexicographer Kory Stamper explains the process in Word by Word.\",\n\t\t\"container-title\": \"NPR\",\n\t\t\"language\": \"en\",\n\t\t\"section\": \"Author Interviews\",\n\t\t\"source\": \"NPR\",\n\t\t\"title\": \"From 'F-Bomb' To 'Photobomb,' How The Dictionary Keeps Up With English\",\n\t\t\"URL\": \"https://www.npr.org/2017/04/19/524618639/from-f-bomb-to-photobomb-how-the-dictionary-keeps-up-with-english\",\n\t\t\"author\": [\n\t\t\t{\n\t\t\t\t\"family\": \"Gross\",\n\t\t\t\t\"given\": \"Terry\"\n\t\t\t}\n\t\t],\n\t\t\"accessed\": {\n\t\t\t\"date-parts\": [\n\t\t\t\t[\n\t\t\t\t\t\"2026\",\n\t\t\t\t\t12,\n\t\t\t\t\t10\n\t\t\t\t]\n\t\t\t]\n\t\t},\n\t\t\"issued\": {\n\t\t\t\"date-parts\": [\n\t\t\t\t[\n\t\t\t\t\t\"2017\",\n\t\t\t\t\t4,\n\t\t\t\t\t19\n\t\t\t\t]\n\t\t\t]\n\t\t}\n\t}\n]"
+    }
+  ]
+}

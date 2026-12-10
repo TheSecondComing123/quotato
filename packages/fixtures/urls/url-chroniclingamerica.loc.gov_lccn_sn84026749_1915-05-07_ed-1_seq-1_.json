@@ -1,0 +1,14 @@
+{
+  "id": "https://chroniclingamerica.loc.gov/lccn/sn84026749/1915-05-07/ed-1/seq-1/",
+  "recordedAt": "2026-12-10T21:01:16.196Z",
+  "requests": [
+    {
+      "url": "http://127.0.0.1:1969/web",
+      "method": "POST",
+      "requestBody": "https://chroniclingamerica.loc.gov/lccn/sn84026749/1915-05-07/ed-1/seq-1/",
+      "status": 500,
+      "contentType": "text/plain; charset=utf-8",
+      "body": "Internal Server Error"
+    }
+  ]
+}

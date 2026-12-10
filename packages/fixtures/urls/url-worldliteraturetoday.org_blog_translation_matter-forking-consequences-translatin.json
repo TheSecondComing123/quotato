@@ -1,0 +1,22 @@
+{
+  "id": "https://www.worldliteraturetoday.org/blog/translation/matter-forking-consequences-translating-saint-exuperys-little-prince",
+  "recordedAt": "2026-12-10T21:01:19.466Z",
+  "requests": [
+    {
+      "url": "http://127.0.0.1:1969/web",
+      "method": "POST",
+      "requestBody": "https://www.worldliteraturetoday.org/blog/translation/matter-forking-consequences-translating-saint-exuperys-little-prince",
+      "status": 200,
+      "contentType": "application/json; charset=utf-8",
+      "body": "[{\"key\":\"WWFWTCGH\",\"version\":0,\"itemType\":\"webpage\",\"creators\":[],\"tags\":[],\"title\":\"The Matter of Forking Consequences: Translating Saint-Exupéry’s Little Prince\",\"websiteTitle\":\"World Literature Today\",\"url\":\"https://worldliteraturetoday.org/blog/translation/matter-forking-consequences-translating-saint-exuperys-little-prince\",\"abstractNote\":\"What Howard has changed, or challenged, is the decades-long discourse built upon the “matters of consequence” of The Little Prince in the United States.\",\"language\":\"en\",\"accessDate\":\"2026-12-10T21:01:19Z\",\"shortTitle\":\"The Matter of Forking Consequences\"}]"
+    },
+    {
+      "url": "http://127.0.0.1:1969/export?format=csljson",
+      "method": "POST",
+      "requestBody": "[{\"key\":\"WWFWTCGH\",\"version\":0,\"itemType\":\"webpage\",\"creators\":[],\"tags\":[],\"title\":\"The Matter of Forking Consequences: Translating Saint-Exupéry’s Little Prince\",\"websiteTitle\":\"World Literature Today\",\"url\":\"https://worldliteraturetoday.org/blog/translation/matter-forking-consequences-translating-saint-exuperys-little-prince\",\"abstractNote\":\"What Howard has changed, or challenged, is the decades-long discourse built upon the “matters of consequence” of The Little Prince in the United States.\",\"language\":\"en\",\"accessDate\":\"2026-12-10T21:01:19Z\",\"shortTitle\":\"The Matter of Forking Consequences\"}]",
+      "status": 200,
+      "contentType": "application/json",
+      "body": "[\n\t{\n\t\t\"id\": \"WWFWTCGH\",\n\t\t\"type\": \"webpage\",\n\t\t\"abstract\": \"What Howard has changed, or challenged, is the decades-long discourse built upon the “matters of consequence” of The Little Prince in the United States.\",\n\t\t\"container-title\": \"World Literature Today\",\n\t\t\"language\": \"en\",\n\t\t\"title\": \"The Matter of Forking Consequences: Translating Saint-Exupéry’s Little Prince\",\n\t\t\"title-short\": \"The Matter of Forking Consequences\",\n\t\t\"URL\": \"https://worldliteraturetoday.org/blog/translation/matter-forking-consequences-translating-saint-exuperys-little-prince\",\n\t\t\"accessed\": {\n\t\t\t\"date-parts\": [\n\t\t\t\t[\n\t\t\t\t\t\"2026\",\n\t\t\t\t\t12,\n\t\t\t\t\t10\n\t\t\t\t]\n\t\t\t]\n\t\t}\n\t}\n]"
+    }
+  ]
+}

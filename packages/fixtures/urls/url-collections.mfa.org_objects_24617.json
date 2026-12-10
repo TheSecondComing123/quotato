@@ -1,0 +1,22 @@
+{
+  "id": "https://collections.mfa.org/objects/24617",
+  "recordedAt": "2026-12-10T21:01:15.622Z",
+  "requests": [
+    {
+      "url": "http://127.0.0.1:1969/web",
+      "method": "POST",
+      "requestBody": "https://collections.mfa.org/objects/24617",
+      "status": 200,
+      "contentType": "application/json; charset=utf-8",
+      "body": "[{\"key\":\"M4VEJEXI\",\"version\":0,\"itemType\":\"webpage\",\"url\":\"https://collections.mfa.org/objects/24617\",\"title\":\"\",\"accessDate\":\"2026-12-10T21:01:15Z\"}]"
+    },
+    {
+      "url": "http://127.0.0.1:1969/export?format=csljson",
+      "method": "POST",
+      "requestBody": "[{\"key\":\"M4VEJEXI\",\"version\":0,\"itemType\":\"webpage\",\"url\":\"https://collections.mfa.org/objects/24617\",\"title\":\"\",\"accessDate\":\"2026-12-10T21:01:15Z\"}]",
+      "status": 200,
+      "contentType": "application/json",
+      "body": "[\n\t{\n\t\t\"id\": \"M4VEJEXI\",\n\t\t\"type\": \"webpage\",\n\t\t\"URL\": \"https://collections.mfa.org/objects/24617\",\n\t\t\"accessed\": {\n\t\t\t\"date-parts\": [\n\t\t\t\t[\n\t\t\t\t\t\"2026\",\n\t\t\t\t\t12,\n\t\t\t\t\t10\n\t\t\t\t]\n\t\t\t]\n\t\t}\n\t}\n]"
+    }
+  ]
+}

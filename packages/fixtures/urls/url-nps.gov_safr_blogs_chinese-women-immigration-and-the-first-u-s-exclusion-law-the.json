@@ -1,0 +1,22 @@
+{
+  "id": "https://www.nps.gov/safr/blogs/chinese-women-immigration-and-the-first-u-s-exclusion-law-the-page-act-of-1875.htm",
+  "recordedAt": "2026-12-10T21:01:34.027Z",
+  "requests": [
+    {
+      "url": "http://127.0.0.1:1969/web",
+      "method": "POST",
+      "requestBody": "https://www.nps.gov/safr/blogs/chinese-women-immigration-and-the-first-u-s-exclusion-law-the-page-act-of-1875.htm",
+      "status": 200,
+      "contentType": "application/json; charset=utf-8",
+      "body": "[{\"key\":\"X2CC9XRT\",\"version\":0,\"itemType\":\"webpage\",\"creators\":[{\"firstName\":\"Mailing Address: 2 Marina\",\"lastName\":\"Boulevard\",\"creatorType\":\"author\"},{\"firstName\":\"Building\",\"lastName\":\"E\",\"creatorType\":\"author\"},{\"firstName\":\"2nd Floor San\",\"lastName\":\"Francisco\",\"creatorType\":\"author\"},{\"firstName\":\"CA 94123 Phone: 415-447-5000 Contact\",\"lastName\":\"Us\",\"creatorType\":\"author\"}],\"tags\":[],\"title\":\"Chinese Women, Immigration, and the First U.S. Exclusion Law: The Page Act of 1875 - San Francisco Maritime National Historical Park (U.S. National Park Service)\",\"url\":\"https://www.nps.gov/safr/blogs/chinese-women-immigration-and-the-first-u-s-exclusion-law-the-page-act-of-1875.htm\",\"abstractNote\":\"Most U.S. legislation affects men and women equally, but some laws target women specifically. The Page Act of 1875, the first restrictive federal immigration law in the U.S., was a significant barrier to Asian women who sought economic and social opportunities on American shores\",\"language\":\"en\",\"accessDate\":\"2026-12-10T21:01:34Z\",\"shortTitle\":\"Chinese Women, Immigration, and the First U.S. Exclusion Law\"}]"
+    },
+    {
+      "url": "http://127.0.0.1:1969/export?format=csljson",
+      "method": "POST",
+      "requestBody": "[{\"key\":\"X2CC9XRT\",\"version\":0,\"itemType\":\"webpage\",\"creators\":[{\"firstName\":\"Mailing Address: 2 Marina\",\"lastName\":\"Boulevard\",\"creatorType\":\"author\"},{\"firstName\":\"Building\",\"lastName\":\"E\",\"creatorType\":\"author\"},{\"firstName\":\"2nd Floor San\",\"lastName\":\"Francisco\",\"creatorType\":\"author\"},{\"firstName\":\"CA 94123 Phone: 415-447-5000 Contact\",\"lastName\":\"Us\",\"creatorType\":\"author\"}],\"tags\":[],\"title\":\"Chinese Women, Immigration, and the First U.S. Exclusion Law: The Page Act of 1875 - San Francisco Maritime National Historical Park (U.S. National Park Service)\",\"url\":\"https://www.nps.gov/safr/blogs/chinese-women-immigration-and-the-first-u-s-exclusion-law-the-page-act-of-1875.htm\",\"abstractNote\":\"Most U.S. legislation affects men and women equally, but some laws target women specifically. The Page Act of 1875, the first restrictive federal immigration law in the U.S., was a significant barrier to Asian women who sought economic and social opportunities on American shores\",\"language\":\"en\",\"accessDate\":\"2026-12-10T21:01:34Z\",\"shortTitle\":\"Chinese Women, Immigration, and the First U.S. Exclusion Law\"}]",
+      "status": 200,
+      "contentType": "application/json",
+      "body": "[\n\t{\n\t\t\"id\": \"X2CC9XRT\",\n\t\t\"type\": \"webpage\",\n\t\t\"abstract\": \"Most U.S. legislation affects men and women equally, but some laws target women specifically. The Page Act of 1875, the first restrictive federal immigration law in the U.S., was a significant barrier to Asian women who sought economic and social opportunities on American shores\",\n\t\t\"language\": \"en\",\n\t\t\"title\": \"Chinese Women, Immigration, and the First U.S. Exclusion Law: The Page Act of 1875 - San Francisco Maritime National Historical Park (U.S. National Park Service)\",\n\t\t\"title-short\": \"Chinese Women, Immigration, and the First U.S. Exclusion Law\",\n\t\t\"URL\": \"https://www.nps.gov/safr/blogs/chinese-women-immigration-and-the-first-u-s-exclusion-law-the-page-act-of-1875.htm\",\n\t\t\"author\": [\n\t\t\t{\n\t\t\t\t\"family\": \"Boulevard\",\n\t\t\t\t\"given\": \"Mailing Address: 2 Marina\"\n\t\t\t},\n\t\t\t{\n\t\t\t\t\"family\": \"E\",\n\t\t\t\t\"given\": \"Building\"\n\t\t\t},\n\t\t\t{\n\t\t\t\t\"family\": \"Francisco\",\n\t\t\t\t\"given\": \"2nd Floor San\"\n\t\t\t},\n\t\t\t{\n\t\t\t\t\"family\": \"Us\",\n\t\t\t\t\"given\": \"CA 94123 Phone: 415-447-5000 Contact\"\n\t\t\t}\n\t\t],\n\t\t\"accessed\": {\n\t\t\t\"date-parts\": [\n\t\t\t\t[\n\t\t\t\t\t\"2026\",\n\t\t\t\t\t12,\n\t\t\t\t\t10\n\t\t\t\t]\n\t\t\t]\n\t\t}\n\t}\n]"
+    }
+  ]
+}

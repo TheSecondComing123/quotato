@@ -1,0 +1,14 @@
+{
+  "id": "https://vault.fbi.gov/langston-hughes/langston-hughes-part-04-of-04/view",
+  "recordedAt": "2026-12-10T21:01:16.427Z",
+  "requests": [
+    {
+      "url": "http://127.0.0.1:1969/web",
+      "method": "POST",
+      "requestBody": "https://vault.fbi.gov/langston-hughes/langston-hughes-part-04-of-04/view",
+      "status": 500,
+      "contentType": "text/plain; charset=utf-8",
+      "body": "Internal Server Error"
+    }
+  ]
+}

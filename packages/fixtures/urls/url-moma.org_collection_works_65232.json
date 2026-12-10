@@ -1,0 +1,14 @@
+{
+  "id": "https://www.moma.org/collection/works/65232",
+  "recordedAt": "2026-12-10T21:01:15.752Z",
+  "requests": [
+    {
+      "url": "http://127.0.0.1:1969/web",
+      "method": "POST",
+      "requestBody": "https://www.moma.org/collection/works/65232",
+      "status": 500,
+      "contentType": "text/plain; charset=utf-8",
+      "body": "Internal Server Error"
+    }
+  ]
+}

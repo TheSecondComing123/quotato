@@ -1,0 +1,14 @@
+{
+  "id": "https://www.si.edu/spotlight/health-hygiene-and-beauty/make-up",
+  "recordedAt": "2026-12-10T21:01:35.688Z",
+  "requests": [
+    {
+      "url": "http://127.0.0.1:1969/web",
+      "method": "POST",
+      "requestBody": "https://www.si.edu/spotlight/health-hygiene-and-beauty/make-up",
+      "status": 500,
+      "contentType": "text/plain; charset=utf-8",
+      "body": "Internal Server Error"
+    }
+  ]
+}

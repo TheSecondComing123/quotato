@@ -1,0 +1,14 @@
+{
+  "id": "https://www.worldhistory.org/Foot-Binding/",
+  "recordedAt": "2026-12-10T21:01:21.003Z",
+  "requests": [
+    {
+      "url": "http://127.0.0.1:1969/web",
+      "method": "POST",
+      "requestBody": "https://www.worldhistory.org/Foot-Binding/",
+      "status": 500,
+      "contentType": "text/plain; charset=utf-8",
+      "body": "Internal Server Error"
+    }
+  ]
+}

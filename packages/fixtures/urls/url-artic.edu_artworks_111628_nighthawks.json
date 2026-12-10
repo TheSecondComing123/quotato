@@ -1,0 +1,22 @@
+{
+  "id": "https://www.artic.edu/artworks/111628/nighthawks",
+  "recordedAt": "2026-12-10T21:01:53.845Z",
+  "requests": [
+    {
+      "url": "http://127.0.0.1:1969/web",
+      "method": "POST",
+      "requestBody": "https://www.artic.edu/artworks/111628/nighthawks",
+      "status": 200,
+      "contentType": "application/json; charset=utf-8",
+      "body": "[{\"key\":\"FGCVZUDJ\",\"version\":0,\"itemType\":\"artwork\",\"creators\":[{\"firstName\":\"Edward\",\"lastName\":\"Hopper\",\"creatorType\":\"artist\"}],\"tags\":[],\"title\":\"Nighthawks\",\"url\":\"https://www.artic.edu/artworks/111628/nighthawks\",\"libraryCatalog\":\"Art Institute of Chicago\",\"accessDate\":\"2026-12-10T21:01:53Z\"}]"
+    },
+    {
+      "url": "http://127.0.0.1:1969/export?format=csljson",
+      "method": "POST",
+      "requestBody": "[{\"key\":\"FGCVZUDJ\",\"version\":0,\"itemType\":\"artwork\",\"creators\":[{\"firstName\":\"Edward\",\"lastName\":\"Hopper\",\"creatorType\":\"artist\"}],\"tags\":[],\"title\":\"Nighthawks\",\"url\":\"https://www.artic.edu/artworks/111628/nighthawks\",\"libraryCatalog\":\"Art Institute of Chicago\",\"accessDate\":\"2026-12-10T21:01:53Z\"}]",
+      "status": 200,
+      "contentType": "application/json",
+      "body": "[\n\t{\n\t\t\"id\": \"FGCVZUDJ\",\n\t\t\"type\": \"graphic\",\n\t\t\"source\": \"Art Institute of Chicago\",\n\t\t\"title\": \"Nighthawks\",\n\t\t\"URL\": \"https://www.artic.edu/artworks/111628/nighthawks\",\n\t\t\"author\": [\n\t\t\t{\n\t\t\t\t\"family\": \"Hopper\",\n\t\t\t\t\"given\": \"Edward\"\n\t\t\t}\n\t\t],\n\t\t\"accessed\": {\n\t\t\t\"date-parts\": [\n\t\t\t\t[\n\t\t\t\t\t\"2026\",\n\t\t\t\t\t12,\n\t\t\t\t\t10\n\t\t\t\t]\n\t\t\t]\n\t\t}\n\t}\n]"
+    }
+  ]
+}

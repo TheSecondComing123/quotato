@@ -1,0 +1,22 @@
+{
+  "id": "https://www.presidency.ucsb.edu/documents/executive-order-9835-prescribing-procedures-for-the-administration-employees-loyalty",
+  "recordedAt": "2026-12-10T21:01:34.169Z",
+  "requests": [
+    {
+      "url": "http://127.0.0.1:1969/web",
+      "method": "POST",
+      "requestBody": "https://www.presidency.ucsb.edu/documents/executive-order-9835-prescribing-procedures-for-the-administration-employees-loyalty",
+      "status": 200,
+      "contentType": "application/json; charset=utf-8",
+      "body": "[{\"key\":\"WVK2KEIU\",\"version\":0,\"itemType\":\"webpage\",\"url\":\"https://www.presidency.ucsb.edu/documents/executive-order-9835-prescribing-procedures-for-the-administration-employees-loyalty\",\"title\":\"Executive Order 9835—Prescribing Procedures for the Administration of an Employees Loyalty Program in the Executive Branch of the Government | The American Presidency Project\",\"accessDate\":\"2026-12-10T21:01:34Z\"}]"
+    },
+    {
+      "url": "http://127.0.0.1:1969/export?format=csljson",
+      "method": "POST",
+      "requestBody": "[{\"key\":\"WVK2KEIU\",\"version\":0,\"itemType\":\"webpage\",\"url\":\"https://www.presidency.ucsb.edu/documents/executive-order-9835-prescribing-procedures-for-the-administration-employees-loyalty\",\"title\":\"Executive Order 9835—Prescribing Procedures for the Administration of an Employees Loyalty Program in the Executive Branch of the Government | The American Presidency Project\",\"accessDate\":\"2026-12-10T21:01:34Z\"}]",
+      "status": 200,
+      "contentType": "application/json",
+      "body": "[\n\t{\n\t\t\"id\": \"WVK2KEIU\",\n\t\t\"type\": \"webpage\",\n\t\t\"title\": \"Executive Order 9835—Prescribing Procedures for the Administration of an Employees Loyalty Program in the Executive Branch of the Government | The American Presidency Project\",\n\t\t\"URL\": \"https://www.presidency.ucsb.edu/documents/executive-order-9835-prescribing-procedures-for-the-administration-employees-loyalty\",\n\t\t\"accessed\": {\n\t\t\t\"date-parts\": [\n\t\t\t\t[\n\t\t\t\t\t\"2026\",\n\t\t\t\t\t12,\n\t\t\t\t\t10\n\t\t\t\t]\n\t\t\t]\n\t\t}\n\t}\n]"
+    }
+  ]
+}
