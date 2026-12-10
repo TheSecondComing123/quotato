@@ -25,6 +25,8 @@
   --dur-hover: 120ms;
   --dur-menu: 180ms;
   --dur-sheet: 200ms;
+  --dur-menu-exit: 120ms;
+  --dur-sheet-exit: 140ms;
 }
 /* tokens:end */
 
@@ -80,6 +82,8 @@
 .q-field--lg input { font: var(--text-note); }
 .q-field input::placeholder { color: var(--ink-3); }
 .q-field:focus-within { outline: 2px solid var(--focus); outline-offset: 2px; }
+/* The field draws the ring, so its input doesn't draw a second one inside it. */
+.q-root .q-field input:focus-visible { outline: none; }
 .q-field .q-icon { color: var(--ink-3); }
 .q-label { display: block; font: var(--text-locator); color: var(--ink-2); margin-bottom: var(--space-1); }
 .q-hint { font: var(--text-caption); color: var(--ink-2); margin-top: var(--space-1); }
@@ -154,6 +158,56 @@
 .q-palette__group { padding: var(--space-2) var(--space-4) var(--space-1); font: var(--text-locator); color: var(--ink-2); }
 .q-palette__list { list-style: none; margin: 0; padding: 0 var(--space-1) var(--space-1); }
 
+/* Menus and popovers: the Popover API's top layer, placed from the trigger by script --- */
+.q-pop {
+  inset: auto; margin: 0; border: 0; padding: var(--space-1);
+  min-width: 200px; max-height: calc(100dvh - var(--space-8)); overflow: auto;
+  background: var(--surface); color: var(--ink-1); border-radius: var(--radius-md); box-shadow: var(--popover);
+  opacity: 0; transform: scale(0.97); transform-origin: top left;
+  transition-property: opacity, transform, display, overlay;
+  transition-duration: var(--dur-menu-exit); transition-timing-function: var(--ease-out);
+  transition-behavior: allow-discrete;
+}
+.q-pop:popover-open { opacity: 1; transform: none; transition-duration: var(--dur-menu); }
+@starting-style { .q-pop:popover-open { opacity: 0; transform: scale(0.97); } }
+.q-pop[data-align="end"] { transform-origin: top right; }
+.q-pop[data-side="top"] { transform-origin: bottom left; }
+.q-pop[data-side="top"][data-align="end"] { transform-origin: bottom right; }
+.q-pop[data-instant] { transition: none; }
+.q-pop[role="dialog"] { width: 320px; padding: var(--space-4); }
+/* Items change instantly on hover, so a pointer sweeping the list leaves no trail. */
+.q-menu__item {
+  all: unset; box-sizing: border-box; display: flex; align-items: center; gap: var(--space-2);
+  width: 100%; height: var(--control-h); padding: 0 var(--space-2); border-radius: var(--radius-sm);
+  font: var(--text-body); color: var(--ink-1); white-space: nowrap; cursor: default;
+}
+.q-menu__item > span { flex: 1; }
+.q-menu__item:hover { background: var(--control-hover); }
+.q-menu__item[disabled] { color: var(--ink-3); background: none; }
+.q-menu__sep { height: 1px; margin: var(--space-1) 0; background: var(--separator); }
+
+/* Sheets: a modal dialog, centred ------------------------------------- */
+.q-sheet {
+  width: 480px; max-width: calc(100vw - var(--space-8)); max-height: calc(100dvh - var(--space-12));
+  margin: auto; border: 0; padding: var(--space-6);
+  background: var(--surface); color: var(--ink-1); border-radius: var(--radius-lg); box-shadow: var(--popover);
+  opacity: 0; transform: scale(0.98);
+  transition-property: opacity, transform, display, overlay;
+  transition-duration: var(--dur-sheet-exit); transition-timing-function: var(--ease-out);
+  transition-behavior: allow-discrete;
+}
+.q-sheet[open] { opacity: 1; transform: none; transition-duration: var(--dur-sheet); }
+@starting-style { .q-sheet[open] { opacity: 0; transform: scale(0.98); } }
+.q-sheet__head { display: flex; align-items: center; gap: var(--space-2); margin-bottom: var(--space-4); }
+.q-sheet__title { margin: 0; flex: 1; font: var(--text-title); letter-spacing: var(--tracking-title); }
+
+/* Tooltip: the accessible name, shown on hover and keyboard focus ------ */
+.q-tooltip {
+  inset: auto; margin: 0; border: 0; padding: var(--space-1) var(--space-2);
+  background: var(--ink-1); color: var(--surface); border-radius: var(--radius-xs);
+  font: var(--text-caption); white-space: nowrap; pointer-events: none;
+}
+
 /* Segmented control --------------------------------------------------- */
 .q-seg { display: inline-flex; padding: 2px; gap: 2px; background: var(--control); border-radius: var(--radius-sm); }
 .q-seg button { all: unset; display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 var(--space-3); border-radius: var(--radius-xs); font: var(--text-label); color: var(--ink-2); cursor: pointer; }
@@ -212,4 +266,4 @@
 .q-next__text { flex: 1; min-width: 0; font: var(--text-body); color: var(--ink-1); }
 .q-next__text small { display: block; font: var(--text-caption); color: var(--ink-2); }
 
-@media (prefers-reduced-motion: reduce) { .q-btn { transition: none; } .q-btn:active { transform: none; } }
+@media (prefers-reduced-motion: reduce) { .q-btn, .q-pop, .q-sheet { transition: none; } .q-btn:active { transform: none; } }
