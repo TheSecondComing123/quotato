@@ -114,6 +114,13 @@ test('focus has somewhere to go when the eighth question or a deleted one takes 
   await page.getByRole('dialog').getByRole('button', { name: 'Delete question' }).click();
   await expect(main.getByRole('listitem')).toHaveCount(7);
   await expect(heading).toBeFocused();
+
+  await sidebar(page).getByRole('button', { name: 'Add a question' }).focus();
+  await page.keyboard.press('Enter');
+  await field(page, 'Add a question').fill('Question 8 again');
+  await page.keyboard.press('Enter');
+  await expect(sidebar(page).getByRole('button', { name: 'Add a question' })).toHaveCount(0);
+  await expect(sidebar(page).getByRole('heading', { name: 'Questions' })).toBeFocused();
 });
 
 test('the menu on the bottom row opens upward when there is no room below', async ({ page }) => {
@@ -125,11 +132,49 @@ test('the menu on the bottom row opens upward when there is no room below', asyn
       for (let i = 1; i <= 8; i++) h.createQuestion(doc, `Question ${i}`);
     });
   });
-  const last = page.getByRole('main').getByRole('listitem').last();
-  await last.scrollIntoViewIfNeeded();
-  await last.getByRole('button', { name: 'Question options' }).click();
+  const options = page.getByRole('main').getByRole('listitem').last().getByRole('button', { name: 'Question options' });
+  // Flush with the bottom edge: no room below at all.
+  await options.evaluate((b) => b.scrollIntoView({ block: 'end' }));
+  await options.click();
   await expect(page.getByRole('menuitem', { name: 'Rename' })).toBeInViewport({ ratio: 1 });
   await expect(page.getByRole('menuitem', { name: 'Delete question' })).toBeInViewport({ ratio: 1 });
+});
+
+test('leaving with a change the browser has not stored asks first, in a project and in Quick cite', async ({
+  page,
+}) => {
+  await newProject(page, 'Unstored');
+  const projectUrl = page.url();
+  await page.evaluate(() => {
+    (window as unknown as { quotato: { session: { unsaved: boolean } } }).quotato.session.unsaved = true;
+  });
+  const asked: string[] = [];
+  page.on('dialog', (d) => {
+    asked.push(d.type());
+    asked.length === 1 ? d.dismiss() : d.accept();
+  });
+  await page.goBack(); // to Start
+  await expect.poll(() => asked).toEqual(['confirm']);
+  await expect(page).toHaveURL(projectUrl);
+  await page.getByRole('main').getByRole('button', { name: 'Add a question' }).click(); // still the writer
+  await field(page, 'Add a question').fill(QUESTION);
+  await page.getByRole('button', { name: 'Save question' }).click();
+  await expect(page.getByRole('main').getByText(QUESTION)).toBeVisible();
+  // Unloading asks through the browser's own prompt, which each engine gates differently: not tested here.
+  await page.evaluate(() => {
+    (window as unknown as { quotato: { session: { unsaved: boolean } } }).quotato.session.unsaved = false;
+  });
+  await expect(page.getByText('Saved', { exact: true })).toBeVisible();
+
+  await page.goto('/');
+  await page.getByRole('link', { name: 'Quick cite' }).click();
+  await expect(page.getByText('Saved', { exact: true })).toBeVisible();
+  await page.evaluate(() => {
+    (window as unknown as { quotato: { session: { unsaved: boolean } } }).quotato.session.unsaved = true;
+  });
+  await page.goBack();
+  await expect.poll(() => asked).toEqual(['confirm', 'confirm']);
+  await expect(page).toHaveURL(/\/$/);
 });
 
 test('a note filed under a question survives reload and backup restore', async ({ page, browser }) => {

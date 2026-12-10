@@ -1,15 +1,30 @@
 <script lang="ts">
-import type { Snippet } from 'svelte';
+import { type Snippet, tick } from 'svelte';
 import Button from './Button.svelte';
 
 // A modal <dialog>: the browser traps focus, closes on Esc and puts focus back where it was.
-let { open = $bindable(false), title, children }: { open: boolean; title: string; children: Snippet } = $props();
+// When what opened it is gone by the time it closes (the row it deleted, or "Add a question" after the
+// eighth), focus goes to `fallback` instead of the page.
+let {
+  open = $bindable(false),
+  title,
+  fallback,
+  children,
+}: { open: boolean; title: string; fallback?: HTMLElement | undefined; children: Snippet } = $props();
 const id = $props.id();
 let el: HTMLDialogElement;
+let opener: Element | null = null;
 
 $effect(() => {
-  if (open && !el.open) el.showModal();
-  else if (!open && el.open) el.close();
+  if (open && !el.open) {
+    opener = document.activeElement;
+    el.showModal();
+  } else if (!open && el.open) {
+    el.close();
+    tick().then(() => {
+      if (opener && !opener.isConnected) fallback?.focus();
+    });
+  }
 });
 </script>
 

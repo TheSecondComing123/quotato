@@ -114,7 +114,10 @@ test('losing the project to another tab turns capture off and keeps the open fil
   await frameOf(page).evaluate(() => Object.assign(self, { sameFrame: true }));
   const second = await page.context().newPage();
   await second.goto(page.url());
+  // Taking over reloads the page; until then its state is the read-only one.
+  const reloaded = second.waitForEvent('load');
   await second.getByRole('button', { name: 'Use it here' }).click();
+  await reloaded;
   expect(await readerReady(second)).toEqual({ pages: 6 });
 
   await expect(page.getByText('This project is open in another tab.')).toBeVisible();

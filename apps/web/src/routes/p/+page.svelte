@@ -1,7 +1,6 @@
 <script lang="ts">
 import { MAX_QUESTIONS, type Question } from '@quotato/core/model/types';
 import { deleteQuestion, filedUnder, listNotes, listQuestions } from '@quotato/core/model/ydoc';
-import { tick } from 'svelte';
 import QuestionSheet from '#lib/QuestionSheet.svelte';
 import { useSession } from '#lib/session.ts';
 import { strings } from '#lib/strings.ts';
@@ -25,19 +24,7 @@ const questions = $derived.by(() => {
 });
 const pickedCount = $derived(questions.find((q) => q.id === picked?.id)?.count ?? 0);
 
-// Saving the eighth question removes "Add a question", and deleting one removes its row: the sheet's
-// own focus return then has nowhere to go, so focus lands on the heading once the sheet has closed.
-let heading: HTMLElement;
-let deleted = false;
-let wasAdding = false;
-let wasDeleting = false;
-$effect(() => {
-  const full = wasAdding && !adding && questions.length >= MAX_QUESTIONS;
-  if (full || (wasDeleting && !deleting && deleted)) tick().then(() => heading.focus());
-  if (!deleting) deleted = false;
-  wasAdding = adding;
-  wasDeleting = deleting;
-});
+let heading: HTMLElement | undefined = $state();
 </script>
 
 <h1 class="title">{session.title}</h1>
@@ -78,9 +65,9 @@ $effect(() => {
   {/if}
 </section>
 
-<QuestionSheet {session} bind:open={adding} />
+<QuestionSheet {session} bind:open={adding} fallback={heading} />
 <QuestionSheet {session} bind:open={renaming} question={picked} />
-<Sheet bind:open={deleting} title={`${strings.deleteQuestion}?`}>
+<Sheet bind:open={deleting} title={`${strings.deleteQuestion}?`} fallback={heading}>
   <p class="why">“{picked?.text}”. {strings.deleteQuestionWhy(pickedCount)}</p>
   <div class="actions">
     <Button variant="ghost" onclick={() => (deleting = false)}>{strings.cancel}</Button>
@@ -90,7 +77,6 @@ $effect(() => {
       onclick={() => {
         const q = picked;
         if (q) session.write((doc) => deleteQuestion(doc, q.id));
-        deleted = true;
         deleting = false;
       }}
     >

@@ -39,7 +39,7 @@ function place(to: 'bottom' | 'top') {
   placed = to;
   el.style.top = to === 'bottom' ? `${t.bottom + 4}px` : '';
   el.style.bottom = to === 'top' ? `${clientHeight - t.top + 4}px` : '';
-  el.style.maxHeight = `${(to === 'bottom' ? clientHeight - t.bottom : t.top) - 12}px`;
+  el.style.maxHeight = `${Math.max(0, (to === 'bottom' ? clientHeight - t.bottom : t.top) - 12)}px`;
   el.style.left = align === 'start' ? `${t.left}px` : '';
   el.style.right = align === 'end' ? `${clientWidth - t.right}px` : '';
 }

@@ -4,6 +4,7 @@ import { listSources, tombstone } from '@quotato/core/model/ydoc';
 import { newProject, QUICK_CITE_KEY } from '#lib/projects.ts';
 import SaveStatus from '#lib/SaveStatus.svelte';
 import Sources from '#lib/Sources.svelte';
+import { askBeforeLeaving } from '#lib/session.ts';
 import { ProjectSession } from '#lib/storage/project.svelte.ts';
 import { quota, watchQuota } from '#lib/storage/quota.svelte.ts';
 import { strings } from '#lib/strings.ts';
@@ -23,6 +24,10 @@ $effect(() => {
   Object.assign(window, { quotato: { session } });
   return () => session.close();
 });
+askBeforeLeaving(
+  () => session,
+  () => false,
+);
 
 // D11: move every source into a new project. The new project is written first, so a failure leaves a
 // copy behind rather than losing one.
@@ -33,6 +38,7 @@ async function saveAsProject(e: SubmitEvent) {
   session.write((doc) => {
     for (const s of sources) tombstone(doc, 'source', s.id);
   });
+  await session.settled();
   goto(`/p/?id=${id}`);
 }
 </script>

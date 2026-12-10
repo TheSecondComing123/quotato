@@ -20,7 +20,7 @@ import { summaryOf } from '#lib/backup.ts';
 import { listProjects } from '#lib/projects.ts';
 import QuestionSheet from '#lib/QuestionSheet.svelte';
 import SaveStatus from '#lib/SaveStatus.svelte';
-import { provideSession } from '#lib/session.ts';
+import { askBeforeLeaving, provideSession } from '#lib/session.ts';
 import { attachBlob } from '#lib/storage/files.ts';
 import { ProjectSession } from '#lib/storage/project.svelte.ts';
 import { quota, watchQuota } from '#lib/storage/quota.svelte.ts';
@@ -32,7 +32,7 @@ import Icon from '#lib/ui/Icon.svelte';
 import type { IconName } from '#lib/ui/icons.ts';
 import Menu from '#lib/ui/Menu.svelte';
 import { tooltip } from '#lib/ui/tooltip.ts';
-import { beforeNavigate, goto } from '$app/navigation';
+import { goto } from '$app/navigation';
 import { page } from '$app/state';
 
 let { children } = $props();
@@ -42,6 +42,7 @@ const id = $derived(page.url.searchParams.get('id'));
 let session: ProjectSession | undefined = $state();
 let projects: { id: string; title: string }[] = $state([]);
 let adding = $state(false);
+let questionsHeading: HTMLElement | undefined = $state();
 let pinned = $state(false);
 const narrow = new MediaQuery('width < 1280px');
 // Read is the one screen that wants the width (ui-plan.md, The sidebar).
@@ -76,23 +77,13 @@ $effect(() => {
       summary: () => summaryOf(s),
     },
   });
-  // Leaving with an uncommitted write would drop it: ask first.
-  const guard = (e: BeforeUnloadEvent) => {
-    if (s.saving > 0 || s.unsaved) e.preventDefault();
-  };
-  addEventListener('beforeunload', guard);
-  return () => {
-    removeEventListener('beforeunload', guard);
-    s.close();
-  };
+  return () => s.close();
 });
 
-// Leaving the project inside the app closes its session, as unloading the page does: ask the same first.
-beforeNavigate((nav) => {
-  if (nav.willUnload || !session) return;
-  const stays = nav.to?.route.id?.startsWith('/p') && nav.to.url.searchParams.get('id') === id;
-  if (!stays && (session.saving > 0 || session.unsaved) && !confirm(strings.leaveUnsaved)) nav.cancel();
-});
+askBeforeLeaving(
+  () => session,
+  (to) => !!to?.route.id?.startsWith('/p') && to.url.searchParams.get('id') === id,
+);
 
 const href = (path: string, query = '') => `${path}?id=${id}${query}`;
 
@@ -186,7 +177,7 @@ const here = (route: string, q?: string) =>
           {/each}
         </ul>
 
-        <h2 class="group">{strings.questions}</h2>
+        <h2 class="group" tabindex="-1" bind:this={questionsHeading}>{strings.questions}</h2>
         <ul class="nav">
           {#each counts?.questions ?? [] as q (q.id)}
             <li>
@@ -244,7 +235,7 @@ const here = (route: string, q?: string) =>
       {/if}
       {#if rail}<SaveStatus {session} />{/if}
       {#key session}{@render children()}{/key}
-      <QuestionSheet {session} bind:open={adding} />
+      <QuestionSheet {session} bind:open={adding} fallback={questionsHeading} />
     {/if}
   </main>
 </div>

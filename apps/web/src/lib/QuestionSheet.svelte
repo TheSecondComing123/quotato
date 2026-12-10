@@ -12,7 +12,13 @@ let {
   session,
   open = $bindable(false),
   question,
-}: { session: ProjectSession; open: boolean; question?: Question | undefined } = $props();
+  fallback,
+}: {
+  session: ProjectSession;
+  open: boolean;
+  question?: Question | undefined;
+  fallback?: HTMLElement | undefined;
+} = $props();
 let text = $state('');
 
 $effect(() => {
@@ -28,7 +34,7 @@ function save(e: SubmitEvent) {
 }
 </script>
 
-<Sheet bind:open title={question ? strings.renameQuestion : strings.addQuestion}>
+<Sheet bind:open title={question ? strings.renameQuestion : strings.addQuestion} {fallback}>
   <form class="form" onsubmit={save}>
     <Field
       label={strings.question}

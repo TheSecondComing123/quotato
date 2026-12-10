@@ -72,8 +72,12 @@ export const getPageText = (projectId: ID, sha: string, extractor: number) =>
 
 // The blob is stored before the reference, so a reference never points at a missing file. Attaching the
 // same file again keeps what the reader learned about it (page offset, page text).
-export async function attachBlob(session: ProjectSession, sourceId: ID, file: File) {
-  const ref = await putBlob(session.projectId, await file.arrayBuffer(), file.type, file.name);
-  session.write((doc) => addBlobRef(doc, sourceId, { ...readSource(doc, sourceId)?.blobs[ref.sha256], ...ref }));
-  return ref;
+export function attachBlob(session: ProjectSession, sourceId: ID, file: File) {
+  return session.track(async () => {
+    const ref = await putBlob(session.projectId, await file.arrayBuffer(), file.type, file.name);
+    // Left the project mid-store (after the leave prompt): the bytes stay, unreferenced, and nothing is written.
+    if (session.closed) return ref;
+    session.write((doc) => addBlobRef(doc, sourceId, { ...readSource(doc, sourceId)?.blobs[ref.sha256], ...ref }));
+    return ref;
+  });
 }

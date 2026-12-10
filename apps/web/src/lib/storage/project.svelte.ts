@@ -95,7 +95,8 @@ export class ProjectSession {
   doc = new Y.Doc();
   private provider: IndexeddbPersistence | undefined;
   private release: (() => void) | undefined;
-  private closed = false;
+  closed = false;
+  private waiting: (() => void)[] = [];
 
   constructor(
     readonly projectId: string,
@@ -125,6 +126,25 @@ export class ProjectSession {
   write(fn: (doc: Y.Doc) => void) {
     if (this.mode !== 'writer') throw new Error('not the writer');
     fn(this.doc);
+  }
+
+  // Work that isn't in the doc yet, such as a file still being stored, counts as a save until it lands.
+  async track<T>(work: () => Promise<T>): Promise<T> {
+    this.saving++;
+    try {
+      return await work();
+    } finally {
+      this.settle();
+    }
+  }
+
+  // Resolves once every save issued so far has committed or failed.
+  settled(): Promise<void> {
+    return this.saving === 0 ? Promise.resolve() : new Promise((r) => this.waiting.push(r));
+  }
+
+  private settle() {
+    if (--this.saving === 0) for (const r of this.waiting.splice(0)) r();
   }
 
   // Leaving the project: writes are refused from now on, and an open still in flight stops where it is.
@@ -181,12 +201,12 @@ export class ProjectSession {
         stored = sameBytes(last.result?.value, update);
       };
       tx.oncomplete = () => {
-        this.saving--;
         if (!stored) this.unsaved = true;
+        this.settle();
       };
       tx.onabort = tx.onerror = () => {
-        this.saving--;
         this.unsaved = true;
+        this.settle();
       };
       // After the save is tracked, so a refused localStorage write can't leave it pending.
       try {
@@ -209,11 +229,11 @@ export class ProjectSession {
     const tx = db.transaction('updates', 'readwrite');
     tx.objectStore('updates').add(Y.encodeStateAsUpdate(this.doc));
     tx.oncomplete = () => {
-      this.saving--;
       this.unsaved = false;
+      this.settle();
     };
     tx.onabort = tx.onerror = () => {
-      this.saving--;
+      this.settle();
       quotaCheck(tx.error);
     };
   }
