@@ -282,6 +282,15 @@ try {
   const result = phase === 'app' ? await app() : await lateness();
   writeFileSync(`e2e/results/safari-${phase}.json`, `${JSON.stringify(result, null, 2)}\n`);
   console.log(JSON.stringify(result, null, 1));
+  const passed =
+    phase === 'app'
+      ? !result.error &&
+        result.quoteMatches &&
+        result.summaryEqual &&
+        result.copyEqual &&
+        [result.coverA, result.coverB].every((c) => c.cover >= 0.9 && c.excess <= 0.1)
+      : result.every((r) => !r.error && r.worst < 200);
+  if (!passed) process.exitCode = 1;
 } finally {
   execFileSync('pbcopy', { input: before });
 }

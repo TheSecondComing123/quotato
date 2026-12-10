@@ -77,10 +77,36 @@ test('a backup restores exactly in an empty browser, highlights over the same wo
   await fresh.close();
 });
 
+// Every database, and every key in the file stores.
+const stored = (page: Page) =>
+  page.evaluate(async () => {
+    const names = (await indexedDB.databases()).map((d) => d.name).sort();
+    if (!names.includes('quotato-files')) return { names, keys: [] }; // opening it would create it
+    const keys = await new Promise<string[]>((resolve) => {
+      const r = indexedDB.open('quotato-files');
+      r.onsuccess = () => {
+        const db = r.result;
+        const stores = [...db.objectStoreNames];
+        if (!stores.length) return resolve([]);
+        const tx = db.transaction(stores);
+        const out: string[] = [];
+        for (const s of stores)
+          tx.objectStore(s).getAllKeys().onsuccess = (e) => {
+            for (const k of (e.target as IDBRequest<IDBValidKey[]>).result) out.push(`${s}:${String(k)}`);
+          };
+        tx.oncomplete = () => resolve(out.sort());
+      };
+    });
+    return { names, keys };
+  });
+
 test('a hostile backup is refused with its code and leaves nothing behind', async ({ page }) => {
   await page.goto('/');
+  await expect(page.getByText('No projects yet.')).toBeVisible();
+  const before = await stored(page);
   const zip = zipSync({ 'manifest.json': strToU8('{}'), '../../evil.js': strToU8('alert(1)') });
   await openFile(page, { name: 'evil.quotato', mimeType: 'application/octet-stream', buffer: Buffer.from(zip) });
   await expect(page.getByText('That didn’t work (F008): it holds a file Quotato doesn’t expect.')).toBeVisible();
   await expect(page.getByText('No projects yet.')).toBeVisible();
+  expect(await stored(page)).toEqual(before);
 });
