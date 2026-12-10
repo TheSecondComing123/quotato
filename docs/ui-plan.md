@@ -362,11 +362,26 @@ Both are SIL Open Font License 1.1 with no Reserved Font Name, so subsetting and
   - `<link rel="preload">` for the two upright files.
   - `font-display: swap`, with `size-adjust` and ascent overrides on local Arimo and Tinos fallbacks so the swap doesn't shift lines.
 - **Stacks:** `"Hanken Grotesk", system-ui, sans-serif` and `Literata, Georgia, serif`. No mono.
-- **Scale:** 12, 13, 14, 15, 16, 20, 24, 28. Body is never under 14.
-  - `quote` 16/26
-  - `quote-compact` 14/22 on cards
-  - `note` (the student's thinking) 15/22
-  - `display` 28/34 for the project name
+- **Ramp:** 14 styles, and nothing else. CSS sets type with `font: var(--text-<name>)`, never with sizes. Body is never under 14 and nothing is under 12.
+
+| Style | Size | Weight | Used for |
+| --- | --- | --- | --- |
+| `display` | 28/34 | 600 | The project name on Home |
+| `large-title` | 24/30 | 600 | Screen titles |
+| `title` | 20/26 | 600 | Panel titles (the selected source) |
+| `heading` | 16/22 | 600 | Section heads inside a screen: Next up, Questions |
+| `headline` | 14/20 | 600 | Column, panel and group titles |
+| `body-medium` | 14/20 | 500 | Row titles, buttons, sidebar items |
+| `body` | 14/20 | 400 | Default text and fields |
+| `note` | 15/22 | 400 | The student's thinking, large inputs |
+| `label` | 13/18 | 500 | Small buttons, segmented controls, the selection menu |
+| `small` | 13/18 | 400 | Secondary sentences, tips, the details table |
+| `caption` | 12/16 | 400 | Metadata and hints |
+| `locator` | 12/16 | 500 | Page numbers and counts |
+| `quote` | 16/26 serif | 400 | A source's words |
+| `quote-compact` | 14/22 serif | 400 | Quotes on cards and in lists |
+
+- **Hierarchy:** each step down a screen drops size or weight, never both at once and never back up. Screen title (24) → section head (16) → row title (14/500) → metadata (12). Row titles are never larger than the section head above them.
 
 ## Design system changes
 
@@ -376,8 +391,8 @@ Design system v2 is published over the Dec 8 version (same artifact); the canvas
 
 | Change | Tokens |
 | --- | --- |
-| New | `paper`, `paper-ink`, `unsorted`, `unsorted-ink`, `selection`, sizes `rail-w` 56 and `panel-w` 320, type `note` 15/22 |
-| Changed | `q1`–`q3` and their inks (softer tints, colour-vision-safe inks), `highlight` (now = `unsorted`), `finding` and `finding-bg` (neutral), `focus` (ink), `verified` (`#0f7a3a`, 5.43:1), `display` 28/34, font families |
+| New | `paper`, `paper-ink`, `unsorted`, `unsorted-ink`, `selection`, sizes `rail-w` 56 and `panel-w` 320, type `note` 15/22, `heading` 16/22, `label` and `small` 13/18. Generated at the top of `bundle.css` from `tokens.json`: `--text-*` and `--tracking-*` for every type style, and the motion tokens `--ease-out`, `--ease-hover`, `--dur-press`, `--dur-hover`, `--dur-menu`, `--dur-sheet` |
+| Changed | `q1`–`q3` and their inks (softer tints, colour-vision-safe inks), `highlight` (now = `unsorted`), `finding` and `finding-bg` (neutral), `focus` (ink), `verified` (`#0f7a3a`, 5.43:1), `display` 28/34, font families, `ring` (light) gains a 1 px lift under the hairline |
 | Removed | `highlight-mark`, `mono`, the `stat` type style |
 
 **Components:**
@@ -386,29 +401,44 @@ Design system v2 is published over the Dec 8 version (same artifact); the canvas
 | --- | --- |
 | Rewritten | `ReaderPage`: a real PDF page (`.q-paper`) with margin markers, themed, `.q-paper--white` for scans. `QuestionChip`: tint + ink text; dots are tint squares with an ink ring. `Finding`: neutral, no mono id |
 | New | `SelectionMenu` (`.q-selmenu`), `NextUp` (`.q-next`), icon button (`.q-btn--icon`), large field (`.q-field--lg`) |
-| Adjusted | `Button` press 0.97. `Field` segments 26 px, MLA 9 and Chicago 17 only. `SourceRow` status replaces the note count when there is one. `NoteCard` thinking at 15/22 |
+| Adjusted | `Button` press 0.97 and `--flush` (a ghost button that starts a line pulls back so its icon lines up with the text above). Segmented control 32 px tall, the same as buttons and fields. One focus ring for every control, including ones built with `all: unset`. `plus`, `minus`, `x` and `dots-three` drop their duotone layer, which is a square and read as a checkbox. `SourceRow` status replaces the note count when there is one. `NoteCard` thinking at 15/22 |
 | Removed | `.q-stat`, `.q-panel__link`, the hub panels |
 
 The app takes `bundle.css` and the generated `tokens.css` as plain CSS. The PoC uses no Tailwind, and v1 doesn't add it.
 
 ## Motion
 
-Motion confirms what happened, nothing more. Every animation is under 250 ms and uses only `transform` and `opacity`.
+Motion confirms what happened, nothing more. Every animation is 250 ms or less and moves only `transform` and `opacity`. Durations and curves are tokens; CSS never types a raw `ms` or curve, and never `transition: all`.
 
 | What | Motion |
 | --- | --- |
-| Hover fills | 150 ms ease-out |
-| Press | `scale(0.97)`, 100 ms |
-| Menus, popovers, sheets | 150–250 ms, `cubic-bezier(0.32, 0.72, 0, 1)`, opacity plus a 4 px rise; exit at about 70% of the enter time |
+| Hover | Buttons: background and colour over `--dur-hover` (120 ms), `--ease-hover`. List rows, sidebar items and menu items change instantly, so a pointer sweeping a list leaves no trail. Hover never moves anything |
+| Press | `scale(0.97)` over `--dur-press` (120 ms), `--ease-out`. Disabled buttons don't move |
+| Menus and popovers | `--dur-menu` (180 ms), `--ease-out` = `cubic-bezier(0.23, 1, 0.32, 1)`. Opacity plus scale from 0.97, growing from the trigger (`transform-origin` at the trigger's edge), never from `scale(0)`. Exit in 120 ms. Opened by a key: no animation |
+| Sheets (Add source, Add a quote) | `--dur-sheet` (200 ms), opacity plus scale from 0.98, centred. Exit in 140 ms |
 | Selection menu | Opacity only, 120 ms, no movement: it sits on the text being read |
-| A highlight is saved | Its rail card's ring flashes once (300 ms); the "Saved" badge stays 2 s |
-| Note dragged to a question | Settles into the slot (200 ms); other cards move aside with the same curve. Filed by menu or key: no animation |
+| A highlight is saved | Its rail card's ring is a pseudo-element that fades out over 240 ms. It is a transition, not keyframes, so a quick second save picks up from where the first left off. The "Saved" badge stays 2 s |
+| Note dragged to a question | Pick up: the card takes the `popover` shadow and scales to 1.02 in 120 ms, then follows the pointer 1:1. Drop: it settles into the slot in 200 ms (`--ease-out`), and the cards around it move with transforms (FLIP), never by animating height. Filed by menu or key: no animation |
 | Copy | The button's label changes to "Copied" with a check for 1.5 s; no motion |
 | Loading | No shimmer. A spinner appears only after 400 ms |
 
 - No animation on keyboard actions or anything done many times an hour: pen keys, Ctrl K, page up and down.
-- `prefers-reduced-motion`: every transition becomes an instant state change; the save flash becomes the static "Saved" badge.
+- `prefers-reduced-motion`: keep the fades, drop the movement. Press scale, scale-ins and FLIP moves become opacity-only or instant; a dragged card still follows the pointer, since that is direct manipulation, but settles instantly. The save flash becomes the static "Saved" badge.
 - Scrolling in the reader is the browser's own. Nothing hijacks it.
+
+## Keeping it consistent
+
+The v2 boards drifted from the design system within a day: 33 different `font:` shorthands, radii of 1, 2, 4, 6 and 8 px, and paddings of 10, 14 and 18 px. Each looked fine alone. Together they are why the screens felt slightly off. Review won't catch this; a check will.
+
+- **Everything is a token.** Colour, type (`--text-*`), letter-spacing (`--tracking-*`), radius, shadow, duration and easing are `var()` only. Spacing is on the 4 px grid, with 1, 2 and 6 px allowed for hairlines and tight insets. A weight of 400, 500 or 600 may stand alone, for a bold run inside a token style.
+- **A lint gate in CI.** stylelint over `.css` and `.svelte` files (`postcss-html` reads the `<style>` blocks), using only built-in rules, so no plugin:
+  - `declaration-property-value-allowed-list`: colour properties, `font`, `letter-spacing`, `border-radius`, `box-shadow` and the transition and animation timing properties accept `var(...)` only. Also allowed bare: `0`, `none`, `inherit`, `currentColor`, `transparent`, `50%`. `padding`, `margin` and `gap` accept a regex that is the 4 px grid plus 1, 2 and 6 px.
+  - `declaration-property-value-disallowed-list`: `transition` with `all`; `font-size` and `line-height` with any value.
+  - `color-no-hex` and `color-named: never`.
+  - It fails the build; it doesn't warn.
+- **One escape hatch, with a reason.** `/* raw: <why> */` on a declaration or at the start of a rule. Today's real ones are all print samples: the PDF page's own text and running head, a yellowed scan sample, and the cover wordmark. Anything else gets a token or doesn't ship.
+- **The same check ran on these boards.** `tokenlint.py`, a 50-line version of the rule set above, went from 180 problems to 0 on the v2 boards, `bundle.css` and every design system preview. The design system's own previews are linted too, so the reference can't drift from the rule.
+- **Screens are composed from components.** A screen's own CSS is layout only: grid, gap and width. Anything with a background, a radius or a shadow is a component in `bundle.css`. A board that needs a new look adds a component, not a one-off rule.
 
 ## Build order after M6
 
@@ -416,7 +446,8 @@ Starts after M6 is green. Each step ends with its e2e test passing in Chromium, 
 
 1. **Tokens and fonts.**
    - Generate `tokens.css` from the design system's `tokens.json` with a small script in `apps/web`, checked in, and add the four woff2 files.
-   - Write `bundle.css` as the base component layer.
+   - Write `bundle.css` as the base component layer, with the generated token block at its top.
+   - Add the stylelint gate from [Keeping it consistent](#keeping-it-consistent) and make it fail CI before any screen is built.
    - Add a contrast test that reads `tokens.json` and asserts every pair listed in [Highlighter palette](#highlighter-palette), so a token edit can't quietly break it.
 2. **Base components** as Svelte 5 components over the `q-` classes: Button, Seg, Field, Chip, Dot, Badge, Finding, Card, Menu, Popover, Sheet, Tooltip. Menus and sheets get focus trapping and Esc here, once.
 3. **Shell and routes:** Start, the project layout with sidebar and rail, the route table, and the R9 read-only banner.
