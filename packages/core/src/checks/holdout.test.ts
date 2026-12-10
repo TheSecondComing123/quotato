@@ -35,6 +35,7 @@ const STYLE: Record<string, StyleId> = { mla9: 'mla-9', chicago17: 'chicago-17-n
 const T = '2026-12-09T00:00:00.000Z';
 const source = (id: string, csl: object, ids: Source['ids'] = {}): Source => ({
   id,
+  order: id,
   csl: { ...csl, id } as CslItem,
   provenance: {},
   ids,
@@ -110,6 +111,7 @@ it('H5: recall per code on the fixtures, false flags on the holdout and quiet ca
   const notes = q002.notes.map(
     (n): Note => ({
       id: n.id,
+      order: n.id,
       sourceId: n.source,
       ...(n.quote !== null && {
         evidence: { quote: n.quote, selectors: [], ...(n.locator && { locator: n.locator as Locator }) },

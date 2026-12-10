@@ -2,20 +2,28 @@ import Ajv from 'ajv';
 import { describe, expect, it } from 'vitest';
 import * as Y from 'yjs';
 import { uuidv7 } from './id';
-import { noteSchema, projectSchema, sourceSchema } from './schema';
+import { noteSchema, projectSchema, questionSchema, sourceSchema } from './schema';
 import {
   addBlobRef,
   createNote,
   createProject,
+  createQuestion,
   createSource,
+  filedUnder,
+  fileNote,
   listNotes,
+  listQuestions,
   listSources,
   mergeCsl,
   readNote,
   readProject,
+  readQuestion,
   readSource,
+  renameQuestion,
   setCsl,
+  setPrimaryQuestion,
   tombstone,
+  unfileNote,
 } from './ydoc';
 
 // Two replicas that diverge, then exchange only what the other lacks.
@@ -139,6 +147,55 @@ describe('records', () => {
     expect(ajv.validate(projectSchema, readProject(doc)), ajv.errorsText()).toBe(true);
     expect(ajv.validate(sourceSchema, readSource(doc, id)), ajv.errorsText()).toBe(true);
     expect(ajv.validate(noteSchema, readNote(doc, noteId)), ajv.errorsText()).toBe(true);
+    const q = createQuestion(doc, 'Why did salt get iodized?');
+    fileNote(doc, noteId, q);
+    expect(ajv.validate(noteSchema, readNote(doc, noteId)), ajv.errorsText()).toBe(true);
+    expect(ajv.validate(questionSchema, readQuestion(doc, q)), ajv.errorsText()).toBe(true);
+  });
+
+  it('reads a record with no order as ordered by its id, and sorts by order', () => {
+    const doc = new Y.Doc();
+    const [a, b] = [createSource(doc, { csl: book }), createSource(doc, { csl: book })];
+    expect(readSource(doc, a)?.order).toBe(a);
+    expect(doc.getMap<Y.Map<unknown>>('sources').get(a)?.has('order')).toBe(false); // read-only upcast
+    doc.getMap<Y.Map<unknown>>('sources').get(a)?.set('order', `${b}z`);
+    expect(listSources(doc).map((s) => s.id)).toEqual([b, a]);
+  });
+});
+
+describe('questions', () => {
+  it('holds up to 8, each on the lowest free colour slot', () => {
+    const doc = new Y.Doc();
+    const ids = Array.from({ length: 8 }, (_, i) => createQuestion(doc, `Q${i + 1}`));
+    expect(listQuestions(doc).map((q) => q.colour)).toEqual([1, 2, 3, 4, 5, 6, 7, 8]);
+    expect(() => createQuestion(doc, 'one too many')).toThrow();
+    tombstone(doc, 'question', ids[1] as string);
+    const again = createQuestion(doc, 'takes slot 2');
+    expect(readQuestion(doc, again)?.colour).toBe(2);
+    renameQuestion(doc, again, 'renamed');
+    expect(listQuestions(doc).map((q) => q.text)).toEqual(['Q1', 'Q3', 'Q4', 'Q5', 'Q6', 'Q7', 'Q8', 'renamed']);
+  });
+
+  it('files and unfiles a note, and keeps its primary question one it is filed under', () => {
+    const doc = new Y.Doc();
+    const note = createNote(doc, { sourceId: createSource(doc, { csl: book }) });
+    const [q1, q2, q3] = ['a', 'b', 'c'].map((t) => createQuestion(doc, t)) as [string, string, string];
+    fileNote(doc, note, q1);
+    fileNote(doc, note, q2);
+    fileNote(doc, note, q3);
+    expect(readNote(doc, note)?.primaryQuestionId).toBe(q1);
+    setPrimaryQuestion(doc, note, q3);
+    unfileNote(doc, note, q3);
+    expect(readNote(doc, note)?.primaryQuestionId).toBe(q1); // the earliest filed of those left
+    unfileNote(doc, note, q1);
+    expect(readNote(doc, note)?.primaryQuestionId).toBe(q2);
+    expect(() => setPrimaryQuestion(doc, note, q1)).toThrow();
+    tombstone(doc, 'question', q2);
+    expect(filedUnder(doc, readNote(doc, note) as never)).toEqual([]); // filed only under a deleted one: Unsorted
+    unfileNote(doc, note, q2);
+    expect(readNote(doc, note)).toMatchObject({ questions: {} });
+    expect(readNote(doc, note)?.primaryQuestionId).toBeUndefined();
+    expect(() => fileNote(doc, note, uuidv7())).toThrow();
   });
 });
 

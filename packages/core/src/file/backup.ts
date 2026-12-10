@@ -1,9 +1,9 @@
 import { strToU8, type Zippable, zipSync } from 'fflate';
 import * as Y from 'yjs';
 import { err, ok, type Result } from '../errors';
-import { validateNote, validateProject, validateSource } from '../model/gen/validate.js';
+import { validateNote, validateProject, validateQuestion, validateSource } from '../model/gen/validate.js';
 import type { BlobRef, Source } from '../model/types';
-import { listNotes, listSources, readNote, readProject, readSource } from '../model/ydoc';
+import { listNotes, listSources, readNote, readProject, readQuestion, readSource } from '../model/ydoc';
 import { sanitize } from '../sources/sanitize';
 import { readZip } from './zip';
 
@@ -124,13 +124,16 @@ function checkDoc(doc: Y.Doc, manifest: Manifest): Result<Map<string, BlobRef[]>
     if (!['csl', 'provenance', 'blobs'].every((k) => shaped(m.get(k), {}, []))) return bad(`source ${id}`);
     if (m.get('id') !== id || (m.get('csl') as Y.Map<unknown>).get('id') !== id) return bad(`source ${id}: id`);
   }
+  const questions = doc.getMap<unknown>('questions');
+  for (const [id, m] of questions.entries()) {
+    if (!shaped(m, {}, []) || m.get('id') !== id) return bad(`question ${id}`);
+  }
   for (const [id, m] of notes.entries()) {
     if (!shaped(m, { questions: Y.Map, thinkingText: Y.Text }, ['questions'])) return bad(`note ${id}`);
-    if (!shaped(m.get('questions'), {}, [])) return bad(`note ${id}`);
+    const filed = m.get('questions') as Y.Map<unknown>;
+    if (!shaped(filed, {}, [])) return bad(`note ${id}`);
     if (m.get('id') !== id || !sources.has(m.get('sourceId') as string)) return bad(`note ${id}: ids`);
-  }
-  for (const [id, m] of doc.getMap<unknown>('questions').entries()) {
-    if (!(m instanceof Y.Map)) return bad(`question ${id}`);
+    if (![...filed.keys()].every((q) => questions.has(q))) return bad(`note ${id}: questions`);
   }
   for (const [k, v] of doc.getMap<unknown>('dismissed').entries()) {
     if (typeof (v as { fingerprint?: unknown } | null)?.fingerprint !== 'string') return bad(`dismissed ${k}`);
@@ -156,6 +159,9 @@ function checkDoc(doc: Y.Doc, manifest: Manifest): Result<Map<string, BlobRef[]>
   }
   for (const id of notes.keys()) {
     if (!validateNote(readNote(doc, id))) return bad(`note ${id}${why(validateNote)}`);
+  }
+  for (const id of questions.keys()) {
+    if (!validateQuestion(readQuestion(doc, id))) return bad(`question ${id}${why(validateQuestion)}`);
   }
   return ok(refs);
 }

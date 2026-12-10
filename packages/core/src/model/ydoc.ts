@@ -1,6 +1,16 @@
 import * as Y from 'yjs';
 import { uuidv7 } from './id';
-import type { BlobRef, CslItem, ID, Note, Origin, Project, Source } from './types';
+import {
+  type BlobRef,
+  type CslItem,
+  type ID,
+  MAX_QUESTIONS,
+  type Note,
+  type Origin,
+  type Project,
+  type Question,
+  type Source,
+} from './types';
 
 // Transaction origins. Only USER lands on the undo stack (v1).
 export const USER = 'user';
@@ -24,7 +34,6 @@ function setLeaves(map: Y.Map<unknown>, fields: object) {
 
 const sources = (doc: Y.Doc) => doc.getMap<Y.Map<unknown>>('sources');
 const notes = (doc: Y.Doc) => doc.getMap<Y.Map<unknown>>('notes');
-// Part of the file format; the PoC has no logic for questions (PRD non-goals).
 export const questions = (doc: Y.Doc) => doc.getMap<Y.Map<unknown>>('questions');
 
 // The id comes first because it names the project's IndexedDB database.
@@ -129,9 +138,9 @@ export function createNote(doc: Y.Doc, init: NewNote): ID {
   return id;
 }
 
-export function tombstone(doc: Y.Doc, kind: 'source' | 'note', id: ID) {
+export function tombstone(doc: Y.Doc, kind: 'source' | 'note' | 'question', id: ID) {
   doc.transact(() => {
-    const m = record(kind === 'source' ? sources(doc) : notes(doc), id);
+    const m = record({ source: sources, note: notes, question: questions }[kind](doc), id);
     const t = now();
     setLeaves(m, { deletedAt: t, updatedAt: t });
   }, USER);
@@ -142,32 +151,107 @@ export function readSource(doc: Y.Doc, id: ID): Source | undefined {
   const m = sources(doc).get(id);
   if (!m) return undefined;
   const j = m.toJSON();
-  return { provenance: {}, ids: {}, blobs: {}, annotation: '', ...j, csl: { ...j.csl, id } } as Source;
+  return { order: id, provenance: {}, ids: {}, blobs: {}, annotation: '', ...j, csl: { ...j.csl, id } } as Source;
 }
 
 export function readNote(doc: Y.Doc, id: ID): Note | undefined {
   const m = notes(doc).get(id);
   if (!m) return undefined;
   const { thinkingText, thinking, ...j } = m.toJSON();
-  const note = { questions: {}, ...j } as Note;
+  const note = { order: id, questions: {}, ...j } as Note;
   if (thinking) note.thinking = { ...thinking, text: thinkingText ?? '' };
   return note;
 }
 
-// D12: lists sort by UUIDv7 id (creation order); no fractional indexing in the PoC.
-const byId = (a: { id: ID }, b: { id: ID }) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
+export function readQuestion(doc: Y.Doc, id: ID): Question | undefined {
+  const m = questions(doc).get(id);
+  return m && ({ order: id, ...m.toJSON() } as Question);
+}
+
+// D12: `order` is the UUIDv7 id until V5 writes fractional keys; the id breaks ties.
+const byOrder = (a: { id: ID; order: string }, b: { id: ID; order: string }) =>
+  a.order < b.order ? -1 : a.order > b.order ? 1 : a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
 
 export const listSources = (doc: Y.Doc): Source[] =>
   [...sources(doc).keys()]
     .map((id) => readSource(doc, id) as Source)
     .filter((s) => !s.deletedAt)
-    .sort(byId);
+    .sort(byOrder);
 
-export const listNotes = (doc: Y.Doc, sourceId: ID): Note[] =>
+// Every live note, or one source's.
+export const listNotes = (doc: Y.Doc, sourceId?: ID): Note[] =>
   [...notes(doc).keys()]
     .map((id) => readNote(doc, id) as Note)
-    .filter((n) => n.sourceId === sourceId && !n.deletedAt)
-    .sort(byId);
+    .filter((n) => (sourceId === undefined || n.sourceId === sourceId) && !n.deletedAt)
+    .sort(byOrder);
+
+export const listQuestions = (doc: Y.Doc): Question[] =>
+  [...questions(doc).keys()]
+    .map((id) => readQuestion(doc, id) as Question)
+    .filter((q) => !q.deletedAt)
+    .sort(byOrder);
+
+// Takes the lowest colour slot no live question holds. Two devices adding a question at once can take the
+// same slot; V5 resolves that the same way on every device.
+export function createQuestion(doc: Y.Doc, text: string): ID {
+  const live = listQuestions(doc);
+  if (live.length >= MAX_QUESTIONS) throw new Error(`a project has at most ${MAX_QUESTIONS} questions`);
+  const taken = new Set(live.map((q) => q.colour));
+  const colour = Array.from({ length: MAX_QUESTIONS }, (_, i) => i + 1).find((c) => !taken.has(c));
+  const id = uuidv7();
+  const t = now();
+  doc.transact(() => {
+    const m = new Y.Map<unknown>();
+    questions(doc).set(id, m);
+    setLeaves(m, { id, text, colour, createdAt: t, updatedAt: t });
+  }, USER);
+  return id;
+}
+
+export function renameQuestion(doc: Y.Doc, id: ID, text: string) {
+  doc.transact(() => setLeaves(record(questions(doc), id), { text, updatedAt: now() }), USER);
+}
+
+// The questions a note is filed under, leaving out deleted ones; none means Unsorted.
+export const filedUnder = (doc: Y.Doc, note: Note): ID[] =>
+  Object.keys(note.questions).filter((id) => {
+    const q = readQuestion(doc, id);
+    return q !== undefined && !q.deletedAt;
+  });
+
+// The first question a note is filed under becomes its primary.
+export function fileNote(doc: Y.Doc, noteId: ID, questionId: ID) {
+  record(questions(doc), questionId);
+  doc.transact(() => {
+    const m = record(notes(doc), noteId);
+    setLeaf(m.get('questions') as Y.Map<unknown>, questionId, { order: noteId, filedAt: now() });
+    if (m.get('primaryQuestionId') === undefined) setLeaf(m, 'primaryQuestionId', questionId);
+    setLeaf(m, 'updatedAt', now());
+  }, USER);
+}
+
+// Unfiling the primary question hands primary to the earliest-filed question left, if any.
+export function unfileNote(doc: Y.Doc, noteId: ID, questionId: ID) {
+  doc.transact(() => {
+    const m = record(notes(doc), noteId);
+    const filed = m.get('questions') as Y.Map<unknown>;
+    setLeaf(filed, questionId, undefined);
+    if (m.get('primaryQuestionId') === questionId) {
+      const left = Object.entries(filed.toJSON() as Note['questions']);
+      const next = left.sort(([, a], [, b]) => (a.filedAt < b.filedAt ? -1 : 1))[0]?.[0];
+      setLeaf(m, 'primaryQuestionId', next);
+    }
+    setLeaf(m, 'updatedAt', now());
+  }, USER);
+}
+
+export function setPrimaryQuestion(doc: Y.Doc, noteId: ID, questionId: ID) {
+  doc.transact(() => {
+    const m = record(notes(doc), noteId);
+    if (!(m.get('questions') as Y.Map<unknown>).has(questionId)) throw new Error('not filed under that question');
+    setLeaves(m, { primaryQuestionId: questionId, updatedAt: now() });
+  }, USER);
+}
 
 // Design merge priority: typed > file imports > Crossref / DataCite > translator > Open Library.
 // A field is replaced only by an origin of equal or higher rank, so a `typed` field never changes.

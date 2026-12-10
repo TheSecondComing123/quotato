@@ -114,11 +114,14 @@ const NAMES = [
 ] as const;
 const DATES = ['accessed', 'available-date', 'event-date', 'issued', 'original-date', 'submitted'] as const;
 
+const order = { type: 'string', minLength: 1 };
+
 export const sourceSchema = {
   type: 'object',
   required: ['id', 'csl', 'provenance', 'ids', 'blobs', 'annotation', 'createdAt', 'updatedAt'],
   properties: {
     id,
+    order,
     csl: {
       type: 'object',
       required: ['id', 'type'],
@@ -153,6 +156,7 @@ export const noteSchema = {
   required: ['id', 'sourceId', 'questions', 'createdAt', 'updatedAt'],
   properties: {
     id,
+    order,
     sourceId: id,
     evidence: {
       type: 'object',
@@ -169,7 +173,26 @@ export const noteSchema = {
       required: ['kind', 'text', 'blind'],
       properties: { kind: { enum: ['paraphrase', 'idea'] }, text: { type: 'string' }, blind: { type: 'boolean' } },
     },
-    questions: { type: 'object' },
+    questions: {
+      type: 'object',
+      propertyNames: id,
+      additionalProperties: { type: 'object', required: ['order', 'filedAt'], properties: { order, filedAt: iso } },
+    },
+    primaryQuestionId: id,
+    deletedAt: iso,
+    createdAt: iso,
+    updatedAt: iso,
+  },
+} as const;
+
+export const questionSchema = {
+  type: 'object',
+  required: ['id', 'text', 'colour', 'createdAt', 'updatedAt'],
+  properties: {
+    id,
+    order,
+    text: { type: 'string' },
+    colour: { type: 'integer', minimum: 1, maximum: 8 },
     deletedAt: iso,
     createdAt: iso,
     updatedAt: iso,

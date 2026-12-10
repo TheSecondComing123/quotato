@@ -10,7 +10,9 @@ import {
   addBlobRef,
   createNote,
   createProject,
+  createQuestion,
   createSource,
+  fileNote,
   MIN_CLIENT_VERSION,
   SCHEMA_VERSION,
   setCsl,
@@ -24,7 +26,8 @@ const pdf = strToU8('%PDF-1.7 a small file\n%%EOF');
 const pages = ['First page & more', 'Second page'];
 
 // A project with everything H4 names: a typed source with an escaped "&", an edited field, a file with page
-// text, a highlight note, a long typed quote, a deleted note and a dismissed finding.
+// text, a highlight note, a long typed quote, a deleted note and a dismissed finding. Plus V0's question
+// with a note filed under it, and a deleted question.
 async function project() {
   const doc = new Y.Doc();
   createProject(doc, { id: uuidv7(), title: 'History Day', style: 'mla-9' });
@@ -44,7 +47,7 @@ async function project() {
     pageOffset: 4,
     pageText,
   });
-  createNote(doc, {
+  const filed = createNote(doc, {
     sourceId: book,
     evidence: {
       quote: 'First page',
@@ -57,6 +60,8 @@ async function project() {
       blob: sha,
     },
   });
+  fileNote(doc, filed, createQuestion(doc, 'Why did salt get iodized?'));
+  tombstone(doc, 'question', createQuestion(doc, 'A deleted question'));
   createNote(doc, { sourceId: article, evidence: { quote: 'x'.repeat(6000), selectors: [] } });
   tombstone(doc, 'note', createNote(doc, { sourceId: article, thinking: { kind: 'idea', text: 'hmm', blind: false } }));
   const [finding] = check(snapshot(doc));
@@ -129,6 +134,7 @@ describe('round trip (H4)', () => {
     expect(canonical(await summarize(back.value.doc, back.value))).toBe(canonical(await summarize(doc, files)));
     expect(back.value.doc.getMap('notes').size).toBe(3); // the deleted note travels as a tombstone
     expect(Object.keys(back.value.doc.getMap('dismissed').toJSON())).toHaveLength(1);
+    expect(back.value.doc.getMap('questions').size).toBe(2);
   });
 
   it('a file this device no longer has is left out and comes back as missing', async () => {
@@ -262,6 +268,17 @@ describe('hostile files are rejected (R13)', () => {
 
     const otherId = bare();
     await rejects(pack(otherId, {}, { projectId: uuidv7() }), 'F012');
+
+    const unknownQuestion = bare();
+    const note = createNote(unknownQuestion, { sourceId: createSource(unknownQuestion, { csl: { type: 'book' } }) });
+    const asked = createQuestion(unknownQuestion, 'q');
+    fileNote(unknownQuestion, note, asked);
+    unknownQuestion.getMap('questions').delete(asked);
+    await rejects(pack(unknownQuestion), 'F012');
+
+    const outOfRange = bare();
+    (outOfRange.getMap('questions').get(createQuestion(outOfRange, 'q')) as Y.Map<unknown>).set('colour', 9);
+    await rejects(pack(outOfRange), 'F012');
   });
 
   it('markup outside citeproc’s subset in a citation field (R4)', async () => {

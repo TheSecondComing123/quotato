@@ -34,6 +34,7 @@ export interface BlobRef {
 
 export interface Source {
   id: ID;
+  order: string; // read as the id when absent (D12), until V5 writes fractional keys
   csl: CslItem;
   provenance: Record<string, Origin>;
   ids: { doi?: string; isbn?: string[]; url?: string };
@@ -69,6 +70,7 @@ export type Selector =
 
 export interface Note {
   id: ID;
+  order: string; // as Source.order
   sourceId: ID;
   evidence?: {
     quote: string;
@@ -79,8 +81,20 @@ export interface Note {
   };
   thinking?: { kind: 'paraphrase' | 'idea'; text: string; blind: boolean };
   speaker?: { name: string; originalId?: ID };
-  questions: Record<ID, { order: string; filedAt: ISO }>; // no logic in the PoC; {} = Unsorted
-  primaryQuestionId?: ID;
+  questions: Record<ID, { order: string; filedAt: ISO }>; // {} = Unsorted
+  primaryQuestionId?: ID; // the question whose colour the note shows; always one it's filed under
+  deletedAt?: ISO;
+  createdAt: ISO;
+  updatedAt: ISO;
+}
+
+export const MAX_QUESTIONS = 8;
+
+export interface Question {
+  id: ID;
+  order: string; // as Source.order
+  text: string;
+  colour: number; // slot 1 to MAX_QUESTIONS; slots 1 to 3 have a highlighter
   deletedAt?: ISO;
   createdAt: ISO;
   updatedAt: ISO;
