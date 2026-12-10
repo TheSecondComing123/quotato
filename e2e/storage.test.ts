@@ -10,7 +10,7 @@ type Hook = {
 
 type AttachBlob = (session: unknown, sourceId: string | undefined, file: File) => Promise<{ sha256: string }>;
 
-const projectUrl = '/?p=01936d2a-0000-7000-8000-000000000001';
+const projectUrl = '/p/sources/?id=01936d2a-0000-7000-8000-000000000001';
 
 async function addSource(page: Page, title: string) {
   await page.getByRole('button', { name: 'Add manually' }).click();

@@ -1,0 +1,175 @@
+import { expect, type Page, test } from '@playwright/test';
+import { openInReader, readerReady } from './anchor';
+
+// V0 exit (v1 plan): every route's empty state, routes that survive a reload on a plain static host, a note
+// filed under a question surviving reload and restore, and the R9 banner. In all three engines.
+
+const JOULE = 'packages/fixtures/pdfs/arxiv-2410.24217-joule-expansion-quantum-gas.pdf';
+const QUESTION = 'Why did salt get iodized?';
+
+type Doc = unknown;
+type Hook = {
+  session: { write(fn: (doc: Doc) => void): void };
+  createSource(doc: Doc, init: object): string;
+  createNote(doc: Doc, init: object): string;
+  listQuestions(doc: Doc): { id: string }[];
+  fileNote(doc: Doc, note: string, question: string): void;
+};
+
+async function newProject(page: Page, title: string) {
+  await page.goto('/');
+  await page.getByLabel('Project title').fill(title);
+  await page.getByRole('button', { name: 'New project' }).click();
+  await expect(page.getByText('Saved', { exact: true })).toBeVisible();
+}
+
+// By its sheet: a sheet that just closed is still fading out, and Playwright counts it as visible.
+const field = (page: Page, sheet: string) =>
+  page.getByRole('dialog', { name: sheet }).getByRole('textbox', { name: 'Question' });
+const sidebar = (page: Page) => page.getByRole('navigation');
+const go = (page: Page, link: RegExp) => sidebar(page).getByRole('link', { name: link }).click();
+
+test('every project route shows its empty state', async ({ page }) => {
+  await newProject(page, 'Empty');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Empty');
+  await expect(page.getByText('Write the questions your paper answers.')).toBeVisible();
+  for (const [link, words] of [
+    ['Sources', 'No sources yet.'],
+    ['Notes', 'No notes yet. Highlight a quote while reading'],
+    ['Bibliography', 'No sources yet. Add one and its citation shows up here.'],
+  ] as const) {
+    await go(page, new RegExp(`^${link}`));
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(link);
+    await expect(page.getByText(words)).toBeVisible();
+  }
+  const id = new URL(page.url()).searchParams.get('id');
+  await page.goto(`/p/read/?id=${id}`);
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Pick a file to read from Sources.');
+  await page.goto(`/p/print/?id=${id}`);
+  await expect(page.getByText('Nothing to print yet.')).toBeVisible();
+  await expect(sidebar(page)).toHaveCount(0);
+});
+
+test('questions: add, rename and delete through the sheet and the ⋯ menu, by keyboard', async ({ page }) => {
+  await newProject(page, 'Questions');
+  const main = page.getByRole('main');
+  // WebKit doesn't focus a clicked button, so there'd be no focus to give back: open it by keyboard.
+  await main.getByRole('button', { name: 'Add a question' }).focus();
+  await page.keyboard.press('Enter');
+  await expect(field(page, 'Add a question')).toBeFocused();
+  await field(page, 'Add a question').fill('Why salt?');
+  await page.keyboard.press('Enter');
+  await expect(main.getByRole('listitem')).toHaveCount(1);
+  await expect(main.getByRole('listitem')).toContainText('Why salt?');
+  await expect(main.getByRole('listitem')).toContainText('0 notes');
+  await expect(main.getByRole('button', { name: 'Add a question' })).toBeFocused(); // the sheet gave focus back
+
+  const options = main.getByRole('button', { name: 'Question options' });
+  await options.focus();
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('menuitem', { name: 'Rename' })).toBeFocused();
+  await page.keyboard.press('ArrowDown');
+  await expect(page.getByRole('menuitem', { name: 'Delete question' })).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('menu')).toBeHidden();
+  await expect(options).toBeFocused();
+
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('menuitem', { name: 'Rename' })).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(field(page, 'Rename question')).toHaveValue('Why salt?');
+  await field(page, 'Rename question').fill(QUESTION);
+  await page.keyboard.press('Enter');
+  await expect(main.getByRole('listitem')).toContainText(QUESTION);
+  await expect(sidebar(page).getByRole('link', { name: /^Why did salt get iodized\?/ })).toBeVisible();
+
+  await options.click();
+  await page.getByRole('menuitem', { name: 'Delete question' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Delete question' }).click();
+  await expect(main.getByText('Write the questions your paper answers.')).toBeVisible();
+  await expect(sidebar(page).getByRole('link', { name: /^Why did salt/ })).toHaveCount(0);
+});
+
+test('a note filed under a question survives reload and backup restore', async ({ page, browser }) => {
+  await newProject(page, 'Filing');
+  await page.getByRole('main').getByRole('button', { name: 'Add a question' }).click();
+  await field(page, 'Add a question').fill(QUESTION);
+  await page.getByRole('button', { name: 'Save question' }).click();
+  // Filing has no screen until Read and Notes are rebuilt: through the model, as they will.
+  await page.evaluate(() => {
+    const h = (window as unknown as { quotato: Hook }).quotato;
+    h.session.write((doc) => {
+      const sourceId = h.createSource(doc, { csl: { type: 'book', title: 'Salt' } });
+      const note = h.createNote(doc, { sourceId, evidence: { quote: 'Goiter was common.', selectors: [] } });
+      h.fileNote(doc, note, (h.listQuestions(doc)[0] as { id: string }).id);
+    });
+  });
+  await expect(page.getByText('Saved', { exact: true })).toBeVisible();
+
+  const filed = async (p: Page) => {
+    await go(p, /^Why did salt get iodized\?/);
+    await expect(p.getByRole('heading', { level: 1 })).toHaveText(QUESTION);
+    await expect(p.locator('li[data-note]')).toHaveText([/Goiter was common\./]);
+    await go(p, /^Unsorted/);
+    await expect(p.getByText('No notes here yet.')).toBeVisible();
+  };
+  await filed(page);
+  await page.reload();
+  await filed(page);
+
+  const [download] = await Promise.all([
+    page.waitForEvent('download'),
+    page.getByRole('button', { name: 'Back up' }).click(),
+  ]);
+  const file = await download.path();
+  const fresh = await browser.newContext();
+  const b = await fresh.newPage();
+  await b.goto('/');
+  const [chooser] = await Promise.all([
+    b.waitForEvent('filechooser'),
+    b.getByRole('button', { name: 'Open a backup' }).click(),
+  ]);
+  await chooser.setFiles(file);
+  await expect(b.getByText('Restored “Filing”.')).toBeVisible();
+  await b.getByRole('link', { name: 'Filing' }).click();
+  await filed(b);
+  await fresh.close();
+});
+
+test('a second tab opens read-only under the R9 banner and can take over', async ({ page, context }) => {
+  await newProject(page, 'Two tabs');
+  const b = await context.newPage();
+  await b.goto(page.url());
+  const banner = (p: Page) => p.getByRole('status').filter({ hasText: 'This project is open in another tab.' });
+  await expect(banner(b)).toBeVisible();
+  const add = (p: Page) => p.getByRole('main').getByRole('button', { name: 'Add a question' });
+  await expect(add(b)).toBeDisabled();
+  await banner(b).getByRole('button', { name: 'Use it here' }).click();
+  await expect(add(b)).toBeEnabled();
+  await expect(banner(b)).toHaveCount(0);
+  await expect(banner(page)).toBeVisible();
+  await expect(add(page)).toBeDisabled();
+});
+
+test.describe('served as plain files', () => {
+  test.use({ baseURL: 'http://127.0.0.1:4175' });
+
+  test('a hard reload and a direct open of a project URL and a reader URL', async ({ page, context }) => {
+    expect(await openInReader(page, JOULE)).toEqual({ pages: 6 });
+    const reader = new URL(page.url());
+    expect(reader.pathname).toBe('/p/read/');
+    await page.reload();
+    expect(await readerReady(page)).toEqual({ pages: 6 });
+    await page.close(); // so the next tab is the writer
+
+    const b = await context.newPage();
+    await b.goto(`/p/?id=${reader.searchParams.get('id')}`);
+    await expect(b.getByRole('heading', { level: 1 })).toHaveText('Reading');
+    await b.goto(reader.pathname + reader.search);
+    expect(await readerReady(b)).toEqual({ pages: 6 });
+    // Pasted without the trailing slash: the server redirects to the folder and keeps the query.
+    await b.goto(`/p/read${reader.search}`);
+    await expect(b).toHaveURL(reader.href);
+    expect(await readerReady(b)).toEqual({ pages: 6 });
+  });
+});

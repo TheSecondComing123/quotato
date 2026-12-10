@@ -54,7 +54,7 @@ const storedTextHash = (page: Page) =>
       const g = db
         .transaction('pagetext')
         .objectStore('pagetext')
-        .get(`${q.get('p')}:${q.get('b')}:1`);
+        .get(`${q.get('id')}:${q.get('file')}:1`);
       g.onsuccess = () => resolve(g.result);
     });
     const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(JSON.stringify(pages)));

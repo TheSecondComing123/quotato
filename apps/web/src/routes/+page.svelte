@@ -1,20 +1,15 @@
 <script lang="ts">
-import { createSource } from '@quotato/core/model/ydoc';
-import BackupBadge from '#lib/BackupBadge.svelte';
-import { openBackup, summaryOf } from '#lib/backup.ts';
+import { openBackup } from '#lib/backup.ts';
 import { listProjects, newProject } from '#lib/projects.ts';
-import SaveStatus from '#lib/SaveStatus.svelte';
-import Sources from '#lib/Sources.svelte';
-import { attachBlob } from '#lib/storage/files.ts';
-import { ProjectSession } from '#lib/storage/project.svelte.ts';
 import { quota, watchQuota } from '#lib/storage/quota.svelte.ts';
 import { strings } from '#lib/strings.ts';
+import Button from '#lib/ui/Button.svelte';
+import Field from '#lib/ui/Field.svelte';
+import Icon from '#lib/ui/Icon.svelte';
 import { goto } from '$app/navigation';
-import { page } from '$app/state';
 
-// Throwaway PoC screen (PRD: UI is rebuilt in v1).
+// Start: projects, New project and Open a backup. Quick cite moves here in V1 (ui-plan.md, Build order 4).
 watchQuota();
-let session: ProjectSession | undefined = $state();
 let projects: { id: string; title: string }[] | undefined = $state();
 let title = $state('');
 let opening = $state(false);
@@ -22,26 +17,7 @@ let picker: HTMLInputElement | undefined = $state();
 let opened = $state<string[]>([]);
 
 $effect(() => {
-  const id = page.url.searchParams.get('p');
-  if (!id) {
-    session = undefined;
-    listProjects().then((p) => (projects = p));
-    return;
-  }
-  const s = new ProjectSession(id);
-  session = s;
-  s.open();
-  // Test hook: e2e drives storage directly through this.
-  Object.assign(window, { quotato: { session: s, attachBlob, createSource, summary: () => summaryOf(s) } });
-  // Leaving with an uncommitted write would drop it: ask first.
-  const guard = (e: BeforeUnloadEvent) => {
-    if (s.saving > 0 || s.unsaved) e.preventDefault();
-  };
-  addEventListener('beforeunload', guard);
-  return () => {
-    removeEventListener('beforeunload', guard);
-    s.close();
-  };
+  listProjects().then((p) => (projects = p));
 });
 
 // R15: the way back for a wiped browser.
@@ -65,43 +41,47 @@ async function open(e: Event & { currentTarget: HTMLInputElement }) {
 
 async function create(e: SubmitEvent) {
   e.preventDefault();
-  goto(`?p=${await newProject(title.trim() || strings.untitledProject)}`);
+  goto(`/p/?id=${await newProject(title.trim() || strings.untitledProject)}`);
 }
 </script>
 
-<main>
+<main class="start">
   {#if quota.exceeded}<p role="alert">{strings.quotaExceeded}</p>{/if}
+  <h1 class="title">{strings.appName}</h1>
 
-  {#if !session}
-    <h1>{strings.appName}</h1>
-    <form onsubmit={create}>
-      <input aria-label={strings.projectTitle} placeholder={strings.projectTitle} bind:value={title} />
-      <button>{strings.newProject}</button>
-      <!-- R15: always shown, so a wiped browser has a way back. -->
-      <button type="button" disabled={opening} onclick={() => picker?.click()}>
-        {opening ? strings.opening : strings.openBackup}
-      </button>
-      <!-- No accept filter: Safari saves a second download of the same name as "x.quotato-2", which
-           it would grey out. The importer checks every file. -->
-      <input type="file" hidden bind:this={picker} onchange={open} />
-    </form>
-    {#each opened as line}<p role="status">{line}</p>{/each}
-    <h2>{strings.yourProjects}</h2>
-    {#if projects?.length === 0}<p>{strings.noProjects}</p>{/if}
-    <ul>
-      {#each projects ?? [] as p (p.id)}<li><a href="?p={p.id}">{p.title}</a></li>{/each}
-    </ul>
-    <p><a href="/cite">{strings.quickCite}</a></p>
-  {:else if session.mode === 'loading'}
-    <p>{strings.loading}</p>
-  {:else}
-    <p><a href="/">{strings.yourProjects}</a></p>
-    <h1>{session.title} {#if session.mode === 'reader'}<small>({strings.readOnly})</small>{/if}</h1>
-    <SaveStatus {session} />
-    {#if session.mode === 'writer'}<BackupBadge {session} />{/if}
-    {#if session.mode === 'reader'}
-      <p role="status">{strings.otherTab} <button onclick={() => session?.takeOver()}>{strings.useHere}</button></p>
+  <form class="new" onsubmit={create}>
+    <Field label={strings.projectTitle} hideLabel placeholder={strings.projectTitle} bind:value={title} />
+    <Button variant="primary" type="submit">{strings.newProject}</Button>
+    <!-- R15: always shown, so a wiped browser has a way back. -->
+    <Button disabled={opening} onclick={() => picker?.click()}>{opening ? strings.opening : strings.openBackup}</Button>
+    <!-- No accept filter: Safari saves a second download of the same name as "x.quotato-2", which
+         it would grey out. The importer checks every file. -->
+    <input type="file" hidden bind:this={picker} onchange={open} />
+  </form>
+  {#each opened as line}<p role="status">{line}</p>{/each}
+
+  <section class="section" aria-labelledby="projects">
+    <h2 id="projects" class="heading">{strings.yourProjects}</h2>
+    {#if projects?.length === 0}
+      <p class="empty">{strings.noProjects}</p>
+    {:else}
+      <ul class="q-list">
+        {#each projects ?? [] as p (p.id)}
+          <li><a class="q-row" href="/p/?id={p.id}"><Icon name="folder-open" /><span class="q-row__title">{p.title}</span></a></li>
+        {/each}
+      </ul>
     {/if}
-    <Sources {session} full />
-  {/if}
+  </section>
+  <p><a href="/cite/">{strings.quickCite}</a></p>
 </main>
+
+<style>
+  .start { max-width: 720px; margin: 0 auto; padding: var(--space-12) var(--space-6); display: grid; gap: var(--space-6); }
+  .title { margin: 0; font: var(--text-display); letter-spacing: var(--tracking-display); }
+  .new { display: flex; gap: var(--space-2); align-items: center; }
+  .new > :global(div:first-child) { flex: 1; }
+  .section { display: grid; gap: var(--space-3); }
+  .heading { margin: 0; font: var(--text-heading); }
+  .empty { margin: 0; color: var(--ink-2); }
+  .q-row { color: var(--ink-1); text-decoration: none; }
+</style>

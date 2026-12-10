@@ -20,9 +20,9 @@ const text = (html: string) =>
     .replace(/&amp;/g, '&');
 
 async function fresh(page: Page) {
-  await page.goto('/cite');
+  await page.goto('/cite/');
   await page.evaluate(() => localStorage.removeItem('quotato:quick-cite'));
-  await page.goto('/cite');
+  await page.goto('/cite/');
   await expect(page.getByText('Saved', { exact: true })).toBeVisible();
 }
 

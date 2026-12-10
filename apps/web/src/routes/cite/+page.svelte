@@ -33,7 +33,7 @@ async function saveAsProject(e: SubmitEvent) {
   session.write((doc) => {
     for (const s of sources) tombstone(doc, 'source', s.id);
   });
-  goto(`/?p=${id}`);
+  goto(`/p/?id=${id}`);
 }
 </script>
 

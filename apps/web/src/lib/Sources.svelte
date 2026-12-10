@@ -1,10 +1,10 @@
 <script lang="ts">
-import { snapshot } from '@quotato/core/checks/engine';
-import { check } from '@quotato/core/checks/rules';
+import { type Finding, snapshot } from '@quotato/core/checks/engine';
 import { noteCopy } from '@quotato/core/cite/note';
 import { emptyForm, type FormFields, saveForm, sourceToForm } from '@quotato/core/model/forms';
 import type { ID, Source, StyleId } from '@quotato/core/model/types';
 import { createNote, listNotes, listSources, readProject, setProjectStyle, tombstone } from '@quotato/core/model/ydoc';
+import { runChecks } from '#lib/checks.ts';
 import { type Locator, MODES, type Mode, type Rendered, render, setItems } from '#lib/cite.ts';
 import { copyCitation } from '#lib/copy.ts';
 import Findings from '#lib/Findings.svelte';
@@ -35,7 +35,18 @@ const style: StyleId = $derived(
 );
 const sources = $derived(session.version >= 0 ? listSources(session.doc) : []);
 const notesOf = (id: ID) => (session.version >= 0 ? listNotes(session.doc, id) : []);
-const findings = $derived(session.version >= 0 && session.mode !== 'loading' ? check(snapshot(session.doc)) : []);
+let findings: Finding[] = $state([]);
+
+$effect(() => {
+  if (session.version < 0 || session.mode === 'loading') return;
+  let stale = false;
+  runChecks(snapshot(session.doc)).then((f) => {
+    if (!stale) findings = f ?? [];
+  });
+  return () => {
+    stale = true;
+  };
+});
 
 $effect(() => {
   if (writer) retryPending(session);
@@ -191,7 +202,7 @@ const heading = (s: Source) => {
           <h4>{strings.files}</h4>
           <ul class="files">
             {#each Object.values(s.blobs) as b (b.sha256)}
-              <li>{b.name} <a href="/read?p={session.projectId}&s={s.id}&b={b.sha256}" data-sveltekit-reload>{strings.read}</a></li>
+              <li>{b.name} <a href="/p/read/?id={session.projectId}&source={s.id}&file={b.sha256}">{strings.read}</a></li>
             {/each}
           </ul>
           <input

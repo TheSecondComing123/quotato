@@ -31,7 +31,7 @@ test('a backup restores exactly in an empty browser, highlights over the same wo
   await saved(page);
 
   // An edited field and a deleted note, through the UI.
-  const projectUrl = `/?p=${new URL(page.url()).searchParams.get('p')}`;
+  const projectUrl = `/p/sources/?id=${new URL(page.url()).searchParams.get('id')}`;
   await page.goto(projectUrl);
   await page.getByRole('button', { name: 'Edit', exact: true }).click();
   await page.locator('form.source-form').getByLabel('Title').fill('A source, edited');
@@ -56,6 +56,7 @@ test('a backup restores exactly in an empty browser, highlights over the same wo
   await openFile(b, file);
   await expect(b.getByText('Restored “Reading”.')).toBeVisible();
   await b.getByRole('link', { name: 'Reading' }).click();
+  await b.getByRole('link', { name: /^Sources/ }).click();
   await expect(b.getByText('Saved', { exact: true })).toBeVisible();
   expect(await summary(b)).toEqual(before);
   await expect(b.getByText('A source, edited')).toBeVisible();
@@ -142,6 +143,7 @@ test('a restore whose database can’t be written rolls back and says so', async
   await page.getByLabel('Project title').fill('Rollback');
   await page.getByRole('button', { name: 'New project' }).click();
   await expect(page.getByText('Saved', { exact: true })).toBeVisible();
+  await page.getByRole('link', { name: /^Sources/ }).click();
   await page.getByRole('button', { name: 'Add manually' }).click();
   await page.locator('form.source-form').getByLabel('Title').fill('A source');
   await page.getByRole('button', { name: 'Save source' }).click();

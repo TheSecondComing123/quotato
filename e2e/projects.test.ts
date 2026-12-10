@@ -33,6 +33,7 @@ async function newProject(page: Page, title: string) {
   await page.getByRole('button', { name: 'New project' }).click();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(title);
   await expect(page.getByText('Saved', { exact: true })).toBeVisible();
+  await page.getByRole('link', { name: /^Sources/ }).click();
 }
 
 const source = (page: Page, heading: string) =>
@@ -44,14 +45,16 @@ test.beforeEach(async ({ context }) => {
 });
 
 test('create, list, open and reload a project; Quick cite stays out of the list', async ({ page }) => {
-  await page.goto('/cite');
+  await page.goto('/cite/');
   await expect(page.getByText('Saved', { exact: true })).toBeVisible();
   await page.goto('/');
   await expect(page.getByText('No projects yet.')).toBeVisible();
   await expect(page.getByRole('button', { name: 'New project' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Open a backup' })).toBeVisible();
 
-  await newProject(page, 'History Day 2027');
+  await page.getByLabel('Project title').fill('History Day 2027');
+  await page.getByRole('button', { name: 'New project' }).click();
+  await expect(page.getByText('Saved', { exact: true })).toBeVisible();
   const url = page.url();
   await page.reload();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('History Day 2027');
@@ -157,7 +160,7 @@ test('Save as project moves a source with its lookup pending; the result lands i
     release = r;
   });
   await replay(context, () => held);
-  await page.goto('/cite');
+  await page.goto('/cite/');
   await expect(page.getByText('Saved', { exact: true })).toBeVisible();
   await page.getByLabel('Paste a DOI or ISBN').fill('10.1353/cj.2011.0009');
   await page.getByLabel('Paste a DOI or ISBN').press('Enter');
@@ -166,6 +169,7 @@ test('Save as project moves a source with its lookup pending; the result lands i
   await page.getByLabel('Project title').fill('Moved');
   await page.getByRole('button', { name: 'Save as project' }).click();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Moved');
+  await page.getByRole('link', { name: /^Sources/ }).click();
   await expect(page.getByText('Looking up 10.1353/cj.2011.0009…')).toBeVisible();
   release();
   await expect(page.locator('li[data-source]')).toHaveCount(1);
@@ -173,7 +177,7 @@ test('Save as project moves a source with its lookup pending; the result lands i
   await expect(page.getByText('Saved', { exact: true })).toBeVisible();
   const project = page.url();
 
-  await page.goto('/cite');
+  await page.goto('/cite/');
   await expect(page.getByText('No sources yet.')).toBeVisible();
   await page.goto(project);
   await expect(page.locator('li[data-source]')).toHaveCount(1);
@@ -195,7 +199,7 @@ test('an attached PDF survives reload, and the same file attached twice is store
   await expect(page.getByText('Saved', { exact: true })).toBeVisible();
   await page.reload();
   await expect(souls.locator('ul.files li')).toHaveText(['souls-of-black-folk-1903.pdf Read']);
-  const projectId = new URL(page.url()).searchParams.get('p') as string;
+  const projectId = new URL(page.url()).searchParams.get('id') as string;
   const stored = await page.evaluate(
     (id) =>
       new Promise<number>((resolve) => {

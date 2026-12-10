@@ -52,7 +52,7 @@ test('select text, save notes with their printed page, and the highlight comes b
   expect(excess).toBeLessThan(0.1);
 
   // Attaching the same file again keeps the confirmed offset.
-  await page.getByRole('link', { name: 'Back to the project' }).click();
+  await page.getByRole('link', { name: /^Sources/ }).click();
   const input = page.getByLabel('Attach a PDF');
   await input.setInputFiles(JOULE);
   await expect(input).toHaveValue('');
@@ -123,5 +123,6 @@ test('a changed text after the first open turns capture off for that file', asyn
   );
   await page.reload();
   expect(await readerReady(page)).toEqual({ off: 'changed' });
-  await expect(page.getByRole('status')).toContainText('reads differently');
+  // The sidebar's backup badge is a status too.
+  await expect(page.getByRole('status').filter({ hasText: 'reads differently' })).toBeVisible();
 });

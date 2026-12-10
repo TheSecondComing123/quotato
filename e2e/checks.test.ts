@@ -16,9 +16,9 @@ async function addBook(page: Page, fields: { last: string; title: string; publis
 }
 
 test('Quick cite: fix Q003, dismiss Q001, and Q001 returns after an edit', async ({ page }) => {
-  await page.goto('/cite');
+  await page.goto('/cite/');
   await page.evaluate(() => localStorage.removeItem('quotato:quick-cite'));
-  await page.goto('/cite');
+  await page.goto('/cite/');
   await saved(page);
 
   await addBook(page, { last: 'Ishiguro', title: 'Never Let Me Go', publisher: 'JSTOR', year: '2005' });
@@ -64,6 +64,7 @@ test('source list: a quote with no page, and the same book added twice', async (
   await page.getByLabel('Project title').fill('Checks');
   await page.getByRole('button', { name: 'New project' }).click();
   await saved(page);
+  await page.getByRole('link', { name: /^Sources/ }).click();
 
   const book = { last: 'Trouillot', title: 'Silencing the Past', publisher: 'Beacon Press', year: '1995' };
   await addBook(page, book);

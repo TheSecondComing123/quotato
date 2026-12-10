@@ -4,18 +4,18 @@ import { addBlobRef, createNote, listNotes, readSource } from '@quotato/core/mod
 import { EXTRACTOR } from '@quotato/core/reader/canonical';
 import { checkSelection, type FromReader, type Highlight } from '@quotato/core/reader/protocol';
 import { type Reader, startReader } from '#lib/reader.ts';
-import SaveStatus from '#lib/SaveStatus.svelte';
+import { useSession } from '#lib/session.ts';
 import { getBytes, getPageText, putPageText, sha256 } from '#lib/storage/files.ts';
-import { ProjectSession } from '#lib/storage/project.svelte.ts';
 import { strings } from '#lib/strings.ts';
 import { page } from '$app/state';
 
 // Throwaway PoC screen (PRD: UI is rebuilt in v1). R7: read an attached PDF and capture notes from it.
 type Selection = Extract<FromReader, { type: 'selection' }>;
-const projectId = page.url.searchParams.get('p') ?? '';
-const sourceId = page.url.searchParams.get('s') ?? '';
-const sha = page.url.searchParams.get('b') ?? '';
-const session = new ProjectSession(projectId);
+const session = useSession();
+const projectId = session.projectId;
+const sourceId = page.url.searchParams.get('source') ?? '';
+// No file named: the source's first one.
+const sha = page.url.searchParams.get('file') ?? Object.keys(readSource(session.doc, sourceId)?.blobs ?? {})[0] ?? '';
 
 let host: HTMLElement | undefined = $state();
 let reader: Reader | undefined;
@@ -114,14 +114,22 @@ function save() {
   pending = undefined;
 }
 
+// Taking the project over from another tab: start over, so the text check runs as the writer.
+let wasReader = session.mode === 'reader';
+$effect(() => {
+  if (session.mode === 'writer' && wasReader) location.reload();
+  wasReader = session.mode === 'reader';
+});
+
 $effect(() => {
   if (!host) return;
   const el = host;
   let stopped = false;
   (async () => {
-    await session.open();
-    // Test hook: e2e reads notes and capture state through this.
-    Object.assign(window, { quotato: { session, listNotes, state: () => ({ pages: pages?.length, off }) } });
+    // Test hook: e2e reads capture state through this, beside the layout's.
+    Object.assign((window as unknown as { quotato: object }).quotato, {
+      state: () => ({ pages: pages?.length, off }),
+    });
     if (session.mode === 'reader') off = 'readOnly';
     const bytes = await getBytes(projectId, sha);
     if (!bytes) {
@@ -138,27 +146,18 @@ $effect(() => {
     reader = r;
     r.open(bytes);
   })().catch((e: unknown) => (problem = e instanceof Error ? e.message : String(e)));
-  const guard = (e: BeforeUnloadEvent) => {
-    if (session.saving > 0 || session.unsaved) e.preventDefault();
-  };
-  addEventListener('beforeunload', guard);
   return () => {
     stopped = true;
-    removeEventListener('beforeunload', guard);
     reader?.destroy();
-    session.close();
+    delete (window as unknown as { quotato: { state?: unknown } }).quotato.state;
   };
 });
 </script>
 
-<main class="read">
-  <p><a href="/?p={projectId}" data-sveltekit-reload>{strings.backToProject}</a></p>
-  <h1>{ref?.name ?? strings.openingFile}</h1>
+<div class="read">
+  <h1 class="title">{ref?.name ?? strings.pickFile}</h1>
   {#if problem}<p role="alert">{problem}</p>{/if}
   {#if off}<p role="status">{strings.captureOff[off]}</p>{/if}
-  {#if session.mode === 'reader'}
-    <p role="status">{strings.otherTab} <button onclick={() => session.takeOver().then(() => location.reload())}>{strings.useHere}</button></p>
-  {/if}
 
   <section class="capture" aria-label={strings.selected}>
     {#if pending}
@@ -171,13 +170,13 @@ $effect(() => {
       {/if}
       <button onclick={save} disabled={session.mode !== 'writer' || !pages || !!off}>{strings.saveNote}</button>
     {/if}
-    <SaveStatus {session} />
   </section>
 
-  <div class="reader-host" bind:this={host}></div>
-</main>
+  {#if ref}<div class="reader-host" bind:this={host}></div>{/if}
+</div>
 
 <style>
-  .read { display: grid; gap: 8px; }
+  .read { display: grid; gap: var(--space-2); }
+  .title { margin: 0; font: var(--text-title); letter-spacing: var(--tracking-title); }
   .reader-host :global(.reader-frame) { width: 100%; height: 75vh; border: 1px solid var(--separator); }
 </style>

@@ -5,9 +5,9 @@ export default defineConfig({
   use: { baseURL: 'http://localhost:4173' },
   projects: [
     { name: 'chromium', use: { ...devices['Desktop Chrome'] }, grepInvert: /@timing/ },
-    // H2 runs in all three engines (plan M3 step 6); the rest of the suite is Chromium only.
-    { name: 'firefox', use: { ...devices['Desktop Firefox'] }, testMatch: /(anchoring|backup|flow)\.test\.ts/ },
-    { name: 'webkit', use: { ...devices['Desktop Safari'] }, testMatch: /(anchoring|backup|flow)\.test\.ts/ },
+    // H2 (plan M3 step 6) and the V0 shell run in all three engines; the rest of the suite is Chromium only.
+    { name: 'firefox', use: { ...devices['Desktop Firefox'] }, testMatch: /(anchoring|backup|flow|shell)\.test\.ts/ },
+    { name: 'webkit', use: { ...devices['Desktop Safari'] }, testMatch: /(anchoring|backup|flow|shell)\.test\.ts/ },
     // Timing gates run alone, after everything else: parallel workers skew the lateness numbers.
     {
       name: 'timing',
@@ -17,5 +17,13 @@ export default defineConfig({
       dependencies: ['chromium', 'firefox', 'webkit'],
     },
   ],
-  webServer: { command: 'pnpm build && pnpm --filter web preview --port 4173 --strictPort', port: 4173 },
+  webServer: [
+    { command: 'pnpm build && pnpm --filter web preview --port 4173 --strictPort', port: 4173 },
+    // The same build as plain files: no rewrites and no extension guessing, the least a static host does
+    // (decision 0011). Its 404 until the build lands keeps Playwright waiting.
+    {
+      command: 'python3 -m http.server 4175 --bind 127.0.0.1 --directory apps/web/build',
+      url: 'http://127.0.0.1:4175/',
+    },
+  ],
 });

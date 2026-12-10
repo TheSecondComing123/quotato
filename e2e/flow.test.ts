@@ -64,7 +64,7 @@ test('the done-when flow: cite, project, 20 highlights, copies, back up, restore
   await setUp(context, browserName);
 
   // 1. Paste a DOI, see the citation, copy it.
-  await page.goto('/cite');
+  await page.goto('/cite/');
   await expect(page.getByText('Saved', { exact: true })).toBeVisible();
   await paste(page, '10.1353/cj.2011.0009');
   const first = page.locator('li[data-source] [data-mode=entry]');
@@ -75,6 +75,7 @@ test('the done-when flow: cite, project, 20 highlights, copies, back up, restore
   await page.getByLabel('Project title').fill('History Day');
   await page.getByRole('button', { name: 'Save as project' }).click();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('History Day');
+  await page.getByRole('link', { name: /^Sources/ }).click();
   for (const [i, id] of IDENTIFIERS.entries()) {
     await paste(page, id);
     await expect(page.locator('li[data-source]')).toHaveCount(i + 2);
@@ -138,6 +139,7 @@ test('the done-when flow: cite, project, 20 highlights, copies, back up, restore
   await chooser.setFiles(file);
   await expect(b.getByText('Restored “History Day”.')).toBeVisible();
   await b.getByRole('link', { name: 'History Day' }).click();
+  await b.getByRole('link', { name: /^Sources/ }).click();
   await expect(b.getByText('Saved', { exact: true })).toBeVisible();
 
   // 6. Everything is back; the three copies match byte for byte; highlights cover the same words.

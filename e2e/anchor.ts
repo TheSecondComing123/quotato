@@ -159,7 +159,7 @@ export const saved = (page: Page) =>
 export async function notes(page: Page) {
   return page.evaluate(() => {
     const q = (window as unknown as Hook).quotato;
-    const sourceId = new URL(location.href).searchParams.get('s') as string;
+    const sourceId = new URL(location.href).searchParams.get('source') as string;
     return q.listNotes(q.session.doc, sourceId).map((n) => ({
       id: n.id,
       quote: n.evidence?.quote ?? '',
@@ -204,6 +204,7 @@ export async function openInReader(page: Page, pdf: string) {
   await page.getByLabel('Project title').fill('Reading');
   await page.getByRole('button', { name: 'New project' }).click();
   await expect(page.getByText('Saved', { exact: true })).toBeVisible();
+  await page.getByRole('link', { name: /^Sources/ }).click();
   await page.getByRole('button', { name: 'Add manually' }).click();
   await page.locator('form.source-form').getByLabel('Title').fill('A source');
   await page.getByRole('button', { name: 'Save source' }).click();

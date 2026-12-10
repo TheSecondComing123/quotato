@@ -6,6 +6,8 @@ Status: accepted
 
 Ids are made in the browser, so no page exists for `/p/<id>` at build time, and the PoC prerenders every page with `adapter-static` and no fallback. v1 keeps that and puts ids in the query string: `/p/?id=…`, `/p/sources/?id=…`, `/p/read/?id=…&source=…`, and so on. Every path is a prerendered page, so a hard reload or a pasted link works on any static host with no rewrite rule.
 
+Every page is a folder with an `index.html` (`trailingSlash = 'always'`). Pages named `p.html` and `p/sources.html` would clash with the `p/` folder on GitHub Pages, and a static host serves a folder's `index.html` for `/p/` and redirects `/p` to it with the query kept. The e2e suite checks reload and direct open against `python3 -m http.server` on the build, which does no more than that.
+
 The other option was one fallback page served for every path. It needs a rewrite on the host, and the host isn't chosen yet (VD12): Cloudflare Pages and Netlify each configure it their own way, and GitHub Pages can only do it through `404.html`, which answers with a 404 status. Query ids also give V8's service worker a fixed list of pages to precache. The cost is a less tidy URL.
 
 ## Tokens and fonts
@@ -20,6 +22,15 @@ The other option was one fallback page served for every path. It needs a rewrite
 ## The style gate
 
 `stylelint.config.mjs` uses built-in rules only (ui-plan.md, Keeping it consistent). The escape hatch is `/* stylelint-disable-next-line -- raw: <why> */`: one comment exempts the next line from every rule, and `reportDescriptionlessDisables` fails a disable with no reason. `tokens.test.ts` lints a broken sample for each rule, so a loosened rule fails a test, and checks every contrast pair in ui-plan.md's Highlighter palette against `tokens.json`. The generated `tokens.css` is the one file the gate skips, and Biome skips both CSS files (it would reflow `bundle.css` out of the design system's layout).
+
+## Shell, questions and checks
+
+- The project route's layout (`routes/p/+layout.svelte`) owns the `ProjectSession` and hands it to pages through context, so one tab holds one Web Lock however many pages it visits. The R9 banner lives there too.
+- Questions are a `questions` map in the doc, at most 8. Each takes the lowest colour slot (1 to 8) no live question holds; slots 1 to 3 have the design system's tints and 4 to 8 are neutral until it gives them colours.
+- A note's `questions` map holds `{ order, filedAt }` per question, and `primaryQuestionId` names one of them. Backup import checks that every filed question exists, but not that the primary is one of the filed: two devices merging can leave it pointing at a question the other unfiled. Nothing shows the primary yet; V5's question rules settle that case.
+- `order` on notes, sources and questions is read as the id when absent, so PoC docs need no migration.
+- Checks run in `checks.worker` through the same `rpc` as the other workers.
+- The design system's Card is a class, not a component. The project menu lists projects and "All projects" only; settings and the project search wait for the palette.
 
 ## New packages (approved 2026-12-10)
 
