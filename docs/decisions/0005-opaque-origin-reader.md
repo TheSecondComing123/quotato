@@ -130,3 +130,11 @@ Result: 4x passes (worst 117 ms, under 200). 6x fails the bar in 1 of 3 runs (21
 - Reader checks pass: opaque origin (`self.origin` null; parent, `localStorage` and cookies throw), real worker on every file, CMaps, standard font and `openjpeg.wasm` fetched, CJK text `Hello ASCII\n日本語テスト`.
 - A real mouse drag in the frame gave a selection with `"valid":true`.
 - 288 pages, all rendered at once: two runs finished, worst app lateness 773 ms and 146 ms. Later runs in the same automated window hung, so there is no third number. The 773 ms run fails the 200 ms bar in all-pages mode; M3 renders only visible pages and must rerun this probe in Safari.
+
+## Safari 27.2, M3 reader in the app (safaridriver, 2026-12-09)
+
+- The app's reader (M3, visible pages only) opened the 288-page book and scrolled to page 288 in two runs. The lateness probe recorded nothing in those runs (it was injected before the read page loaded).
+- With the probe fixed, the next runs hung: one had no reader after 90 s, one stopped answering WebDriver and left Safari attached to a dead session, so no lateness number was taken. This repeats the spike's "later runs hung" note. Whether it is the automation window or the reader is unknown; it needs a by-hand check.
+- The Joule PDF opened, a real mouse drag captured a note, and the highlight redrew after a backup restore (`docs/poc-result.md`, "Real Safari run").
+
+Status stays proposed until Safari lateness is measured.

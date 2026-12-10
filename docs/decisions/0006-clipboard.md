@@ -58,3 +58,7 @@ Keep the S1f design: call `navigator.clipboard.write` synchronously in the click
 
 - Delay 50 ms: the write succeeded and the system clipboard (read with `pbpaste` and AppleScript) held both `text/plain` and `text/html`.
 - Delay 3000 ms: inconclusive. The automated click did not register in that run, so the long-delay path is still unchecked in real Safari; M1's copy test covers it.
+
+## Safari 27.2, the app (safaridriver, 2026-12-09)
+
+A real click on "Copy with citation" in the app (cite worker render, short delay) put both `text/plain` and `text/html` on the system clipboard, with the title in `<i>`, before and after a backup restore. The 3000 ms path is still unchecked, so Status stays proposed.
