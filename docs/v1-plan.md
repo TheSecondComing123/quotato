@@ -1,6 +1,6 @@
 # Quotato v1: build plan
 
-Status: draft, Codex rounds 1 and 2 applied · Updated 2026-12-10 · Starts after review; the PoC's last open check (a Chromebook run) is task I0.1
+Status: accepted 2026-12-10 at 280 h, after two Codex review rounds · Not started; the PoC's last open check (a Chromebook run) is task I0.1
 
 - Product scope: [Quotato: Concept & v1](https://claude.ai/artifact/MepzpR2qPuBdYmGfi5ZRiF), the v1 Must and Should columns
 - Screens: [ui-plan.md](ui-plan.md). This plan schedules its ten build steps and doesn't repeat them; where a milestone says "UI step N", the detail is there
@@ -27,7 +27,7 @@ v1 ships the capture-to-bibliography loop to real students: paste or import a so
 | P | Pilot with outside students | owner | outcome goals |
 | | **Total** | **280 h** | |
 
-The owner asked for about 250 h. Two rounds of review added work the design already required (safe merge, autosave correctness, re-anchoring, indirect citations, backup size limits), which brings the sum to 280 h. The checkpoint re-estimates the rest; any cut goes back to the owner (VD1).
+The owner asked for about 250 h. Two rounds of review added work the design already required (safe merge, autosave correctness, re-anchoring, indirect citations, backup size limits), which brings the sum to 280 h. The owner accepted 280 h on 2026-12-10. The checkpoint re-estimates the rest; any cut goes back to the owner (VD1).
 
 ## Working rules
 
@@ -234,7 +234,7 @@ From the research, the owner's answers and Codex review on 2026-12-10. Each beco
 
 | ID | Decision | Why |
 | --- | --- | --- |
-| VD1 | The owner asked for about 250 h covering the Musts and every Should item. The plan sums to 280 h after review; the checkpoint re-estimates, and any cut is the owner's call | The concept doc says v1 ships when its Musts pass, not on a date; review found design requirements the first draft left out |
+| VD1 | The owner asked for about 250 h covering the Musts and every Should item. The plan sums to 280 h after review, and the owner accepted that on 2026-12-10; the checkpoint re-estimates, and any cut is the owner's call | The concept doc says v1 ships when its Musts pass, not on a date; review found design requirements the first draft left out |
 | VD2 | URL lookup is self-hosted in v1: Zotero's translation-server built from a pinned commit behind Smokescreen. Not the Docker Hub image (January 2025, before upstream's November 2026 redirect and rebinding checks). Not Wikimedia's Citoid: its rate limits are unpublished and its terms don't cover a third-party app | Most student sources are web pages; translation-server is maintained (commits this week), AGPL-3.0 like Quotato, and run unmodified as its own service. Smokescreen is maintained (v1.0.1, MIT) and stays the second SSRF layer |
 | VD3 | Teacher handoff in v1 is a printed PDF through `window.print()`; the read-only link waits for v1.1 sync. A JS PDF library (pdfmake) only if teachers need page numbers from Safari or Firefox | Owner's call; CSS paged media works in all three engines (Safari since 18.2), margin boxes only in Chrome |
 | VD4 | Chicago 17 stays the NHD default until I0.1 shows NHD's 2026–27 rules name the 18th; Chicago 18 ships as an option either way | NHD's booklet followed the 17th (PoC D14); the CSL repo's unsuffixed Chicago file is now the 18th, so the edition is a choice, not a lag |
