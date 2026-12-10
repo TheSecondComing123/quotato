@@ -1,0 +1,221 @@
+{
+  "about": "RIS and BibTeX files as their exporter wrote them, each with the fields a correct import must give (CSL-JSON; issued to the precision the file has) and the MLA 9 entry those fields render to. Plan I0.5. The PoC’s recorded Crossref JSON for the same DOIs is in recorded/, and their entries match golden/derived.json. Exports from NoodleTools, Zotero, ZoteroBib, EBSCO, JSTOR, ProQuest and Gale are still to come: the database ones need a school login (owner task), JSTOR’s export answers curl with a bot check, and the Zotero ones wait for the owner’s OK to install Zotero or export from zbib.org. `page` isn’t pinned here: the files write 84-103 (RIS) and 84–103 (BibTeX), and both must render as the entry shows.",
+  "cases": [
+    {
+      "id": "crossref-cj-ris",
+      "file": "crossref-10.1353_cj.2011.0009.ris",
+      "format": "ris",
+      "origin": "doi.org content negotiation (Accept: application/x-research-info-systems or application/x-bibtex), Crossref’s own export, fetched 2026-12-10",
+      "expected": {
+        "fields": {
+          "author": [
+            {
+              "family": "Frost",
+              "given": "Jennifer"
+            }
+          ],
+          "title": "Hollywood Gossip as Public Sphere: Hedda Hopper, Reader-Respondents, and the Red Scare, 1947–1965",
+          "container-title": "Cinema Journal",
+          "issued": {
+            "date-parts": [
+              [
+                2011,
+                12
+              ]
+            ]
+          },
+          "DOI": "10.1353/cj.2011.0009",
+          "volume": "50",
+          "issue": "2",
+          "ISSN": [
+            "1527-2087"
+          ]
+        },
+        "mla9": "Frost, Jennifer. “Hollywood Gossip as Public Sphere: Hedda Hopper, Reader-Respondents, and the Red Scare, 1947–1965.” <i>Cinema Journal</i>, vol. 50, no. 2, Dec. 2011, pp. 84–103, https://doi.org/10.1353/cj.2011.0009."
+      }
+    },
+    {
+      "id": "crossref-cj-bib",
+      "file": "crossref-10.1353_cj.2011.0009.bib",
+      "format": "bibtex",
+      "origin": "doi.org content negotiation (Accept: application/x-research-info-systems or application/x-bibtex), Crossref’s own export, fetched 2026-12-10",
+      "expected": {
+        "fields": {
+          "author": [
+            {
+              "family": "Frost",
+              "given": "Jennifer"
+            }
+          ],
+          "title": "Hollywood Gossip as Public Sphere: Hedda Hopper, Reader-Respondents, and the Red Scare, 1947–1965",
+          "container-title": "Cinema Journal",
+          "issued": {
+            "date-parts": [
+              [
+                2011,
+                12
+              ]
+            ]
+          },
+          "DOI": "10.1353/cj.2011.0009",
+          "volume": "50",
+          "issue": "2",
+          "ISSN": [
+            "1527-2087"
+          ]
+        },
+        "mla9": "Frost, Jennifer. “Hollywood Gossip as Public Sphere: Hedda Hopper, Reader-Respondents, and the Red Scare, 1947–1965.” <i>Cinema Journal</i>, vol. 50, no. 2, Dec. 2011, pp. 84–103, https://doi.org/10.1353/cj.2011.0009."
+      }
+    },
+    {
+      "id": "crossref-pontikes-ris",
+      "file": "crossref-10.1177_0003122410368929.ris",
+      "format": "ris",
+      "origin": "doi.org content negotiation (Accept: application/x-research-info-systems or application/x-bibtex), Crossref’s own export, fetched 2026-12-10",
+      "expected": {
+        "fields": {
+          "author": [
+            {
+              "family": "Pontikes",
+              "given": "Elizabeth"
+            },
+            {
+              "family": "Negro",
+              "given": "Giacomo"
+            },
+            {
+              "family": "Rao",
+              "given": "Hayagreeva"
+            }
+          ],
+          "title": "Stained Red",
+          "container-title": "American Sociological Review",
+          "issued": {
+            "date-parts": [
+              [
+                2010,
+                6
+              ]
+            ]
+          },
+          "DOI": "10.1177/0003122410368929",
+          "volume": "75",
+          "issue": "3",
+          "ISSN": [
+            "0003-1224",
+            "1939-8271"
+          ]
+        },
+        "mla9": "Pontikes, Elizabeth, et al. “Stained Red.” <i>American Sociological Review</i>, vol. 75, no. 3, June 2010, pp. 456–78, https://doi.org/10.1177/0003122410368929."
+      },
+      "why": "Crossref’s RIS has only the main title (TI  - Stained Red); its BibTeX has the subtitle. Imported as written: the export is what’s wrong, and the student sees it in the review queue."
+    },
+    {
+      "id": "crossref-pontikes-bib",
+      "file": "crossref-10.1177_0003122410368929.bib",
+      "format": "bibtex",
+      "origin": "doi.org content negotiation (Accept: application/x-research-info-systems or application/x-bibtex), Crossref’s own export, fetched 2026-12-10",
+      "expected": {
+        "fields": {
+          "author": [
+            {
+              "family": "Pontikes",
+              "given": "Elizabeth"
+            },
+            {
+              "family": "Negro",
+              "given": "Giacomo"
+            },
+            {
+              "family": "Rao",
+              "given": "Hayagreeva"
+            }
+          ],
+          "title": "Stained Red: A Study of Stigma by Association to Blacklisted Artists during the “Red Scare” in Hollywood, 1945 to 1960",
+          "container-title": "American Sociological Review",
+          "issued": {
+            "date-parts": [
+              [
+                2010,
+                6
+              ]
+            ]
+          },
+          "DOI": "10.1177/0003122410368929",
+          "volume": "75",
+          "issue": "3",
+          "ISSN": [
+            "1939-8271"
+          ]
+        },
+        "mla9": "Pontikes, Elizabeth, et al. “Stained Red: A Study of Stigma by Association to Blacklisted Artists during the ‘Red Scare’ in Hollywood, 1945 to 1960.” <i>American Sociological Review</i>, vol. 75, no. 3, June 2010, pp. 456–78, https://doi.org/10.1177/0003122410368929."
+      }
+    },
+    {
+      "id": "crossref-schrecker-ris",
+      "file": "crossref-10.1353_sor.2004.0067.ris",
+      "format": "ris",
+      "origin": "doi.org content negotiation (Accept: application/x-research-info-systems or application/x-bibtex), Crossref’s own export, fetched 2026-12-10",
+      "expected": {
+        "fields": {
+          "author": [
+            {
+              "family": "Schrecker",
+              "given": "Ellen"
+            }
+          ],
+          "title": "McCarthyism: Political Repression and the Fear of Communism",
+          "container-title": "Social Research: An International Quarterly",
+          "issued": {
+            "date-parts": [
+              [
+                2004,
+                12
+              ]
+            ]
+          },
+          "DOI": "10.1353/sor.2004.0067",
+          "volume": "71",
+          "issue": "4",
+          "ISSN": [
+            "1944-768X"
+          ]
+        },
+        "mla9": "Schrecker, Ellen. “McCarthyism: Political Repression and the Fear of Communism.” <i>Social Research: An International Quarterly</i>, vol. 71, no. 4, Dec. 2004, pp. 1041–86, https://doi.org/10.1353/sor.2004.0067."
+      }
+    },
+    {
+      "id": "crossref-schrecker-bib",
+      "file": "crossref-10.1353_sor.2004.0067.bib",
+      "format": "bibtex",
+      "origin": "doi.org content negotiation (Accept: application/x-research-info-systems or application/x-bibtex), Crossref’s own export, fetched 2026-12-10",
+      "expected": {
+        "fields": {
+          "author": [
+            {
+              "family": "Schrecker",
+              "given": "Ellen"
+            }
+          ],
+          "title": "McCarthyism: Political Repression and the Fear of Communism",
+          "container-title": "Social Research: An International Quarterly",
+          "issued": {
+            "date-parts": [
+              [
+                2004,
+                12
+              ]
+            ]
+          },
+          "DOI": "10.1353/sor.2004.0067",
+          "volume": "71",
+          "issue": "4",
+          "ISSN": [
+            "1944-768X"
+          ]
+        },
+        "mla9": "Schrecker, Ellen. “McCarthyism: Political Repression and the Fear of Communism.” <i>Social Research: An International Quarterly</i>, vol. 71, no. 4, Dec. 2004, pp. 1041–86, https://doi.org/10.1353/sor.2004.0067."
+      }
+    }
+  ]
+}

@@ -72,6 +72,15 @@ The fixtures for v1’s next six checks and for Q001 on the new kinds (plan I0.4
 - `q001-v1.json` (26 / 30): every v1 golden input as a valid case in MLA 9, Chicago 17 and Chicago 18, and one field removed from each; one case shows Chicago 18 no longer needs the place of publication.
 - `holdout-labels.json`: the new codes’ labels on the PoC holdout’s entries, kept apart from the holdout files. Three real Q008 entries; everything else expects none of the new codes.
 
+## imports/
+
+Import fixtures (plan I0.5), frozen before V3 builds import:
+
+- `crossref-*.ris` and `crossref-*.bib`: Crossref’s own RIS and BibTeX for three golden DOIs, byte for byte as doi.org served them on 2026-12-10 (the BibTeX starts with a space). `files.json` gives each file’s expected fields and MLA 9 entry. Crossref’s RIS for Pontikes carries only the main title, so its expected entry has it too.
+- `paste-mla9.json` (18 entries) and `paste-chicago17.json` (22): a pasted Works Cited and Bibliography built from the goldens, as HTML and as plain text, with each entry’s expected fields.
+
+Still to come: the NoodleTools, EBSCO, JSTOR, ProQuest and Gale exports (school login, owner task) and the Zotero and ZoteroBib ones.
+
 ## passages.json
 
 120 anchoring passages, 20 per fixture PDF, picked with poppler's `pdftotext` (not Quotato's pipeline). 39 cross a hyphenated line break. Method and rules are in the file's `about`.
