@@ -122,3 +122,38 @@ test('a full disk shows a message', async ({ page }) => {
   });
   await expect(page.getByRole('alert')).toContainText('out of storage space');
 });
+
+test('a write the browser refuses shows Not saved, and Try again stores it and every change after', async ({
+  page,
+}) => {
+  await page.goto(projectUrl);
+  await addSource(page, 'Before');
+  // The next IndexedDB add aborts its transaction, as a full disk does.
+  await page.evaluate(() => {
+    const add = IDBObjectStore.prototype.add;
+    IDBObjectStore.prototype.add = function (this: IDBObjectStore, ...args: Parameters<IDBObjectStore['add']>) {
+      IDBObjectStore.prototype.add = add;
+      const req = add.apply(this, args);
+      this.transaction.abort();
+      return req;
+    };
+  });
+  await page.getByRole('button', { name: 'Add manually' }).click();
+  await page.getByLabel('Title', { exact: true }).fill('Refused');
+  await page.getByRole('button', { name: 'Save source' }).click();
+  const alert = page.getByRole('alert').filter({ hasText: 'Not saved' });
+  await expect(alert).toBeVisible();
+  await expect(page.getByText('Saved', { exact: true })).toHaveCount(0);
+
+  // A later write goes through, but builds on the refused one, so the warning stays until Try again.
+  await page.getByRole('button', { name: 'Add manually' }).click();
+  await page.getByLabel('Title', { exact: true }).fill('After');
+  await page.getByRole('button', { name: 'Save source' }).click();
+  await expect(page.locator('li[data-source] h3').filter({ hasText: 'After' })).toBeVisible();
+  await expect(alert).toBeVisible();
+
+  await alert.getByRole('button', { name: 'Try again' }).click();
+  await expect(page.getByText('Saved', { exact: true })).toBeVisible();
+  await page.reload();
+  await expect(page.locator('li[data-source] h3')).toHaveText(['Before', 'Refused', 'After']);
+});

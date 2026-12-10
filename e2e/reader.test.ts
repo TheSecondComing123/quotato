@@ -94,8 +94,12 @@ test('a second, read-only tab still draws saved highlights', async ({ page }) =>
   await saved(page);
   const second = await page.context().newPage();
   await second.goto(page.url());
-  await readerReady(second); // `off` is set before the text check ends, so wait for the highlight itself
-  await frameOf(second).waitForSelector(`.page[data-page="1"] .hl[data-note="${note.id}"]`);
+  // `off` is set before the frame even exists, so wait for the highlight itself.
+  await second
+    .frameLocator('iframe.reader-frame')
+    .locator(`.page[data-page="1"] .hl[data-note="${note.id}"]`)
+    .first()
+    .waitFor({ timeout: 30_000 });
   expect(await readerReady(second)).toEqual({ pages: 6, off: 'readOnly' });
 });
 
