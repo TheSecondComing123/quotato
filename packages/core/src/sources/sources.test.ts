@@ -180,6 +180,11 @@ describe('ingest', () => {
     expect(r.ok && r.value.csl['title-short']).toBe('<i>Gone</i>');
   });
 
+  it('a date range keeps both ends at one precision (citeproc refuses mixed)', () => {
+    const r = ingest({ id: 'x', type: 'article-journal', issued: { 'date-parts': [[2020], [2021, 3]] } }, 'crossref');
+    expect(r.ok && r.value.csl.issued).toEqual({ 'date-parts': [[2020], [2021]] });
+  });
+
   it('sanitizes every string, names and dates included', () => {
     const r = ingest(
       {

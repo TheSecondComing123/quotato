@@ -140,7 +140,11 @@ function lookupRules(csl: Omit<CslItem, 'id'>): Omit<CslItem, 'id'> {
   // N6: books and chapters cite the year; everything else up to the month.
   const issued = csl.issued as CslDate | undefined;
   if (issued?.['date-parts']) {
-    const keep = csl.type === 'book' || csl.type === 'chapter' ? 1 : 2;
+    // A range's two ends at one precision too: citeproc refuses [[2020], [2021, 3]].
+    const keep = Math.min(
+      csl.type === 'book' || csl.type === 'chapter' ? 1 : 2,
+      ...issued['date-parts'].map((p) => p.length),
+    );
     issued['date-parts'] = issued['date-parts'].map((p) => p.slice(0, keep));
   }
   return csl;

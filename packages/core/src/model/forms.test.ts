@@ -4,7 +4,7 @@ import chicago17 from '../../../fixtures/golden/chicago17.json';
 import mla9 from '../../../fixtures/golden/mla9.json';
 import { createCiter, type Locator, type Mode } from '../cite/render';
 import { detect } from '../sources/detect';
-import { sanitize } from '../sources/sanitize';
+import { sanitize, unescapeText } from '../sources/sanitize';
 import { emptyForm, type FormFields, type FormKind, formToCsl, saveForm, sourceToForm } from './forms';
 import type { CslItem, StyleId } from './types';
 import { createSource, readSource } from './ydoc';
@@ -236,14 +236,21 @@ describe('saveForm', () => {
     expect(csl['title-short']).toBe('<i>Gone</i>');
   });
 
-  it('keeps the DOI as detected for identity and escapes it only in CSL', () => {
-    const doi = '10.1002/(SICI)1097-4636(199706)35:4<417::AID-JBM1>3.0.CO;2-K';
-    const doc = new Y.Doc();
-    const id = saveForm(doc, { ...emptyForm('article-journal'), title: 'T', doi });
-    const s = readSource(doc, id);
-    expect(s?.ids.doi).toBe(detect(doi)?.value);
-    expect(s?.csl.DOI).toBe(sanitize(s?.csl.DOI as string));
-    expect(s?.csl.DOI).toContain('&lt;417');
+  it('keeps the DOI as detected for identity and escapes all of it in CSL', () => {
+    for (const doi of ['10.1002/(SICI)1097-4636(199706)35:4<417::AID-JBM1>3.0.CO;2-K', '10.1000/example<part>']) {
+      const doc = new Y.Doc();
+      const id = saveForm(doc, { ...emptyForm('article-journal'), title: 'T', doi });
+      const s = readSource(doc, id);
+      expect(s?.ids.doi).toBe(detect(doi)?.value);
+      expect(s?.csl.DOI).toBe(sanitize(s?.csl.DOI as string));
+      expect(unescapeText(s?.csl.DOI as string)).toBe(detect(doi)?.value);
+    }
+  });
+
+  it('a day that isn’t a whole number is left out, as a year is', () => {
+    const f = { ...emptyForm('interview'), people: [p('Matthew', 'Johnson')], year: '2012', month: '5' };
+    expect(formToCsl({ ...f, day: '12th' }).issued).toEqual({ 'date-parts': [[2012, 5]] });
+    expect(formToCsl({ ...f, day: '1' }).issued).toEqual({ 'date-parts': [[2012, 5, 1]] });
   });
 
   it('a single name is a literal', () => {

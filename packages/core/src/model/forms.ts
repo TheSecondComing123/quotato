@@ -1,6 +1,6 @@
 import type * as Y from 'yjs';
 import { detect } from '../sources/detect';
-import { sanitize, unescapeText } from '../sources/sanitize';
+import { escapeText, sanitize, unescapeText } from '../sources/sanitize';
 import type { CslItem, ID, Origin, Source } from './types';
 import { createSource, setCsl, setSourceFields, USER } from './ydoc';
 
@@ -91,7 +91,8 @@ function issued(f: FormFields) {
   const parts = [y];
   if (f.month) {
     parts.push(Number(f.month));
-    if (f.day.trim()) parts.push(Number(f.day));
+    const d = Number(f.day); // as the year: text that isn't a whole number isn't a date part
+    if (f.day.trim() && Number.isInteger(d)) parts.push(d);
   }
   return { 'date-parts': [parts] };
 }
@@ -124,7 +125,7 @@ export function formToCsl(f: FormFields): Record<(typeof OWNED)[number], unknown
       'container-title': t(f.container),
       issue: t(f.issue),
       page: t(f.pages),
-      DOI: doi?.kind === 'doi' ? sanitize(doi.value) : undefined,
+      DOI: doi?.kind === 'doi' ? escapeText(doi.value) : undefined, // an identifier is text, never markup
     });
   }
   return csl;
