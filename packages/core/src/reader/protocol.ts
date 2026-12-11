@@ -27,11 +27,18 @@ export type FromReader =
   | { type: 'ready' }
   | { type: 'asset-req'; id: number; kind: AssetKind; filename: string }
   | { type: 'pages'; pages: string[]; complete: boolean }
-  | { type: 'selection'; page: number; start: number; end: number; exact: string; prefix: string; suffix: string }
+  // In reading order; more than one range when the passage crosses a column break the content order interleaves.
+  | { type: 'selection'; page: number; ranges: Range[]; exact: string; prefix: string; suffix: string }
   | { type: 'key'; key: 'Enter' } // the frame has focus while reading; only these keys are forwarded
   | { type: 'error'; message: string };
 
+export interface Range {
+  start: number; // canonical offsets
+  end: number;
+}
+
 export const MAX_QUOTE = 5000;
+const MAX_RANGES = 500;
 export const MAX_PAGES = 10_000;
 const MAX_PAGE_TEXT = 1_000_000;
 const MAX_MESSAGE = 2000;
@@ -65,18 +72,19 @@ export function parseFromReader(m: unknown): FromReader | null {
         : null;
     case 'selection':
       return int(m.page, 1, MAX_PAGES) &&
-        int(m.start, 0, MAX_PAGE_TEXT) &&
-        int(m.end, 1, MAX_PAGE_TEXT) &&
-        m.start < m.end &&
-        m.end - m.start <= MAX_QUOTE &&
+        Array.isArray(m.ranges) &&
+        m.ranges.length >= 1 &&
+        m.ranges.length <= MAX_RANGES &&
+        m.ranges.every(
+          (r) => isObj(r) && int(r.start, 0, MAX_PAGE_TEXT) && int(r.end, 1, MAX_PAGE_TEXT) && r.start < r.end,
+        ) &&
         str(m.exact, MAX_QUOTE) &&
         str(m.prefix, 32) &&
         str(m.suffix, 32)
         ? {
             type: 'selection',
             page: m.page,
-            start: m.start,
-            end: m.end,
+            ranges: (m.ranges as Range[]).map(({ start, end }) => ({ start, end })),
             exact: m.exact,
             prefix: m.prefix,
             suffix: m.suffix,
@@ -91,13 +99,16 @@ export function parseFromReader(m: unknown): FromReader | null {
   }
 }
 
-// The quote and its context must be exactly the stored canonical text at those offsets (R7).
+// The quote and its context must be exactly the stored canonical text at those offsets (R7): each range's
+// text, joined by line ends, and the context around the first and last.
 export function checkSelection(s: Extract<FromReader, { type: 'selection' }>, pages: string[]): boolean {
   const t = pages[s.page - 1];
-  if (t === undefined || s.end > t.length) return false;
+  const first = s.ranges[0];
+  const last = s.ranges.at(-1);
+  if (t === undefined || !first || !last || s.ranges.some((r) => r.end > t.length)) return false;
   return (
-    t.slice(s.start, s.end) === s.exact &&
-    t.slice(Math.max(0, s.start - 32), s.start) === s.prefix &&
-    t.slice(s.end, s.end + 32) === s.suffix
+    s.ranges.map((r) => t.slice(r.start, r.end)).join('\n') === s.exact &&
+    t.slice(Math.max(0, first.start - 32), first.start) === s.prefix &&
+    t.slice(last.end, last.end + 32) === s.suffix
   );
 }

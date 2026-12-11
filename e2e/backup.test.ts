@@ -1,7 +1,16 @@
 import { readFileSync } from 'node:fs';
 import { expect, type Page, test } from '@playwright/test';
 import { strToU8, zipSync } from 'fflate';
-import { coverage, frameOf, openInReader, readerReady, saved, saveSelection, selectQuote } from './anchor';
+import {
+  coverage,
+  frameOf,
+  matchesQuote,
+  openInReader,
+  readerReady,
+  saved,
+  saveSelection,
+  selectQuote,
+} from './anchor';
 import { addByHand, attach, panel, titles } from './sources';
 
 type Passage = { pdf: string; page: number; quote: string };
@@ -183,5 +192,99 @@ test('a restore whose database can’t be written rolls back and says so', async
   const after = await stored(b);
   expect(after.names.filter((n) => n?.startsWith('quotato:') && n !== quick)).toEqual([]);
   expect(after.keys).toEqual([]);
+  await fresh.close();
+});
+
+// VD8: the content stream interleaves the columns line by line (L1 R1 L2 R2 ...); see packages/fixtures/README.md.
+const TWO_COLUMNS = 'packages/fixtures/pdfs/two-columns-interleaved.pdf';
+const ACROSS = [
+  'who follow one river for a term',
+  'learn to read a landscape like a page.',
+  'The same habit helps with any source. A',
+  'letter, a census sheet',
+];
+
+// Every line of the passage is highlighted, and nothing outside it.
+async function redrawn(page: Page, id: string) {
+  const frame = frameOf(page);
+  const words: { left: number; top: number; right: number; bottom: number }[] = [];
+  for (const line of ACROSS) {
+    expect((await coverage(frame, 1, line, id)).cover, line).toBeGreaterThanOrEqual(0.9);
+    words.push(
+      ...(await frame.evaluate(() =>
+        [...(window as unknown as { harnessRange: Range }).harnessRange.getClientRects()].map((r) => r.toJSON()),
+      )),
+    );
+  }
+  const marks = await frame.evaluate(
+    (id) => [...document.querySelectorAll(`.hl[data-note="${id}"]`)].map((e) => e.getBoundingClientRect().toJSON()),
+    id,
+  );
+  const inside = (m: (typeof words)[0]) =>
+    words.some((w) => {
+      const [x, y] = [(m.left + m.right) / 2, (m.top + m.bottom) / 2];
+      return x >= w.left - 1 && x <= w.right + 1 && y >= w.top - 1 && y <= w.bottom + 1;
+    });
+  expect(marks.length).toBeGreaterThan(0);
+  expect(marks.filter((m) => !inside(m))).toEqual([]);
+}
+
+test('a drag across a column break the content order interleaves takes the passage in reading order, and redraws over it after reload and restore', async ({
+  page,
+  browser,
+}) => {
+  expect(await openInReader(page, TWO_COLUMNS)).toEqual({ pages: 1 });
+  const frame = frameOf(page);
+  await frame.waitForSelector('.textLayer span[role="presentation"]');
+  // A point in the reader as page coordinates: the start of `word` inside the line that holds it.
+  const box = await page.locator('iframe.reader-frame').boundingBox();
+  const at = async (line: string, word: string, end = false) => {
+    const p = await frame.evaluate(
+      ({ line, word, end }) => {
+        const span = [...document.querySelectorAll('.textLayer span')].find((s) => s.textContent === line);
+        const text = span?.firstChild as Text;
+        const r = document.createRange();
+        const i = line.indexOf(word) + (end ? word.length : 0);
+        r.setStart(text, end ? i - 1 : i);
+        r.setEnd(text, end ? i : i + 1);
+        const b = r.getBoundingClientRect();
+        return { x: end ? b.right + 1 : b.left + 0.5, y: b.top + b.height / 2 };
+      },
+      { line, word, end },
+    );
+    return { x: (box?.x ?? 0) + p.x, y: (box?.y ?? 0) + p.y };
+  };
+  const from = await at('Students who follow one river for a term', 'who');
+  const to = await at('letter, a census sheet or a speech has a', 'sheet', true);
+  await page.mouse.move(from.x, from.y);
+  await page.mouse.down();
+  await page.mouse.move(to.x, to.y, { steps: 12 });
+  await page.mouse.up();
+  // The selection sent after the mouse comes up, not one from mid-drag.
+  await expect(page.getByRole('region', { name: 'Selected text' }).locator('blockquote')).toContainText('census sheet');
+  const note = await saveSelection(page);
+  expect(matchesQuote(note.quote, ACROSS.join(' ')), note.quote).toBe(true);
+
+  await saved(page);
+  await page.reload();
+  expect(await readerReady(page)).toEqual({ pages: 1 });
+  await redrawn(page, note.id);
+
+  await page.getByRole('link', { name: /^Sources/ }).click();
+  await expect(page.getByText('Saved', { exact: true })).toBeVisible();
+  const [download] = await Promise.all([
+    page.waitForEvent('download'),
+    page.getByRole('button', { name: 'Back up' }).click(),
+  ]);
+  const fresh = await browser.newContext();
+  const b = await fresh.newPage();
+  await b.goto('/');
+  await openFile(b, await download.path());
+  await expect(b.getByText('Restored “Reading”.')).toBeVisible();
+  await b.getByRole('link', { name: 'Reading' }).click();
+  await b.getByRole('link', { name: /^Sources/ }).click();
+  await panel(b).getByRole('link', { name: 'Read', exact: true }).click();
+  expect(await readerReady(b)).toEqual({ pages: 1 });
+  await redrawn(b, note.id);
   await fresh.close();
 });

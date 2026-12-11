@@ -256,7 +256,9 @@ test('a note captured with the keyboard alone, and focus back in the reader for 
   expect(first?.quote.length).toBeGreaterThan(10);
   expect(await inReader()).toBe(true);
 
-  // The next selection starts where the last one ended.
+  // The next selection starts where the last one ended. The reader collapses the saved one on the app's
+  // message, which keys pressed in the same instant can overtake; a person can't type that fast.
+  await expect.poll(() => frameOf(page).evaluate(() => getSelection()?.isCollapsed)).toBe(true);
   await page.keyboard.press('Shift+ArrowRight');
   await page.keyboard.press('Shift+ArrowRight');
   await expect(panel.locator('blockquote')).toBeVisible();

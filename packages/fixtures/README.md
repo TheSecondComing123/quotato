@@ -99,7 +99,9 @@ Still to come: the NoodleTools, EBSCO, ProQuest and Gale exports (school login, 
 
 ## pdfs/
 
-Six PDFs; source and licence for each are in `LICENSES.md`.
+Seven PDFs; source and licence for each are in `LICENSES.md`.
+
+`two-columns-interleaved.pdf` (v1 plan V4, VD8) was written by hand on 2026-12-10: one page, a title across both columns, then two columns of eight lines whose content stream alternates left and right line by line, so content order interleaves them. Helvetica, no embedded font. Its frozen passage, which crosses the column break, is `ACROSS` in `e2e/backup.test.ts`.
 
 ## Crossref contact address
 

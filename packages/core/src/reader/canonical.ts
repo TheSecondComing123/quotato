@@ -6,6 +6,8 @@ export const EXTRACTOR = 1;
 export interface TextItemLike {
   str?: string;
   hasEOL?: boolean;
+  transform?: number[]; // PDF.js: [a, b, c, d, x, y], y up
+  width?: number;
 }
 
 export interface CanonicalPage {
@@ -74,18 +76,105 @@ export function itemAt(p: CanonicalPage, raw: number): { k: number; offset: numb
 
 export const CONTEXT = 32;
 
-// Canonical selection with surrounding whitespace trimmed; null when nothing but whitespace is left.
-export function selection(p: CanonicalPage, rawStart: number, rawEnd: number) {
+// Reading order (VD8), as positions of the items in `base`. PDF.js keeps content-stream order, which can
+// interleave two columns line by line. A gutter is a band of x in the middle of the text that almost no
+// item crosses: within each band between full-width lines (a title, a caption), the left column reads
+// before the right one, each in content order. No gutter: content order.
+// One column's lines nearly all cross the middle, so a gutter allows a quarter of the lines to cross it (a
+// first page's title and abstract do). Lines, not items: a line is often split into several items.
+// ponytail: two columns at most; a three-column page, or a table, reads column by column or in content order.
+export function readingOrder(items: TextItemLike[]): number[] {
+  const all = items.filter((it) => it.str !== undefined);
+  const flat = (it: TextItemLike) => {
+    const t = it.transform;
+    return !!t && Math.abs(t[1] as number) < 1e-6 && Math.abs(t[2] as number) < 1e-6 && (t[0] as number) > 0;
+  };
+  const boxes = all.map((it) => ({
+    x: it.transform?.[4] ?? 0,
+    y: it.transform?.[5] ?? 0,
+    w: flat(it) && it.str?.trim() ? (it.width ?? 0) : 0,
+  }));
+  const text = boxes.filter((b) => b.w > 0);
+  const identity = all.map((_, i) => i);
+  if (text.length < 6) return identity;
+  const lo = Math.min(...text.map((b) => b.x));
+  const span = Math.max(...text.map((b) => b.x + b.w)) - lo;
+  const cover = new Array<number>(Math.ceil(span) + 1).fill(0);
+  for (const b of text)
+    for (let i = Math.floor(b.x - lo); i < Math.ceil(b.x + b.w - lo); i++) cover[i] = (cover[i] ?? 0) + 1;
+  // The widest run of least-crossed x in the middle 40% of the text.
+  const from = Math.floor(span * 0.3);
+  const to = Math.ceil(span * 0.7);
+  const least = Math.min(...cover.slice(from, to));
+  let gutter: [number, number] | undefined;
+  for (let i = from, start = -1; i <= to; i++) {
+    if (i < to && cover[i] === least) start = start < 0 ? i : start;
+    else if (start >= 0) {
+      if (!gutter || i - start > gutter[1] - gutter[0]) gutter = [start, i];
+      start = -1;
+    }
+  }
+  if (!gutter || gutter[1] - gutter[0] < 6) return identity;
+  const g = lo + (gutter[0] + gutter[1]) / 2;
+  const left = text.filter((b) => b.x + b.w <= g).length;
+  const right = text.filter((b) => b.x >= g).length;
+  const across = [...new Set(text.filter((b) => b.x < g && b.x + b.w > g).map((b) => b.y))];
+  const lines = new Set(text.map((b) => b.y)).size;
+  if (left < text.length * 0.2 || right < text.length * 0.2 || across.length > lines * 0.25) return identity;
+  // An item with no width (a space, a line end) goes with the item before it.
+  let prev = { band: 0, col: 0 };
+  const keys = boxes.map((b) => {
+    if (b.w === 0 && prev) return prev;
+    const above = across.filter((y) => y > b.y + 0.5).length;
+    prev = b.x < g && b.x + b.w > g ? { band: above + 0.5, col: 0 } : { band: above, col: b.x < g ? 0 : 1 };
+    return prev;
+  });
+  return identity.sort(
+    (i, j) => (keys[i]?.band ?? 0) - (keys[j]?.band ?? 0) || (keys[i]?.col ?? 0) - (keys[j]?.col ?? 0) || i - j,
+  );
+}
+
+// A canonical range with surrounding whitespace trimmed; null when nothing but whitespace is left.
+function trimmed(p: CanonicalPage, rawStart: number, rawEnd: number) {
   let start = toCanon(p, rawStart, 'start');
   let end = toCanon(p, rawEnd, 'end');
   while (start < end && /\s/.test(p.text[start] as string)) start++;
   while (end > start && /\s/.test(p.text[end - 1] as string)) end--;
-  if (start >= end) return null;
+  return start < end ? { start, end } : null;
+}
+
+// The selection between two raw points, taken in reading order rather than content order: the items
+// between them in `order`, each run of them that are neighbours in content order one canonical range.
+// The quote is the ranges' text joined by line ends.
+export function selection(p: CanonicalPage, a: number, b: number, order?: number[]) {
+  const ord = order ?? p.base.map((_, i) => i);
+  const pos: number[] = [];
+  ord.forEach((k, i) => {
+    pos[k] = i;
+  });
+  const ka = itemAt(p, a).k;
+  const kb = itemAt(p, b).k;
+  const forward = ka === kb ? a <= b : (pos[ka] as number) < (pos[kb] as number);
+  const [s, e] = forward ? [a, b] : [b, a];
+  const ks = forward ? ka : kb;
+  const ke = forward ? kb : ka;
+  const raw: [number, number][] = [];
+  for (let i = pos[ks] as number; i <= (pos[ke] as number); i++) {
+    const k = ord[i] as number;
+    const from = k === ks ? s : (p.base[k] as number);
+    const to = k === ke ? e : (p.base[k + 1] ?? p.raw.length);
+    const last = raw.at(-1);
+    if (last && last[1] === from) last[1] = to;
+    else raw.push([from, to]);
+  }
+  const ranges = raw.flatMap(([x, y]) => trimmed(p, x, y) ?? []);
+  const first = ranges[0];
+  const end = ranges.at(-1);
+  if (!first || !end) return null;
   return {
-    start,
-    end,
-    exact: p.text.slice(start, end),
-    prefix: p.text.slice(Math.max(0, start - CONTEXT), start),
-    suffix: p.text.slice(end, end + CONTEXT),
+    ranges,
+    exact: ranges.map((r) => p.text.slice(r.start, r.end)).join('\n'),
+    prefix: p.text.slice(Math.max(0, first.start - CONTEXT), first.start),
+    suffix: p.text.slice(end.end, end.end + CONTEXT),
   };
 }

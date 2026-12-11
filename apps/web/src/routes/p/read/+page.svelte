@@ -73,7 +73,7 @@ function onSelection(s: Selection) {
   // R7: the quote and its context must be exactly the stored text at those offsets.
   if (!checkSelection(s, pages)) return;
   // The same selection delivered again keeps the draft, and any printed page already typed.
-  if (pending && pending.page === s.page && pending.start === s.start && pending.end === s.end) return;
+  if (pending && pending.page === s.page && JSON.stringify(pending.ranges) === JSON.stringify(s.ranges)) return;
   pending = s;
   printed = String(s.page + (ref?.pageOffset ?? 0));
 }
@@ -82,12 +82,13 @@ const highlights = (notes: Note[]): Highlight[] =>
   notes.flatMap((n) => {
     const ev = n.evidence;
     const pageSel = ev?.selectors.find((x) => x.type === 'PageSelector');
-    const pos = ev?.selectors.find((x) => x.type === 'TextPositionSelector');
     if (ev?.blob !== sha || pageSel?.type !== 'PageSelector' || pageSel.extractor !== EXTRACTOR) return [];
-    if (pos?.type !== 'TextPositionSelector') return [];
     const colour = n.primaryQuestionId && readQuestion(session.doc, n.primaryQuestionId)?.colour;
     const tone: Tone = colour && colour <= 3 ? `q${colour as 1 | 2 | 3}` : 'unsorted';
-    return [{ id: n.id, tone, page: pageSel.page, start: pos.start, end: pos.end }];
+    // One position per range: a passage across a column break has several.
+    return ev.selectors.flatMap((x) =>
+      x.type === 'TextPositionSelector' ? [{ id: n.id, tone, page: pageSel.page, start: x.start, end: x.end }] : [],
+    );
   });
 
 $effect(() => {
@@ -109,7 +110,7 @@ function save() {
         quote: s.exact,
         selectors: [
           { type: 'PageSelector', page: s.page, extractor: EXTRACTOR },
-          { type: 'TextPositionSelector', start: s.start, end: s.end },
+          ...s.ranges.map((r) => ({ type: 'TextPositionSelector' as const, start: r.start, end: r.end })),
           { type: 'TextQuoteSelector', exact: s.exact, prefix: s.prefix, suffix: s.suffix },
         ],
         locator: { label: 'page', value },

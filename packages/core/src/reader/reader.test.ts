@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { canonicalPage, itemAt, selection, toCanon, toRaw } from './canonical';
+import { canonicalPage, itemAt, readingOrder, selection, toCanon, toRaw } from './canonical';
 import { checkSelection, parseFromReader } from './protocol';
 
 describe('extractor v1b', () => {
@@ -46,8 +46,7 @@ describe('extractor v1b', () => {
     if (!p) throw new Error('no map');
     const s = selection(p, 40, 53);
     expect(s).toEqual({
-      start: 41,
-      end: 52,
+      ranges: [{ start: 41, end: 52 }],
       exact: 'hello world',
       prefix: `${'x'.repeat(31)} `,
       suffix: ` \n${'y'.repeat(30)}`,
@@ -61,8 +60,7 @@ describe('reader messages', () => {
   const sel = {
     type: 'selection',
     page: 1,
-    start: 6,
-    end: 11,
+    ranges: [{ start: 6, end: 11 }],
     exact: 'world',
     prefix: 'Hello ',
     suffix: ', this is page one.',
@@ -78,7 +76,19 @@ describe('reader messages', () => {
     ['quote differs from the text', { ...sel, exact: 'World' }],
     ['context differs', { ...sel, prefix: 'Hi ' }],
     ['page out of range', { ...sel, page: 3 }],
-    ['end past the page', { ...sel, start: 25, end: 40, exact: 'one.' }],
+    ['end past the page', { ...sel, ranges: [{ start: 25, end: 40 }], exact: 'one.' }],
+    [
+      'ranges joined other than by line ends',
+      {
+        ...sel,
+        ranges: [
+          { start: 0, end: 5 },
+          { start: 6, end: 11 },
+        ],
+        exact: 'Hello world',
+        prefix: '',
+      },
+    ],
   ])('rejects a forged selection: %s', (_, forged) => {
     const m = parseFromReader(forged);
     expect(m?.type === 'selection' && checkSelection(m, pages)).toBe(false);
@@ -86,9 +96,10 @@ describe('reader messages', () => {
 
   it.each([
     ['non-integer page', { ...sel, page: 1.5 }],
-    ['negative start', { ...sel, start: -1 }],
-    ['empty range', { ...sel, end: 6 }],
-    ['quote over 5,000 characters', { ...sel, start: 0, end: 5001, exact: 'x'.repeat(5001) }],
+    ['negative start', { ...sel, ranges: [{ start: -1, end: 11 }] }],
+    ['empty range', { ...sel, ranges: [{ start: 6, end: 6 }] }],
+    ['no ranges', { ...sel, ranges: [] }],
+    ['quote over 5,000 characters', { ...sel, ranges: [{ start: 0, end: 5001 }], exact: 'x'.repeat(5001) }],
     ['long prefix', { ...sel, prefix: 'x'.repeat(33) }],
     ['unknown type', { type: 'eval', code: '1' }],
     ['asset name with a path', { type: 'asset-req', id: 1, kind: 'cMapUrl', filename: '../secret' }],
@@ -102,5 +113,58 @@ describe('reader messages', () => {
 
   it('takes Enter from the reader', () => {
     expect(parseFromReader({ type: 'key', key: 'Enter' })).toEqual({ type: 'key', key: 'Enter' });
+  });
+});
+
+describe('two columns (VD8)', () => {
+  // Content order interleaves the columns line by line: L1 R1 L2 R2 L3 R3, each line its own item.
+  const line = (str: string, x: number, y: number) => ({
+    str,
+    hasEOL: true,
+    transform: [10, 0, 0, 10, x, y],
+    width: 200,
+  });
+  const L = ['The left column', 'reads first and', 'ends here.'];
+  const R = ['The right one', 'follows it and', 'ends the page.'];
+  const items = L.flatMap((l, i) => [line(l, 50, 700 - 12 * i), line(R[i] as string, 300, 700 - 12 * i)]);
+  const p = canonicalPage(items);
+  if (!p) throw new Error('no map');
+  const order = readingOrder(items);
+
+  it('reads the left column before the right one', () => {
+    expect(order).toEqual([0, 2, 4, 1, 3, 5]);
+  });
+
+  it('keeps content order when there is one column', () => {
+    const one = [0, 1, 2, 3, 4, 5, 6].map((i) => line(`line ${i}`, 50, 700 - 12 * i));
+    expect(readingOrder(one)).toEqual([0, 1, 2, 3, 4, 5, 6]);
+  });
+
+  it('puts a full-width line between the bands above and below it', () => {
+    const wide = { str: 'A title across both', hasEOL: true, transform: [10, 0, 0, 10, 50, 730], width: 450 };
+    const foot = { str: 'A footnote across both', hasEOL: true, transform: [10, 0, 0, 10, 50, 600], width: 450 };
+    const cols = [0, 1, 2, 3, 4, 5, 6, 7].flatMap((i) => [
+      line(`left ${i}`, 50, 700 - 12 * i),
+      line(`right ${i}`, 300, 700 - 12 * i),
+    ]);
+    const left = cols.map((_, i) => i).filter((i) => i % 2 === 0);
+    const right = cols.map((_, i) => i).filter((i) => i % 2 === 1);
+    expect(readingOrder([...cols, wide, foot])).toEqual([16, ...left, ...right, 17]);
+  });
+
+  it('a drag across the column break takes the passage in reading order, either way round', () => {
+    const at = (k: number, off: number) => (p.base[k] as number) + off;
+    // From "first" in L2 to "follows" in R2: L2 (from "first"), L3, R1, R2 (to "follows").
+    const s = selection(p, at(2, 'reads '.length), at(3, 'follows'.length), order);
+    expect(s?.exact).toBe('first and\nends here.\nThe right one\nfollows');
+    expect(selection(p, at(3, 'follows'.length), at(2, 'reads '.length), order)).toEqual(s);
+    expect(s?.ranges.map((r) => p.text.slice(r.start, r.end))).toEqual([
+      'first and',
+      'ends here.',
+      'The right one',
+      'follows',
+    ]);
+    // Content order drops the left column's last line and the right column's first.
+    expect(selection(p, at(2, 'reads '.length), at(3, 'follows'.length))?.exact).toBe('first and\nfollows');
   });
 });

@@ -3,6 +3,7 @@ import {
   type CanonicalPage,
   canonicalPage,
   itemAt,
+  readingOrder,
   selection,
   type TextItemLike,
   toRaw,
@@ -28,6 +29,7 @@ interface PageState {
   viewport: pdfjs.PageViewport;
   content: Content;
   canon: CanonicalPage | null; // null: no exact offset map, so no capture or drawing on this page
+  order: number[]; // the items in reading order
   rendered: boolean;
   gen: number; // bumps on every render and unrender, so a late render of an evicted page stops
   canvas?: HTMLCanvasElement;
@@ -90,7 +92,7 @@ async function open(data: ArrayBuffer) {
     const raw = items.map((i) => (i.str === undefined ? '' : i.str + (i.hasEOL ? '\n' : ''))).join('');
     texts.push(canon?.text ?? raw.normalize('NFKC'));
     if (!canon) unmapped.push(n);
-    pages.push({ n, el, viewport, content, canon, rendered: false, gen: 0 });
+    pages.push({ n, el, viewport, content, canon, order: readingOrder(items), rendered: false, gen: 0 });
     visible.observe(el);
   }
   send({ type: 'pages', pages: texts, complete: !assetFailed });
@@ -270,16 +272,18 @@ function capture(force = false) {
   const ps = pages[a.n - 1] as PageState;
   if (!ps.canon) return;
   let b = rawPoint(r.endContainer, r.endOffset, 'end');
-  // Clamped to one page: a selection that runs on ends at its first page's end.
-  if (!b || b.n !== a.n) b = { n: a.n, raw: ps.canon.raw.length };
-  if (b.raw <= a.raw) return;
-  const s = selection(ps.canon, a.raw, b.raw);
+  // Clamped to one page: a selection that runs on ends at its first page's end, in reading order.
+  const last = ps.order.at(-1) ?? 0;
+  if (!b || b.n !== a.n) b = { n: a.n, raw: ps.canon.base[last + 1] ?? ps.canon.raw.length };
+  if (b.raw === a.raw) return;
+  // The browser's range follows content order; only its two ends count, taken in reading order.
+  const s = selection(ps.canon, a.raw, b.raw, ps.order);
   if (!s) return;
-  if (s.end - s.start > MAX_QUOTE) {
+  if (s.exact.length > MAX_QUOTE) {
     send({ type: 'error', message: 'That selection is too long for one note.' });
     return;
   }
-  const key = `${a.n}:${s.start}:${s.end}`;
+  const key = `${a.n}:${JSON.stringify(s.ranges)}`;
   if (key === lastSent && !force) return;
   lastSent = key;
   send({ type: 'selection', page: a.n, ...s });
