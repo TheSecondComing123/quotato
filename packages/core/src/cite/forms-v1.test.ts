@@ -1,8 +1,10 @@
 import { expect, test } from 'vitest';
+import * as Y from 'yjs';
 import chicago17 from '../../../fixtures/golden/chicago17-v1.json';
 import mla9 from '../../../fixtures/golden/mla9-v1.json';
-import { emptyForm, type FormFields, type FormKind, formToCsl } from '../model/forms';
+import { emptyForm, type FormFields, type FormKind, formToCsl, saveForm } from '../model/forms';
 import type { CslItem, StyleId } from '../model/types';
+import { createProject, listSources, withCollections } from '../model/ydoc';
 import { createCiter, type Locator, type Mode } from './render';
 
 // Plan V3 exit: each I0.2 golden renders exactly from its form. What a student types for each case.
@@ -248,4 +250,31 @@ test.each(jobs.map((j) => [j.key, j] as const))('%s', (key, j) => {
   const r = citer.render(j.id, j.mode, j.out.locator);
   if (PENDING.has(key)) expect(r).not.toMatchObject({ ok: true, value: { html: j.out.html } });
   else expect(r).toMatchObject({ ok: true, value: { html: j.out.html } });
+});
+
+test('a letter filed in a collection takes its archive from the collection', () => {
+  const doc = new Y.Doc();
+  createProject(doc, { id: 'p', title: 'T', style: 'mla-9' });
+  const papers = saveForm(
+    doc,
+    form('collection', {
+      people: [],
+      title: 'John Charles Fremont Papers',
+      archive: 'Southwest Museum Library',
+      archivePlace: 'Los Angeles',
+    }),
+  );
+  const typed = FORMS['mla-benton-letter-archive'] as FormFields;
+  const filed = saveForm(doc, { ...typed, collection: '', archive: '', archivePlace: '', partOf: papers });
+  const full = saveForm(doc, typed);
+  const items = withCollections(listSources(doc)).map((s) => s.csl);
+  const mla = createCiter('mla-9');
+  mla.setItems(items);
+  const golden = (mla9.cases as Case[]).find((c) => c.id === 'mla-benton-letter-archive')?.entry;
+  expect(mla.render(filed, 'entry')).toMatchObject({ ok: true, value: { html: golden } });
+  const chicago = createCiter('chicago-17-notes');
+  chicago.setItems(items);
+  for (const mode of ['bibliography', 'noteFull'] as const) {
+    expect(chicago.render(filed, mode)).toEqual(chicago.render(full, mode));
+  }
 });

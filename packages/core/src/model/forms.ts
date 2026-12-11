@@ -22,6 +22,7 @@ export const FORM_KINDS = [
   'map',
   'motion_picture',
   'speech',
+  'collection',
 ] as const;
 export type FormKind = (typeof FORM_KINDS)[number];
 // The form edits only these; saving another kind through it would turn it into a book and drop its fields.
@@ -87,6 +88,7 @@ export const BOXES: Record<FormKind, Box[]> = {
     'url',
   ],
   speech: ['title', 'short', 'medium', 'duration', 'archive', 'archivePlace', 'url'],
+  collection: ['title', 'archive', 'archivePlace', 'location', 'url'],
 };
 export interface Person {
   given: string;
@@ -121,6 +123,7 @@ export interface FormFields {
   postedYear: string;
   postedMonth: string;
   postedDay: string;
+  partOf: string; // the id of the collection the item is in; empty when it isn't
   doi: string;
   isbn: string;
   url: string;
@@ -155,6 +158,7 @@ export const emptyForm = (kind: FormKind): FormFields => ({
   postedYear: '',
   postedMonth: '',
   postedDay: '',
+  partOf: '',
   doi: '',
   isbn: '',
   url: '',
@@ -287,7 +291,7 @@ const dateParts = (v: unknown) => {
 };
 
 // Prefill (R1): a failed lookup opens the form with its identifier and whatever fields it has.
-export function sourceToForm(s: Pick<Source, 'csl' | 'ids'>): FormFields {
+export function sourceToForm(s: Pick<Source, 'csl' | 'ids' | 'collectionId'>): FormFields {
   const c = s.csl as CslItem & Record<string, unknown>;
   const kind: FormKind = isFormKind(c.type) ? c.type : 'book';
   const f = emptyForm(kind);
@@ -320,6 +324,7 @@ export function sourceToForm(s: Pick<Source, 'csl' | 'ids'>): FormFields {
     postedYear: posted.year,
     postedMonth: posted.month,
     postedDay: posted.day,
+    partOf: s.collectionId ?? '',
     doi: s.ids.doi ?? str(c.DOI),
     isbn: s.ids.isbn?.[0] ?? str(c.ISBN),
     url: str(c.URL),
@@ -380,6 +385,10 @@ export function saveForm(doc: Y.Doc, f: FormFields, sourceId?: ID, opened?: Form
       setSourceFields(doc, sourceId, { ids: Object.fromEntries(Object.entries(next).filter(([, v]) => v)) });
     }
   }, USER);
+  // A collection isn't itself in one.
+  const partOf = f.kind === 'collection' ? '' : f.partOf;
+  if ((readSource(doc, id)?.collectionId ?? '') !== partOf)
+    setSourceFields(doc, id, { collectionId: partOf || undefined });
   return id;
 }
 

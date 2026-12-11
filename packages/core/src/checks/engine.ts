@@ -1,6 +1,6 @@
 import type * as Y from 'yjs';
 import type { ID, Note, Project, Source, StyleId } from '../model/types';
-import { listNotes, listSources, readProject, setCsl, USER } from '../model/ydoc';
+import { listNotes, listSources, readProject, setCsl, USER, withCollections } from '../model/ydoc';
 import type { Need } from './fields';
 
 // Design doc, checks engine. Checks are pure functions over a read-only snapshot; they return findings
@@ -49,7 +49,7 @@ export type Check =
 const dismissed = (doc: Y.Doc) => doc.getMap<{ fingerprint: string }>('dismissed');
 
 export function snapshot(doc: Y.Doc): Snapshot {
-  const sources = listSources(doc);
+  const sources = withCollections(listSources(doc));
   return {
     project: readProject(doc),
     sources,

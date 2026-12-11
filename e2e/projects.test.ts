@@ -198,6 +198,37 @@ test('the guided forms for a letter in an archive and a posted video render to t
   expect((await copied(page, history.locator('[data-mode=noteFull] button'))).html).toBe(h.noteFull.html);
 });
 
+test('a letter filed in a collection is cited with the collection’s archive', async ({ page }) => {
+  await newProject(page, 'Collections');
+  let form = await addByHand(page);
+  await form.getByLabel('Kind', { exact: true }).selectOption('collection');
+  await form.getByLabel('Name of the collection').fill('John Charles Fremont Papers');
+  await form.getByLabel('Archive or library holding it').fill('Southwest Museum Library');
+  await form.getByLabel('City').fill('Los Angeles');
+  await form.getByRole('button', { name: 'Save source' }).click();
+
+  form = await addByHand(page);
+  await form.getByLabel('Kind', { exact: true }).selectOption('personal_communication');
+  await form.getByLabel('Author 1 first name').fill('Thomas Hart');
+  await form.getByLabel('Author 1 last name').fill('Benton');
+  await form.getByLabel(/^What it is/).fill('Letter');
+  await form.getByLabel('Written to').fill('Charles Fremont');
+  await form.getByLabel(/^Format/).fill('Manuscript');
+  await form.getByLabel('Part of a collection').selectOption({ label: 'John Charles Fremont Papers' });
+  await form.getByLabel('Year', { exact: true }).fill('1847');
+  await form.getByLabel('Month or season').selectOption('6');
+  await form.getByLabel('Day', { exact: true }).fill('22');
+  await form.getByRole('button', { name: 'Save source' }).click();
+  const benton = await openSource(page, 'Benton');
+  await expect(benton.getByText('In John Charles Fremont Papers')).toBeVisible();
+  await expect(benton.locator('[data-mode=entry] .q-cite')).not.toBeEmpty();
+  expect((await copied(page, benton.locator('[data-mode=entry] button'))).html).toBe(
+    golden('mla-benton-letter-archive').entry,
+  );
+  const papers = await openSource(page, 'John Charles Fremont Papers');
+  await expect(papers.getByText('Item here: Benton')).toBeVisible();
+});
+
 test('a 404 leads to the form prefilled with the DOI, and saving keeps it typed', async ({ page }) => {
   await newProject(page, 'Lookups');
   await page.getByLabel('Paste a DOI, ISBN or web address').fill('10.9999/does.not.exist');

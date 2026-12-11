@@ -42,6 +42,11 @@ let page = $state('');
 let noRoom = $state('');
 const writer = $derived(session.mode === 'writer');
 const done = $derived(source.lookup !== 'pending' && source.lookup !== 'failed');
+// Plan V3: an item names its collection, and a collection lists its items.
+const parent = $derived(list.sources.find((s) => s.id === source.collectionId && s.csl.type === 'collection'));
+const items = $derived(
+  source.csl.type === 'collection' ? list.sources.filter((s) => s.collectionId === source.id) : [],
+);
 const findingsOf = (id: string) => list.findings.filter((f) => f.targetId === id);
 const label = $derived(source.ids.doi ?? source.ids.isbn?.[0] ?? source.ids.url ?? '');
 const readHref = (sha: string) => `/p/read/?id=${session.projectId}&source=${source.id}&file=${sha}`;
@@ -90,6 +95,8 @@ const byQuestion = $derived.by(() => {
   <header class="q-details__head">
     <h2 class="q-details__title">{heading(source)}</h2>
     <p class="q-row__meta">{meta(source)}</p>
+    {#if parent}<p class="q-row__meta">{strings.inCollection(heading(parent))}</p>{/if}
+    {#if items.length}<p class="q-row__meta">{strings.collectionItems(items.map(heading))}</p>{/if}
     {#if note}<p class="q-details__note" role="status">{note}</p>{/if}
   </header>
 

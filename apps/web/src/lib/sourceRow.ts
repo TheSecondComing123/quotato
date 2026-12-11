@@ -12,6 +12,13 @@ const ICONS: Record<string, IconName> = {
   webpage: 'globe-simple',
   interview: 'microphone',
   legal_case: 'scales',
+  personal_communication: 'envelope',
+  document: 'scroll',
+  graphic: 'image',
+  map: 'map-trifold',
+  motion_picture: 'film-strip',
+  speech: 'megaphone',
+  collection: 'archive',
 };
 
 export const kindOf = (s: Source) => ({

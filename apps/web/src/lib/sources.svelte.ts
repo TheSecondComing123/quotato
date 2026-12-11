@@ -1,7 +1,7 @@
 import { type Finding, snapshot } from '@quotato/core/checks/engine';
 import { noteCopy } from '@quotato/core/cite/note';
 import type { ID, Source, StyleId } from '@quotato/core/model/types';
-import { listSources, readProject } from '@quotato/core/model/ydoc';
+import { listSources, readProject, withCollections } from '@quotato/core/model/ydoc';
 import { runChecks } from './checks.ts';
 import { type Locator, MODES, type Mode, type Rendered, render, setItems } from './cite.ts';
 import { copyCitation } from './copy.ts';
@@ -47,7 +47,8 @@ export function sourceList(get: () => ProjectSession) {
 
   // Re-render every source whenever the doc or the style changes; the worker sees the whole item set.
   $effect(() => {
-    const done = sources.filter((s) => s.lookup !== 'pending' && s.lookup !== 'failed');
+    // An item in a collection is cited with the collection's archive; the list and the form keep its own.
+    const done = withCollections(sources).filter((s) => s.lookup !== 'pending' && s.lookup !== 'failed');
     const st = style;
     let stale = false;
     (async () => {

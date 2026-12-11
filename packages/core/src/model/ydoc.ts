@@ -101,7 +101,7 @@ export function setCsl(doc: Y.Doc, sourceId: ID, variable: string, value: unknow
 export function setSourceFields(
   doc: Y.Doc,
   sourceId: ID,
-  fields: { [K in 'ids' | 'lookup' | 'role']?: Source[K] | undefined },
+  fields: { [K in 'ids' | 'lookup' | 'role' | 'collectionId']?: Source[K] | undefined },
 ) {
   doc.transact(() => {
     const m = record(sources(doc), sourceId);
@@ -177,6 +177,21 @@ export const listSources = (doc: Y.Doc): Source[] =>
     .map((id) => readSource(doc, id) as Source)
     .filter((s) => !s.deletedAt)
     .sort(byOrder);
+
+// Plan V3: an item in a collection is cited with the collection's archive where it names none of its own
+// (Chicago: "Benton to Fremont, ..., John Charles Fremont Papers, Southwest Museum Library, Los Angeles").
+export function withCollections(list: Source[]): Source[] {
+  const byId = new Map(list.map((s) => [s.id, s]));
+  return list.map((s) => {
+    const parent = s.collectionId ? byId.get(s.collectionId) : undefined;
+    if (parent?.csl.type !== 'collection') return s;
+    const p = parent.csl;
+    const filled = { archive_collection: p.title, archive: p.archive, 'archive-place': p['archive-place'] };
+    const csl = { ...s.csl };
+    for (const [k, v] of Object.entries(filled)) if (csl[k] === undefined && v !== undefined) csl[k] = v;
+    return { ...s, csl };
+  });
+}
 
 // Every live note, or one source's.
 export const listNotes = (doc: Y.Doc, sourceId?: ID): Note[] =>

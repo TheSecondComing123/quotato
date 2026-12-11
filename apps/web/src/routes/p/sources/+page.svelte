@@ -281,7 +281,16 @@ const toggle = (q: ID) => (answers = answers.includes(q) ? answers.filter((x) =>
     {@render pasteForm()}
   {:else if sheet?.kind === 'form'}
     {#if !writer}<p class="q-hint" role="status">{strings.sheetReadOnly}</p>{/if}
-    <SourceForm initial={sheet.form} disabled={!writer} onsave={saveSource} oncancel={() => (sheet = undefined)} />
+    {@const editing = sheet.id}
+    <SourceForm
+      initial={sheet.form}
+      collections={list.sources
+        .filter((s) => s.csl.type === 'collection' && s.id !== editing)
+        .map((s) => ({ id: s.id, title: heading(s) }))}
+      disabled={!writer}
+      onsave={saveSource}
+      oncancel={() => (sheet = undefined)}
+    />
   {:else if sheet?.kind === 'review'}
     {@const chosen = sheet.entries.filter((e) => e.take)}
     <p class="q-hint">{strings.reviewLede(sheet.entries.length)}</p>

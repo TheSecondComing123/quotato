@@ -1,5 +1,6 @@
 <script lang="ts">
 import { BOXES, type Box, FORM_KINDS, type FormFields } from '@quotato/core/model/forms';
+import type { ID } from '@quotato/core/model/types';
 import { untrack } from 'svelte';
 import { strings } from '#lib/strings.ts';
 import Button from '#lib/ui/Button.svelte';
@@ -8,10 +9,17 @@ import Button from '#lib/ui/Button.svelte';
 // each one writes.
 let {
   initial,
+  collections = [],
   disabled = false,
   onsave,
   oncancel,
-}: { initial: FormFields; disabled?: boolean; onsave: (f: FormFields) => void; oncancel: () => void } = $props();
+}: {
+  initial: FormFields;
+  collections?: { id: ID; title: string }[]; // the project's collections, for "Part of a collection"
+  disabled?: boolean;
+  onsave: (f: FormFields) => void;
+  oncancel: () => void;
+} = $props();
 // The form edits a copy taken when it opens.
 let f = $state(untrack(() => $state.snapshot(initial)));
 
@@ -93,6 +101,16 @@ const day = $derived(f.kind !== 'book' && f.kind !== 'article-journal');
       {@render text(group[0] as TextBox)}
     {/if}
   {/each}
+
+  {#if collections.length && f.kind !== 'collection'}
+    <label>
+      {strings.partOf}
+      <select aria-label={strings.partOf} bind:value={f.partOf}>
+        <option value="">{strings.notInCollection}</option>
+        {#each collections as c (c.id)}<option value={c.id}>{c.title}</option>{/each}
+      </select>
+    </label>
+  {/if}
 
   {#if f.kind === 'interview'}
     <label>
