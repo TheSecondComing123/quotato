@@ -105,6 +105,7 @@ const stored = (page: Page) =>
 test('a hostile backup is refused with its code and leaves nothing behind', async ({ page }) => {
   await page.goto('/');
   await expect(page.getByText('No projects yet.')).toBeVisible();
+  await expect(page.getByText('Saved', { exact: true })).toBeVisible(); // Quick cite's database exists
   const before = await stored(page);
   const zip = zipSync({ 'manifest.json': strToU8('{}'), '../../evil.js': strToU8('alert(1)') });
   await openFile(page, { name: 'evil.quotato', mimeType: 'application/octet-stream', buffer: Buffer.from(zip) });
@@ -116,6 +117,7 @@ test('a hostile backup is refused with its code and leaves nothing behind', asyn
 test('a file that isn’t a backup is refused as one', async ({ page }) => {
   await page.goto('/');
   await expect(page.getByText('No projects yet.')).toBeVisible();
+  await expect(page.getByText('Saved', { exact: true })).toBeVisible(); // Quick cite's database exists
   const before = await stored(page);
   await openFile(page, `packages/fixtures/pdfs/${JOULE}`);
   await expect(page.getByText('That didn’t work (F001): this isn’t a Quotato backup.')).toBeVisible();

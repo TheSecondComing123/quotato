@@ -89,7 +89,7 @@ export async function backUp(session: ProjectSession): Promise<Result<{ missing:
 // The row y-indexeddb writes first when it creates a project's database (its stores, then the whole
 // state), through a transaction whose failure is reported: y-indexeddb's whenSynced never settles when
 // the open fails.
-function writeDoc(projectId: string, doc: Y.Doc): Promise<void> {
+export function writeDoc(projectId: string, doc: Y.Doc): Promise<void> {
   return new Promise((resolve, reject) => {
     const open = indexedDB.open(dbName(projectId));
     open.onupgradeneeded = () => {

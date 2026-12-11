@@ -182,13 +182,12 @@ export class ProjectSession {
     this.provider = new IndexeddbPersistence(dbName(this.projectId), this.doc);
     await this.provider.whenSynced;
     if (this.closed) return;
-    // Tracked from the first write, so a refused title counts as unsaved like any other change.
-    this.trackSaves(this.provider);
     if (this.doc.getMap('meta').size === 0) {
       createProject(this.doc, { id: this.projectId, title: this.newTitle, style: 'mla-9' });
       askPersist();
     }
     this.watch();
+    this.trackSaves(this.provider);
     this.mode = 'writer';
   }
 

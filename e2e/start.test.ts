@@ -36,6 +36,41 @@ async function saveAsProject(page: Page, title: string) {
   return sheet;
 }
 
+// A readwrite transaction kept busy on Quick cite's store holds every later write uncommitted until release().
+async function holdWrites(page: Page) {
+  await page.evaluate(
+    (name) =>
+      new Promise<void>((resolve) => {
+        const open = indexedDB.open(name);
+        open.onsuccess = () => {
+          const store = open.result.transaction('updates', 'readwrite').objectStore('updates');
+          let hold = true;
+          Object.assign(window, {
+            release: () => {
+              hold = false;
+            },
+          });
+          const spin = () => {
+            if (hold) store.count().onsuccess = spin;
+          };
+          spin();
+          resolve();
+        };
+      }),
+    await quickDb(page),
+  );
+  return () => page.evaluate(() => (window as unknown as { release(): void }).release());
+}
+
+async function newProjectAndBack(page: Page, title: string) {
+  await page.getByRole('button', { name: 'New project' }).click();
+  await page.locator('dialog[open]').getByLabel('Project title').fill(title);
+  await page.getByRole('button', { name: 'Create project' }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(title);
+  await page.goto('/');
+  await expect(page.getByText('Saved', { exact: true })).toBeVisible();
+}
+
 const quickDb = (page: Page) => page.evaluate(() => `quotato:${localStorage.getItem('quotato:quick-cite')}`);
 const projectDbs = (page: Page) =>
   page.evaluate(async () => (await indexedDB.databases()).filter((d) => d.name?.startsWith('quotato:')).length);
@@ -81,20 +116,36 @@ test('Keep these together shows from the second citation, and Not now hides it u
   await expect(offer(page)).toHaveCount(0);
   await paste(page, '9780374500016');
   await expect(offer(page)).toContainText('Save these 5 citations as a project');
+  // Dismissed again, it stays hidden, and moving them stays a quiet button away.
+  await offer(page).getByRole('button', { name: 'Not now' }).click();
+  await expect(offer(page)).toHaveCount(0);
+  await page.getByRole('button', { name: 'Save as a project' }).click();
+  await expect(page.locator('dialog[open]').getByRole('heading', { name: 'Save as a project' })).toBeVisible();
 });
 
-test('reloading right after a paste keeps the source', async ({ page, context, browserName }) => {
+test('leaving while a paste is still being stored asks first, and staying keeps the source', async ({
+  page,
+  context,
+  browserName,
+}) => {
   await setUp(context, browserName);
   await start(page);
-  // While the write is still going to IndexedDB the browser asks first; the student stays.
-  page.on('dialog', (d) => d.dismiss());
+  await newProjectAndBack(page, 'Elsewhere');
+  const release = await holdWrites(page);
   await paste(page, '10.1353/cj.2011.0009');
-  await page.evaluate(() => location.reload()).catch(() => {});
-  await expect(cited(page)).toContainText('Frost, Jennifer.');
+  await expect(page.getByText('Saving…')).toBeVisible();
+  const asked: string[] = [];
+  page.on('dialog', (d) => {
+    asked.push(d.message());
+    d.dismiss();
+  });
+  await page.getByRole('link', { name: /^Elsewhere/ }).click();
+  await expect.poll(() => asked).toEqual(['This project has a change the browser hasn’t stored yet. Leave it anyway?']);
+  await expect(page).toHaveURL(/\/$/);
+  await release();
   await expect(page.getByText('Saved', { exact: true })).toBeVisible();
   await page.reload();
   await expect(cards(page)).toHaveCount(1);
-  await expect(cited(page)).toContainText('Frost, Jennifer.');
 });
 
 test('a Save as a project the browser refuses leaves every source here, and a retry moves them', async ({
@@ -107,7 +158,30 @@ test('a Save as a project the browser refuses leaves every source here, and a re
   await paste(page, '10.1353/cj.2011.0009');
   await paste(page, '10.1353/sor.2004.0067');
   await expect(cited(page)).toHaveCount(2);
-  // Every write to a project other than Quick cite aborts, as a full disk does.
+  // First the browser won't create the new project's database.
+  await page.evaluate(
+    (quick) => {
+      const open = IDBFactory.prototype.open;
+      Object.assign(window, {
+        unstubOpen: () => {
+          IDBFactory.prototype.open = open;
+        },
+      });
+      IDBFactory.prototype.open = function (this: IDBFactory, name: string, version?: number) {
+        const r = open.call(this, name, version as number);
+        if (name.startsWith('quotato:') && name !== quick)
+          r.addEventListener('upgradeneeded', () => r.transaction?.abort());
+        return r;
+      };
+    },
+    await quickDb(page),
+  );
+  const sheet = await saveAsProject(page, 'Kept');
+  await expect(sheet.getByRole('alert')).toContainText('your citations are still here');
+  await expect.poll(() => projectDbs(page)).toBe(1);
+  await page.evaluate(() => (window as unknown as { unstubOpen(): void }).unstubOpen());
+
+  // Then every write to a project other than Quick cite aborts, as a full disk does.
   await page.evaluate(
     (quick) => {
       const add = IDBObjectStore.prototype.add;
@@ -126,7 +200,7 @@ test('a Save as a project the browser refuses leaves every source here, and a re
     await quickDb(page),
   );
 
-  const sheet = await saveAsProject(page, 'Kept');
+  await sheet.getByRole('button', { name: 'Save', exact: true }).click();
   await expect(sheet.getByRole('alert')).toContainText('your citations are still here');
   await expect(page).toHaveURL(/\/$/);
   await expect(cards(page)).toHaveCount(2);
@@ -147,32 +221,15 @@ test('moving to the new project while a save is pending keeps every source', asy
   await start(page);
   await paste(page, '10.1353/cj.2011.0009');
   await expect(cited(page)).toHaveCount(1);
-  // A readwrite transaction kept busy on Quick cite's store holds every later write uncommitted.
-  await page.evaluate(
-    (name) =>
-      new Promise<void>((resolve) => {
-        const open = indexedDB.open(name);
-        open.onsuccess = () => {
-          const store = open.result.transaction('updates', 'readwrite').objectStore('updates');
-          let hold = true;
-          Object.assign(window, {
-            release: () => {
-              hold = false;
-            },
-          });
-          const spin = () => {
-            if (hold) store.count().onsuccess = spin;
-          };
-          spin();
-          resolve();
-        };
-      }),
-    await quickDb(page),
-  );
+  const release = await holdWrites(page);
   await paste(page, '10.1353/sor.2004.0067');
   await expect(page.getByText('Saving…')).toBeVisible();
   await saveAsProject(page, 'Moved');
-  await page.evaluate(() => (window as unknown as { release(): void }).release());
+  // The new project is committed, and Start waits on its own write before it lets go.
+  await expect.poll(() => projectDbs(page)).toBe(2);
+  await expect(page.getByText('Saving…')).toBeVisible();
+  await expect(page).toHaveURL(/\/$/);
+  await release();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Moved');
   await page.getByRole('link', { name: /^Sources/ }).click();
   await expect(rows(page)).toHaveCount(2);
@@ -224,6 +281,30 @@ test('a DOI still pending when the tab closed is looked up when Start opens agai
   await expect(cards(page)).toContainText('Looking it up…');
   await expect(page.getByText('Saved', { exact: true })).toBeVisible();
   await page.reload();
+  release();
+  await expect(cited(page)).toContainText('Frost, Jennifer.');
+});
+
+test('a lookup still running when Start is left in the app runs again when Start comes back', async ({
+  page,
+  context,
+  browserName,
+}) => {
+  let release = () => {};
+  const held = new Promise<void>((r) => {
+    release = r;
+  });
+  let calls = 0;
+  await setUp(context, browserName, () => (calls++ === 0 ? held : Promise.resolve()));
+  await start(page);
+  await newProjectAndBack(page, 'Elsewhere');
+  await paste(page, '10.1353/cj.2011.0009');
+  await expect(cards(page)).toContainText('Looking it up…');
+  await expect(page.getByText('Saved', { exact: true })).toBeVisible();
+  await page.getByRole('link', { name: /^Elsewhere/ }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Elsewhere');
+  await page.goBack();
+  await expect(cards(page)).toHaveCount(1);
   release();
   await expect(cited(page)).toContainText('Frost, Jennifer.');
 });

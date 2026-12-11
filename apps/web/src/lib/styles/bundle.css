@@ -171,6 +171,7 @@
 
 /* Cards -------------------------------------------------------------- */
 .q-card { background: var(--surface); border-radius: var(--radius-md); box-shadow: var(--ring); padding: var(--space-4); }
+.q-card.is-current { box-shadow: var(--ring), 0 0 0 2px var(--focus); }
 
 /* Note card: the source's words in serif, your thinking in sans ------ */
 .q-note { display: grid; gap: var(--space-3); max-width: var(--measure); }

@@ -26,9 +26,12 @@ import { goto } from '$app/navigation';
 // Start (ui-plan.md, First run): Quick cite, then your projects, New project and Open a backup.
 watchQuota();
 
-// D11: Quick cite writes to one auto-created project that the project list leaves out.
+// D11: Quick cite writes to one auto-created project that the project list leaves out. A full localStorage
+// can't take Start down with it: Open a backup has to stay reachable (R15).
 const quickId = localStorage.getItem(QUICK_CITE_KEY) ?? uuidv7();
-localStorage.setItem(QUICK_CITE_KEY, quickId);
+try {
+  localStorage.setItem(QUICK_CITE_KEY, quickId);
+} catch {}
 const session = new ProjectSession(quickId, strings.quickCite);
 const list = sourceList(() => session);
 const writer = $derived(session.mode === 'writer');
@@ -93,7 +96,9 @@ const count = $derived(list.sources.length);
 const offerProject = $derived(count >= 2 && (!notNow || (notNow < 5 && count >= 5)));
 function dismissOffer() {
   notNow = count;
-  localStorage.setItem(NOT_NOW, String(count));
+  try {
+    localStorage.setItem(NOT_NOW, String(count));
+  } catch {}
 }
 
 // Sheets -------------------------------------------------------------------------------------------
@@ -169,7 +174,7 @@ const styles = Object.entries(strings.styleNames).map(([value, label]) => ({ val
 const day = (ms: number) => new Date(ms).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
 </script>
 
-<div class="start">
+<div>
   <header class="top">
     <span class="q-mark" aria-hidden="true">Q</span>
     <span class="word">{strings.appName}</span>
@@ -225,6 +230,10 @@ const day = (ms: number) => new Date(ms).toLocaleDateString('en-US', { month: 's
       <p class="nope">
         {#if notAnId}<span role="alert">{strings.notAnIdentifier}</span>{/if}
         <Button variant="ghost" flush disabled={!writer} onclick={() => fillIn()}>{strings.fillByHand}</Button>
+        <!-- After Not now, moving these into a project stays one quiet click away. -->
+        {#if count >= 2 && !offerProject}
+          <Button variant="ghost" flush disabled={!writer} onclick={() => projectSheet(true)}>{strings.saveAsProject}</Button>
+        {/if}
       </p>
       {#if offerProject}
         <section class="q-card offer" aria-label={strings.keepTogether}>
@@ -241,7 +250,9 @@ const day = (ms: number) => new Date(ms).toLocaleDateString('en-US', { month: 's
         {#each newest as s (s.id)}
           {@const main = list.style === 'mla-9' ? 'entry' : 'bibliography'}
           {@const second = list.style === 'mla-9' ? 'intext' : list.short[s.id] ? 'noteShort' : 'noteFull'}
-          <li class="q-card result" data-source={s.id} class:is-existing={existing === s.id}>
+          <!-- A Full note's copy flips the button to Short, so either note counts as just copied. -->
+          {@const secondCopied = list.style === 'mla-9' ? copied(s.id, 'intext') : copied(s.id, 'noteFull') || copied(s.id, 'noteShort')}
+          <li class={['q-card result', existing === s.id && 'is-current']} data-source={s.id}>
             {#if s.lookup === 'pending'}
               <div class="src">
                 <span class="q-kind"><Icon name={kindOf(s).icon} /></span>
@@ -273,8 +284,8 @@ const day = (ms: number) => new Date(ms).toLocaleDateString('en-US', { month: 's
                 <Button variant="primary" icon={copied(s.id, main) ? 'check' : 'copy'} data-copy={main} onclick={() => list.copy(s.id, main)}>
                   {copied(s.id, main) ? strings.copied : strings.copyCitation}
                 </Button>
-                <Button icon={copied(s.id, second) ? 'check' : 'copy'} data-copy={second} onclick={() => list.copy(s.id, second, pages[s.id]?.trim())}>
-                  {copied(s.id, second) ? strings.copied : list.style === 'mla-9' ? strings.copyInText : strings.copyFootnote}
+                <Button icon={secondCopied ? 'check' : 'copy'} data-copy={second} onclick={() => list.copy(s.id, second, pages[s.id]?.trim())}>
+                  {secondCopied ? strings.copied : list.style === 'mla-9' ? strings.copyInText : strings.copyFootnote}
                 </Button>
                 {#if list.style === 'chicago-17-notes'}
                   <Seg
@@ -351,7 +362,6 @@ const day = (ms: number) => new Date(ms).toLocaleDateString('en-US', { month: 's
 </Sheet>
 
 <style>
-  .start { min-height: 100dvh; background: var(--bg); }
   .top { display: flex; align-items: center; gap: var(--space-2); height: 56px; padding: 0 var(--space-6); }
   .word { flex: 1; font: var(--text-headline); color: var(--ink-1); }
   .top :global(p) { margin: 0; }
@@ -371,7 +381,6 @@ const day = (ms: number) => new Date(ms).toLocaleDateString('en-US', { month: 's
   .grow { flex: 1; min-width: 0; display: grid; gap: 2px; }
   .results { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-3); }
   .result { display: grid; gap: var(--space-4); padding: var(--space-4) var(--space-6); }
-  .result.is-existing { box-shadow: var(--ring), 0 0 0 2px var(--focus); }
   .src { display: flex; align-items: center; gap: var(--space-3); }
   .here { margin-left: auto; color: var(--ink-1); }
   .pid { font: var(--text-body-medium); color: var(--ink-1); }

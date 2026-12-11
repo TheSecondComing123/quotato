@@ -65,6 +65,27 @@ test('create, list, open and reload a project; Quick cite stays out of the list'
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('History Day 2027');
 });
 
+test('Start lists projects most recently opened first, with their source and note counts', async ({ page }) => {
+  await newProject(page, 'Older');
+  await page.getByLabel('Paste a DOI or ISBN').fill('10.1353/cj.2011.0009');
+  await page.getByLabel('Paste a DOI or ISBN').press('Enter');
+  await expect(panel(page).locator('[data-mode=entry] .q-cite')).toContainText('Frost, Jennifer.');
+  await addQuote(page, 'A quote', '90');
+  await expect(page.getByText('Saved', { exact: true })).toBeVisible();
+  await newProject(page, 'Newer');
+  await page.goto('/');
+  const projects = page.getByRole('complementary', { name: 'Your projects' }).getByRole('link');
+  const today = new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+  await expect(projects).toHaveText([
+    new RegExp(`Newer\\s*0 sources · 0 notes · ${today}$`),
+    new RegExp(`Older\\s*1 source · 1 note · ${today}$`),
+  ]);
+  await projects.filter({ hasText: 'Older' }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Older');
+  await page.goto('/');
+  await expect(projects).toHaveText([/Older/, /Newer/]);
+});
+
 test('manual forms for a book, an interview and a journal article render to their goldens', async ({ page }) => {
   await newProject(page, 'Forms');
   let form = await addByHand(page);

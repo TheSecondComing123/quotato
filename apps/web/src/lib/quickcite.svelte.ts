@@ -38,15 +38,17 @@ export function paste(session: ProjectSession, text: string): PasteResult {
   return { kind: 'new', id };
 }
 
-// Keyed by project: a source moved to a new project (D11) gets its own lookup there.
-const inFlight = new Set<string>();
+// Per session: a source moved to a new project (D11), or a page that closed with its lookup running and
+// opened again, gets its own lookup in the new session.
+const inFlight = new WeakMap<ProjectSession, Set<ID>>();
 
 // Offline or a network error keeps the source pending for the next retry; any other failure is final
 // and offers the manual form.
 async function resolve(session: ProjectSession, id: ID, identifier: Identifier) {
-  const key = `${session.projectId}:${id}`;
-  if (inFlight.has(key)) return;
-  inFlight.add(key);
+  const running = inFlight.get(session) ?? new Set<ID>();
+  inFlight.set(session, running);
+  if (running.has(id)) return;
+  running.add(id);
   try {
     const r = await lookupWorker()({ identifier });
     if (session.mode !== 'writer') return;
@@ -59,7 +61,7 @@ async function resolve(session: ProjectSession, id: ID, identifier: Identifier) 
       session.write((doc) => setSourceFields(doc, id, { lookup: 'failed' }));
     }
   } finally {
-    inFlight.delete(key);
+    running.delete(id);
   }
 }
 

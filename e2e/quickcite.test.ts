@@ -69,6 +69,7 @@ for (const c of derived.filter((c) => c.recorded)) {
     await expect(li.locator('[data-mode=bibliography] .citation')).not.toBeEmpty();
     await check('bibliography', c.chicago.bibliography);
     await check('noteFull', c.chicago.noteFull, c.locator.value);
+    await expect(li.locator('[data-copy=noteShort]')).toHaveText('Copied');
     // After the first copy the note defaults to Short.
     await check('noteShort', c.chicago.noteShort, c.locator.value);
   });
