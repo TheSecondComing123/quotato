@@ -1,5 +1,5 @@
 import { err, ok, type Result } from '@quotato/core/errors';
-import { type Files, type Imported, type PageText, summarize } from '@quotato/core/file/backup';
+import { backupSize, type Files, type Imported, LIMITS, type PageText, summarize } from '@quotato/core/file/backup';
 import { uuidv7 } from '@quotato/core/model/id';
 import type { BlobRef } from '@quotato/core/model/types';
 import { IMPORT, readSource } from '@quotato/core/model/ydoc';
@@ -54,11 +54,38 @@ async function filesOf(projectId: string, refs: BlobRef[]): Promise<Files> {
   return { blobs, pagetext };
 }
 
+// Plan V3: a backup is capped at LIMITS.total unpacked. What's left of it, counting each file once and every
+// page text; and the project's files, biggest first, for when there's nothing left.
+export async function backupRoom(session: ProjectSession) {
+  const update = Y.encodeStateAsUpdateV2(session.doc);
+  const refs = refsOf(session.doc);
+  const files = new Map(refs.map((r) => [r.sha256, r]));
+  const pagetext: PageText[] = [];
+  for (const ref of refs) {
+    if (!ref.pageText) continue;
+    const pages = await getPageText(session.projectId, ref.sha256, ref.pageText.extractor);
+    if (pages) pagetext.push({ sha: ref.sha256, extractor: ref.pageText.extractor, pages });
+  }
+  const used = backupSize(
+    update,
+    [...files.values()].map((r) => r.bytes),
+    pagetext,
+    new Date().toISOString(),
+  );
+  return {
+    left: LIMITS.total - used,
+    biggest: [...files.values()].sort((a, b) => b.bytes - a.bytes).map((r) => ({ name: r.name, bytes: r.bytes })),
+  };
+}
+
 const fileName = (title: string) => `${title.replace(/[^\p{L}\p{N} _-]+/gu, '').trim() || 'project'}.quotato`;
 
 // R12: snapshot, read the files it refers to, build and verify in the worker, then download. `missing`
 // counts files this device doesn't have, which the backup can't hold.
 export async function backUp(session: ProjectSession): Promise<Result<{ missing: number }>> {
+  // A project over the cap (files attached before the check) keeps its last good backup and names its files.
+  const room = await backupRoom(session);
+  if (room.left < 0) return err('F003', room.biggest.map((f) => f.name).join(', '));
   const update = Y.encodeStateAsUpdateV2(session.doc);
   const refs = refsOf(session.doc); // read with the snapshot, before any await
   const edits = session.edits;

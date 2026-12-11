@@ -243,6 +243,21 @@ Quotato restores from doc.yjs, blobs/ and pagetext/ and ignores those two files.
 `;
 
 export function buildBackup(update: Uint8Array, files: Files, exportedAt: string): Uint8Array {
+  const entries = parts(update, files.pagetext, exportedAt);
+  for (const [sha, data] of files.blobs) entries[`blobs/${sha}`] = data;
+  return zipSync(entries, { level: 0 });
+}
+
+// What importBackup will count as the backup's unpacked size (LIMITS.total), with the files given as sizes.
+export function backupSize(update: Uint8Array, blobBytes: number[], pagetext: PageText[], exportedAt: string) {
+  const entries = parts(update, pagetext, exportedAt);
+  return (
+    Object.values(entries).reduce((n, e) => n + (e as Uint8Array).length, 0) + blobBytes.reduce((a, b) => a + b, 0)
+  );
+}
+
+// Every entry but the files' bytes.
+function parts(update: Uint8Array, pagetext: PageText[], exportedAt: string): Zippable {
   const doc = new Y.Doc();
   Y.applyUpdateV2(doc, update);
   const project = readProject(doc);
@@ -258,12 +273,11 @@ export function buildBackup(update: Uint8Array, files: Files, exportedAt: string
   };
   const sources = listSources(doc);
   const entries: Zippable = { 'manifest.json': json(manifest), 'doc.yjs': update };
-  for (const [sha, data] of files.blobs) entries[`blobs/${sha}`] = data;
-  for (const t of files.pagetext) entries[`pagetext/${t.sha}.e${t.extractor}.json`] = strToU8(JSON.stringify(t.pages));
+  for (const t of pagetext) entries[`pagetext/${t.sha}.e${t.extractor}.json`] = strToU8(JSON.stringify(t.pages));
   entries['export.csl.json'] = json(sources.map((s) => s.csl));
   entries['notes.json'] = json(sources.flatMap((s) => listNotes(doc, s.id)));
   entries['README.txt'] = strToU8(README);
-  return zipSync(entries, { level: 0 });
+  return entries;
 }
 
 // R12: the backup is read back by the real importer and must equal what went in before anyone downloads it.

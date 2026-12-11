@@ -1,4 +1,4 @@
-import { strToU8, type Zippable, zipSync } from 'fflate';
+import { strToU8, unzipSync, type Zippable, zipSync } from 'fflate';
 import { describe, expect, it } from 'vitest';
 import * as Y from 'yjs';
 import { dismiss, snapshot } from '../checks/engine';
@@ -19,7 +19,17 @@ import {
   setCsl,
   tombstone,
 } from '../model/ydoc';
-import { canonical, exportBackup, type Files, importBackup, LIMITS, sha256, summarize } from './backup';
+import {
+  backupSize,
+  buildBackup,
+  canonical,
+  exportBackup,
+  type Files,
+  importBackup,
+  LIMITS,
+  sha256,
+  summarize,
+} from './backup';
 import { badge, STALE_EDITS, STALE_MS } from './badge';
 
 const blob = (b: Uint8Array) => new Blob([b as Uint8Array<ArrayBuffer>]);
@@ -429,4 +439,14 @@ describe('badge (R14)', () => {
   it('a quota error is At risk even right after a backup', () => {
     expect(badge({ persisted: true, quotaError: true, backup: fresh, now })).toBe('at-risk');
   });
+});
+
+it('backupSize is the unpacked size the importer counts', async () => {
+  const { doc, files } = await project();
+  const update = Y.encodeStateAsUpdateV2(doc);
+  const at = '2026-12-10T00:00:00.000Z';
+  const entries = unzipSync(buildBackup(update, files, at));
+  const unpacked = Object.values(entries).reduce((n, e) => n + e.length, 0);
+  const sizes = [...files.blobs.values()].map((b) => b.length);
+  expect(backupSize(update, sizes, files.pagetext, at)).toBe(unpacked);
 });

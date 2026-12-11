@@ -1,5 +1,8 @@
+import { closeSync, ftruncateSync, mkdtempSync, openSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { expect, type Page, test } from '@playwright/test';
-import { addByHand, titles } from './sources';
+import { addByHand, openSource, titles } from './sources';
 
 type Hook = {
   session: {
@@ -166,4 +169,28 @@ test('a write the browser refuses shows Not saved, and Try again stores it and e
   await expect(page.getByText('Saved', { exact: true })).toBeVisible();
   await page.reload();
   await expect(titles(page)).toHaveText(['Before', 'Refused', 'After']);
+});
+
+test('a file that would push the backup past 300 MB is refused, and the project still backs up', async ({ page }) => {
+  // Sparse: the refusal reads only the file's size.
+  const big = join(mkdtempSync(join(tmpdir(), 'quotato-')), 'big.pdf');
+  const fd = openSync(big, 'w');
+  ftruncateSync(fd, 300 * 2 ** 20);
+  closeSync(fd);
+  await page.goto(projectUrl);
+  await addSource(page, 'Scans');
+  const panel = await openSource(page, 'Scans');
+  await panel.getByLabel('Attach a PDF').setInputFiles(big);
+  await expect(panel.getByRole('alert')).toContainText('There isn’t room for this file in the project’s backup');
+  await expect(panel.getByRole('alert')).toContainText('MB left');
+  await panel
+    .getByLabel('Attach a PDF')
+    .setInputFiles({ name: 'small.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.7 small') });
+  await expect(panel.getByRole('alert')).toHaveCount(0);
+  await expect(panel.getByText('small.pdf')).toBeVisible();
+  const [download] = await Promise.all([
+    page.waitForEvent('download'),
+    page.getByRole('button', { name: 'Back up' }).click(),
+  ]);
+  expect(download.suggestedFilename()).toMatch(/\.quotato$/);
 });

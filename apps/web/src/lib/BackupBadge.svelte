@@ -38,7 +38,8 @@ async function run() {
   message = '';
   const r = await backUp(session).finally(() => (busy = false));
   now = Date.now();
-  if (!r.ok) message = strings.backupFailed(r.error.code, strings.backupErrors[r.error.code] ?? '');
+  if (!r.ok && r.error.code === 'F003') message = strings.overCap(r.error.detail ?? '');
+  else if (!r.ok) message = strings.backupFailed(r.error.code, strings.backupErrors[r.error.code] ?? '');
   else if (r.value.missing) message = strings.filesLeftOut(r.value.missing);
 }
 </script>

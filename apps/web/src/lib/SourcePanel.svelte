@@ -3,6 +3,7 @@ import { readingText } from '@quotato/core/cite/note';
 import { isFormKind } from '@quotato/core/model/forms';
 import type { Note, Source, StyleId } from '@quotato/core/model/types';
 import { filedUnder, readQuestion, setProjectStyle, setSourceFields, tombstone } from '@quotato/core/model/ydoc';
+import { backupRoom } from '#lib/backup.ts';
 import { MODES } from '#lib/cite.ts';
 import Findings from '#lib/Findings.svelte';
 import SafeCitationHtml from '#lib/SafeCitationHtml.svelte';
@@ -38,6 +39,7 @@ let {
 } = $props();
 
 let page = $state('');
+let noRoom = $state('');
 const writer = $derived(session.mode === 'writer');
 const done = $derived(source.lookup !== 'pending' && source.lookup !== 'failed');
 const findingsOf = (id: string) => list.findings.filter((f) => f.targetId === id);
@@ -181,14 +183,20 @@ const byQuestion = $derived.by(() => {
         onchange={async (e) => {
           const input = e.currentTarget;
           const file = input.files?.[0];
+          noRoom = '';
           try {
-            if (file) await attachBlob(session, source.id, file);
+            if (!file) return;
+            // The file's reference adds a little to the project data too.
+            const { left } = await backupRoom(session);
+            if (file.size + 4096 > left) noRoom = strings.noRoom(`${Math.max(0, left / 2 ** 20).toFixed(1)} MB`);
+            else await attachBlob(session, source.id, file);
           } finally {
             input.value = ''; // so picking the same file again after a refusal fires change
           }
         }}
       />
     </label>
+    {#if noRoom}<p class="q-hint" role="alert">{noRoom}</p>{/if}
   </section>
 
   <section class="q-details__section">

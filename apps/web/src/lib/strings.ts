@@ -125,6 +125,10 @@ export const strings = {
   url: 'URL',
   untitledSource: 'Untitled source',
   attachPdf: 'Attach a PDF',
+  noRoom: (left: string) =>
+    `There isn’t room for this file in the project’s backup, which holds 300 MB: ${left} left. Remove a file to make room.`,
+  overCap: (files: string) =>
+    `This project is over the 300 MB a backup holds, so your last backup stays as it was. Remove a file to make room: ${files}.`,
   files: 'Files',
   notes: 'Notes',
   unsorted: 'Unsorted',
