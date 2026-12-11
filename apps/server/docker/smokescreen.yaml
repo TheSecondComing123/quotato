@@ -1,0 +1,12 @@
+# Beyond Smokescreen's own refusals (loopback, private, link-local and metadata, CGNAT, ULA, NAT64, 6to4,
+# Teredo): "this network", benchmarking and reserved space.
+ip: 0.0.0.0
+port: 4750
+connect_timeout: 5s
+# A page that goes quiet for 10 s is cut off; translation-server's own timeout is 15 s between bytes.
+idle_timeout: 10s
+max_concurrent_requests: 32
+deny_ranges:
+  - 0.0.0.0/8
+  - 198.18.0.0/15
+  - 240.0.0.0/4

@@ -1,0 +1,24 @@
+# The one public entry: TLS on the VPS, and the trusted hop whose X-Forwarded-For /meta believes. Caddy
+# drops a client's own X-Forwarded-For and sets the address it saw. No access log; its error log keeps the
+# message and status but drops the client's address, the path and the headers.
+{
+	admin off
+	log {
+		level WARN
+		format filter {
+			wrap json
+			fields {
+				request>remote_ip delete
+				request>remote_port delete
+				request>client_ip delete
+				request>uri delete
+				request>headers delete
+				request>tls delete
+			}
+		}
+	}
+}
+
+{$SITE_ADDRESS::8787} {
+	reverse_proxy app:8080
+}

@@ -1,0 +1,5 @@
+# On the VPS: Caddy answers on 80 and 443 and gets its certificate for SITE_ADDRESS.
+#   docker compose -f compose.yaml -f compose.vps.yaml up -d --build
+services:
+  edge:
+    ports: !override ["80:80", "443:443"]

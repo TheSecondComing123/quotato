@@ -1,0 +1,93 @@
+# The /meta stack (design, Server). app and translation-server sit on an internal network with no route
+# out; only egress (Smokescreen) reaches the internet, and it refuses non-public addresses after its own
+# DNS lookup, so a rebinding name can't reach inside.
+name: quotato-meta
+
+x-hardened: &hardened
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: [no-new-privileges:true]
+  restart: unless-stopped
+  logging:
+    driver: local
+    options: { max-size: 5m, max-file: "2" }
+
+services:
+  edge:
+    <<: *hardened
+    build: { context: docker, dockerfile: caddy.Dockerfile }
+    image: quotato-edge
+    cap_add: [NET_BIND_SERVICE]
+    environment:
+      SITE_ADDRESS: ${SITE_ADDRESS:-:8787}
+    ports: ["${PUBLISH:-127.0.0.1:8787}:8787"]
+    volumes: [./docker/Caddyfile:/etc/caddy/Caddyfile:ro, caddy-data:/data, caddy-config:/config]
+    mem_limit: 128m
+    pids_limit: 64
+    networks:
+      internal: { ipv4_address: 172.30.0.10 }
+      outside: {}
+
+  app:
+    <<: *hardened
+    build: { context: ., dockerfile: docker/app.Dockerfile }
+    image: quotato-meta
+    environment:
+      APP_ORIGIN: ${APP_ORIGIN:?the app's origin, e.g. https://quotato.app}
+      TRUSTED_PROXY: 172.30.0.10
+    mem_limit: 128m
+    pids_limit: 32
+    networks: [internal]
+
+  translation-server:
+    <<: *hardened
+    build: { context: docker, dockerfile: translation-server.Dockerfile }
+    image: quotato-translation-server
+    environment:
+      HTTP_PROXY: http://proxy.internal:4750
+      HTTPS_PROXY: http://proxy.internal:4750
+      # translation-server's README asks for a contact: a page about Quotato that a site's owner can open.
+      USER_AGENT: Quotato/1 (+${CONTACT_URL:?a public page about Quotato, for site owners})
+      NODE_CONFIG: '{"httpMaxResponseSize": 5, "allowPrivateAddresses": false}'
+      DEBUG_LEVEL: "0"
+    dns: [172.30.0.53]
+    tmpfs: [/tmp]
+    mem_limit: 512m # peaked at 311 MiB over 144 lookups of the I0.6 pages (decision 0012)
+    pids_limit: 64
+    networks: [internal]
+
+  # Lookups only, for translation-server's own check.
+  dns:
+    <<: *hardened
+    image: coredns/coredns:1.14.1@sha256:82b57287b29beb757c740dbbe68f2d4723da94715b563fffad5c13438b71b14a
+    command: [-conf, /Corefile]
+    volumes: [./docker/Corefile:/Corefile:ro]
+    cap_add: [NET_BIND_SERVICE] # the image's binary carries it, for port 53 as nonroot
+    mem_limit: 64m
+    pids_limit: 32
+    networks:
+      internal: { ipv4_address: 172.30.0.53 }
+      outside: {}
+
+  egress:
+    <<: *hardened
+    build: { context: docker, dockerfile: smokescreen.Dockerfile }
+    image: quotato-smokescreen
+    command: [--config-file=/smokescreen.yaml]
+    volumes: [./docker/smokescreen.yaml:/smokescreen.yaml:ro]
+    mem_limit: 128m
+    pids_limit: 64
+    networks:
+      # A name only the internal network knows: "egress" can resolve to the outside address.
+      internal: { aliases: [proxy.internal] }
+      outside: {}
+
+volumes:
+  caddy-data:
+  caddy-config:
+
+networks:
+  internal:
+    internal: true
+    ipam: { config: [{ subnet: 172.30.0.0/24 }] }
+  outside: {}

@@ -1,0 +1,7 @@
+# Answers translation-server's lookups so its own address check (allowPrivateAddresses: false) can run;
+# the connection still goes through egress, which resolves again and decides.
+.:53 {
+  forward . /etc/resolv.conf
+  cache 30
+  errors
+}
