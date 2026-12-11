@@ -43,7 +43,7 @@ export async function addQuote(page: Page, quote: string, pageNo?: string) {
   await expect(sheet).toBeHidden();
 }
 
-export async function attach(page: Page, pdf: string) {
+export async function attach(page: Page, pdf: Parameters<Locator['setInputFiles']>[0]) {
   const input = panel(page).getByLabel('Attach a PDF');
   await input.setInputFiles(pdf);
   await expect(input).toHaveValue('');

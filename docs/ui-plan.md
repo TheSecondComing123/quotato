@@ -296,7 +296,10 @@ Built 2026-12-11, with these changes from the plan above:
 - A mostly-picture page is found from its rendered pixels (more than 60% opaque in a 48×64 copy), not the operator list. That's one cheap read after each render, and it catches a scan that also has a text layer.
 - The theme reaches the frame as its own `look` message, sent at start and whenever the theme or the page-colours setting changes, instead of riding on `init`.
 - A card shows the note's thinking but can't edit it yet; that waits for the shared text editor in V5.
-- Not built yet: the "Stopped at the end of p. 47" note.
+- The password card is the app's, over the well, in the same style as the other states; the password goes to the frame over the port and stays in memory for the tab. The file's bytes are still only opened in the frame.
+- Capture off for read-only has no bar of its own: the layout's "open in another tab" banner with "Use it here" is already on every project screen.
+- "Find it again" moves the lost note to the next passage the student selects (mouse up, or Enter for a keyboard selection); its quote stays as saved. "Keep as a note" keeps the quote and page and drops its place in the file.
+- A typed note from a scanned page is tied to the file and page but to no place on it, so it shows in Notes, not as a card beside the page.
 
 
 ## Sources that aren't PDFs

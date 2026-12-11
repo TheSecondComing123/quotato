@@ -17,6 +17,7 @@ import dotsThree from '@phosphor-icons/core/assets/duotone/dots-three-duotone.sv
 import envelope from '@phosphor-icons/core/assets/duotone/envelope-duotone.svg?raw';
 import filePdf from '@phosphor-icons/core/assets/duotone/file-pdf-duotone.svg?raw';
 import fileText from '@phosphor-icons/core/assets/duotone/file-text-duotone.svg?raw';
+import fileX from '@phosphor-icons/core/assets/duotone/file-x-duotone.svg?raw';
 import filmStrip from '@phosphor-icons/core/assets/duotone/film-strip-duotone.svg?raw';
 import folderOpen from '@phosphor-icons/core/assets/duotone/folder-open-duotone.svg?raw';
 import gear from '@phosphor-icons/core/assets/duotone/gear-duotone.svg?raw';
@@ -26,6 +27,7 @@ import highlighter from '@phosphor-icons/core/assets/duotone/highlighter-duotone
 import house from '@phosphor-icons/core/assets/duotone/house-duotone.svg?raw';
 import image from '@phosphor-icons/core/assets/duotone/image-duotone.svg?raw';
 import info from '@phosphor-icons/core/assets/duotone/info-duotone.svg?raw';
+import lock from '@phosphor-icons/core/assets/duotone/lock-duotone.svg?raw';
 import magnifyingGlass from '@phosphor-icons/core/assets/duotone/magnifying-glass-duotone.svg?raw';
 import mapTrifold from '@phosphor-icons/core/assets/duotone/map-trifold-duotone.svg?raw';
 import megaphone from '@phosphor-icons/core/assets/duotone/megaphone-duotone.svg?raw';
@@ -91,6 +93,8 @@ const raw = {
   envelope,
   'film-strip': filmStrip,
   image,
+  lock,
+  'file-x': fileX,
   'map-trifold': mapTrifold,
   megaphone,
   scroll,

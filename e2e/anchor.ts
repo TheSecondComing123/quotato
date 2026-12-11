@@ -211,7 +211,8 @@ export const frameOf = (page: Page) => {
 };
 
 // New project, one source, one attached PDF, opened in the reader.
-export async function openInReader(page: Page, pdf: string) {
+// A new project with one source and this file, opened in Read. `openInReader` also waits for the reader.
+export async function openUnread(page: Page, pdf: Parameters<typeof attach>[1]) {
   await page.goto('/');
   await page.getByRole('button', { name: 'New project' }).click();
   await page.getByLabel('Project title').fill('Reading');
@@ -224,5 +225,9 @@ export async function openInReader(page: Page, pdf: string) {
   await form.getByRole('button', { name: 'Save source' }).click();
   await attach(page, pdf);
   await panel(page).getByRole('link', { name: 'Read', exact: true }).click();
+}
+
+export async function openInReader(page: Page, pdf: string) {
+  await openUnread(page, pdf);
   return readerReady(page);
 }

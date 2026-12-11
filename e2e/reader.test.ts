@@ -5,6 +5,7 @@ import {
   matchesQuote,
   notes,
   openInReader,
+  openUnread,
   readerFrame,
   readerReady,
   saved,
@@ -157,7 +158,9 @@ test('a changed text after the first open turns capture off for that file', asyn
   await page.reload();
   expect(await readerReady(page)).toEqual({ off: 'changed' });
   // The sidebar's backup badge is a status too.
-  await expect(page.getByRole('status').filter({ hasText: 'reads differently' })).toBeVisible();
+  const bar = page.getByRole('status').filter({ hasText: 'Highlighting is off: this is a different copy of the PDF.' });
+  await bar.getByRole('button', { name: 'Why?' }).click();
+  await expect(page.getByText('Reading still works.')).toBeVisible();
 });
 
 test('a highlight takes its primary question’s colour, and grey while unsorted', async ({ page }) => {
@@ -327,10 +330,12 @@ test('a note stored by an older extractor is found again, drawn over its words a
   const note = await saveSelection(page);
   expect(await selectQuote(frameOf(page), 2, PAGE_2)).toBe(true);
   const gone = await saveSelection(page);
+  expect(await selectQuote(frameOf(page), 1, 'Joule expansion')).toBe(true);
+  const kept = await saveSelection(page);
   const original = await selectorsOf(page, note.id);
   // As extractor 0 would have stored them: the first five characters off, the second words this file lacks.
   const textHash = await page.evaluate(
-    ({ id, gone }) => {
+    ({ id, gone, kept }) => {
       const q = (window as unknown as { quotato: Q }).quotato;
       const older = (n: string, f: (x: Sel) => Sel) =>
         q
@@ -339,28 +344,32 @@ test('a note stored by an older extractor is found again, drawn over its words a
       const shifted = older(id, (x) =>
         x.type === 'TextPositionSelector' ? { ...x, start: (x.start ?? 0) + 5, end: (x.end ?? 0) + 5 } : x,
       );
-      const missing = older(gone, (x) =>
-        x.type === 'TextQuoteSelector' ? { ...x, exact: 'words that are nowhere in this paper at all' } : x,
-      );
+      const nowhere = (n: string) =>
+        older(n, (x) =>
+          x.type === 'TextQuoteSelector' ? { ...x, exact: 'words that are nowhere in this paper at all' } : x,
+        );
       // The file's text as extractor 0 stored it, too.
       const url = new URL(location.href).searchParams;
       const source = url.get('source') as string;
       const [sha, ref] = Object.entries(q.readSource(q.session.doc, source).blobs)[0] as [string, Ref];
       q.session.write((doc) => {
         q.moveNote(doc, id, shifted);
-        q.moveNote(doc, gone, missing);
+        q.moveNote(doc, gone, nowhere(gone));
+        q.moveNote(doc, kept, nowhere(kept));
         q.addBlobRef(doc, source, { ...ref, pageText: { extractor: 0, sha256: sha } });
       });
       return ref.pageText?.sha256;
     },
-    { id: note.id, gone: gone.id },
+    { id: note.id, gone: gone.id, kept: kept.id },
   );
   await saved(page);
   await page.reload();
   await readerReady(page);
-  const status = page.getByRole('status').filter({ hasText: 'Can’t find this note’s passage in this file anymore.' });
-  await expect(status).toBeVisible();
-  await expect(status.getByRole('listitem')).toHaveText([`p. ${gone.locator}: ${gone.quote}`]);
+  const lost = page.getByRole('region', { name: '2 highlights couldn’t be placed' });
+  await expect(lost.locator('blockquote')).toHaveText([
+    `“${gone.quote}” p. ${gone.locator}`,
+    `“${kept.quote}” p. ${kept.locator}`,
+  ]);
   // Drawn over its words, and stored back where capture put it.
   expect(await coverage(frameOf(page), 1, QUOTE, note.id)).toMatchObject({ cover: 1 });
   await expect.poll(() => selectorsOf(page, note.id)).toEqual(original);
@@ -375,6 +384,24 @@ test('a note stored by an older extractor is found again, drawn over its words a
   expect(textHash).toMatch(/^[0-9a-f]{64}$/);
   await expect.poll(text).toEqual({ extractor: 1, sha256: textHash });
   expect((await notes(page)).find((n) => n.id === gone.id)?.quote).toBe(gone.quote);
+
+  // Kept as a note: its quote and page stay, tied to no place in the file.
+  await lost.getByRole('button', { name: 'Keep as a note' }).nth(1).click();
+  await expect.poll(() => selectorsOf(page, kept.id)).toEqual([]);
+  expect((await notes(page)).find((n) => n.id === kept.id)).toMatchObject({ quote: kept.quote, locator: kept.locator });
+  // Found again by selecting its passage: it takes this extractor's place there and draws.
+  const one = page.getByRole('region', { name: '1 highlight couldn’t be placed' });
+  await one.getByRole('button', { name: 'Find it again' }).click();
+  await expect(one.getByText('Select its passage on the page.')).toBeVisible();
+  expect(await selectQuote(frameOf(page), 2, PAGE_2)).toBe(true);
+  await page.locator('iframe.reader-frame').focus();
+  await page.keyboard.press('Enter');
+  await expect(one).toHaveCount(0);
+  expect((await selectorsOf(page, gone.id)).find((x) => x.type === 'PageSelector')).toMatchObject({
+    page: 2,
+    extractor: 1,
+  });
+  expect((await coverage(frameOf(page), 2, PAGE_2, gone.id)).cover).toBeGreaterThan(0.9);
 });
 
 test('a tab on an older extractor leaves a newer one’s notes and text as they are', async ({ page }) => {
@@ -412,4 +439,102 @@ test('a tab on an older extractor leaves a newer one’s notes and text as they 
   });
   expect(text).toEqual(newer.pageText);
   expect(await selectorsOf(page, note.id)).toEqual(newer.selectors);
+});
+
+test('a locked PDF asks for its password, says when one is wrong, and opens without asking again', async ({ page }) => {
+  await openUnread(page, 'packages/fixtures/pdfs/locked.pdf');
+  const form = page.locator('form').filter({ hasText: 'This PDF is locked' });
+  await form.getByLabel('PDF password').fill('nope');
+  await form.getByRole('button', { name: 'Open' }).click();
+  await expect(form.getByRole('alert')).toHaveText('That password didn’t open it.');
+  await form.getByLabel('PDF password').fill('quotato');
+  await form.getByRole('button', { name: 'Open' }).click();
+  expect(await readerReady(page)).toEqual({ pages: 2 });
+  // Kept for this tab's session: opened again, it isn't asked for.
+  await page.getByRole('link', { name: /^Sources/ }).click();
+  await rows(page).first().getByRole('link', { name: 'Read', exact: true }).click();
+  expect(await readerReady(page)).toEqual({ pages: 2 });
+  await expect(form).toHaveCount(0);
+});
+
+test('a file that won’t open says so, and another takes its place', async ({ page }) => {
+  await openUnread(page, {
+    name: 'broken.pdf',
+    mimeType: 'application/pdf',
+    buffer: Buffer.from('%PDF-1.7\nnot really'),
+  });
+  const card = page.getByRole('alert').filter({ hasText: 'This file won’t open' });
+  await expect(card).toContainText('Your notes from it are safe.');
+  const broken = new URL(page.url()).searchParams.get('file');
+  await card.getByLabel('Replace file').setInputFiles(JOULE);
+  await page.waitForURL((u) => !!u.searchParams.get('file') && u.searchParams.get('file') !== broken);
+  expect(await readerReady(page)).toEqual({ pages: 6 });
+  const files = await page.evaluate(() => {
+    const q = (window as unknown as { quotato: Q }).quotato;
+    return Object.keys(q.readSource(q.session.doc, new URL(location.href).searchParams.get('source') as string).blobs);
+  });
+  expect(files).toEqual([new URL(page.url()).searchParams.get('file')]);
+});
+
+test('a scanned page says its text can’t be selected, and takes a typed quote with its page', async ({ page }) => {
+  expect(await openInReader(page, 'packages/fixtures/pdfs/scanned-page.pdf')).toEqual({ pages: 2 });
+  const bar = page.getByRole('status').filter({ hasText: 'This page is a picture, so text can’t be selected' });
+  await expect(bar).toHaveCount(0); // the first page has text
+  await page.getByRole('button', { name: 'Next page' }).click();
+  await bar.getByRole('button', { name: 'Type a note' }).click();
+  await page.getByLabel('The quote, as it reads on the page').fill('A grey square.');
+  await page.getByRole('button', { name: 'Save note' }).click();
+  await expect
+    .poll(async () => (await notes(page)).map((n) => [n.quote, n.locator]))
+    .toEqual([['A grey square.', '2']]);
+  // A picture stays white in dark mode.
+  await expect(frameOf(page).locator('.page[data-page="2"].white')).toHaveCount(1);
+});
+
+test('a page waits as paper with its label, and one that fails to draw says so in its place and draws on Try again', async ({
+  page,
+}) => {
+  await openInReader(page, JOULE);
+  const frame = frameOf(page);
+  await expect(frame.locator('.page[data-page="5"] .lbl')).toHaveText('p. 5');
+  type W = { restore: () => void };
+  await frame.evaluate(() => {
+    const get = HTMLCanvasElement.prototype.getContext;
+    (window as unknown as W).restore = () => {
+      HTMLCanvasElement.prototype.getContext = get;
+    };
+    // biome-ignore lint/suspicious/noExplicitAny: stands in for the overloaded signature
+    HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, ...a: any[]) {
+      return this.closest('.page[data-page="5"]') ? null : get.apply(this, a as Parameters<typeof get>);
+    } as typeof get;
+  });
+  const go = async (to: string) => {
+    await page.getByLabel('Go to page').fill(to);
+    await page.getByLabel('Go to page').press('Enter');
+  };
+  await go('pdf 5');
+  const failed = frame.locator('.page[data-page="5"] .failed');
+  await expect(failed).toContainText("This page didn't draw.");
+  await frame.evaluate(() => (window as unknown as W).restore());
+  await failed.getByRole('button', { name: 'Try again' }).click();
+  await expect(frame.locator('.page[data-page="5"].drawn')).toHaveCount(1);
+  await go('pdf 6');
+  await expect(frame.locator('.page[data-page="6"].drawn')).toHaveCount(1);
+});
+
+test('a selection that runs past its page’s end stops there, and says so', async ({ page }) => {
+  await openInReader(page, JOULE);
+  const frame = frameOf(page);
+  // The end of page 1 and the top of page 2 on screen, so both have their text.
+  await frame.evaluate(() =>
+    scrollTo(0, (document.querySelector('.page[data-page="2"]') as HTMLElement).offsetTop - 300),
+  );
+  await frame.waitForSelector('.page[data-page="2"] .textLayer span');
+  await frame.evaluate(() => {
+    const last = [...document.querySelectorAll('.page[data-page="1"] .textLayer span')].at(-3);
+    const next = document.querySelector('.page[data-page="2"] .textLayer span');
+    if (!last?.firstChild || !next?.firstChild) throw new Error('no text');
+    getSelection()?.setBaseAndExtent(last.firstChild, 0, next.firstChild, 1);
+  });
+  await expect(page.getByRole('status').filter({ hasText: 'Stopped at the end of p. 1' })).toBeVisible();
 });

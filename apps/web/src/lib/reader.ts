@@ -15,6 +15,9 @@ export interface ReaderEvents {
   view(page: number): void;
   highlight(id: string): void;
   key(key: Extract<FromReader, { type: 'key' }>['key']): void;
+  password(wrong: boolean): void;
+  unreadable(): void;
+  notice(kind: 'clamped' | 'long', page: number): void;
   error(message: string): void;
 }
 
@@ -26,6 +29,7 @@ export interface Reader {
   goto(page: number, id?: string): void;
   zoom(scale: number): void;
   look(dark: boolean, white: boolean): void;
+  password(password: string): void;
   readonly frame: HTMLIFrameElement;
   destroy(): void;
 }
@@ -58,6 +62,9 @@ export function startReader(host: HTMLElement, on: ReaderEvents): Promise<Reader
         else if (m.type === 'view') on.view(m.page);
         else if (m.type === 'hl-click') on.highlight(m.id);
         else if (m.type === 'key') on.key(m.key);
+        else if (m.type === 'password') on.password(m.wrong);
+        else if (m.type === 'unreadable') on.unreadable();
+        else if (m.type === 'notice') on.notice(m.kind, m.page);
         else if (m.type === 'error') on.error(m.message);
         else if (m.type === 'asset-req') {
           // The name is already checked against a safe pattern; the folder comes from the kind.
@@ -84,6 +91,7 @@ export function startReader(host: HTMLElement, on: ReaderEvents): Promise<Reader
         goto: (page, id) => post({ type: 'goto', page, ...(id && { id }) }),
         zoom: (scale) => post({ type: 'zoom', scale }),
         look: (dark, white) => post({ type: 'look', dark, white }),
+        password: (password) => post({ type: 'password', password }),
         frame: iframe,
         destroy: () => {
           port.close();

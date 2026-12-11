@@ -1,3 +1,8 @@
+<script module lang="ts">
+// A locked file's password, kept for this tab's session only: never stored or synced.
+const passwords = new Map<string, string>();
+</script>
+
 <script lang="ts">
 import type { BlobRef, ID, Note, Question, Selector } from '@quotato/core/model/types';
 import {
@@ -11,6 +16,7 @@ import {
   moveNote,
   readQuestion,
   readSource,
+  removeBlobRef,
   setPrimaryQuestion,
   tombstone,
   unfileNote,
@@ -19,15 +25,17 @@ import { anchorOf, reanchor, selectorsAt } from '@quotato/core/reader/anchor';
 import { EXTRACTOR } from '@quotato/core/reader/canonical';
 import { checkSelection, type FromReader, type Highlight, type Tone } from '@quotato/core/reader/protocol';
 import { tick } from 'svelte';
+import { backupRoom } from '#lib/backup.ts';
 import { type Reader, startReader } from '#lib/reader.ts';
 import { useSession } from '#lib/session.ts';
 import { heading, meta } from '#lib/sourceRow.ts';
 import { sourceList } from '#lib/sources.svelte.ts';
-import { getBytes, getPageText, putPageText, sha256 } from '#lib/storage/files.ts';
+import { attachBlob, getBytes, getPageText, putPageText, sha256 } from '#lib/storage/files.ts';
 import { strings } from '#lib/strings.ts';
 import Button from '#lib/ui/Button.svelte';
 import Chip from '#lib/ui/Chip.svelte';
 import Dot from '#lib/ui/Dot.svelte';
+import Field from '#lib/ui/Field.svelte';
 import Icon from '#lib/ui/Icon.svelte';
 import Menu from '#lib/ui/Menu.svelte';
 import { tooltip } from '#lib/ui/tooltip.ts';
@@ -46,10 +54,21 @@ const sha = page.url.searchParams.get('file') ?? Object.keys(readSource(session.
 let host: HTMLElement | undefined = $state();
 let reader: Reader | undefined = $state();
 let pages: string[] | undefined = $state(); // stored canonical text, once the live text matched it
-let off: keyof typeof strings.captureOff | undefined = $state();
+let off: 'fonts' | 'changed' | 'readOnly' | undefined = $state();
+let extracted: string[] | undefined = $state(); // the text as the reader found it, checked or not
 let problem = $state('');
 let moved = new Map<ID, Selector[]>(); // re-anchored this open, for a tab that can't write them
-let lost = $state<{ quote: string; page: string | undefined }[]>([]); // this file's notes that re-anchoring couldn't find
+// This file's notes that re-anchoring couldn't find; one can be found again by selecting its passage.
+let lost = $state<{ id: ID; quote: string; page: string | undefined }[]>([]);
+let refinding: ID | undefined = $state();
+let locked: { wrong: boolean } | undefined = $state();
+let passwordField = $state('');
+let unreadable = $state(false);
+let why = $state(false);
+let notice = $state(''); // a 2 s line over the page
+let noticeTimer: ReturnType<typeof setTimeout> | undefined;
+let typing = $state(false);
+let typedQuote = $state('');
 let labels: string[] | null = $state(null); // the PDF's own page labels, when it has them
 let received = false; // one page-text result per open, claimed before any await
 let total = $state(0);
@@ -95,6 +114,7 @@ const hashOf = (p: string[]) => sha256(new TextEncoder().encode(JSON.stringify(p
 async function onPages(live: string[], complete: boolean, pageLabels: string[] | null) {
   labels = pageLabels;
   total = live.length;
+  extracted = live;
   if (received) return;
   received = true;
   if (!complete) {
@@ -130,7 +150,7 @@ async function onPages(live: string[], complete: boolean, pageLabels: string[] |
 // keeps where they landed. One that can't be found keeps its quote and isn't drawn.
 function relocate(live: string[]) {
   const found = new Map<ID, Selector[]>();
-  const missing: { quote: string; page: string | undefined }[] = [];
+  const missing: typeof lost = [];
   for (const n of listNotes(session.doc, sourceId)) {
     const ev = n.evidence;
     const pageSel = ev?.selectors.find((x) => x.type === 'PageSelector');
@@ -139,7 +159,7 @@ function relocate(live: string[]) {
     const anchor = anchorOf(ev.selectors);
     const placed = anchor && reanchor(live, anchor);
     if (placed) found.set(n.id, selectorsAt(live, placed, EXTRACTOR));
-    else missing.push({ quote: ev.quote, page: ev.locator?.label === 'page' ? ev.locator.value : undefined });
+    else missing.push({ id: n.id, quote: ev.quote, page: ev.locator?.label === 'page' ? ev.locator.value : undefined });
   }
   moved = found;
   lost = missing;
@@ -258,6 +278,10 @@ function onSelection(s: Selection) {
   // R7: the quote and its context must be exactly the stored text at those offsets.
   if (!checkSelection(s, pages)) return;
   pending = s;
+  if (refinding) {
+    if (s.point) refind(refinding, s);
+    return;
+  }
   // A keyboard selection waits for Enter; a double-clicked word is often a lookup.
   if (!s.point || s.word) return;
   if (pen !== 'ask' && canSave) save(s, pen, true);
@@ -288,6 +312,75 @@ function backToReader() {
   tick().then(() => reader?.focus());
 }
 
+const selectorsOf = (s: Selection): Selector[] => [
+  { type: 'PageSelector', page: s.page, extractor: EXTRACTOR },
+  ...s.ranges.map((r) => ({ type: 'TextPositionSelector' as const, start: r.start, end: r.end })),
+  { type: 'TextQuoteSelector', exact: s.exact, prefix: s.prefix, suffix: s.suffix },
+];
+
+// A lost note takes the passage the student selected for it; its quote stays as they saved it.
+function refind(id: ID, s: Selection) {
+  if (!canSave) return;
+  session.write((doc) => moveNote(doc, id, selectorsOf(s)));
+  lost = lost.filter((l) => l.id !== id);
+  refinding = undefined;
+  pending = undefined;
+  active = id;
+  reader?.focus();
+}
+
+// Kept with its quote and page, no longer tied to a place in the file.
+function keepAsNote(id: ID) {
+  session.write((doc) => moveNote(doc, id, []));
+  lost = lost.filter((l) => l.id !== id);
+  if (refinding === id) refinding = undefined;
+}
+
+function show(line: string) {
+  notice = line;
+  clearTimeout(noticeTimer);
+  noticeTimer = setTimeout(() => (notice = ''), 2000);
+}
+
+// A scanned page has no text to select, so its quote is typed; the page is filled in.
+function saveTyped(e: SubmitEvent) {
+  e.preventDefault();
+  const quote = typedQuote.trim();
+  if (!quote || session.mode !== 'writer') return;
+  const value = printedOf(view);
+  session.write((doc) =>
+    createNote(doc, { sourceId, evidence: { quote, selectors: [], locator: { label: 'page', value }, blob: sha } }),
+  );
+  typing = false;
+  typedQuote = '';
+  show(strings.savedTo(strings.unsorted));
+}
+
+function unlock(e: SubmitEvent) {
+  e.preventDefault();
+  if (!passwordField) return;
+  passwords.set(sha, passwordField);
+  reader?.password(passwordField);
+  locked = undefined;
+  passwordField = '';
+}
+
+// The damaged file goes; the new one is read in its place. Notes and the source stay as they are.
+async function replace(e: Event & { currentTarget: HTMLInputElement }) {
+  const file = e.currentTarget.files?.[0];
+  if (!file || session.mode !== 'writer') return;
+  // The file's reference adds a little to the project data too.
+  const { left } = await backupRoom(session);
+  if (file.size + 4096 > left) {
+    problem = strings.noRoom(`${Math.max(0, left / 2 ** 20).toFixed(1)} MB`);
+    return;
+  }
+  const added = await attachBlob(session, sourceId, file);
+  if (added.sha256 !== sha) session.write((doc) => removeBlobRef(doc, sourceId, sha));
+  // The page reads its file once, so a new one is a new page.
+  location.assign(`/p/read/?id=${projectId}&source=${sourceId}&file=${added.sha256}`);
+}
+
 function save(s: Selection, questionId: ID | undefined, fromPen = false) {
   const current = ref;
   if (!current || !pages || !canSave) return;
@@ -299,11 +392,7 @@ function save(s: Selection, questionId: ID | undefined, fromPen = false) {
       sourceId,
       evidence: {
         quote: s.exact,
-        selectors: [
-          { type: 'PageSelector', page: s.page, extractor: EXTRACTOR },
-          ...s.ranges.map((r) => ({ type: 'TextPositionSelector' as const, start: r.start, end: r.end })),
-          { type: 'TextQuoteSelector', exact: s.exact, prefix: s.prefix, suffix: s.suffix },
-        ],
+        selectors: selectorsOf(s),
         locator: { label: 'page', value },
         blob: sha,
       },
@@ -343,11 +432,13 @@ const locatorOf = (n: Note) => (n.evidence?.locator ? { label: 'page', value: n.
 function onKey(key: string) {
   if (key === 'Enter') {
     if (!pending) return;
+    if (refinding) return refind(refinding, pending);
     if (pen !== 'ask' && canSave) return save(pending, pen, true);
     openMenu(pending);
     tick().then(() => menuEl?.querySelector<HTMLElement>('button')?.focus());
   } else if (key === 'Escape') {
     if (menu) backToReader();
+    else if (refinding) refinding = undefined;
     else pen = 'ask';
   } else {
     const q = pens.find((p) => p.colour === Number(key));
@@ -445,6 +536,14 @@ $effect(() => {
         );
       },
       key: onKey,
+      password: (wrong) => {
+        const known = passwords.get(sha);
+        if (known !== undefined && !wrong) return reader?.password(known);
+        passwords.delete(sha);
+        locked = { wrong };
+      },
+      unreadable: () => (unreadable = true),
+      notice: (kind, p) => show(kind === 'long' ? strings.longQuote : strings.stoppedAt(printedOf(p))),
       error: (m) => (problem = m),
     });
     if (stopped) return r.destroy();
@@ -533,8 +632,68 @@ const byline = $derived(source ? [meta(source), ref?.name].filter(Boolean).join(
   <div class="body">
     <div class="well">
       {#if problem}<p class="banner" role="alert">{problem}</p>{/if}
-      {#if off}<p class="banner" role="status">{strings.captureOff[off]}</p>{/if}
-      {#if ref}<div class="reader-host" bind:this={host}></div>{/if}
+      {#if off === 'changed' || off === 'fonts'}
+        <div class="bar" role="status">
+          <Icon name="warning" />
+          <span>{strings.captureOff[off]}</span>
+          {#if off === 'changed'}
+            <Button size="sm" variant="ghost" aria-expanded={why} onclick={() => (why = !why)}>{strings.why}</Button>
+          {/if}
+        </div>
+        {#if why && off === 'changed'}<p class="why">{strings.whyChanged}</p>{/if}
+      {:else if extracted && !extracted[view - 1]?.trim()}
+        <div class="bar" role="status">
+          <Icon name="image" />
+          <span>{strings.scanned}</span>
+          {#if session.mode === 'writer' && !typing}
+            <Button size="sm" variant="secondary" onclick={() => (typing = true)}>{strings.typeNote}</Button>
+          {/if}
+        </div>
+        {#if typing}
+          <form class="typed-note" onsubmit={saveTyped}>
+            <!-- svelte-ignore a11y_autofocus -->
+            <textarea rows="3" aria-label={strings.typedQuote} placeholder={strings.typedQuote} bind:value={typedQuote} autofocus required></textarea>
+            <div class="row">
+              <span class="cap">p. {printedOf(view)}</span>
+              <Button variant="ghost" size="sm" onclick={() => (typing = false)}>{strings.cancel}</Button>
+              <Button size="sm" type="submit">{strings.saveTyped}</Button>
+            </div>
+          </form>
+        {/if}
+      {/if}
+      <div class="stage">
+        {#if ref}<div class="reader-host" bind:this={host}></div>{/if}
+        {#if locked}
+          <form class="msg" onsubmit={unlock}>
+            <Icon name="lock" />
+            <b>{strings.locked}</b>
+            <p>{strings.lockedHelp}</p>
+            <!-- svelte-ignore a11y_autofocus -->
+            <Field label={strings.password} hideLabel type="password" placeholder="Password" bind:value={passwordField} autofocus />
+            {#if locked.wrong}<p class="q-hint" role="alert">{strings.wrongPassword}</p>{/if}
+            <div class="row">
+              <Button size="sm" variant="primary" type="submit">{strings.open}</Button>
+              <a class="q-btn q-btn--ghost q-btn--sm" href={`/p/sources/?id=${projectId}`}>{strings.backToSources}</a>
+            </div>
+          </form>
+        {:else if unreadable}
+          <div class="msg" role="alert">
+            <Icon name="file-x" />
+            <b>{strings.unreadable}</b>
+            <p>{strings.unreadableHelp}</p>
+            <div class="row">
+              {#if session.mode === 'writer'}
+                <label class="q-btn q-btn--secondary q-btn--sm q-upload">
+                  {strings.replaceFile}
+                  <input type="file" accept="application/pdf,.pdf" aria-label={strings.replaceFile} onchange={replace} />
+                </label>
+              {/if}
+              <a class="q-btn q-btn--ghost q-btn--sm" href={`/p/sources/?id=${projectId}`}>{strings.backToSources}</a>
+            </div>
+          </div>
+        {/if}
+        {#if notice}<p class="notice" role="status">{notice}</p>{/if}
+      </div>
     </div>
 
     <aside class="side" aria-label={strings.onThisPage} bind:this={panelEl}>
@@ -553,14 +712,23 @@ const byline = $derived(source ? [meta(source), ref?.name].filter(Boolean).join(
       {/if}
       <div class="side-list">
         {#if lost.length}
-          <div class="confirm" role="status">
-            <b>{strings.notesLost(lost.length)}</b>
-            <ul>
-              {#each lost as { quote, page }}
-                <li>{page ? `p. ${page}: ` : ''}{quote.length > 140 ? `${quote.slice(0, 140)}…` : quote}</li>
-              {/each}
-            </ul>
-          </div>
+          <section class="lost" aria-label={strings.notesLost(lost.length)}>
+            <span class="cap">{strings.notesLost(lost.length)}</span>
+            {#each lost as l (l.id)}
+              <blockquote>“{l.quote.length > 140 ? `${l.quote.slice(0, 140)}…` : l.quote}”{#if l.page}{' '}<span class="cap">p. {l.page}</span>{/if}</blockquote>
+              {#if refinding === l.id}
+                <div class="row">
+                  <span class="cap grow" role="status">{strings.findAgainHelp}</span>
+                  <Button size="sm" variant="ghost" onclick={() => (refinding = undefined)}>{strings.cancel}</Button>
+                </div>
+              {:else}
+                <div class="row">
+                  <Button size="sm" variant="secondary" disabled={!canSave} onclick={() => (refinding = l.id)}>{strings.findAgain}</Button>
+                  <Button size="sm" variant="ghost" disabled={session.mode !== 'writer'} onclick={() => keepAsNote(l.id)}>{strings.keepAsNote}</Button>
+                </div>
+              {/if}
+            {/each}
+          </section>
         {/if}
         {#if asking}
           {@const p = asking.page}
@@ -723,7 +891,22 @@ const byline = $derived(source ? [meta(source), ref?.name].filter(Boolean).join(
   .body { flex: 1; display: flex; min-height: 0; }
   .well { flex: 1; min-width: 0; display: flex; flex-direction: column; background: var(--surface-sunken); border-bottom-left-radius: var(--radius-md); overflow: hidden; }
   .banner { margin: 0; padding: var(--space-2) var(--space-4); font: var(--text-body); background: var(--finding-bg); color: var(--finding); border-bottom: 1px solid var(--separator); }
+  .stage { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; }
   .reader-host { flex: 1; min-height: 0; }
+  .bar { display: flex; align-items: center; gap: var(--space-2); padding: var(--space-2) var(--space-3); background: var(--surface); box-shadow: 0 1px 0 var(--separator); font: var(--text-label); color: var(--ink-1); z-index: 1; }
+  .bar > span { flex: 1; min-width: 0; }
+  .bar > :global(.q-icon) { color: var(--finding); }
+  .why { margin: 0; padding: 0 var(--space-3) var(--space-3); background: var(--surface); font: var(--text-small); color: var(--ink-2); border-bottom: 1px solid var(--separator); }
+  .typed-note { display: grid; gap: var(--space-2); padding: var(--space-3); background: var(--surface); border-bottom: 1px solid var(--separator); }
+  .typed-note .row, .msg .row, .lost .row { display: flex; align-items: center; gap: var(--space-2); }
+  .typed-note .cap { flex: 1; }
+  .msg { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 280px; background: var(--surface); border-radius: var(--radius-md); box-shadow: var(--ring); padding: var(--space-4); display: grid; gap: var(--space-2); }
+  .msg b { font: var(--text-headline); color: var(--ink-1); }
+  .msg p { margin: 0; font: var(--text-small); color: var(--ink-2); }
+  .msg > :global(.q-icon) { color: var(--ink-2); }
+  .notice { position: absolute; left: 50%; bottom: var(--space-4); transform: translateX(-50%); margin: 0; padding: var(--space-2) var(--space-3); background: var(--ink-1); color: var(--surface); font: var(--text-label); border-radius: var(--radius-sm); white-space: nowrap; box-shadow: var(--popover); pointer-events: none; }
+  .lost { background: var(--surface); border-radius: var(--radius-md); box-shadow: var(--ring); padding: var(--space-3); display: grid; gap: var(--space-2); }
+  .lost blockquote { margin: 0; padding: var(--space-2) var(--space-3); border-radius: var(--radius-sm); background: var(--unsorted); font: var(--text-quote-compact); color: var(--ink-1); }
   .reader-host :global(.reader-frame) { display: block; width: 100%; height: 100%; border: 0; background: transparent; color-scheme: normal; }
   .side { flex: none; width: 320px; border-left: 1px solid var(--separator); display: flex; flex-direction: column; min-height: 0; }
   .side-head { display: flex; align-items: center; gap: var(--space-2); padding: var(--space-3) var(--space-4) var(--space-2); }
@@ -740,7 +923,6 @@ const byline = $derived(source ? [meta(source), ref?.name].filter(Boolean).join(
   .think { margin: 0; font: var(--text-body); color: var(--ink-1); }
   .confirm { background: var(--surface-sunken); border-radius: var(--radius-md); padding: var(--space-3); display: grid; gap: var(--space-2); }
   .confirm b { font: var(--text-label); }
-  .confirm ul { margin: 0; padding-left: var(--space-4); font: var(--text-caption); color: var(--ink-2); }
   .confirm .row { display: flex; gap: var(--space-2); align-items: center; }
   .typed { all: unset; width: 56px; height: 28px; padding: 0 var(--space-2); border-radius: var(--radius-xs); background: var(--field); box-shadow: inset 0 0 0 1px var(--border-control); font: var(--text-label); }
   .typed:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
