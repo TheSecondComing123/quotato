@@ -1,9 +1,11 @@
 import * as Y from 'yjs';
 import { uuidv7 } from './id';
+import { placeAt } from './order';
 import {
   type BlobRef,
   type CslItem,
   type ID,
+  type LadderStep,
   MAX_QUESTIONS,
   type Note,
   type Origin,
@@ -164,8 +166,10 @@ export interface NewNote {
   sourceId: ID;
   evidence?: Note['evidence'];
   thinking?: { kind: 'paraphrase' | 'idea'; text: string; blind: boolean };
+  speaker?: Note['speaker'];
 }
 
+// A new note goes to the end of Unsorted, where the student files it from.
 export function createNote(doc: Y.Doc, init: NewNote): ID {
   const id = uuidv7();
   const t = now();
@@ -175,7 +179,16 @@ export function createNote(doc: Y.Doc, init: NewNote): ID {
     m.set('questions', new Y.Map());
     m.set('thinkingText', new Y.Text(init.thinking?.text ?? ''));
     const thinking = init.thinking && { kind: init.thinking.kind, blind: init.thinking.blind };
-    setLeaves(m, { id, sourceId: init.sourceId, evidence: init.evidence, thinking, createdAt: t, updatedAt: t });
+    setLeaves(m, {
+      id,
+      sourceId: init.sourceId,
+      evidence: init.evidence,
+      thinking,
+      speaker: init.speaker,
+      createdAt: t,
+      updatedAt: t,
+    });
+    order(doc, id, null);
   }, USER);
   return id;
 }
@@ -196,18 +209,53 @@ export function readSource(doc: Y.Doc, id: ID): Source | undefined {
   return { order: id, provenance: {}, ids: {}, blobs: {}, annotation: '', ...j, csl: { ...j.csl, id } } as Source;
 }
 
+// `primaryQuestionId` reads as the effective primary (design, Invariants): the stored one while the note is filed
+// under it and it's live, else the earliest-filed live question, by (filedAt, id).
 export function readNote(doc: Y.Doc, id: ID): Note | undefined {
   const m = notes(doc).get(id);
   if (!m) return undefined;
-  const { thinkingText, thinking, ...j } = m.toJSON();
+  const { thinkingText, thinking, primaryQuestionId, ...j } = m.toJSON();
   const note = { order: id, questions: {}, ...j } as Note;
   if (thinking) note.thinking = { ...thinking, text: thinkingText ?? '' };
+  const filed = Object.entries(note.questions).filter(([q]) => isLive(doc, q));
+  const primary = filed.some(([q]) => q === primaryQuestionId)
+    ? primaryQuestionId
+    : filed.sort(([x, a], [y, b]) =>
+        a.filedAt !== b.filedAt ? (a.filedAt < b.filedAt ? -1 : 1) : x < y ? -1 : 1,
+      )[0]?.[0];
+  if (primary) note.primaryQuestionId = primary;
   return note;
 }
 
 export function readQuestion(doc: Y.Doc, id: ID): Question | undefined {
   const m = questions(doc).get(id);
-  return m && ({ order: id, ...m.toJSON() } as Question);
+  if (!m) return undefined;
+  const q = { order: id, ...m.toJSON() } as Question;
+  if (!q.deletedAt) q.colour = colours(doc).get(id) ?? 0;
+  return q;
+}
+
+// Design, Invariants: live questions by (createdAt, id) each keep their stored slot unless an earlier one holds it;
+// those that lost one then take the lowest free slots, in the same order. Past the eighth, none: two devices can each
+// add an eighth question at once.
+function colours(doc: Y.Doc): Map<ID, number> {
+  const live = [...questions(doc).values()]
+    .filter((m) => m.get('deletedAt') === undefined)
+    .map((m) => ({ id: m.get('id') as ID, at: m.get('createdAt') as string, colour: m.get('colour') as number }))
+    .sort((a, b) => (a.at !== b.at ? (a.at < b.at ? -1 : 1) : a.id < b.id ? -1 : 1))
+    .slice(0, MAX_QUESTIONS);
+  const out = new Map<ID, number>();
+  const lost = live.filter((q) => {
+    if ([...out.values()].includes(q.colour)) return true;
+    out.set(q.id, q.colour);
+    return false;
+  });
+  const taken = new Set(out.values());
+  const free = Array.from({ length: MAX_QUESTIONS }, (_, i) => i + 1).filter((c) => !taken.has(c));
+  lost.forEach((q, i) => {
+    out.set(q.id, free[i] as number);
+  });
+  return out;
 }
 
 // D12: `order` is the UUIDv7 id until V5 writes fractional keys; the id breaks ties.
@@ -246,10 +294,12 @@ export const listNotes = (doc: Y.Doc, sourceId?: ID): Note[] =>
     .filter((n) => (sourceId === undefined || n.sourceId === sourceId) && !n.deletedAt)
     .sort(byOrder);
 
+// Live questions with a colour. One past the eighth, which only two devices adding at once can make, shows once a
+// slot frees.
 export const listQuestions = (doc: Y.Doc): Question[] =>
   [...questions(doc).keys()]
     .map((id) => readQuestion(doc, id) as Question)
-    .filter((q) => !q.deletedAt)
+    .filter((q) => !q.deletedAt && q.colour)
     .sort(byOrder);
 
 // Takes the lowest colour slot no live question holds. Two devices adding a question at once can take the
@@ -265,30 +315,91 @@ export function createQuestion(doc: Y.Doc, text: string): ID {
     const m = new Y.Map<unknown>();
     questions(doc).set(id, m);
     setLeaves(m, { id, text, colour, createdAt: t, updatedAt: t });
+    climb(doc, { kind: 'question', questionId: id, text });
   }, USER);
   return id;
 }
 
 export function renameQuestion(doc: Y.Doc, id: ID, text: string) {
-  doc.transact(() => setLeaves(record(questions(doc), id), { text, updatedAt: now() }), USER);
+  doc.transact(() => {
+    setLeaves(record(questions(doc), id), { text, updatedAt: now() });
+    climb(doc, { kind: 'question', questionId: id, text });
+  }, USER);
+}
+
+type Rung = LadderStep extends infer S ? (S extends LadderStep ? Omit<S, 'id' | 'createdAt'> : never) : never;
+const ladderOf = (doc: Y.Doc) => doc.getArray<LadderStep>('ladder');
+
+// Appends a version of the topic, a question's wording or the thesis.
+export function climb(doc: Y.Doc, step: Rung) {
+  doc.transact(() => ladderOf(doc).push([{ id: uuidv7(), createdAt: now(), ...step } as LadderStep]), USER);
+}
+
+// Every version, oldest first; two devices' versions interleave by time.
+export const ladder = (doc: Y.Doc): LadderStep[] =>
+  ladderOf(doc)
+    .toArray()
+    .sort((a, b) => (a.createdAt !== b.createdAt ? (a.createdAt < b.createdAt ? -1 : 1) : a.id < b.id ? -1 : 1));
+
+export function setSpeaker(doc: Y.Doc, noteId: ID, speaker: Note['speaker']) {
+  doc.transact(() => setLeaves(record(notes(doc), noteId), { speaker, updatedAt: now() }), USER);
 }
 
 const isLive = (doc: Y.Doc, id: ID) => {
-  const q = readQuestion(doc, id);
-  return q !== undefined && !q.deletedAt;
+  const m = questions(doc).get(id);
+  return m !== undefined && m.get('deletedAt') === undefined;
 };
+// A note can be filed under a live question with a colour, never one past the eighth.
 const mustBeLive = (doc: Y.Doc, id: ID) => {
-  if (!isLive(doc, id)) throw new Error('no such question');
+  if (!colours(doc).has(id)) throw new Error('no such question');
 };
 
 // The questions a note is filed under, leaving out deleted ones; none means Unsorted.
 export const filedUnder = (doc: Y.Doc, note: Note): ID[] => Object.keys(note.questions).filter((id) => isLive(doc, id));
 
-// The earliest-filed live question of a note's, leaving one out; the primary falls back to it.
-const earliestFiled = (doc: Y.Doc, note: Y.Map<unknown>, except: ID): ID | undefined =>
-  Object.entries((note.get('questions') as Y.Map<unknown>).toJSON() as Note['questions'])
-    .filter(([id]) => id !== except && isLive(doc, id))
-    .sort(([x, a], [y, b]) => (a.filedAt !== b.filedAt ? (a.filedAt < b.filedAt ? -1 : 1) : x < y ? -1 : 1))[0]?.[0];
+// A column of the board: the notes filed under a question in its order, or Unsorted's (no live question) in theirs.
+// Both sort by (key, id) (VD6).
+export function column(doc: Y.Doc, questionId: ID | null): Note[] {
+  const keyOf = (n: Note) => (questionId ? (n.questions[questionId]?.order as string) : n.order);
+  return listNotes(doc)
+    .filter((n) => (questionId ? isLive(doc, questionId) && questionId in n.questions : !filedUnder(doc, n).length))
+    .map((n) => ({ n, key: keyOf(n) }))
+    .sort((a, b) => (a.key < b.key ? -1 : a.key > b.key ? 1 : a.n.id < b.n.id ? -1 : a.n.id > b.n.id ? 1 : 0))
+    .map((x) => x.n);
+}
+
+// Gives a note the key for `index` of a column (by default its end), the note itself left out; keyless notes before
+// `index` get keys first.
+function order(doc: Y.Doc, noteId: ID, questionId: ID | null, index?: number) {
+  const rest = column(doc, questionId).filter((n) => n.id !== noteId);
+  const keyOf = (n: Note) => (questionId ? (n.questions[questionId]?.order as string) : n.order);
+  const { key, rekeyed } = placeAt(rest.map(keyOf), index ?? rest.length);
+  const write = (id: ID, k: string) => {
+    const m = record(notes(doc), id);
+    if (!questionId) return setLeaf(m, 'order', k);
+    const filed = m.get('questions') as Y.Map<unknown>;
+    setLeaf(filed, questionId, { ...(filed.get(questionId) as object), order: k });
+  };
+  rekeyed.forEach((k, i) => {
+    write((rest[i] as Note).id, k);
+  });
+  write(noteId, key);
+}
+
+// The board's move: a note dragged from one column to another, or picked with Move to. Into a question it's filed
+// there at `index` and taken out of the column it came from; into Unsorted it leaves every question.
+export function placeNote(doc: Y.Doc, noteId: ID, from: ID | null, to: ID | null, index: number) {
+  if (to) mustBeLive(doc, to);
+  doc.transact(() => {
+    const m = record(notes(doc), noteId);
+    const filed = m.get('questions') as Y.Map<unknown>;
+    if (to === null) for (const q of [...filed.keys()]) if (isLive(doc, q)) setLeaf(filed, q, undefined);
+    if (from && from !== to) setLeaf(filed, from, undefined);
+    if (to && !filed.has(to)) setLeaf(filed, to, { order: '', filedAt: now() });
+    order(doc, noteId, to, index);
+    setLeaf(m, 'updatedAt', now());
+  }, USER);
+}
 
 // A note re-anchored in the text read now (design, Re-anchor): its selectors move there; its quote, the
 // words the student took, stays. A page number that followed the file's confirmed numbering follows the
@@ -313,24 +424,22 @@ export function moveNote(doc: Y.Doc, noteId: ID, selectors: Selector[]) {
   }, USER);
 }
 
-// The first question a note is filed under becomes its primary.
+// Filed at the end of the question's column. Its primary is read as the earliest filed until the student picks one.
 export function fileNote(doc: Y.Doc, noteId: ID, questionId: ID) {
   mustBeLive(doc, questionId);
   doc.transact(() => {
     const m = record(notes(doc), noteId);
-    setLeaf(m.get('questions') as Y.Map<unknown>, questionId, { order: noteId, filedAt: now() });
-    if (m.get('primaryQuestionId') === undefined) setLeaf(m, 'primaryQuestionId', questionId);
+    setLeaf(m.get('questions') as Y.Map<unknown>, questionId, { order: '', filedAt: now() });
+    order(doc, noteId, questionId);
     setLeaf(m, 'updatedAt', now());
   }, USER);
 }
 
-// Unfiling the primary question hands primary to the earliest-filed question left, if any.
+// Primary then falls back to the earliest-filed question left, as reads compute it.
 export function unfileNote(doc: Y.Doc, noteId: ID, questionId: ID) {
   doc.transact(() => {
     const m = record(notes(doc), noteId);
-    const filed = m.get('questions') as Y.Map<unknown>;
-    setLeaf(filed, questionId, undefined);
-    if (m.get('primaryQuestionId') === questionId) setLeaf(m, 'primaryQuestionId', earliestFiled(doc, m, questionId));
+    setLeaf(m.get('questions') as Y.Map<unknown>, questionId, undefined);
     setLeaf(m, 'updatedAt', now());
   }, USER);
 }
@@ -344,15 +453,12 @@ export function setPrimaryQuestion(doc: Y.Doc, noteId: ID, questionId: ID) {
   }, USER);
 }
 
-// Notes filed under it stay filed (a deleted question is just left out); the ones it was primary for hand
-// primary to their earliest-filed live question.
+// Notes filed under it stay filed, a deleted question just left out, so restoring it brings their filings and
+// primary back; until then reads hand primary to the earliest-filed live question.
 export function deleteQuestion(doc: Y.Doc, id: ID) {
   doc.transact(() => {
     const t = now();
     setLeaves(record(questions(doc), id), { deletedAt: t, updatedAt: t });
-    for (const m of notes(doc).values())
-      if (m.get('primaryQuestionId') === id)
-        setLeaves(m, { primaryQuestionId: earliestFiled(doc, m, id), updatedAt: t });
   }, USER);
 }
 

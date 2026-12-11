@@ -1,10 +1,13 @@
 import Ajv from 'ajv';
+import fc from 'fast-check';
 import { describe, expect, it, vi } from 'vitest';
 import * as Y from 'yjs';
 import { uuidv7 } from './id';
 import { noteSchema, projectSchema, questionSchema, sourceSchema } from './schema';
 import {
   addBlobRef,
+  climb,
+  column,
   confirmPages,
   createNote,
   createProject,
@@ -13,11 +16,13 @@ import {
   deleteQuestion,
   filedUnder,
   fileNote,
+  ladder,
   listNotes,
   listQuestions,
   listSources,
   mergeCsl,
   moveNote,
+  placeNote,
   readNote,
   readProject,
   readQuestion,
@@ -26,6 +31,7 @@ import {
   renameQuestion,
   setCsl,
   setPrimaryQuestion,
+  setSpeaker,
   tombstone,
   unfileNote,
 } from './ydoc';
@@ -228,6 +234,159 @@ describe('questions', () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+});
+
+describe('question rules', () => {
+  it('two devices adding a question at once land on different colours, the later one moving', () => {
+    const { a, b, sync } = pair();
+    const first = createQuestion(a, 'a');
+    sync();
+    const later = createQuestion(b, 'from b');
+    const early = createQuestion(a, 'from a'); // created after b's, so it reads as the later one
+    sync();
+    for (const doc of [a, b]) {
+      expect(readQuestion(doc, first)?.colour).toBe(1);
+      expect(readQuestion(doc, later)?.colour).toBe(2);
+      expect(readQuestion(doc, early)?.colour).toBe(3);
+    }
+  });
+
+  it('a ninth question from two devices has no colour and takes no filing, until one is deleted', () => {
+    const { a, b, sync } = pair();
+    const ids = Array.from({ length: 7 }, (_, i) => createQuestion(a, `Q${i + 1}`));
+    const note = createNote(a, { sourceId: createSource(a, { csl: book }) });
+    sync();
+    const eighth = createQuestion(a, 'from a');
+    const ninth = createQuestion(b, 'from b');
+    sync();
+    const over = [eighth, ninth].map((q) => readQuestion(a, q)).find((q) => q?.colour === 0);
+    expect(listQuestions(a)).toHaveLength(8);
+    expect(() => fileNote(a, note, over?.id as string)).toThrow();
+    deleteQuestion(a, ids[0] as string);
+    expect(readQuestion(a, over?.id as string)?.colour).toBe(1);
+  });
+
+  it('restoring a deleted question brings back its filings and the primary', () => {
+    const doc = new Y.Doc();
+    const note = createNote(doc, { sourceId: createSource(doc, { csl: book }) });
+    const [q1, q2] = ['a', 'b'].map((t) => createQuestion(doc, t)) as [string, string];
+    fileNote(doc, note, q1);
+    fileNote(doc, note, q2);
+    setPrimaryQuestion(doc, note, q2);
+    deleteQuestion(doc, q2);
+    expect(readNote(doc, note)?.primaryQuestionId).toBe(q1);
+    questionsMap(doc).get(q2)?.delete('deletedAt');
+    expect(readNote(doc, note)?.primaryQuestionId).toBe(q2);
+    expect(column(doc, q2).map((n) => n.id)).toEqual([note]);
+  });
+});
+
+const questionsMap = (doc: Y.Doc) => doc.getMap<Y.Map<unknown>>('questions');
+
+describe('the board', () => {
+  it('files a note at the end of a column, moves it within and between columns, and back to Unsorted', () => {
+    const doc = new Y.Doc();
+    const src = createSource(doc, { csl: book });
+    const [n1, n2, n3] = [1, 2, 3].map(() => createNote(doc, { sourceId: src })) as [string, string, string];
+    const [q1, q2] = ['a', 'b'].map((t) => createQuestion(doc, t)) as [string, string];
+    const ids = (q: string | null) => column(doc, q).map((n) => n.id);
+    expect(ids(null)).toEqual([n1, n2, n3]);
+    placeNote(doc, n3, null, null, 0);
+    expect(ids(null)).toEqual([n3, n1, n2]);
+    for (const n of [n1, n2, n3]) fileNote(doc, n, q1);
+    expect(ids(q1)).toEqual([n1, n2, n3]);
+    expect(ids(null)).toEqual([]);
+    placeNote(doc, n3, q1, q1, 0);
+    expect(ids(q1)).toEqual([n3, n1, n2]);
+    placeNote(doc, n1, q1, q2, 0);
+    expect([ids(q1), ids(q2)]).toEqual([[n3, n2], [n1]]);
+    fileNote(doc, n2, q2);
+    placeNote(doc, n2, q1, null, 1);
+    expect(filedUnder(doc, readNote(doc, n2) as never)).toEqual([]);
+    expect(ids(null)).toEqual([n2]);
+  });
+
+  it('keeps every version of the ladder, and a quote’s speaker', () => {
+    const doc = new Y.Doc();
+    climb(doc, { kind: 'topic', text: 'Iodized salt' });
+    const q = createQuestion(doc, 'Why Michigan?');
+    renameQuestion(doc, q, 'Why did Michigan act first?');
+    climb(doc, {
+      kind: 'thesis',
+      claim: 'Michigan acted first',
+      reasons: ['goiter belt'],
+      significance: 'x',
+      final: false,
+    });
+    expect(ladder(doc).map((s) => s.kind)).toEqual(['topic', 'question', 'question', 'thesis']);
+    const note = createNote(doc, { sourceId: createSource(doc, { csl: book }), speaker: { name: 'D. Cowie' } });
+    setSpeaker(doc, note, { name: 'David Cowie', original: { author: [{ family: 'Cowie' }], title: 'Address' } });
+    expect(readNote(doc, note)?.speaker?.original?.title).toBe('Address');
+  });
+});
+
+// V5 exit: two devices making random concurrent moves, files, unfiles, question deletes and creates converge with no
+// lost note, the same order, no deleted question as primary and no two live questions on one colour.
+describe('convergence', () => {
+  const op = fc.record({
+    side: fc.boolean(),
+    kind: fc.constantFrom('move', 'file', 'unfile', 'delete', 'create', 'primary'),
+    note: fc.nat(),
+    q: fc.nat(),
+    to: fc.nat(),
+    index: fc.nat(),
+  });
+
+  it('two docs converge', () => {
+    fc.assert(
+      fc.property(fc.array(fc.array(op, { maxLength: 12 }), { minLength: 1, maxLength: 4 }), (rounds) => {
+        const { a, b, sync } = pair();
+        const src = createSource(a, { csl: book });
+        const notes = Array.from({ length: 6 }, () => createNote(a, { sourceId: src }));
+        for (const t of ['a', 'b', 'c']) createQuestion(a, t);
+        sync();
+        for (const round of rounds) {
+          for (const o of round) {
+            const doc = o.side ? a : b;
+            const qs = [...questionsMap(doc).keys()].sort();
+            const note = notes[o.note % notes.length] as string;
+            const q = qs[o.q % qs.length] as string;
+            const to = o.to % 2 ? null : (qs[o.to % qs.length] as string);
+            try {
+              if (o.kind === 'move') placeNote(doc, note, q, to, o.index % 8);
+              if (o.kind === 'file') fileNote(doc, note, q);
+              if (o.kind === 'unfile') unfileNote(doc, note, q);
+              if (o.kind === 'delete') deleteQuestion(doc, q);
+              if (o.kind === 'create') createQuestion(doc, 'new');
+              if (o.kind === 'primary') setPrimaryQuestion(doc, note, q);
+            } catch {} // a move into a deleted question, a ninth question: refused, as in the app
+          }
+          sync();
+        }
+        const view = (doc: Y.Doc) => ({
+          columns: [null, ...listQuestions(doc).map((q) => q.id)].map((q) => column(doc, q).map((n) => n.id)),
+          notes: listNotes(doc).map((n) => [n.id, n.primaryQuestionId]),
+          colours: listQuestions(doc).map((q) => [q.id, q.colour]),
+        });
+        expect(view(b)).toEqual(view(a));
+        const live = listQuestions(a);
+        expect(new Set(live.map((q) => q.colour)).size).toBe(live.length);
+        expect(
+          listNotes(a)
+            .map((n) => n.id)
+            .sort(),
+        ).toEqual([...notes].sort());
+        for (const n of listNotes(a)) {
+          const filed = filedUnder(a, n);
+          if (n.primaryQuestionId) expect(filed).toContain(n.primaryQuestionId);
+          else expect(filed).toEqual([]);
+          const shownIn = view(a).columns.filter((c) => c.includes(n.id)).length;
+          expect(shownIn).toBe(Math.max(1, filed.length)); // Unsorted, or each live question it's filed under
+        }
+      }),
+      { numRuns: 300 },
+    );
   });
 });
 

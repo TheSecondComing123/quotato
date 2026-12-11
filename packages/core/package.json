@@ -17,6 +17,10 @@
     "approx-string-match": "2.0.3",
     "citeproc": "2.5.0",
     "fflate": "0.8.3",
+    "fractional-indexing": "4.0.0",
     "yjs": "13.6.33"
+  },
+  "devDependencies": {
+    "fast-check": "4.11.0"
   }
 }

@@ -81,7 +81,9 @@ export interface Note {
     clip?: { page: number; rect: [number, number, number, number] };
   };
   thinking?: { kind: 'paraphrase' | 'idea'; text: string; blind: boolean };
-  speaker?: { name: string; originalId?: ID };
+  // Someone quoted inside the source, and the stub of where they said it; the original is cited only through the
+  // source (design, Indirect quotes), so the stub lives on the note, not as a source of its own.
+  speaker?: { name: string; original?: { author: unknown[]; title?: string; issued?: unknown } };
   questions: Record<ID, { order: string; filedAt: ISO }>; // {} = Unsorted
   primaryQuestionId?: ID; // the question whose colour the note shows; always one it's filed under
   deletedAt?: ISO;
@@ -91,11 +93,21 @@ export interface Note {
 
 export const MAX_QUESTIONS = 8;
 
+// The question ladder (topic, questions, working thesis, final thesis), append-only so every version is kept for the
+// process paper; the newest of each kind is the current one.
+export type LadderStep = { id: ID; createdAt: ISO } & (
+  | { kind: 'topic'; text: string }
+  | { kind: 'question'; questionId: ID; text: string }
+  | { kind: 'thesis'; claim: string; reasons: string[]; significance: string; final: boolean }
+);
+
 export interface Question {
   id: ID;
   order: string; // as Source.order
   text: string;
-  colour: number; // slot 1 to MAX_QUESTIONS; slots 1 to 3 have a highlighter
+  // Slot 1 to MAX_QUESTIONS; slots 1 to 3 have a highlighter. Reads give the effective slot, and 0 for a live question
+  // past the eighth, which takes no filing.
+  colour: number;
   deletedAt?: ISO;
   createdAt: ISO;
   updatedAt: ISO;
