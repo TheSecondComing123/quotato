@@ -35,8 +35,13 @@ const V1: Table = {
   graphic: { needs: [TITLE, FOUND_AT], cites: 'golden mla-cameron-photograph-museum, chi-lunch-counter-artifact' },
   map: { needs: [TITLE, FOUND_AT], cites: 'golden chi-argentina-map' },
   speech: { needs: [need('author'), need('issued')], cites: 'golden chi-johnson-speech-video' },
-  // A film's genre ("Music video") is no stand-in for its title (q001v1-31).
-  motion_picture: { needs: [need('title'), need('issued')], cites: 'golden mla-red-menace-film (Kumar p. 9)' },
+  // A film's genre ("Music video") is no stand-in for its title (q001v1-31). A video first put online is
+  // dated by its posting (chi-history-youtube-video); a film with a studio has a release date of its own,
+  // even when uploaded later (q001v1-16).
+  motion_picture: {
+    needs: [need('title'), { fields: ['issued'], unless: (c) => !!c['available-date'] && !c.publisher }],
+    cites: 'golden mla-red-menace-film (Kumar p. 9), chi-history-youtube-video',
+  },
 };
 
 const MLA: Table = {

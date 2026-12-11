@@ -74,6 +74,19 @@ it('Q002 asks for a locator only from a source that has pages or a running time'
   expect(q002()).toEqual([...flagged, fromSaved]);
 });
 
+it('Q001 takes a video’s posted date as its date when it has no studio, not a film’s upload date', () => {
+  const doc = project('chicago-17-notes');
+  const posted = { 'date-parts': [[2019, 3, 8]] };
+  createSource(doc, {
+    csl: { type: 'motion_picture', title: 'V', archive: 'YouTube', 'available-date': posted } as never,
+  });
+  const film = createSource(doc, {
+    csl: { type: 'motion_picture', title: 'F', publisher: 'Fox', 'available-date': posted } as never,
+  });
+  const q001 = check(snapshot(doc)).filter((f) => f.code === 'Q001');
+  expect(q001.map((f) => [f.targetId, f.field])).toEqual([[film, 'issued']]);
+});
+
 describe('fixes', () => {
   it('Q003 moves the platform to `archive` in one checkfix transaction', () => {
     const doc = project();
