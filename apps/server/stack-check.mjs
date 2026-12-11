@@ -6,6 +6,7 @@
 // rbndr.us), restarts the app container between limit checks, and prints one line per check; it exits 1 if any fails.
 import { execFileSync, spawn } from 'node:child_process';
 import { readdirSync, readFileSync } from 'node:fs';
+import { connect } from 'node:net';
 
 const ORIGIN = process.env.APP_ORIGIN ?? 'http://localhost:4173';
 const META = process.env.META ?? 'http://127.0.0.1:8787/meta';
@@ -84,28 +85,89 @@ function inContainer(network, script) {
 {
   await freshApp();
   const dir = new URL('../../packages/fixtures/urls/', import.meta.url).pathname;
-  // The recordings used translation-server's default user agent, a browser's; /meta sends Quotato's own. A
-  // page found then and refused now counts only if the site refuses that user agent outright.
+  // The recordings used translation-server's default user agent, a browser's; /meta sends Quotato's own
+  // (decision 0012). A page found then counts as lost to that only if the site, fetched straight with our user
+  // agent, refuses it or doesn't answer in 10 s; vault.fbi.gov now answers it. Any other difference fails, and
+  // a found page has to come back with the same type, title, authors and site.
+  const KNOWN = { 'vault.fbi.gov': 'refused → 200' };
   const ua = JSON.parse(compose('config', '--format', 'json')).services['translation-server'].environment.USER_AGENT;
+  const key = (i) =>
+    JSON.stringify([i.type, i.title, (i.author ?? []).map((a) => a.family ?? a.literal), i['container-title']]);
   let same = 0;
-  const lost = [];
-  const changed = [];
+  const known = [];
+  const other = [];
   for (const f of readdirSync(dir).sort()) {
     const rec = JSON.parse(readFileSync(dir + f, 'utf8'));
     const exported = rec.requests[1]?.status === 200 ? JSON.parse(rec.requests[1].body)[0] : null;
     const live = await meta(rec.id);
     const host = new URL(rec.id).hostname;
-    if (exported ? live.status === 200 && live.body.item.title === exported.title : live.status !== 200) same++;
-    else if (exported && live.status !== 200) {
-      const direct = await fetch(rec.id, { headers: { 'User-Agent': ua }, redirect: 'manual' }).then((r) => r.status);
-      (direct === 403 ? changed : lost).push(`${host} found → ${live.status} (direct with our user agent: ${direct})`);
-    } else changed.push(`${host} ${exported ? 'title changed' : `refused → ${live.status}`}`);
+    const outcome = exported
+      ? live.status === 200
+        ? key(live.body.item) === key(exported)
+          ? 'same'
+          : `changed: ${key(exported)} → ${key(live.body.item)}`
+        : `found → ${live.status}`
+      : live.status !== 200
+        ? 'same'
+        : 'refused → 200';
+    if (outcome === 'same') {
+      same++;
+      continue;
+    }
+    const direct = await fetch(rec.id, {
+      headers: { 'User-Agent': ua },
+      redirect: 'manual',
+      signal: AbortSignal.timeout(10_000),
+    }).then(
+      (r) => String(r.status),
+      () => 'no answer',
+    );
+    const refusesUs = outcome.startsWith('found → ') && (direct === '403' || direct === 'no answer');
+    (KNOWN[host] === outcome || refusesUs ? known : other).push(
+      `${host} ${outcome} (direct with our user agent: ${direct})`,
+    );
   }
-  const unexpected = lost;
   check(
-    'the I0.6 pages come back as recorded (found with the same title, or refused)',
-    unexpected.length === 0,
-    `${same} of ${same + changed.length + lost.length} the same; explained: ${changed.join('; ') || 'none'}; unexplained: ${lost.join('; ') || 'none'}`,
+    'the I0.6 pages come back as recorded (the same type, title, authors and site, or refused), but where a site treats our user agent differently',
+    other.length === 0,
+    `${same} of ${same + known.length + other.length} the same; our user agent: ${known.join('; ') || 'none'}; other: ${other.join('; ') || 'none'}`,
+  );
+}
+
+// --- Redirects: three hops are followed, a fourth is refused ------------------------------------------
+{
+  const hops = (n, to) => 'https://redirectmeto.com/'.repeat(n) + to;
+  const three = await meta(hops(3, 'https://example.com/'));
+  const four = await meta(hops(4, 'https://example.com/'));
+  check(
+    'translation-server follows 3 redirects and refuses a fourth',
+    [200, 422].includes(three.status) && four.status === 502,
+    `3 hops: ${three.status}, 4 hops: ${four.status}`,
+  );
+}
+
+// --- A request the app can't read doesn't stop it -----------------------------------------------------
+{
+  const started = () => JSON.parse(sh('docker', ['inspect', compose('ps', '-q', 'app').trim()]))[0].State.StartedAt;
+  const before = started();
+  const url = new URL(META);
+  // A body cut off mid-way: the client goes before sending the rest.
+  for (const raw of [`POST /meta HTTP/1.1\r\nHost: x\r\nOrigin: ${ORIGIN}\r\nContent-Length: 100\r\n\r\nhttps://exa`]) {
+    await new Promise((resolve) => {
+      const sock = connect(Number(url.port || 80), url.hostname, () => {
+        sock.write(Buffer.from(raw, 'latin1'));
+        setTimeout(() => sock.destroy(), 300);
+      });
+      sock.on('close', resolve);
+      sock.on('error', resolve);
+    });
+  }
+  await sleep(1000);
+  const after = await meta('http://10.9.9.9/');
+  check(
+    'a request cut off mid-body leaves the app running',
+    started() === before && after.status === 502,
+    `app started ${before === started() ? 'once' : 'again'}, next request: ${after.status}`,
   );
 }
 

@@ -9,6 +9,8 @@ import { addByPaste, panel } from './sources';
 const NPR =
   'https://www.npr.org/2017/04/19/524618639/from-f-bomb-to-photobomb-how-the-dictionary-keeps-up-with-english';
 const LOC = 'https://www.loc.gov/item/96521350';
+const VOX = 'https://www.vox.com/22215076/bridgerton-race-racism-historical-accuracy-alternate-history';
+const KPBS = 'https://www.kpbs.org/news/2020/oct/19/american-masters-walter-winchell-power-gossip';
 
 const box = (page: Page) => page.getByLabel('Paste a DOI, ISBN or web address');
 const cards = (page: Page) => page.locator('li[data-source]');
@@ -57,18 +59,55 @@ test('a web address added on Sources fills in, and one with nothing found offers
   await expect(page.locator('form.source-form').getByLabel('URL')).toHaveValue(LOC);
 });
 
-test('a web address pasted offline fills in once the app is opened again online', async ({ page, context }) => {
-  await replayMeta(context);
+test('a web address pasted offline fills in on reconnect, or when the app is opened again online', async ({
+  page,
+  context,
+}) => {
+  // Routed replies would still answer offline in Firefox and WebKit, so offline also refuses them.
+  let offline = false;
+  await replayMeta(context, { down: () => offline });
+  const goOffline = async (on: boolean) => {
+    offline = on;
+    await context.setOffline(on);
+  };
   await start(page);
-  await context.setOffline(true);
+  await goOffline(true);
   await paste(page, NPR);
   await expect(cards(page)).toContainText('You’re offline. We’ll fill this in when you’re back.');
+  await goOffline(false);
+  await expect(cited(page)).toContainText('The Dictionary Keeps Up');
+  // Offline again, and this time the tab closes before the browser is back.
+  await goOffline(true);
+  await paste(page, VOX);
+  await expect(cards(page).first()).toContainText('You’re offline. We’ll fill this in when you’re back.');
   await expect(page.getByText('Saved', { exact: true })).toBeVisible();
   await page.close();
-  await context.setOffline(false);
+  await goOffline(false);
   const again = await context.newPage();
   await start(again);
-  await expect(cited(again)).toContainText('The Dictionary Keeps Up');
+  await expect(cited(again)).toHaveCount(2);
+  await expect(cited(again).first()).toContainText('Bridgerton');
+});
+
+test('the pasted address is the one cited, not the page’s own; one with a password isn’t sent', async ({
+  page,
+  context,
+}) => {
+  await replayMeta(context);
+  await start(page);
+  // KPBS's page gives a different canonical address.
+  await paste(page, KPBS);
+  await expect(cited(page)).toContainText(
+    'www.kpbs.org/news/2020/oct/19/american-masters-walter-winchell-power-gossip',
+  );
+  let sent = 0;
+  page.on('request', (r) => {
+    if (r.url() === META) sent++;
+  });
+  await paste(page, 'https://ann:secret@www.npr.org/2017/04/19/x');
+  await expect(page.getByRole('alert')).toHaveText("That doesn't look like a DOI, ISBN or web address.");
+  await expect(cards(page)).toHaveCount(1);
+  expect(sent).toBe(0);
 });
 
 test('with /meta down the app works, and a web address opens the manual form', async ({ page, context }) => {

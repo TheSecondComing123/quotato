@@ -21,7 +21,16 @@ const handle = meta({
   log: (line) => console.log(JSON.stringify(line)),
 });
 
-const server = createServer(async (req, res) => {
+// A request Node can't read or turn into a Request (aborted mid-body, a header fetch refuses) gets a 400; a
+// rejection here would otherwise stop the process.
+const server = createServer((req, res) =>
+  serve(req, res).catch(() => {
+    if (!res.headersSent) res.writeHead(400);
+    res.end();
+  }),
+);
+
+async function serve(req, res) {
   const chunks = [];
   let size = 0;
   for await (const chunk of req) {
@@ -38,6 +47,6 @@ const server = createServer(async (req, res) => {
   );
   res.writeHead(response.status, Object.fromEntries(response.headers));
   res.end(Buffer.from(await response.arrayBuffer()));
-});
+}
 server.requestTimeout = 5_000;
 server.listen(8080);

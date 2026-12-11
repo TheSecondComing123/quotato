@@ -30,10 +30,11 @@ APP_ORIGIN=http://localhost:4173 CONTACT_URL=http://localhost:4173 node stack-ch
    SITE_ADDRESS=meta.<domain>
    ```
 3. `docker compose -f compose.yaml -f compose.vps.yaml up -d --build`
-4. Smokescreen has no port rule, so the host firewall keeps the outside network to web ports. Docker's `DOCKER-USER` chain sees container traffic: allow 80 and 443 out of the `outside` subnet, and 53 for `dns`, and drop the rest.
+4. Smokescreen has no port rule, so the host firewall keeps the outside network (`172.31.0.0/24`) to web ports. Docker's `DOCKER-USER` chain sees container traffic. Each `-I` goes on top, so the rules below end up in reverse: 80 and 443 out for anything on the network, 53 out only for `dns` (`172.31.0.53`), and every other new connection dropped.
    ```bash
-   SUBNET=$(docker network inspect quotato-meta_outside -f '{{(index .IPAM.Config 0).Subnet}}')
-   iptables -I DOCKER-USER -s "$SUBNET" -p tcp -m multiport ! --dports 80,443,53 -m conntrack --ctstate NEW -j DROP
-   iptables -I DOCKER-USER -s "$SUBNET" -p udp ! --dport 53 -m conntrack --ctstate NEW -j DROP
+   iptables -I DOCKER-USER -s 172.31.0.0/24 -m conntrack --ctstate NEW -j DROP
+   iptables -I DOCKER-USER -s 172.31.0.53 -p udp --dport 53 -j RETURN
+   iptables -I DOCKER-USER -s 172.31.0.53 -p tcp --dport 53 -j RETURN
+   iptables -I DOCKER-USER -s 172.31.0.0/24 -p tcp -m multiport --dports 80,443 -j RETURN
    ```
 5. On the VPS, run `stack-check.mjs` with `META=https://meta.<domain>/meta EDGE=https://meta.<domain>/meta` and the same `.env`.

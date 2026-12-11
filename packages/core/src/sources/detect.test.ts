@@ -52,6 +52,8 @@ describe('detect', () => {
     ['see https://www.npr.org/2017/04/19/x', 'a URL inside a sentence'],
     ['ftp://example.com/file', 'not http or https'],
     ['https://localhost/page', 'a host with no dot'],
+    ['https://ann:secret@www.npr.org/2017/04/19/x', 'a user and password'],
+    ['https://ann@www.npr.org/2017/04/19/x', 'a user'],
   ])('rejects %s (%s)', (text) => {
     expect(detect(text)).toBeNull();
   });

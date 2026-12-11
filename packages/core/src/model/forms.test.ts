@@ -316,6 +316,11 @@ describe('saveForm', () => {
     expect(readSource(doc, id)?.ids).toEqual({ doi: '10.1353/nope.1' });
   });
 
+  it('the ISBN box takes the ISBN out of a pasted link', () => {
+    const csl = formToCsl({ ...emptyForm('book'), title: 'B', isbn: 'https://openlibrary.org/isbn/9780374500016' });
+    expect(csl.ISBN).toBe('9780374500016');
+  });
+
   it('a failed URL opens with its address and keeps it as its dedup key', () => {
     const doc = new Y.Doc();
     const url = 'https://www.loc.gov/item/96521350';

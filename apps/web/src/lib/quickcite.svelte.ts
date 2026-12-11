@@ -1,7 +1,7 @@
 import { err, type Result } from '@quotato/core/errors';
 import { findByIdentifier } from '@quotato/core/model/dedup';
 import type { CslItem, ID, Origin } from '@quotato/core/model/types';
-import { createSource, listSources, mergeCsl, setSourceFields } from '@quotato/core/model/ydoc';
+import { createSource, listSources, mergeCsl, readSource, setSourceFields } from '@quotato/core/model/ydoc';
 import { detect, type Identifier } from '@quotato/core/sources/detect';
 import type { ProjectSession } from './storage/project.svelte.ts';
 import { rpc } from './workers/rpc.ts';
@@ -49,15 +49,23 @@ export function paste(session: ProjectSession, text: string): PasteResult {
 // Per session: a source moved to a new project (D11), or a page that closed with its lookup running and
 // opened again, gets its own lookup in the new session.
 const inFlight = new WeakMap<ProjectSession, Set<ID>>();
+// A retry asked for while that source's lookup runs (the browser came back online mid-lookup) runs after it.
+const retryAfter = new WeakMap<ProjectSession, Set<ID>>();
 
 // Offline or a network error keeps the source pending for the next retry; any other failure is final
 // and offers the manual form.
 async function resolve(session: ProjectSession, id: ID, identifier: Identifier) {
   const running = inFlight.get(session) ?? new Set<ID>();
   inFlight.set(session, running);
-  if (running.has(id)) return;
+  const again = retryAfter.get(session) ?? new Set<ID>();
+  retryAfter.set(session, again);
+  if (running.has(id)) {
+    again.add(id);
+    return;
+  }
   running.add(id);
   try {
+    const online = navigator.onLine;
     const r = await lookupWorker()({ identifier });
     if (session.mode !== 'writer') return;
     if (r.ok) {
@@ -65,11 +73,14 @@ async function resolve(session: ProjectSession, id: ID, identifier: Identifier) 
         mergeCsl(doc, id, r.value.csl, r.value.provenance);
         setSourceFields(doc, id, { lookup: 'done' });
       });
-    } else if (!RETRYABLE.has(r.error.code)) {
+    } else if (!RETRYABLE.has(r.error.code) || (identifier.kind === 'url' && online && navigator.onLine)) {
+      // /meta unreachable with the browser online from start to end: the server is down, so the page goes to
+      // the manual form instead of waiting (plan V2). Offline at either end, it stays pending for the retry.
       session.write((doc) => setSourceFields(doc, id, { lookup: 'failed' }));
     }
   } finally {
     running.delete(id);
+    if (again.delete(id) && readSource(session.doc, id)?.lookup === 'pending') void resolve(session, id, identifier);
   }
 }
 

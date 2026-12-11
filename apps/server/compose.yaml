@@ -67,7 +67,8 @@ services:
     pids_limit: 32
     networks:
       internal: { ipv4_address: 172.30.0.53 }
-      outside: {}
+      # Fixed for the VPS firewall: the one address allowed out on port 53 (README, Deploy).
+      outside: { ipv4_address: 172.31.0.53 }
 
   egress:
     <<: *hardened
@@ -90,4 +91,5 @@ networks:
   internal:
     internal: true
     ipam: { config: [{ subnet: 172.30.0.0/24 }] }
-  outside: {}
+  outside:
+    ipam: { config: [{ subnet: 172.31.0.0/24 }] }

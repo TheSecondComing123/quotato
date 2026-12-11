@@ -41,13 +41,14 @@ function findDoi(text: string): string | null {
   return /^10\.\d{4,9}\/.+/.test(doi) ? doi : null;
 }
 
-// One web address and nothing else, as copied from the address bar.
+// One web address and nothing else, as copied from the address bar. One with a user or password in it isn't
+// taken: it would be stored and sent to /meta.
 function findUrl(text: string): string | null {
   const t = text.trim();
   if (!/^https?:\/\/\S+$/i.test(t)) return null;
   try {
     const u = new URL(t);
-    if (!u.hostname.includes('.')) return null;
+    if (!u.hostname.includes('.') || u.username || u.password) return null;
     u.hash = '';
     return u.href;
   } catch {
@@ -57,7 +58,8 @@ function findUrl(text: string): string | null {
 
 const count = (s: string, c: string) => s.split(c).length - 1;
 
-function findIsbn(text: string): string | null {
+// The ISBN box reads only ISBNs, even out of a pasted link.
+export function findIsbn(text: string): string | null {
   for (const run of text.match(/[0-9Xx](?:[ -]?[0-9Xx])*/g) ?? []) {
     // A run can swallow a neighbouring number ("0226309959 2nd"), so also try its space-separated parts.
     for (const candidate of [run, ...run.split(' ')]) {

@@ -1,5 +1,5 @@
 import type * as Y from 'yjs';
-import { detect } from '../sources/detect';
+import { detect, findIsbn } from '../sources/detect';
 import { escapeText, sanitize, unescapeText } from '../sources/sanitize';
 import type { CslItem, ID, Origin, Source } from './types';
 import { createSource, readSource, setCsl, setSourceFields, USER } from './ydoc';
@@ -103,7 +103,7 @@ function issued(f: FormFields) {
 export function formToCsl(f: FormFields): Record<(typeof OWNED)[number], unknown> {
   const title = t(f.title);
   const doi = detect(f.doi);
-  const isbn = detect(f.isbn);
+  const isbn = findIsbn(f.isbn);
   const csl: Record<(typeof OWNED)[number], unknown> = Object.fromEntries(OWNED.map((k) => [k, undefined])) as never;
   Object.assign(csl, { type: f.kind, author: names(f.people), issued: issued(f) });
   if (f.kind === 'interview') {
@@ -121,7 +121,7 @@ export function formToCsl(f: FormFields): Record<(typeof OWNED)[number], unknown
     Object.assign(csl, {
       publisher: t(f.publisher),
       'publisher-place': t(f.place),
-      ISBN: isbn?.kind === 'isbn' ? isbn.value : undefined,
+      ISBN: isbn ?? undefined,
     });
   } else {
     Object.assign(csl, {

@@ -8,7 +8,7 @@ Five containers in `apps/server/compose.yaml`. `app` and `translation-server` si
 
 - `edge`: Caddy, built `FROM caddy:2-alpine` by digest to run as uid 1000. TLS on the VPS, and the one hop whose `X-Forwarded-For` the app believes. Caddy replaces a client's own `X-Forwarded-For` with the address it saw.
 - `app`: `src/meta.ts` behind Node's `http` server, Node 24 stripping the types.
-- `translation-server`: Zotero's, unmodified, built from commit `dc641b4` with its submodules at the commits it records (translators `474691f`). Upstream's entrypoint pulls the latest translators on every start, so it isn't used.
+- `translation-server`: Zotero's, built from commit `dc641b4` with its submodules at the commits it records (translators `474691f`). One line changes: it follows 3 redirects, HTTP and meta refresh counted together, instead of 10 (`MAX_REDIRECTS`, set by a checked `sed` in its Dockerfile). Upstream's entrypoint pulls the latest translators on every start, so it isn't used.
 - `dns`: CoreDNS 1.14.1. With a proxy set, translation-server resolves each target itself before sending it (its `allowPrivateAddresses: false` check), and the internal network has no DNS for outside names. Without an answer, that check fails every lookup. The forwarder keeps translation-server's own check as the second layer the design wants. It opens nothing new: translation-server already reaches any public host through Smokescreen.
 - `egress`: Smokescreen v1.0.1 (`b464c02`), on the internal network as `proxy.internal`. Its plain service name resolved to its outside address from inside, which the internal network can't reach.
 
@@ -42,7 +42,7 @@ Memory grows about 40 MiB a round over the first three, then stays level. `mem_l
 - **Queue:** 4 lookups run at once and 16 wait; past that, a 429 comes at once.
 - **Per client:** 2 lookups in flight and 60 a minute. An IPv6 client is keyed by its /64.
 - **Per target host:** 30 a minute, with `www.` folded.
-- **What translation-server fetches:** 5 MB, counted after gzip is decoded (its `httpMaxResponseSize`). Smokescreen drops a connection that sits idle for 10 s; translation-server's own timeout is 15 s between bytes.
+- **What translation-server fetches:** 5 MB, counted after gzip is decoded (its `httpMaxResponseSize`), and 3 redirects. Smokescreen drops a connection that sits idle for 10 s; translation-server's own timeout is 15 s between bytes.
 
 A pasted URL must be `http` or `https` on its default port, with no user or password, and at most 2 KB.
 
@@ -50,11 +50,11 @@ A pasted URL must be `http` or `https` on its default port, with no user or pass
 
 The upgrade, if abuse shows up: a pool of translation-servers, one restarted after each timed-out request.
 
-**Ports.** Smokescreen has no port rule, and translation-server follows redirects. The pasted URL's port is checked, and on the VPS a `DOCKER-USER` firewall rule keeps the outside network to 80, 443 and 53 (README, Deploy). Untested until the VPS exists.
+**Ports.** Smokescreen has no port rule, and translation-server follows redirects. The pasted URL's port is checked, and on the VPS a `DOCKER-USER` firewall rule keeps the outside network to 80 and 443, with 53 only for `dns` at its fixed address (README, Deploy). Untested until the VPS exists.
 
 ## User agent
 
-translation-server's default is a Chrome user agent, which the I0.6 recordings used. `/meta` sends `Quotato/1 (+CONTACT_URL)` instead, as translation-server's README asks, and doesn't pose as a browser. The Art Institute, MFA Boston and the FBI vault answer 403 to it when fetched directly with it. Two of those found an item with the browser user agent and now don't; their students get the manual form. `CONTACT_URL` is required and must be a page a site's owner can open; the GitHub repo is private.
+translation-server's default is a Chrome user agent, which the I0.6 recordings used. `/meta` sends `Quotato/1 (+CONTACT_URL)` instead, as translation-server's README asks, and doesn't pose as a browser. The Art Institute, MFA Boston and the FBI vault answered 403 to it when fetched directly with it, and NPR stopped answering it after a few hundred test lookups. Pages found with the browser user agent and refused now give their students the manual form. `CONTACT_URL` is required and must be a page a site's owner can open; the GitHub repo is private.
 
 ## Logs
 
@@ -67,10 +67,12 @@ Removing that filter put the host's address into the logs on the first app resta
 
 ## Exit (plan V2), against the local stack
 
-`apps/server/stack-check.mjs`, run 2026-12-10: 17 of 17 checks pass.
+`apps/server/stack-check.mjs`, run 2026-12-10 after the review fixes: 19 of 19 checks pass.
 
 - **Containers:** each runs with its memory, pid and log settings, read-only and not as root.
-- **I0.6 recordings:** 21 of 24 come back as recorded. The three that changed are the user agent's doing: two found pages now refused, each confirmed with a direct 403, and one refused page now found.
+- **I0.6 recordings:** 21 of 24 come back with the same type, title, authors and site, or refused as recorded. The other three are the user agent's doing, each confirmed by a direct fetch with it: MFA Boston answers 403, NPR doesn't answer at all, and the FBI vault, refused when recorded, now answers. Which pages refuse it changes from run to run (the Art Institute answered this time).
+- **Redirects:** 3 hops are followed and a fourth is refused.
+- **A request cut off mid-body** leaves the app running (before the fix it restarted the app).
 - **`/meta` refusals:** it refuses 28 targets: private, loopback, link-local and metadata, CGNAT, IPv6 local and embedded, nip.io names, 8 redirects to them, and a rebinding name.
 - **Smokescreen alone:**
   - It refuses all 17 targets by both CONNECT and GET. Each IPv6 literal is denied by a named rule; `metadata.google.internal` doesn't resolve off Google Cloud, and on it resolves to a link-local address that is refused.
