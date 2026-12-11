@@ -5,7 +5,7 @@ import { addByHand, addByPaste, addQuote, openSource, panel, row, rows, setStyle
 
 type Case = Record<string, unknown> & { id: string };
 const load = (f: string) => JSON.parse(readFileSync(`packages/fixtures/golden/${f}.json`, 'utf8')).cases as Case[];
-const goldens = [...load('chicago17'), ...load('mla9')];
+const goldens = [...load('chicago17'), ...load('mla9'), ...load('chicago17-v1'), ...load('mla9-v1')];
 const golden = (id: string) => goldens.find((c) => c.id === id) as Case & Record<string, never>;
 const notes = load('notes') as (Case & {
   quote: string;
@@ -154,6 +154,48 @@ test('manual forms for a book, an interview and a journal article render to thei
     html: f.entry,
     text: plain(f.entry),
   });
+});
+
+test('the guided forms for a letter in an archive and a posted video render to their goldens', async ({ page }) => {
+  await newProject(page, 'Kinds');
+  let form = await addByHand(page);
+  await form.getByLabel('Kind', { exact: true }).selectOption('personal_communication');
+  await form.getByLabel('Author 1 first name').fill('Thomas Hart');
+  await form.getByLabel('Author 1 last name').fill('Benton');
+  await form.getByLabel(/^What it is/).fill('Letter');
+  await form.getByLabel('Written to').fill('Charles Fremont');
+  await form.getByLabel(/^Format/).fill('Manuscript');
+  await form.getByLabel('Collection').fill('John Charles Fremont Papers');
+  await form.getByLabel('Archive or library holding it').fill('Southwest Museum Library');
+  await form.getByLabel('City').fill('Los Angeles');
+  await form.getByLabel('Year', { exact: true }).fill('1847');
+  await form.getByLabel('Month or season').selectOption('6');
+  await form.getByLabel('Day', { exact: true }).fill('22');
+  await form.getByRole('button', { name: 'Save source' }).click();
+  const benton = await openSource(page, 'Benton');
+  const b = golden('mla-benton-letter-archive');
+  await expect(benton.locator('[data-mode=entry] .q-cite')).not.toBeEmpty();
+  expect((await copied(page, benton.locator('[data-mode=entry] button'))).html).toBe(b.entry);
+
+  await setStyle(page, 'Chicago 17 notes');
+  form = await addByHand(page);
+  await form.getByLabel('Kind', { exact: true }).selectOption('motion_picture');
+  const h = golden('chi-history-youtube-video');
+  await form.getByLabel('Title').fill('How WWII and Vietnam Veterans Were Treated Differently');
+  await form.getByLabel('Shortened for notes').fill('WWII and Vietnam Veterans');
+  await form.getByLabel(/^Format/).fill('Video file');
+  await form.getByLabel('Length').fill('5:01');
+  await form.getByLabel(/^Site it/).fill('YouTube');
+  await form.getByLabel('Uploaded by').fill('HISTORY');
+  await form.getByLabel('Posted year').fill('2019');
+  await form.getByLabel('Posted month').selectOption('3');
+  await form.getByLabel('Posted day').fill('8');
+  await form.getByLabel('URL').fill('https://www.youtube.com/watch?v=7xIWHIYVE8I');
+  await form.getByRole('button', { name: 'Save source' }).click();
+  const history = await openSource(page, 'Veterans');
+  await expect(history.locator('[data-mode=bibliography] .q-cite')).not.toBeEmpty();
+  expect((await copied(page, history.locator('[data-mode=bibliography] button'))).html).toBe(h.bibliography);
+  expect((await copied(page, history.locator('[data-mode=noteFull] button'))).html).toBe(h.noteFull.html);
 });
 
 test('a 404 leads to the form prefilled with the DOI, and saving keeps it typed', async ({ page }) => {

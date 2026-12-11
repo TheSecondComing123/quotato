@@ -1,10 +1,11 @@
 <script lang="ts">
-import type { FormFields, FormKind } from '@quotato/core/model/forms';
+import { BOXES, type Box, FORM_KINDS, type FormFields } from '@quotato/core/model/forms';
 import { untrack } from 'svelte';
 import { strings } from '#lib/strings.ts';
 import Button from '#lib/ui/Button.svelte';
 
-// R2: manual entry for a book, a journal article or an interview. V3 adds every NHD kind (v1-plan.md, V3).
+// R2 and plan V3: a guided form per kind. Which boxes a kind shows lives in the core (BOXES), with what
+// each one writes.
 let {
   initial,
   disabled = false,
@@ -13,8 +14,44 @@ let {
 }: { initial: FormFields; disabled?: boolean; onsave: (f: FormFields) => void; oncancel: () => void } = $props();
 // The form edits a copy taken when it opens.
 let f = $state(untrack(() => $state.snapshot(initial)));
-const person = (i: number) => (f.kind === 'interview' ? strings.interviewee : strings.author(i + 1));
+
+type TextBox = Exclude<Box, 'posted'> | 'interviewer';
+const IDS: Box[] = ['doi', 'isbn', 'url'];
+const SMALL = new Set<Box>(['volume', 'issue', 'pages', 'duration']);
+// The kind's boxes before the date, small ones side by side, then its identifiers after it.
+const groups = $derived.by(() => {
+  const out: Box[][] = [];
+  for (const b of BOXES[f.kind].filter((b) => !IDS.includes(b))) {
+    const last = out.at(-1);
+    if (SMALL.has(b) && last && SMALL.has(last[0] as Box)) last.push(b);
+    else out.push([b]);
+  }
+  return out;
+});
+const ids = $derived(BOXES[f.kind].filter((b) => IDS.includes(b)) as TextBox[]);
+const label = (b: TextBox) => strings.boxLabels[f.kind]?.[b] ?? strings.boxes[b];
+const person = $derived(strings.peopleLabels[f.kind] ?? strings.authorWord);
+const who = (i: number) => (f.kind === 'interview' ? strings.interviewee : `${person} ${i + 1}`);
+const seasons = $derived(f.kind === 'article-journal' || f.kind === 'article-magazine');
+const day = $derived(f.kind !== 'book' && f.kind !== 'article-journal');
 </script>
+
+{#snippet text(b: TextBox)}
+  <label>{label(b)} <input bind:value={f[b]} placeholder={strings.boxHints[b] ?? ''} /></label>
+{/snippet}
+
+{#snippet month(value: string, set: (v: string) => void, name: string, withSeasons: boolean)}
+  <label>
+    {name}
+    <select aria-label={name} {value} onchange={(e) => set(e.currentTarget.value)}>
+      <option value=""></option>
+      {#each strings.months as m, i}<option value={String(i + 1)}>{m}</option>{/each}
+      {#if withSeasons}
+        {#each strings.seasons as s, i}<option value="s{i + 1}">{s}</option>{/each}
+      {/if}
+    </select>
+  </label>
+{/snippet}
 
 <form
   class="source-form q-form"
@@ -26,39 +63,37 @@ const person = (i: number) => (f.kind === 'interview' ? strings.interviewee : st
   <label>
     {strings.kind}
     <select aria-label={strings.kind} bind:value={f.kind}>
-      {#each Object.entries(strings.kindNames) as [k, name]}<option value={k as FormKind}>{name}</option>{/each}
+      {#each FORM_KINDS as k}<option value={k}>{strings.kindNames[k]}</option>{/each}
     </select>
   </label>
 
   {#each f.people as p, i}
     <fieldset>
-      <legend>{person(i)}</legend>
-      <input aria-label="{person(i)} {strings.firstNames}" placeholder={strings.firstNames} bind:value={p.given} />
-      <input aria-label="{person(i)} {strings.lastName}" placeholder={strings.lastName} bind:value={p.family} />
+      <legend>{who(i)}</legend>
+      <input aria-label="{who(i)} {strings.firstNames}" placeholder={strings.firstNames} bind:value={p.given} />
+      <input aria-label="{who(i)} {strings.lastName}" placeholder={strings.lastName} bind:value={p.family} />
     </fieldset>
   {/each}
   {#if f.kind !== 'interview'}
-    <Button size="sm" variant="ghost" flush icon="plus" onclick={() => f.people.push({ given: '', family: '' })}>{strings.addAuthor}</Button>
-    <label>{strings.title} <input bind:value={f.title} /></label>
+    <Button size="sm" variant="ghost" flush icon="plus" onclick={() => f.people.push({ given: '', family: '' })}>
+      {strings.addPerson(person)}
+    </Button>
   {/if}
-  {#if f.kind === 'article-journal'}
-    <label>{strings.journal} <input bind:value={f.container} /></label>
-  {/if}
-  {#if f.kind !== 'interview'}
-    <div class="q-form__row">
-      <label>{strings.volume} <input size="4" bind:value={f.volume} /></label>
-      {#if f.kind === 'article-journal'}
-        <label>{strings.issue} <input size="4" bind:value={f.issue} /></label>
-        <label>{strings.pages} <input size="10" bind:value={f.pages} /></label>
-      {/if}
-    </div>
-  {/if}
-  {#if f.kind === 'book'}
-    <label>{strings.publisher} <input bind:value={f.publisher} /></label>
-  {/if}
-  {#if f.kind !== 'article-journal'}
-    <label>{f.kind === 'book' ? strings.city : strings.place} <input bind:value={f.place} /></label>
-  {/if}
+
+  {#each groups as group (group.join())}
+    {#if group[0] === 'posted'}
+      <div class="q-form__row">
+        <label>{strings.postedYear} <input size="5" inputmode="numeric" bind:value={f.postedYear} /></label>
+        {@render month(f.postedMonth, (v) => (f.postedMonth = v), strings.postedMonth, false)}
+        <label>{strings.postedDay} <input size="3" inputmode="numeric" bind:value={f.postedDay} /></label>
+      </div>
+    {:else if group.length > 1}
+      <div class="q-form__row">{#each group as b (b)}{@render text(b as TextBox)}{/each}</div>
+    {:else}
+      {@render text(group[0] as TextBox)}
+    {/if}
+  {/each}
+
   {#if f.kind === 'interview'}
     <label>
       {strings.interviewKind}
@@ -67,34 +102,18 @@ const person = (i: number) => (f.kind === 'interview' ? strings.interviewee : st
       </select>
     </label>
     <label class="q-check"><input type="checkbox" bind:checked={f.byMe} /> {strings.byMe}</label>
+    {#if !f.byMe}{@render text('interviewer')}{/if}
   {/if}
 
   <div class="q-form__row">
-  <label>{strings.year} <input size="5" inputmode="numeric" bind:value={f.year} /></label>
-  <label>
-    {strings.month}
-    <select aria-label={strings.month} bind:value={f.month}>
-      <option value=""></option>
-      {#each strings.months as m, i}<option value={String(i + 1)}>{m}</option>{/each}
-      {#if f.kind === 'article-journal'}
-        {#each strings.seasons as s, i}<option value="s{i + 1}">{s}</option>{/each}
-      {/if}
-    </select>
-  </label>
-  {#if f.kind === 'interview'}
-    <label>{strings.day} <input size="3" inputmode="numeric" bind:value={f.day} /></label>
-  {/if}
+    <label>{strings.year} <input size="5" inputmode="numeric" bind:value={f.year} /></label>
+    {@render month(f.month, (v) => (f.month = v), strings.month, seasons)}
+    {#if day}
+      <label>{strings.day} <input size="3" inputmode="numeric" bind:value={f.day} /></label>
+    {/if}
   </div>
 
-  {#if f.kind === 'article-journal'}
-    <label>{strings.doi} <input bind:value={f.doi} /></label>
-  {/if}
-  {#if f.kind === 'book'}
-    <label>{strings.isbn} <input bind:value={f.isbn} /></label>
-  {/if}
-  {#if f.kind !== 'interview'}
-    <label>{strings.url} <input bind:value={f.url} /></label>
-  {/if}
+  {#each ids as b (b)}{@render text(b)}{/each}
 
   <div class="q-form__actions">
     <Button variant="ghost" onclick={oncancel}>{strings.cancel}</Button>
