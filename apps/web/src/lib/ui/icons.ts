@@ -12,6 +12,7 @@ import check from '@phosphor-icons/core/assets/duotone/check-duotone.svg?raw';
 import copy from '@phosphor-icons/core/assets/duotone/copy-duotone.svg?raw';
 import dotsThree from '@phosphor-icons/core/assets/duotone/dots-three-duotone.svg?raw';
 import filePdf from '@phosphor-icons/core/assets/duotone/file-pdf-duotone.svg?raw';
+import fileText from '@phosphor-icons/core/assets/duotone/file-text-duotone.svg?raw';
 import folderOpen from '@phosphor-icons/core/assets/duotone/folder-open-duotone.svg?raw';
 import gear from '@phosphor-icons/core/assets/duotone/gear-duotone.svg?raw';
 import globeSimple from '@phosphor-icons/core/assets/duotone/globe-simple-duotone.svg?raw';
@@ -20,12 +21,15 @@ import highlighter from '@phosphor-icons/core/assets/duotone/highlighter-duotone
 import house from '@phosphor-icons/core/assets/duotone/house-duotone.svg?raw';
 import info from '@phosphor-icons/core/assets/duotone/info-duotone.svg?raw';
 import magnifyingGlass from '@phosphor-icons/core/assets/duotone/magnifying-glass-duotone.svg?raw';
+import microphone from '@phosphor-icons/core/assets/duotone/microphone-duotone.svg?raw';
 import minus from '@phosphor-icons/core/assets/duotone/minus-duotone.svg?raw';
 import newspaper from '@phosphor-icons/core/assets/duotone/newspaper-duotone.svg?raw';
 import note from '@phosphor-icons/core/assets/duotone/note-duotone.svg?raw';
+import pencilSimple from '@phosphor-icons/core/assets/duotone/pencil-simple-duotone.svg?raw';
 import plus from '@phosphor-icons/core/assets/duotone/plus-duotone.svg?raw';
 import printer from '@phosphor-icons/core/assets/duotone/printer-duotone.svg?raw';
 import quotes from '@phosphor-icons/core/assets/duotone/quotes-duotone.svg?raw';
+import scales from '@phosphor-icons/core/assets/duotone/scales-duotone.svg?raw';
 import sidebarSimple from '@phosphor-icons/core/assets/duotone/sidebar-simple-duotone.svg?raw';
 import trash from '@phosphor-icons/core/assets/duotone/trash-duotone.svg?raw';
 import uploadSimple from '@phosphor-icons/core/assets/duotone/upload-simple-duotone.svg?raw';
@@ -66,6 +70,10 @@ const raw = {
   trash,
   'folder-open': folderOpen,
   'upload-simple': uploadSimple,
+  'file-text': fileText,
+  microphone,
+  'pencil-simple': pencilSimple,
+  scales,
 };
 
 export type IconName = keyof typeof raw;

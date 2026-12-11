@@ -2,6 +2,7 @@ import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { expect, type Page, test } from '@playwright/test';
 import { frameOf, readerReady, saved, saveSelection, selectQuote } from './anchor';
 import { replay } from './replay';
+import { addByHand, attach, openSource, panel, setStyle } from './sources';
 
 // Makes the PoC-era backups in packages/fixtures/backups (v1 plan I0.7). Not a test: run it once on purpose with
 // MAKE_FIXTURES=1, then re-freeze. Every later backup format change is tested against what it wrote.
@@ -23,30 +24,25 @@ async function make(page: Page, name: string, style: 'mla-9' | 'chicago-17-notes
   await page.getByRole('button', { name: 'New project' }).click();
   await expect(page.getByText('Saved', { exact: true })).toBeVisible();
   await page.getByRole('link', { name: /^Sources/ }).click();
-  await page.getByLabel('Style').selectOption(style);
-
   // A looked-up source, a typed one, and a typed one with a PDF and notes.
   await page.getByLabel('Paste a DOI or ISBN').fill('10.1353/cj.2011.0009');
   await page.getByLabel('Paste a DOI or ISBN').press('Enter');
   await expect(page.getByText('Hollywood Gossip as Public Sphere').first()).toBeVisible();
-  const form = page.locator('form.source-form');
-  await page.getByRole('button', { name: 'Add manually' }).click();
+  await setStyle(page, style === 'mla-9' ? 'MLA 9' : 'Chicago 17 notes');
+  const form = await addByHand(page);
   await form.getByLabel('Kind', { exact: true }).selectOption('interview');
   await form.getByLabel('Person interviewed first name').fill('Matthew');
   await form.getByLabel('Person interviewed last name').fill('Johnson');
   await form.getByLabel('Kind of interview').selectOption('telephone interview');
   await form.getByLabel('Year').fill('2012');
   await form.getByRole('button', { name: 'Save source' }).click();
-  await page.getByRole('button', { name: 'Add manually' }).click();
+  await addByHand(page);
   await form.getByLabel('Title').fill('Joule expansion of a quantum gas');
-  await page.getByRole('button', { name: 'Save source' }).click();
-  const joule = page.locator('li[data-source]').filter({ hasText: 'Joule expansion' });
-  const input = joule.getByLabel('Attach a PDF');
-  await input.setInputFiles(`packages/fixtures/pdfs/${JOULE}`);
-  await expect(input).toHaveValue('');
+  await form.getByRole('button', { name: 'Save source' }).click();
+  await attach(page, `packages/fixtures/pdfs/${JOULE}`);
 
   const projectUrl = page.url();
-  await page.getByRole('link', { name: 'Read', exact: true }).click();
+  await panel(page).getByRole('link', { name: 'Read', exact: true }).click();
   expect(await readerReady(page)).toEqual({ pages: 6 });
   for (const q of quotes) {
     expect(await selectQuote(frameOf(page), q.page, q.quote)).toBe(true);
@@ -56,7 +52,8 @@ async function make(page: Page, name: string, style: 'mla-9' | 'chicago-17-notes
 
   // An edit and a delete, so the backup carries tombstones and a changed field.
   await page.goto(projectUrl);
-  await joule.getByRole('button', { name: 'Edit', exact: true }).click();
+  const joule = await openSource(page, 'Joule expansion');
+  await joule.getByRole('button', { name: 'Edit details' }).click();
   await form.getByLabel('Title').fill('Joule expansion of a quantum gas, edited');
   await page.getByRole('button', { name: 'Save source' }).click();
   await joule.locator('li[data-note]').first().getByRole('button', { name: 'Delete' }).click();

@@ -2,8 +2,9 @@
 import type { FormFields, FormKind } from '@quotato/core/model/forms';
 import { untrack } from 'svelte';
 import { strings } from '#lib/strings.ts';
+import Button from '#lib/ui/Button.svelte';
 
-// R2: manual entry for a book, a journal article or an interview. Throwaway PoC markup.
+// R2: manual entry for a book, a journal article or an interview. V3 adds every NHD kind (v1-plan.md, V3).
 let { initial, onsave, oncancel }: { initial: FormFields; onsave: (f: FormFields) => void; oncancel: () => void } =
   $props();
 // The form edits a copy taken when it opens.
@@ -12,7 +13,7 @@ const person = (i: number) => (f.kind === 'interview' ? strings.interviewee : st
 </script>
 
 <form
-  class="source-form"
+  class="source-form q-form"
   onsubmit={(e) => {
     e.preventDefault();
     onsave($state.snapshot(f));
@@ -33,18 +34,20 @@ const person = (i: number) => (f.kind === 'interview' ? strings.interviewee : st
     </fieldset>
   {/each}
   {#if f.kind !== 'interview'}
-    <button type="button" onclick={() => f.people.push({ given: '', family: '' })}>{strings.addAuthor}</button>
+    <Button size="sm" variant="ghost" flush icon="plus" onclick={() => f.people.push({ given: '', family: '' })}>{strings.addAuthor}</Button>
     <label>{strings.title} <input bind:value={f.title} /></label>
   {/if}
   {#if f.kind === 'article-journal'}
     <label>{strings.journal} <input bind:value={f.container} /></label>
   {/if}
   {#if f.kind !== 'interview'}
-    <label>{strings.volume} <input size="4" bind:value={f.volume} /></label>
-  {/if}
-  {#if f.kind === 'article-journal'}
-    <label>{strings.issue} <input size="4" bind:value={f.issue} /></label>
-    <label>{strings.pages} <input size="10" bind:value={f.pages} /></label>
+    <div class="q-form__row">
+      <label>{strings.volume} <input size="4" bind:value={f.volume} /></label>
+      {#if f.kind === 'article-journal'}
+        <label>{strings.issue} <input size="4" bind:value={f.issue} /></label>
+        <label>{strings.pages} <input size="10" bind:value={f.pages} /></label>
+      {/if}
+    </div>
   {/if}
   {#if f.kind === 'book'}
     <label>{strings.publisher} <input bind:value={f.publisher} /></label>
@@ -59,9 +62,10 @@ const person = (i: number) => (f.kind === 'interview' ? strings.interviewee : st
         {#each Object.entries(strings.interviewKinds) as [k, name]}<option value={k}>{name}</option>{/each}
       </select>
     </label>
-    <label><input type="checkbox" bind:checked={f.byMe} /> {strings.byMe}</label>
+    <label class="q-check"><input type="checkbox" bind:checked={f.byMe} /> {strings.byMe}</label>
   {/if}
 
+  <div class="q-form__row">
   <label>{strings.year} <input size="5" inputmode="numeric" bind:value={f.year} /></label>
   <label>
     {strings.month}
@@ -76,6 +80,7 @@ const person = (i: number) => (f.kind === 'interview' ? strings.interviewee : st
   {#if f.kind === 'interview'}
     <label>{strings.day} <input size="3" inputmode="numeric" bind:value={f.day} /></label>
   {/if}
+  </div>
 
   {#if f.kind === 'article-journal'}
     <label>{strings.doi} <input bind:value={f.doi} /></label>
@@ -87,6 +92,8 @@ const person = (i: number) => (f.kind === 'interview' ? strings.interviewee : st
     <label>{strings.url} <input bind:value={f.url} /></label>
   {/if}
 
-  <button>{strings.saveSource}</button>
-  <button type="button" onclick={oncancel}>{strings.cancel}</button>
+  <div class="q-form__actions">
+    <Button variant="ghost" onclick={oncancel}>{strings.cancel}</Button>
+    <Button variant="primary" type="submit">{strings.saveSource}</Button>
+  </div>
 </form>

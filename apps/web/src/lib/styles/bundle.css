@@ -320,6 +320,68 @@
 .q-panel__head { display: flex; align-items: center; gap: var(--space-2); }
 .q-panel__title { margin: 0; flex: 1; font: var(--text-headline); color: var(--ink-1); }
 
+/* Sources: list rows as buttons, one status in words, the details beside --- */
+/* height: auto undoes the bare-button height above, so a two-line title grows the row. */
+.q-row--button { width: 100%; height: auto; min-height: 56px; border: 0; background: none; color: inherit; font: inherit; text-align: start; cursor: pointer; }
+.q-row--button:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
+.q-row--button[aria-current="true"] { background: var(--control); }
+.q-row--button .q-row__main { display: grid; gap: 2px; }
+.q-row__title--wrap { white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.q-status { display: inline-flex; align-items: center; gap: 6px; flex: none; font: var(--text-locator); color: var(--ink-2); white-space: nowrap; }
+.q-status .q-icon { width: 14px; height: 14px; }
+.q-status--warn { color: var(--finding); }
+.q-status--busy { color: var(--ink-3); }
+.q-caption { margin: 0; font: var(--text-caption); color: var(--ink-2); }
+.q-details {
+  position: sticky; top: calc(var(--bar-h) + var(--space-4)); max-height: calc(100dvh - var(--bar-h) - var(--space-8));
+  overflow-y: auto; display: grid; gap: var(--space-6); align-content: start; min-width: 0;
+  padding: 0 0 var(--space-4) var(--space-6); border-left: 1px solid var(--separator);
+}
+.q-details__kind { margin: 0 0 var(--space-1); font: var(--text-caption); color: var(--ink-2); }
+.q-details__title { margin: 0; font: var(--text-title); color: var(--ink-1); text-wrap: balance; }
+.q-details__note { margin: var(--space-2) 0 0; font: var(--text-caption); color: var(--verified); }
+.q-details__section { display: grid; gap: var(--space-3); }
+.q-details__section h3 { margin: 0; font: var(--text-locator); color: var(--ink-2); }
+.q-details__section > :is(.q-seg, .q-btn) { justify-self: start; }
+.q-details__hint { font: var(--text-caption); color: var(--ink-2); }
+.q-cite-row { display: grid; grid-template-columns: 1fr auto; gap: var(--space-1) var(--space-3); align-items: start; }
+.q-cite-row__label { grid-column: 1 / -1; font: var(--text-caption); color: var(--ink-2); }
+.q-cite { font: var(--text-small); color: var(--ink-1); padding-left: var(--space-6); text-indent: calc(-1 * var(--space-6)); overflow-wrap: anywhere; }
+.q-fields { display: grid; grid-template-columns: 72px 1fr; gap: 6px var(--space-2); margin: 0; font: var(--text-small); }
+.q-fields dt { color: var(--ink-2); }
+.q-fields dd { margin: 0; display: flex; gap: var(--space-2); align-items: baseline; justify-content: space-between; color: var(--ink-1); overflow-wrap: anywhere; }
+.q-fields__from { flex: none; font: var(--text-caption); color: var(--ink-3); }
+.q-file { display: flex; align-items: center; gap: var(--space-2); padding: var(--space-2) var(--space-3); border-radius: var(--radius-sm); background: var(--surface-sunken); }
+.q-file__name { flex: 1; min-width: 0; font: var(--text-label); color: var(--ink-1); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.q-file .q-btn { text-decoration: none; }
+/* A file input behind a button: the label is what's seen and clicked. */
+.q-upload { position: relative; justify-self: start; }
+.q-upload input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.q-upload.is-disabled { opacity: .45; }
+.q-upload:focus-within { outline: 2px solid var(--focus); outline-offset: 2px; }
+.q-mini-note { display: grid; gap: var(--space-1); padding-bottom: var(--space-3); border-bottom: 1px solid var(--separator); }
+.q-mini-note__quote { font: var(--text-quote-compact); color: var(--ink-1); }
+.q-mini-note__thought { margin: 0; font: var(--text-small); color: var(--ink-2); }
+.q-mini-note__meta { display: flex; align-items: center; gap: var(--space-1); font: var(--text-caption); color: var(--ink-2); }
+.q-mini-note__meta > span { margin-right: auto; }
+.q-check { display: inline-flex; align-items: center; gap: var(--space-2); font: var(--text-small); color: var(--ink-1); }
+
+/* Forms: a label over each control, for sheets with many fields ------- */
+.q-form { display: grid; gap: var(--space-4); }
+.q-form label:not(.q-check) { display: grid; gap: var(--space-1); font: var(--text-label); color: var(--ink-2); }
+.q-form fieldset { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-2); margin: 0; padding: 0; border: 0; }
+.q-form legend { padding: 0; margin-bottom: var(--space-1); font: var(--text-label); color: var(--ink-2); }
+.q-form :is(input:not([type="checkbox"]), select, textarea) {
+  box-sizing: border-box; width: 100%; min-height: var(--control-h); padding: 0 var(--space-3); border: 0;
+  border-radius: var(--radius-sm); background: var(--field); color: var(--ink-1); font: var(--text-body);
+  box-shadow: inset 0 0 0 1px var(--border-control);
+}
+.q-form textarea { padding: var(--space-2) var(--space-3); font: var(--text-quote-compact); resize: vertical; }
+.q-form :is(input, select, textarea):focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.q-form__row { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: var(--space-3); }
+.q-form__actions { display: flex; justify-content: end; gap: var(--space-2); }
+.q-form > .q-btn { justify-self: start; }
+
 /* Next up: one sentence, one button ---------------------------------- */
 .q-next { display: flex; align-items: center; gap: var(--space-3); min-height: 56px; padding: var(--space-3) var(--space-4); }
 .q-next + .q-next { border-top: 1px solid var(--separator); }

@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { type BrowserContext, expect, type Page, test } from '@playwright/test';
 import { coverage, frameOf, matchesQuote, notes, readerReady, saved, saveSelection, selectQuote } from './anchor';
 import { replay } from './replay';
+import { addByHand, addByPaste, attach, openSource, panel, rows } from './sources';
 
 // The PRD's done-when flow (plan M6 step 1), end to end in one test.
 
@@ -51,8 +52,7 @@ async function paste(page: Page, value: string) {
   await page.getByLabel('Paste a DOI or ISBN').press('Enter');
 }
 
-const galileo = (page: Page) =>
-  page.locator('li[data-source]').filter({ has: page.locator('h3', { hasText: 'Galileo Galilei' }) });
+const galileo = (page: Page) => openSource(page, 'Galileo Galilei');
 
 test('the done-when flow: cite, project, 20 highlights, copies, back up, restore in an empty browser', async ({
   page,
@@ -77,27 +77,27 @@ test('the done-when flow: cite, project, 20 highlights, copies, back up, restore
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('History Day');
   await page.getByRole('link', { name: /^Sources/ }).click();
   for (const [i, id] of IDENTIFIERS.entries()) {
-    await paste(page, id);
-    await expect(page.locator('li[data-source]')).toHaveCount(i + 2);
+    await addByPaste(page, id);
+    await expect(rows(page)).toHaveCount(i + 2);
   }
-  await page.getByRole('button', { name: 'Add manually' }).click();
-  const form = page.locator('form.source-form');
+  const form = await addByHand(page);
   await form.getByLabel('Kind', { exact: true }).selectOption('interview');
   await form.getByLabel('Person interviewed first name').fill('Matthew');
   await form.getByLabel('Person interviewed last name').fill('Johnson');
   await form.getByLabel('Kind of interview').selectOption('telephone interview');
   await form.getByLabel('Year').fill('2012');
   await form.getByRole('button', { name: 'Save source' }).click();
-  await expect(page.locator('li[data-source] [data-mode=entry] .citation')).toHaveCount(11);
-  for (const c of await page.locator('li[data-source] [data-mode=entry] .citation').all())
-    await expect(c).not.toBeEmpty();
+  await expect(rows(page)).toHaveCount(11);
+  for (const r of await rows(page).all()) {
+    await r.getByRole('button').click();
+    await expect(panel(page).locator('[data-mode=entry] .q-cite')).not.toBeEmpty();
+  }
   const projectUrl = page.url();
 
   // 3. Attach the PDF and highlight 20 passages; each is a note with the verbatim quote and its page.
-  const input = galileo(page).getByLabel('Attach a PDF');
-  await input.setInputFiles(`packages/fixtures/pdfs/${PDF}`);
-  await expect(input).toHaveValue('');
-  await galileo(page).getByRole('link', { name: 'Read', exact: true }).click();
+  await galileo(page);
+  await attach(page, `packages/fixtures/pdfs/${PDF}`);
+  await panel(page).getByRole('link', { name: 'Read', exact: true }).click();
   expect((await readerReady(page)).pages).toBeGreaterThan(0);
   const made: { id: string; page: number; quote: string }[] = [];
   for (const p of chosen) {
@@ -114,6 +114,7 @@ test('the done-when flow: cite, project, 20 highlights, copies, back up, restore
   // 4. Copy three notes with their citations.
   await page.goto(projectUrl);
   await expect(page.getByText('Saved', { exact: true })).toBeVisible();
+  await galileo(page);
   const three = [made[0], made[9], made[19]].map((n) => n?.id as string);
   const copies = [];
   for (const id of three) copies.push(await copied(page, page.locator(`li[data-note="${id}"] button`).first()));
@@ -144,13 +145,14 @@ test('the done-when flow: cite, project, 20 highlights, copies, back up, restore
 
   // 6. Everything is back; the three copies match byte for byte; highlights cover the same words.
   expect(await b.evaluate(() => (window as unknown as W).quotato.summary())).toEqual(before);
-  await expect(b.locator('li[data-source] [data-mode=entry] .citation')).toHaveCount(11);
-  await expect(galileo(b).locator('li[data-note]')).toHaveCount(20);
-  await expect(galileo(b).locator('ul.files li')).toHaveText([`${PDF} Read`]);
+  await expect(rows(b)).toHaveCount(11);
+  const restored = await galileo(b);
+  await expect(restored.locator('li[data-note]')).toHaveCount(20);
+  await expect(restored.locator('ul.files li')).toHaveText([`${PDF} Read`]);
   for (const [i, id] of three.entries())
     expect(await copied(b, b.locator(`li[data-note="${id}"] button`).first())).toEqual(copies[i]);
 
-  await galileo(b).getByRole('link', { name: 'Read', exact: true }).click();
+  await restored.getByRole('link', { name: 'Read', exact: true }).click();
   expect((await readerReady(b)).pages).toBeGreaterThan(0);
   expect((await notes(b)).map((n) => n.id).sort()).toEqual(made.map((n) => n.id).sort());
   for (const n of made) {

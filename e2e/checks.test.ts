@@ -1,4 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
+import { addByHand, addQuote, openSource, rows } from './sources';
 
 // M4 step 5: findings inline on Quick cite and the source list, with an icon and words; a fix and a
 // dismissal (R11) persist and a dismissed finding returns when its source changes.
@@ -6,8 +7,14 @@ import { expect, type Page, test } from '@playwright/test';
 const saved = (page: Page) => expect(page.getByText('Saved', { exact: true })).toBeVisible();
 const form = (page: Page) => page.locator('form.source-form');
 
-async function addBook(page: Page, fields: { last: string; title: string; publisher?: string; year: string }) {
-  await page.getByRole('button', { name: 'Add manually' }).click();
+type Book = { last: string; title: string; publisher?: string; year: string };
+
+async function addBook(
+  page: Page,
+  fields: Book,
+  open = () => page.getByRole('button', { name: 'Add manually' }).click(),
+) {
+  await open();
   await form(page).getByLabel('Author 1 last name').fill(fields.last);
   await form(page).getByLabel('Title').fill(fields.title);
   if (fields.publisher) await form(page).getByLabel('Publisher').fill(fields.publisher);
@@ -67,18 +74,23 @@ test('source list: a quote with no page, and the same book added twice', async (
   await page.getByRole('link', { name: /^Sources/ }).click();
 
   const book = { last: 'Trouillot', title: 'Silencing the Past', publisher: 'Beacon Press', year: '1995' };
-  await addBook(page, book);
-  const first = page.locator('li[data-source]').first();
+  const byHand = () => addByHand(page).then(() => undefined);
+  await addBook(page, book, byHand);
+  const first = await openSource(page, book.title);
   await expect(first.locator('[data-mode=entry] .citation')).not.toBeEmpty();
   await expect(page.locator('ul.findings')).toHaveCount(0);
 
-  await first.getByLabel('Quote', { exact: true }).fill('The ultimate mark of power may be its invisibility.');
-  await first.getByRole('button', { name: 'Add note' }).click();
+  await addQuote(page, 'The ultimate mark of power may be its invisibility.');
   const note = first.locator('li[data-note]');
   await expect(note.locator('[data-finding=Q002]')).toHaveText(/Add the page this quote is on\./);
+  await expect(rows(page).first()).toContainText('Needs a fix');
 
-  await addBook(page, book);
-  const second = page.locator('li[data-source]').nth(1);
-  await expect(second.locator('[data-finding=Q009]')).toHaveText(/You added this source twice\./);
-  await expect(first.locator('[data-finding=Q009]')).toHaveCount(0);
+  await addBook(page, book, byHand);
+  const [a, b] = await rows(page).evaluateAll((els) => els.map((e) => e.getAttribute('data-source')));
+  // The panel follows the new source; the first one has no duplicate finding of its own.
+  await expect(page.locator(`aside[data-source="${b}"] [data-finding=Q009]`)).toHaveText(
+    /You added this source twice\./,
+  );
+  await rows(page).first().getByRole('button').click();
+  await expect(page.locator(`aside[data-source="${a}"] [data-finding=Q009]`)).toHaveCount(0);
 });

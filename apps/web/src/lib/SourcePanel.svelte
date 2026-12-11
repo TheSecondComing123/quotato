@@ -1,0 +1,246 @@
+<script lang="ts">
+import { applyFix, dismiss, type Finding as Found, snapshot } from '@quotato/core/checks/engine';
+import { readingText } from '@quotato/core/cite/note';
+import type { Note, Source, StyleId } from '@quotato/core/model/types';
+import { filedUnder, readQuestion, setProjectStyle, setSourceFields, tombstone } from '@quotato/core/model/ydoc';
+import { MODES } from '#lib/cite.ts';
+import SafeCitationHtml from '#lib/SafeCitationHtml.svelte';
+import type { sourceList } from '#lib/sources.svelte.ts';
+import { attachBlob } from '#lib/storage/files.ts';
+import type { ProjectSession } from '#lib/storage/project.svelte.ts';
+import { strings } from '#lib/strings.ts';
+import Button from '#lib/ui/Button.svelte';
+import Chip from '#lib/ui/Chip.svelte';
+import Finding from '#lib/ui/Finding.svelte';
+import Icon from '#lib/ui/Icon.svelte';
+import Seg from '#lib/ui/Seg.svelte';
+import { heading, kindOf } from './sourceRow.ts';
+
+// Source details beside the list (ui-plan.md, Sources): the citation, its fields and where each came from,
+// files, notes and findings.
+let {
+  session,
+  list,
+  source,
+  notes,
+  note,
+  onedit,
+  onquote,
+}: {
+  session: ProjectSession;
+  list: ReturnType<typeof sourceList>;
+  source: Source;
+  notes: Note[];
+  note?: string | undefined;
+  onedit: () => void;
+  onquote: () => void;
+} = $props();
+
+let page = $state('');
+const writer = $derived(session.mode === 'writer');
+const done = $derived(source.lookup !== 'pending' && source.lookup !== 'failed');
+const kind = $derived(kindOf(source));
+const findingsOf = (id: string) => list.findings.filter((f) => f.targetId === id);
+const label = $derived(source.ids.doi ?? source.ids.isbn?.[0] ?? '');
+const readHref = (sha: string) => `/p/read/?id=${session.projectId}&source=${source.id}&file=${sha}`;
+
+// Only the fields a student would check against the source; the rest stay in the edit form.
+const fields = $derived(
+  Object.keys(strings.fieldNames).flatMap((k) => {
+    const value = show(source.csl[k]);
+    return value
+      ? [{ key: k, name: strings.fieldNames[k], value, from: strings.provenance[source.provenance[k] ?? ''] }]
+      : [];
+  }),
+);
+
+function show(v: unknown): string {
+  if (v === undefined || v === null || v === '') return '';
+  if (Array.isArray(v))
+    return v
+      .map(
+        (p: { family?: string; given?: string; literal?: string }) =>
+          p.literal ?? [p.family, p.given].filter(Boolean).join(', '),
+      )
+      .join('; ');
+  if (typeof v === 'object' && 'date-parts' in v) {
+    const [y, m, d] = (v as { 'date-parts': number[][] })['date-parts'][0] ?? [];
+    return [d, m && strings.months[m - 1], y].filter(Boolean).join(' ');
+  }
+  return String(v);
+}
+
+const byQuestion = $derived.by(() => {
+  const counts = new Map<number | undefined, number>();
+  for (const n of notes) {
+    const filed = filedUnder(session.doc, n);
+    if (filed.length === 0) counts.set(undefined, (counts.get(undefined) ?? 0) + 1);
+    for (const id of filed) {
+      const colour = readQuestion(session.doc, id)?.colour;
+      counts.set(colour, (counts.get(colour) ?? 0) + 1);
+    }
+  }
+  return [...counts].sort(([a], [b]) => (a ?? 99) - (b ?? 99));
+});
+
+const fix = (f: Found) => session.write((doc) => applyFix(doc, f.fix ?? []));
+const ignore = (f: Found) => session.write((doc) => dismiss(doc, snapshot(doc), f));
+</script>
+
+{#snippet findings(found: Found[])}
+  {#if found.length}
+    <ul class="findings">
+      {#each found as f (`${f.code}:${f.field}`)}
+        <li data-finding={f.code}>
+          <Finding title={strings.finding(f)}>
+            {#snippet actions()}
+              {#if f.fix}<Button size="sm" disabled={!writer} onclick={() => fix(f)}>{strings.findingFix}</Button>{/if}
+              <Button size="sm" variant="ghost" disabled={!writer} onclick={() => ignore(f)}>{strings.findingDismiss}</Button>
+            {/snippet}
+          </Finding>
+        </li>
+      {/each}
+    </ul>
+  {/if}
+{/snippet}
+
+<aside class="q-details" aria-label={strings.details} data-source={source.id}>
+  <header>
+    <p class="q-details__kind">{[kind.label, source.role && strings.roles[source.role]].filter(Boolean).join(' · ')}</p>
+    <h2 class="q-details__title">{heading(source)}</h2>
+    {#if note}<p class="q-details__note" role="status">{note}</p>{/if}
+  </header>
+
+  {#if source.lookup === 'pending'}
+    <p class="q-status q-status--busy"><Icon name="magnifying-glass" />{strings.lookingUp(label)}</p>
+  {:else if source.lookup === 'failed'}
+    <Finding title={strings.notFound} why={strings.notFoundWhy(label)}>
+      {#snippet actions()}<Button size="sm" disabled={!writer} onclick={onedit}>{strings.fillByHand}</Button>{/snippet}
+    </Finding>
+  {:else}
+    <section class="q-details__section">
+      <div class="head">
+        <h3>{strings.citeIt}</h3>
+        <Seg
+          label={strings.styleLabel}
+          options={Object.entries(strings.styleNames).map(([value, label]) => ({ value: value as StyleId, label }))}
+          bind:value={() => list.style, (v) => session.write((doc) => setProjectStyle(doc, v))}
+        />
+      </div>
+      {#each MODES[list.style] as mode}
+        {#if mode !== (list.short[source.id] ? 'noteFull' : 'noteShort')}
+          <div class="q-cite-row" data-mode={mode}>
+            <span class="q-cite-row__label">{strings.modeNames[mode]}</span>
+            <div class="q-cite">
+              {#if list.rendered[source.id]?.[mode]}<SafeCitationHtml html={list.rendered[source.id]![mode]!.html} />{/if}
+            </div>
+            <Button size="sm" icon={list.copiedKey === `${source.id}:${mode}` ? 'check' : 'copy'} onclick={() => list.copy(source.id, mode, page.trim())}>
+              {list.copiedKey === `${source.id}:${mode}` ? strings.copied : strings.copy}
+            </Button>
+          </div>
+        {/if}
+      {/each}
+      <div class="locator">
+        <label class="q-label" for="locator-{source.id}">{strings.locatorPage}</label>
+        <div class="q-field"><input id="locator-{source.id}" inputmode="numeric" bind:value={page} /></div>
+        {#if list.style === 'chicago-17-notes'}
+          <label class="q-check"><input type="checkbox" bind:checked={list.short[source.id]} />{strings.modeNames.noteShort}</label>
+        {/if}
+      </div>
+    </section>
+
+    {@render findings(findingsOf(source.id))}
+
+    <section class="q-details__section">
+      <h3>{strings.details}</h3>
+      <dl class="q-fields">
+        {#each fields as f (f.key)}
+          <dt>{f.name}</dt>
+          <dd><span>{f.value}</span>{#if f.from}<span class="q-fields__from">{f.from}</span>{/if}</dd>
+        {/each}
+      </dl>
+      <Seg
+        label={strings.role}
+        options={[
+          { value: 'primary', label: strings.roles.primary },
+          { value: 'secondary', label: strings.roles.secondary },
+        ]}
+        bind:value={() => source.role ?? '', (v) => session.write((doc) => setSourceFields(doc, source.id, { role: v || undefined }))}
+      />
+      <Button size="sm" variant="ghost" flush icon="pencil-simple" disabled={!writer} onclick={onedit}>{strings.editDetails}</Button>
+    </section>
+  {/if}
+
+  <section class="q-details__section">
+    <h3>{strings.files}</h3>
+    <ul class="files">
+      {#each Object.values(source.blobs) as b (b.sha256)}
+        <li class="q-file">
+          <Icon name="file-pdf" />
+          <span class="q-file__name">{b.name}</span>
+          <a class="q-btn q-btn--secondary q-btn--sm" href={readHref(b.sha256)}>{strings.read}</a>
+        </li>
+      {:else}
+        <li class="q-details__hint">{strings.noFile}</li>
+      {/each}
+    </ul>
+    <label class={['q-btn q-btn--ghost q-btn--sm q-btn--flush q-upload', !writer && 'is-disabled']}>
+      <Icon name="upload-simple" />{strings.attachPdf}
+      <input
+        type="file"
+        accept="application/pdf"
+        aria-label={strings.attachPdf}
+        disabled={!writer}
+        onchange={async (e) => {
+          const input = e.currentTarget;
+          const file = input.files?.[0];
+          if (file) await attachBlob(session, source.id, file);
+          input.value = '';
+        }}
+      />
+    </label>
+  </section>
+
+  <section class="q-details__section">
+    <div class="head">
+      <h3>{strings.notes}</h3>
+      {#each byQuestion as [colour, n] (colour ?? 0)}
+        <Chip {colour}>{colour ? `Q${colour}` : strings.unsorted} · {n}</Chip>
+      {/each}
+    </div>
+    <ul class="notes">
+      {#each notes as n (n.id)}
+        <li class="q-mini-note" data-note={n.id}>
+          {#if n.evidence}<q class="q-mini-note__quote">{readingText(n.evidence.quote)}</q>{/if}
+          {#if n.thinking?.text}<p class="q-mini-note__thought">{n.thinking.text}</p>{/if}
+          <div class="q-mini-note__meta">
+            {#if n.evidence?.locator}<span>{strings.page} {n.evidence.locator.value}</span>{/if}
+            <Button
+              size="sm"
+              variant="ghost"
+              disabled={!done}
+              onclick={() => list.copyNote(source.id, n.id, n.evidence?.quote ?? '', n.evidence?.locator)}
+            >
+              {list.copiedKey === `note:${n.id}` ? strings.copied : strings.copyNote}
+            </Button>
+            <Button size="sm" variant="ghost" disabled={!writer} onclick={() => session.write((doc) => tombstone(doc, 'note', n.id))}>
+              {strings.deleteNote}
+            </Button>
+          </div>
+          {@render findings(findingsOf(n.id))}
+        </li>
+      {:else}
+        <li class="q-details__hint">{strings.noNotes}</li>
+      {/each}
+    </ul>
+    <Button size="sm" variant="ghost" flush icon="quotes" disabled={!writer || !done} onclick={onquote}>{strings.addQuote}</Button>
+  </section>
+</aside>
+
+<style>
+  .head { display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; }
+  .head h3 { flex: 1; }
+  .locator { display: grid; grid-template-columns: 1fr auto; gap: var(--space-2) var(--space-3); align-items: center; }
+  .locator .q-label { grid-column: 1 / -1; margin: 0; }
+  .files, .notes, .findings { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-2); }
+</style>

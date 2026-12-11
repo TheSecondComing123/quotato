@@ -1,4 +1,5 @@
 import { expect, type Frame, type Page } from '@playwright/test';
+import { addByHand, attach, panel } from './sources';
 
 // H2 harness helpers. They find a passage by searching the text layer's DOM text with their own matching
 // rule, never the app's offset mapping, so a bug shared with the app can't pass (plan M3 step 6).
@@ -205,12 +206,10 @@ export async function openInReader(page: Page, pdf: string) {
   await page.getByRole('button', { name: 'New project' }).click();
   await expect(page.getByText('Saved', { exact: true })).toBeVisible();
   await page.getByRole('link', { name: /^Sources/ }).click();
-  await page.getByRole('button', { name: 'Add manually' }).click();
-  await page.locator('form.source-form').getByLabel('Title').fill('A source');
-  await page.getByRole('button', { name: 'Save source' }).click();
-  const input = page.getByLabel('Attach a PDF');
-  await input.setInputFiles(pdf);
-  await expect(input).toHaveValue('');
-  await page.getByRole('link', { name: 'Read', exact: true }).click();
+  const form = await addByHand(page);
+  await form.getByLabel('Title').fill('A source');
+  await form.getByRole('button', { name: 'Save source' }).click();
+  await attach(page, pdf);
+  await panel(page).getByRole('link', { name: 'Read', exact: true }).click();
   return readerReady(page);
 }

@@ -1,12 +1,239 @@
 <script lang="ts">
+import { emptyForm, type FormFields, saveForm, sourceToForm } from '@quotato/core/model/forms';
+import type { ID, Note, Source } from '@quotato/core/model/types';
+import { createNote, filedUnder, listNotes, listQuestions } from '@quotato/core/model/ydoc';
 import PageBar from '#lib/PageBar.svelte';
-import Sources from '#lib/Sources.svelte';
+import { paste } from '#lib/quickcite.svelte.ts';
+import SourceForm from '#lib/SourceForm.svelte';
+import SourcePanel from '#lib/SourcePanel.svelte';
 import { useSession } from '#lib/session.ts';
+import { heading, kindOf, meta, status } from '#lib/sourceRow.ts';
+import { sourceList } from '#lib/sources.svelte.ts';
 import { strings } from '#lib/strings.ts';
+import Button from '#lib/ui/Button.svelte';
+import Chip from '#lib/ui/Chip.svelte';
+import Dot from '#lib/ui/Dot.svelte';
+import Empty from '#lib/ui/Empty.svelte';
+import Field from '#lib/ui/Field.svelte';
+import Icon from '#lib/ui/Icon.svelte';
+import Seg from '#lib/ui/Seg.svelte';
+import Sheet from '#lib/ui/Sheet.svelte';
 
-// The PoC's source list until the Sources screen is built (ui-plan.md, Build order 5).
+// Sources (ui-plan.md, Sources): the list, its filters, the side panel, and the sheets that add and edit.
 const session = useSession();
+const list = sourceList(() => session);
+const writer = $derived(session.mode === 'writer');
+
+let selected: ID | undefined = $state();
+let note = $state(''); // a line for the panel, like "You already have this one."
+let show: 'all' | 'primary' | 'secondary' = $state('all');
+let answers: ID[] = $state([]);
+type SheetState = { kind: 'add' } | { kind: 'form'; id?: ID; form: FormFields } | { kind: 'quote'; sourceId: ID };
+let sheet: SheetState | undefined = $state();
+let pasted = $state('');
+let pasteError = $state('');
+let quote = $state('');
+let quotePage = $state('');
+
+const notes: Note[] = $derived(session.version >= 0 ? listNotes(session.doc) : []);
+const questions = $derived(session.version >= 0 ? listQuestions(session.doc) : []);
+const notesBySource = $derived.by(() => {
+  const by = new Map<ID, Note[]>();
+  for (const n of notes) by.set(n.sourceId, [...(by.get(n.sourceId) ?? []), n]);
+  return by;
+});
+const notesOf = (id: ID) => notesBySource.get(id) ?? [];
+const answered = (id: ID) => new Set(notesOf(id).flatMap((n) => filedUnder(session.doc, n)));
+const needsFix = (s: Source) => {
+  const ids = new Set([s.id, ...notesOf(s.id).map((n) => n.id)]);
+  return list.findings.some((f) => ids.has(f.targetId));
+};
+
+const rows = $derived(
+  list.sources.filter((s) => (show === 'all' || s.role === show) && answers.every((q) => answered(s.id).has(q))),
+);
+const current = $derived(list.sources.find((s) => s.id === selected) ?? rows[0]);
+const primary = $derived(list.sources.filter((s) => s.role === 'primary').length);
+
+function select(id: ID, line = '') {
+  selected = id;
+  note = line;
+}
+
+function add(text: string) {
+  const r = paste(session, text);
+  if (r.kind === 'none') {
+    pasteError = strings.notAnIdentifier;
+    return;
+  }
+  select(r.id, r.kind === 'existing' ? strings.alreadyHave : '');
+  pasted = '';
+  pasteError = '';
+  sheet = undefined;
+}
+
+function onpaste(e: ClipboardEvent) {
+  const text = e.clipboardData?.getData('text/plain');
+  if (!text) return;
+  e.preventDefault();
+  add(text);
+}
+
+function saveSource(f: FormFields) {
+  if (sheet?.kind !== 'form') return;
+  const id = sheet.id;
+  let saved: ID | undefined;
+  session.write((doc) => {
+    saved = saveForm(doc, f, id);
+  });
+  if (saved) select(saved);
+  sheet = undefined;
+}
+
+function saveQuote(e: SubmitEvent) {
+  e.preventDefault();
+  if (sheet?.kind !== 'quote') return;
+  const sourceId = sheet.sourceId;
+  const words = quote.trim();
+  if (!words) return;
+  const page = quotePage.trim();
+  session.write((doc) =>
+    createNote(doc, {
+      sourceId,
+      evidence: { quote: words, selectors: [], ...(page && { locator: { label: 'page', value: page } }) },
+    }),
+  );
+  quote = '';
+  quotePage = '';
+  sheet = undefined;
+}
+
+const toggle = (q: ID) => (answers = answers.includes(q) ? answers.filter((x) => x !== q) : [...answers, q]);
 </script>
 
-<PageBar title={strings.sources} />
-<Sources {session} full />
+{#snippet pasteForm()}
+  <form
+    class="paste"
+    onsubmit={(e) => {
+      e.preventDefault();
+      add(pasted);
+    }}
+  >
+    <Field label={strings.pasteHere} hideLabel icon="magnifying-glass" placeholder={strings.pasteHere} bind:value={pasted} {onpaste} disabled={!writer} />
+    {#if pasteError}<p class="q-hint" role="alert">{pasteError}</p>{/if}
+    <Button variant="ghost" flush disabled={!writer} onclick={() => (sheet = { kind: 'form', form: emptyForm('book') })}>
+      {strings.fillByHand}
+    </Button>
+  </form>
+{/snippet}
+
+<PageBar title={strings.sources}>
+  <Button variant="primary" icon="plus" disabled={!writer} onclick={() => (sheet = { kind: 'add' })}>{strings.addSource}</Button>
+</PageBar>
+
+{#if list.sources.length === 0}
+  <div class="empty">
+    <Empty icon="books" text={strings.sourcesEmpty} />
+    {#if sheet?.kind !== 'add'}{@render pasteForm()}{/if}
+  </div>
+{:else}
+  <div class="toolbar">
+    <Seg
+      label={strings.show}
+      options={[
+        { value: 'all', label: strings.all },
+        { value: 'primary', label: strings.roles.primary },
+        { value: 'secondary', label: strings.roles.secondary },
+      ]}
+      bind:value={show}
+    />
+    {#if questions.length}
+      <div class="q-seg" role="group" aria-label={strings.answers}>
+        {#each questions as q (q.id)}
+          <button type="button" aria-pressed={answers.includes(q.id)} title={q.text} onclick={() => toggle(q.id)}>
+            <Dot colour={q.colour} />Q{q.colour}
+          </button>
+        {/each}
+      </div>
+    {/if}
+    <p class="q-caption count">{strings.sourcesCount(list.sources.length, primary, notes.length)}</p>
+  </div>
+
+  <div class="layout">
+    {#if rows.length}
+      <ul class="q-list">
+        {#each rows as s (s.id)}
+          {@const st = status(s, notesOf(s.id).length, needsFix(s))}
+          {@const filed = [...answered(s.id)].map((id) => questions.find((q) => q.id === id)).filter((q) => q !== undefined)}
+          <li data-source={s.id}>
+            <button
+              type="button"
+              class="q-row q-row--button"
+              aria-current={current?.id === s.id}
+              onclick={() => select(s.id)}
+            >
+              <span class="q-kind"><Icon name={kindOf(s).icon} /></span>
+              <span class="q-row__main">
+                <span class="q-row__title q-row__title--wrap">{heading(s)}</span>
+                <span class="q-row__meta">{meta(s)}</span>
+              </span>
+              <span class="chips">
+                {#each filed.sort((a, b) => a.colour - b.colour) as q (q.id)}<Chip colour={q.colour}>Q{q.colour}</Chip>{/each}
+              </span>
+              <span class={['q-status', st.tone && `q-status--${st.tone}`]}>
+                {#if st.icon}<Icon name={st.icon} />{/if}{st.text}
+              </span>
+            </button>
+          </li>
+        {/each}
+      </ul>
+    {:else}
+      <Empty icon="books" text={strings.noneMatch} />
+    {/if}
+    {#if current}
+      <!-- One panel per source, so its page field doesn't carry over to the next. -->
+      {#key current.id}
+        <SourcePanel
+          {session}
+          {list}
+          source={current}
+          notes={notesOf(current.id)}
+          note={current.id === selected ? note : ''}
+          onedit={() => (sheet = { kind: 'form', id: current.id, form: sourceToForm(current) })}
+          onquote={() => (sheet = { kind: 'quote', sourceId: current.id })}
+        />
+      {/key}
+    {/if}
+  </div>
+{/if}
+
+<Sheet
+  bind:open={() => sheet !== undefined, (open) => !open && (sheet = undefined)}
+  title={sheet?.kind === 'form' ? (sheet.id ? strings.editDetails : strings.fillByHand) : sheet?.kind === 'quote' ? strings.addQuote : strings.addSource}
+>
+  {#if sheet?.kind === 'add'}
+    {@render pasteForm()}
+  {:else if sheet?.kind === 'form'}
+    <SourceForm initial={sheet.form} onsave={saveSource} oncancel={() => (sheet = undefined)} />
+  {:else if sheet?.kind === 'quote'}
+    <form class="q-form" onsubmit={saveQuote}>
+      <label>{strings.quote}<textarea rows="5" bind:value={quote} required></textarea></label>
+      <label>{strings.quotePage}<input inputmode="numeric" bind:value={quotePage} /></label>
+      <div class="q-form__actions">
+        <Button variant="ghost" onclick={() => (sheet = undefined)}>{strings.cancel}</Button>
+        <Button variant="primary" type="submit" disabled={!writer}>{strings.addNote}</Button>
+      </div>
+    </form>
+  {/if}
+</Sheet>
+
+<style>
+  .empty { display: grid; justify-items: center; gap: var(--space-4); }
+  .paste { display: grid; gap: var(--space-2); width: 100%; max-width: 480px; justify-items: start; }
+  .paste > :global(div) { width: 100%; }
+  .toolbar { display: flex; align-items: center; gap: var(--space-3); flex-wrap: wrap; }
+  .count { margin: 0 0 0 auto; }
+  .layout { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: var(--space-6); align-items: start; }
+  .chips { display: flex; gap: var(--space-1); }
+  @media (max-width: 1100px) { .layout { grid-template-columns: minmax(0, 1fr); } }
+</style>

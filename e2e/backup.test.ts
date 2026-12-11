@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { expect, type Page, test } from '@playwright/test';
 import { strToU8, zipSync } from 'fflate';
 import { coverage, frameOf, openInReader, readerReady, saved, saveSelection, selectQuote } from './anchor';
+import { addByHand, attach, titles } from './sources';
 
 type Passage = { pdf: string; page: number; quote: string };
 const { passages } = JSON.parse(readFileSync('packages/fixtures/passages.json', 'utf8')) as { passages: Passage[] };
@@ -33,7 +34,7 @@ test('a backup restores exactly in an empty browser, highlights over the same wo
   // An edited field and a deleted note, through the UI.
   const projectUrl = `/p/sources/?id=${new URL(page.url()).searchParams.get('id')}`;
   await page.goto(projectUrl);
-  await page.getByRole('button', { name: 'Edit', exact: true }).click();
+  await page.getByRole('button', { name: 'Edit details' }).click();
   await page.locator('form.source-form').getByLabel('Title').fill('A source, edited');
   await page.getByRole('button', { name: 'Save source' }).click();
   await page.getByRole('button', { name: 'Delete' }).first().click();
@@ -59,7 +60,7 @@ test('a backup restores exactly in an empty browser, highlights over the same wo
   await b.getByRole('link', { name: /^Sources/ }).click();
   await expect(b.getByText('Saved', { exact: true })).toBeVisible();
   expect(await summary(b)).toEqual(before);
-  await expect(b.getByText('A source, edited')).toBeVisible();
+  await expect(titles(b)).toHaveText(['A source, edited']);
   await expect(b.getByText(deleted?.quote.slice(0, 40) as string)).toHaveCount(0);
 
   await b.getByRole('link', { name: 'Read', exact: true }).click();
@@ -144,12 +145,10 @@ test('a restore whose database can’t be written rolls back and says so', async
   await page.getByRole('button', { name: 'New project' }).click();
   await expect(page.getByText('Saved', { exact: true })).toBeVisible();
   await page.getByRole('link', { name: /^Sources/ }).click();
-  await page.getByRole('button', { name: 'Add manually' }).click();
-  await page.locator('form.source-form').getByLabel('Title').fill('A source');
-  await page.getByRole('button', { name: 'Save source' }).click();
-  const input = page.getByLabel('Attach a PDF');
-  await input.setInputFiles(`packages/fixtures/pdfs/${JOULE}`);
-  await expect(input).toHaveValue('');
+  const form = await addByHand(page);
+  await form.getByLabel('Title').fill('A source');
+  await form.getByRole('button', { name: 'Save source' }).click();
+  await attach(page, `packages/fixtures/pdfs/${JOULE}`);
   const [download] = await Promise.all([
     page.waitForEvent('download'),
     page.getByRole('button', { name: 'Back up' }).click(),

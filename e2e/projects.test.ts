@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { expect, type Locator, type Page, test } from '@playwright/test';
 import { replay } from './replay';
+import { addByHand, addQuote, openSource, panel, rows, setStyle } from './sources';
 
 type Case = Record<string, unknown> & { id: string };
 const load = (f: string) => JSON.parse(readFileSync(`packages/fixtures/golden/${f}.json`, 'utf8')).cases as Case[];
@@ -36,9 +37,6 @@ async function newProject(page: Page, title: string) {
   await page.getByRole('link', { name: /^Sources/ }).click();
 }
 
-const source = (page: Page, heading: string) =>
-  page.locator('li[data-source]').filter({ has: page.locator('h3', { hasText: heading }) });
-
 test.beforeEach(async ({ context }) => {
   await replay(context);
   await context.grantPermissions(['clipboard-read', 'clipboard-write']);
@@ -66,10 +64,7 @@ test('create, list, open and reload a project; Quick cite stays out of the list'
 
 test('manual forms for a book, an interview and a journal article render to their goldens', async ({ page }) => {
   await newProject(page, 'Forms');
-  await page.getByLabel('Style').selectOption('chicago-17-notes');
-
-  await page.getByRole('button', { name: 'Add manually' }).click();
-  const form = page.locator('form.source-form');
+  let form = await addByHand(page);
   await form.getByLabel('Author 1 first name').fill('Alex');
   await form.getByLabel('Author 1 last name').fill('Kershaw');
   await form.getByLabel('Title').fill("The Bedford Boys: One American Town's Ultimate D-Day Sacrifice");
@@ -77,20 +72,21 @@ test('manual forms for a book, an interview and a journal article render to thei
   await form.getByLabel('City').fill('Cambridge');
   await form.getByLabel('Year').fill('2003');
   await form.getByRole('button', { name: 'Save source' }).click();
-  const kershaw = source(page, 'The Bedford Boys');
+  await setStyle(page, 'Chicago 17 notes');
+  const kershaw = await openSource(page, 'The Bedford Boys');
   const k = golden('chi-kershaw-book-one-author');
-  await expect(kershaw.locator('[data-mode=bibliography] .citation')).not.toBeEmpty();
+  await expect(kershaw.locator('[data-mode=bibliography] .q-cite')).not.toBeEmpty();
   expect(await copied(page, kershaw.locator('[data-mode=bibliography] button'))).toEqual({
     html: k.bibliography,
     text: plain(k.bibliography),
   });
-  await kershaw.getByLabel('Page', { exact: true }).fill(k.noteFull.locator.value);
+  await kershaw.getByLabel('Page for in-text and notes').fill(k.noteFull.locator.value);
   expect((await copied(page, kershaw.locator('[data-mode=noteFull] button'))).html).toBe(k.noteFull.html);
   // After the first full note, the note defaults to Short.
-  await kershaw.getByLabel('Page', { exact: true }).fill(k.noteShort.locator.value);
+  await kershaw.getByLabel('Page for in-text and notes').fill(k.noteShort.locator.value);
   expect((await copied(page, kershaw.locator('[data-mode=noteShort] button'))).html).toBe(k.noteShort.html);
 
-  await page.getByRole('button', { name: 'Add manually' }).click();
+  form = await addByHand(page);
   await form.getByLabel('Kind', { exact: true }).selectOption('interview');
   await form.getByLabel('Person interviewed first name').fill('Matthew');
   await form.getByLabel('Person interviewed last name').fill('Johnson');
@@ -99,14 +95,14 @@ test('manual forms for a book, an interview and a journal article render to thei
   await form.getByLabel('Month or season').selectOption('5');
   await form.getByLabel('Day').fill('1');
   await form.getByRole('button', { name: 'Save source' }).click();
-  const johnson = source(page, 'Johnson');
+  const johnson = await openSource(page, 'Johnson');
   const j = golden('chi-johnson-telephone-interview');
-  await expect(johnson.locator('[data-mode=bibliography] .citation')).not.toBeEmpty();
+  await expect(johnson.locator('[data-mode=bibliography] .q-cite')).not.toBeEmpty();
   expect((await copied(page, johnson.locator('[data-mode=bibliography] button'))).html).toBe(j.bibliography);
   expect((await copied(page, johnson.locator('[data-mode=noteFull] button'))).html).toBe(j.noteFull.html);
 
-  await page.getByLabel('Style').selectOption('mla-9');
-  await page.getByRole('button', { name: 'Add manually' }).click();
+  await setStyle(page, 'MLA 9');
+  form = await addByHand(page);
   await form.getByLabel('Kind', { exact: true }).selectOption('article-journal');
   await form.getByLabel('Author 1 first name').fill('Jennifer');
   await form.getByLabel('Author 1 last name').fill('Frost');
@@ -119,8 +115,8 @@ test('manual forms for a book, an interview and a journal article render to thei
   await form.getByLabel('Year').fill('2011');
   await form.getByLabel('Month or season').selectOption('s4');
   await form.getByRole('button', { name: 'Save source' }).click();
-  const frost = source(page, 'Hollywood Gossip');
-  await expect(frost.locator('[data-mode=entry] .citation')).not.toBeEmpty();
+  const frost = await openSource(page, 'Hollywood Gossip');
+  await expect(frost.locator('[data-mode=entry] .q-cite')).not.toBeEmpty();
   expect(await copied(page, frost.locator('[data-mode=entry] button'))).toEqual({
     html: f.entry,
     text: plain(f.entry),
@@ -131,7 +127,7 @@ test('a 404 leads to the form prefilled with the DOI, and saving keeps it typed'
   await newProject(page, 'Lookups');
   await page.getByLabel('Paste a DOI or ISBN').fill('10.9999/does.not.exist');
   await page.getByLabel('Paste a DOI or ISBN').press('Enter');
-  await page.getByRole('button', { name: 'Edit manually' }).click();
+  await panel(page).getByRole('button', { name: 'Fill in by hand' }).click();
   const form = page.locator('form.source-form');
   await expect(form.getByLabel('Kind', { exact: true })).toHaveValue('article-journal');
   await expect(form.getByLabel('DOI', { exact: true })).toHaveValue('10.9999/does.not.exist');
@@ -141,14 +137,14 @@ test('a 404 leads to the form prefilled with the DOI, and saving keeps it typed'
   await form.getByLabel('Journal').fill('Scientific Memoirs');
   await form.getByLabel('Year').fill('1843');
   await form.getByRole('button', { name: 'Save source' }).click();
-  const entry = source(page, 'Notes on the Engine').locator('[data-mode=entry] .citation');
+  const entry = (await openSource(page, 'Notes on the Engine')).locator('[data-mode=entry] .q-cite');
   await expect(entry).toHaveText(
     'Byron, Ada. “Notes on the Engine.” Scientific Memoirs, 1843, https://doi.org/10.9999/does.not.exist.',
   );
   await expect(page.getByText('Saved', { exact: true })).toBeVisible();
   await page.reload();
   await expect(entry).not.toBeEmpty();
-  await expect(page.getByText("Couldn't find")).toHaveCount(0);
+  await expect(page.getByText('We couldn’t find this one')).toHaveCount(0);
 });
 
 test('Save as project moves a source with its lookup pending; the result lands in the new project', async ({
@@ -172,24 +168,24 @@ test('Save as project moves a source with its lookup pending; the result lands i
   await page.getByRole('link', { name: /^Sources/ }).click();
   await expect(page.getByText('Looking up 10.1353/cj.2011.0009…')).toBeVisible();
   release();
-  await expect(page.locator('li[data-source]')).toHaveCount(1);
-  await expect(page.locator('li[data-source] [data-mode=entry] .citation')).toContainText('Frost, Jennifer.');
+  await expect(rows(page)).toHaveCount(1);
+  await expect(panel(page).locator('[data-mode=entry] .q-cite')).toContainText('Frost, Jennifer.');
   await expect(page.getByText('Saved', { exact: true })).toBeVisible();
   const project = page.url();
 
   await page.goto('/cite/');
   await expect(page.getByText('No sources yet.')).toBeVisible();
   await page.goto(project);
-  await expect(page.locator('li[data-source]')).toHaveCount(1);
-  await expect(page.locator('li[data-source] [data-mode=entry] .citation')).toContainText('Frost, Jennifer.');
+  await expect(rows(page)).toHaveCount(1);
+  await expect(panel(page).locator('[data-mode=entry] .q-cite')).toContainText('Frost, Jennifer.');
 });
 
 test('an attached PDF survives reload, and the same file attached twice is stored once', async ({ page }) => {
   await newProject(page, 'Files');
-  await page.getByRole('button', { name: 'Add manually' }).click();
-  await page.locator('form.source-form').getByLabel('Title').fill('The Souls of Black Folk');
-  await page.getByRole('button', { name: 'Save source' }).click();
-  const souls = source(page, 'The Souls of Black Folk');
+  const form = await addByHand(page);
+  await form.getByLabel('Title').fill('The Souls of Black Folk');
+  await form.getByRole('button', { name: 'Save source' }).click();
+  const souls = panel(page);
   const input = souls.getByLabel('Attach a PDF');
   const pdf = 'packages/fixtures/pdfs/souls-of-black-folk-1903.pdf';
   for (let i = 0; i < 2; i++) {
@@ -227,31 +223,26 @@ for (const c of notes) {
       ).quotato;
       q.session.write((doc) => q.createSource(doc, { csl }));
     }, csl);
-    const li = page.locator('li[data-source]');
-    await expect(li.locator('[data-mode=entry] .citation')).not.toBeEmpty();
-    await li.getByLabel('Quote', { exact: true }).fill(c.quote);
-    await li.getByLabel('Page of the quote').fill(c.locator.value);
-    await li.getByRole('button', { name: 'Add note' }).click();
+    const li = panel(page);
+    await expect(li.locator('[data-mode=entry] .q-cite')).not.toBeEmpty();
+    await addQuote(page, c.quote, c.locator.value);
     // The first button of the note; its label turns to "Copied" after a copy.
     const copy = li.locator('li[data-note] button').first();
     await expect(copy).toHaveText('Copy with citation');
     expect(await copied(page, copy)).toEqual({ html: c.mla, text: plain(c.mla) });
-    await page.getByLabel('Style').selectOption('chicago-17-notes');
-    await expect(li.locator('[data-mode=noteFull] .citation')).not.toBeEmpty();
+    await setStyle(page, 'Chicago 17 notes');
+    await expect(li.locator('[data-mode=noteFull] .q-cite')).not.toBeEmpty();
     expect(await copied(page, copy)).toEqual({ html: c.chicago, text: plain(c.chicago) });
   });
 }
 
 test('a deleted note is gone, after a reload too', async ({ page }) => {
   await newProject(page, 'Notes');
-  await page.getByRole('button', { name: 'Add manually' }).click();
-  await page.locator('form.source-form').getByLabel('Title').fill('Poetics');
-  await page.getByRole('button', { name: 'Save source' }).click();
-  const li = source(page, 'Poetics');
-  for (const quote of ['Keep this one.', 'Delete this one.']) {
-    await li.getByLabel('Quote', { exact: true }).fill(quote);
-    await li.getByRole('button', { name: 'Add note' }).click();
-  }
+  const form = await addByHand(page);
+  await form.getByLabel('Title').fill('Poetics');
+  await form.getByRole('button', { name: 'Save source' }).click();
+  const li = panel(page);
+  for (const quote of ['Keep this one.', 'Delete this one.']) await addQuote(page, quote);
   await li.locator('li[data-note]', { hasText: 'Delete this one.' }).getByRole('button', { name: 'Delete' }).click();
   await expect(li.locator('li[data-note] q')).toHaveText(['Keep this one.']);
   await expect(page.getByText('Saved', { exact: true })).toBeVisible();
