@@ -19,6 +19,18 @@ const lookupWorker = () =>
     },
   ));
 
+// What a source holds while its lookup runs. The URL the student pasted is theirs: what the page says it is
+// (its canonical URL) doesn't replace it.
+const START = {
+  doi: (doi: string) => ({ csl: { type: 'article-journal' }, ids: { doi } }),
+  isbn: (isbn: string) => ({ csl: { type: 'book' }, ids: { isbn: [isbn] } }),
+  url: (url: string) => ({
+    csl: { type: 'webpage', URL: url },
+    provenance: { URL: 'typed' as const },
+    ids: { url },
+  }),
+};
+
 export type PasteResult = { kind: 'none' } | { kind: 'existing' | 'new'; id: ID };
 
 export function paste(session: ProjectSession, text: string): PasteResult {
@@ -28,11 +40,7 @@ export function paste(session: ProjectSession, text: string): PasteResult {
   if (existing) return { kind: 'existing', id: existing };
   let id = '';
   session.write((doc) => {
-    id = createSource(doc, {
-      csl: { type: identifier.kind === 'doi' ? 'article-journal' : 'book' },
-      ids: identifier.kind === 'doi' ? { doi: identifier.value } : { isbn: [identifier.value] },
-      lookup: 'pending',
-    });
+    id = createSource(doc, { ...START[identifier.kind](identifier.value), lookup: 'pending' });
   });
   void resolve(session, id, identifier);
   return { kind: 'new', id };
@@ -77,7 +85,9 @@ export function retryPending(session: ProjectSession) {
       ? ({ kind: 'doi', value: s.ids.doi } as const)
       : s.ids.isbn?.[0]
         ? ({ kind: 'isbn', value: s.ids.isbn[0] } as const)
-        : undefined;
+        : s.ids.url
+          ? ({ kind: 'url', value: s.ids.url } as const)
+          : undefined;
     if (identifier) void resolve(session, s.id, identifier);
   }
 }

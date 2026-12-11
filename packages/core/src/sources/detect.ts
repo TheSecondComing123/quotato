@@ -1,6 +1,9 @@
 // An ISBN keeps the form the student pasted (10 or 13 digits): it is looked up and stored as given.
-// Compare ISBNs with isbn13().
-export type Identifier = { kind: 'doi'; value: string } | { kind: 'isbn'; value: string };
+// Compare ISBNs with isbn13(). A URL is stored without its fragment, which never reaches the server.
+export type Identifier =
+  | { kind: 'doi'; value: string }
+  | { kind: 'isbn'; value: string }
+  | { kind: 'url'; value: string };
 
 const DOI = /\b10\.\d{4,9}(?:\/|%2F)\S+/i;
 const TRAILING = /[.,;:!?'"]$/;
@@ -9,6 +12,9 @@ const CLOSERS: Record<string, string> = { ')': '(', ']': '[', '}': '{', '>': '<'
 export function detect(text: string): Identifier | null {
   const doi = findDoi(text);
   if (doi) return { kind: 'doi', value: doi };
+  // Before ISBNs: a page's numeric id can pass an ISBN checksum.
+  const url = findUrl(text);
+  if (url) return { kind: 'url', value: url };
   const isbn = findIsbn(text);
   return isbn ? { kind: 'isbn', value: isbn } : null;
 }
@@ -33,6 +39,20 @@ function findDoi(text: string): string | null {
     else break;
   }
   return /^10\.\d{4,9}\/.+/.test(doi) ? doi : null;
+}
+
+// One web address and nothing else, as copied from the address bar.
+function findUrl(text: string): string | null {
+  const t = text.trim();
+  if (!/^https?:\/\/\S+$/i.test(t)) return null;
+  try {
+    const u = new URL(t);
+    if (!u.hostname.includes('.')) return null;
+    u.hash = '';
+    return u.href;
+  } catch {
+    return null;
+  }
 }
 
 const count = (s: string, c: string) => s.split(c).length - 1;

@@ -48,8 +48,8 @@ async function copied(page: Page, button: ReturnType<Page['locator']>) {
 }
 
 async function paste(page: Page, value: string) {
-  await page.getByLabel('Paste a DOI or ISBN').fill(value);
-  await page.getByLabel('Paste a DOI or ISBN').press('Enter');
+  await page.getByLabel('Paste a DOI, ISBN or web address').fill(value);
+  await page.getByLabel('Paste a DOI, ISBN or web address').press('Enter');
 }
 
 const galileo = (page: Page) => openSource(page, 'Galileo Galilei');

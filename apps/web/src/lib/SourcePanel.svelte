@@ -41,7 +41,7 @@ let page = $state('');
 const writer = $derived(session.mode === 'writer');
 const done = $derived(source.lookup !== 'pending' && source.lookup !== 'failed');
 const findingsOf = (id: string) => list.findings.filter((f) => f.targetId === id);
-const label = $derived(source.ids.doi ?? source.ids.isbn?.[0] ?? '');
+const label = $derived(source.ids.doi ?? source.ids.isbn?.[0] ?? source.ids.url ?? '');
 const readHref = (sha: string) => `/p/read/?id=${session.projectId}&source=${source.id}&file=${sha}`;
 
 // Only the fields a student would check against the source; the rest stay in the edit form.

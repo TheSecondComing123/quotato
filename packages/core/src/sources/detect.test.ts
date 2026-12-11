@@ -49,7 +49,24 @@ describe('detect', () => {
     ['10.12/abc', 'DOI prefix too short'],
     ['hello world', 'no identifier'],
     ['', 'empty'],
+    ['see https://www.npr.org/2017/04/19/x', 'a URL inside a sentence'],
+    ['ftp://example.com/file', 'not http or https'],
+    ['https://localhost/page', 'a host with no dot'],
   ])('rejects %s (%s)', (text) => {
     expect(detect(text)).toBeNull();
+  });
+
+  it.each([
+    ['https://www.loc.gov/item/96521350', 'https://www.loc.gov/item/96521350'],
+    [
+      '  https://www.npr.org/2017/04/19/524618639/from-f-bomb\n',
+      'https://www.npr.org/2017/04/19/524618639/from-f-bomb',
+    ],
+    ['https://www.vox.com/22215076/bridgerton#comments', 'https://www.vox.com/22215076/bridgerton'],
+    ['HTTP://Example.com/A?b=1', 'http://example.com/A?b=1'],
+    // A page id that passes an ISBN-10 checksum is still the page.
+    ['https://openlibrary.org/works/0226309959', 'https://openlibrary.org/works/0226309959'],
+  ])('URL %s', (text, value) => {
+    expect(detect(text)).toEqual({ kind: 'url', value });
   });
 });

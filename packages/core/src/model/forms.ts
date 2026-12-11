@@ -195,7 +195,8 @@ export function saveForm(doc: Y.Doc, f: FormFields, sourceId?: ID, opened?: Form
         ids.doi = was.ids.doi;
       }
       for (const [k, v] of Object.entries(csl)) setCsl(doc, sourceId, k, v, 'typed');
-      setSourceFields(doc, sourceId, { ids, lookup: undefined });
+      // A pasted URL stays its dedup key whatever the form's URL box says.
+      setSourceFields(doc, sourceId, { ids: { ...ids, ...(was.ids.url && { url: was.ids.url }) }, lookup: undefined });
       return;
     }
     const before = formToCsl(opened);

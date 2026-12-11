@@ -318,3 +318,48 @@ describe('ingest', () => {
     });
   });
 });
+
+// The URL recordings (plan I0.6) served the way apps/server's /meta answers them: the export's first item, or
+// 422 for no translator or several items, 502 for any other failure.
+type UrlRecording = { id: string; requests: { url: string; status: number; body: string }[] };
+const pages = Object.values(
+  import.meta.glob<UrlRecording>('../../../fixtures/urls/*.json', { eager: true, import: 'default' }),
+);
+const META = 'https://meta.test';
+function meta(recs: UrlRecording[]) {
+  const calls: { url: string; init?: RequestInit }[] = [];
+  const fetch = (async (url: string, init?: RequestInit) => {
+    calls.push({ url, ...(init && { init }) });
+    const rec = recs.find((r) => r.id === init?.body);
+    const [web, exp] = rec?.requests ?? [];
+    if (!web || web.status === 300 || web.status === 501) return new Response('{"error":"not-found"}', { status: 422 });
+    if (web.status !== 200 || !exp) return new Response('{"error":"failed"}', { status: 502 });
+    return Response.json({ item: JSON.parse(exp.body)[0] });
+  }) as typeof globalThis.fetch;
+  return { fetch, calls };
+}
+
+describe('URL lookups through /meta', () => {
+  it('has the 24 recordings', () => expect(pages).toHaveLength(24));
+
+  it.each(pages.map((r) => [r.id, r] as const))('%s', async (id, rec) => {
+    const identifier = detect(id);
+    expect(identifier?.kind).toBe('url');
+    const { fetch, calls } = meta(pages);
+    const r = await lookup(identifier as Identifier, fetch, { meta: META });
+    expect(calls).toEqual([
+      { url: `${META}/meta`, init: { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: id } },
+    ]);
+    if (rec.requests[0]?.status !== 200) return expect(r).toMatchObject({ ok: false, error: { code: 'R003' } });
+    const ingested = r.ok ? ingest(r.value.raw, r.value.origin) : r;
+    expect(ingested.ok && Object.values(ingested.value.provenance).every((o) => o === 'translator')).toBe(true);
+  });
+
+  it('a page with no item is not found; offline is R001; no server configured is R003', async () => {
+    const page = { kind: 'url', value: 'https://example.com/a' } as const;
+    expect(await lookup(page, meta([]).fetch, { meta: META })).toMatchObject({ ok: false, error: { code: 'R002' } });
+    const offline = (() => Promise.reject(new TypeError('Failed to fetch'))) as typeof fetch;
+    expect(await lookup(page, offline, { meta: META })).toMatchObject({ ok: false, error: { code: 'R001' } });
+    expect(await lookup(page, meta([]).fetch)).toMatchObject({ ok: false, error: { code: 'R003' } });
+  });
+});

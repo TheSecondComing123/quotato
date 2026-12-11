@@ -26,7 +26,7 @@ async function fresh(page: Page) {
   await expect(page.getByText('Saved', { exact: true })).toBeVisible();
 }
 
-const pasteBox = (page: Page) => page.getByLabel('Paste a DOI or ISBN');
+const pasteBox = (page: Page) => page.getByLabel('Paste a DOI, ISBN or web address');
 
 async function pasteText(page: Page, value: string) {
   await pasteBox(page).fill(value);
@@ -93,10 +93,10 @@ test('a DOI nobody has fails and offers the form, filled in with the DOI', async
   await expect(page.locator('dialog[open]').getByLabel('DOI')).toHaveValue('10.9999/does.not.exist');
 });
 
-test('text that isn’t a DOI or ISBN says so and offers the form', async ({ page }) => {
+test('text that isn’t a DOI, ISBN or web address says so and offers the form', async ({ page }) => {
   await fresh(page);
   await pasteText(page, 'the great gatsby');
-  await expect(page.getByRole('alert')).toHaveText("That doesn't look like a DOI or ISBN.");
+  await expect(page.getByRole('alert')).toHaveText("That doesn't look like a DOI, ISBN or web address.");
   await expect(page.locator('li[data-source]')).toHaveCount(0);
   await page.getByRole('button', { name: 'Fill in by hand' }).click();
   await expect(page.locator('dialog[open]').getByLabel('Title')).toBeVisible();
@@ -128,7 +128,9 @@ test('paste to citation is under 150 ms (median and p95 over 20 runs)', { tag: '
       await page.evaluate(
         () =>
           new Promise<number>((resolve) => {
-            const box = document.querySelector<HTMLInputElement>('input[aria-label="Paste a DOI or ISBN"]');
+            const box = document.querySelector<HTMLInputElement>(
+              'input[aria-label="Paste a DOI, ISBN or web address"]',
+            );
             if (!box) throw new Error('no paste box');
             const t0 = performance.now();
             new MutationObserver((_, obs) => {

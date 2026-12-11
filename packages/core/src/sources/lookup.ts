@@ -10,9 +10,10 @@ export type Raw = { raw: unknown; origin: Origin };
 export async function lookup(
   id: Identifier,
   fetch: typeof globalThis.fetch,
-  opts?: { mailto?: string },
+  opts?: { mailto?: string; meta?: string },
 ): Promise<Result<Raw>> {
   try {
+    if (id.kind === 'url') return await page(id.value, fetch, opts?.meta);
     return id.kind === 'doi' ? await doi(id.value, fetch, opts?.mailto) : await isbn(id.value, fetch);
   } catch (e) {
     return err('R003', String(e));
@@ -57,6 +58,23 @@ async function isbn(value: string, fetch: typeof globalThis.fetch): Promise<Resu
     authors[r.value[0]] = r.value[1];
   }
   return ok({ raw: { isbn: value, edition: e, authors }, origin: 'openlibrary' });
+}
+
+// apps/server's /meta: translation-server's first item for the page, or an error. text/plain keeps it a
+// simple request, with no preflight.
+async function page(value: string, fetch: typeof globalThis.fetch, meta?: string): Promise<Result<Raw>> {
+  if (!meta) return err('R003', 'no /meta server');
+  const res = await get(fetch, `${meta}/meta`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'text/plain' },
+    body: value,
+  });
+  if (!res.ok) return res;
+  if (res.value.status === 422) return err('R002', value);
+  const b = await body(res.value);
+  if (!b.ok) return b;
+  const item = (b.value as { item?: unknown })?.item;
+  return item ? ok({ raw: item, origin: 'translator' }) : err('R003', 'no item');
 }
 
 const json =

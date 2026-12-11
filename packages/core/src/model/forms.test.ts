@@ -316,6 +316,16 @@ describe('saveForm', () => {
     expect(readSource(doc, id)?.ids).toEqual({ doi: '10.1353/nope.1' });
   });
 
+  it('a failed URL opens with its address and keeps it as its dedup key', () => {
+    const doc = new Y.Doc();
+    const url = 'https://www.loc.gov/item/96521350';
+    const id = createSource(doc, { csl: { type: 'webpage', URL: url }, ids: { url }, lookup: 'failed' });
+    const opened = sourceToForm(readSource(doc, id) as never);
+    expect(opened.url).toBe(url);
+    saveForm(doc, { ...opened, title: 'Map of Ohio', url: '' }, id, opened);
+    expect(readSource(doc, id)?.ids).toEqual({ url });
+  });
+
   it('refuses to edit a kind the form can’t hold', () => {
     const { doc, id } = lookedUp({ type: 'chapter', title: 'C', 'container-title': 'Book' });
     expect(() => saveForm(doc, { ...emptyForm('book'), title: 'C2' }, id, emptyForm('book'))).toThrow();

@@ -92,4 +92,14 @@ Two rechecks of the perfect score:
 
 The first run of these checks found a real bug: Node reports Caddy's address as `::ffff:172.30.0.10`, so every request looked like one client. `meta.test.ts` now covers it.
 
-Left for the browser side of V2: URL paste in the app, the offline fill-in and `/meta` being down. Left for the VPS: the deploy, the firewall rule, and the stack check run there.
+## In the app
+
+- **Detect:** a paste that is one `http` or `https` address and nothing else is a URL, checked after DOIs and before ISBNs, so a page's numeric id that passes an ISBN checksum stays a page. It's stored without its fragment; the same address pasted again opens the source already there (V3 normalizes further).
+- **Lookup:** the lookup worker posts the address to `PUBLIC_META_ORIGIN/meta` (set at build time; the local stack's `http://127.0.0.1:8787` by default), which is also in `connect-src`. `text/plain` keeps the request simple, so there's no preflight. The item comes in as the `translator` origin, which typed, imported and Crossref fields outrank.
+- **The pasted address is the student's.** It's stored as a typed `URL`, so a page's canonical address doesn't replace the one they visited.
+- **Offline or down:** offline, a URL stays pending and the retry queue looks it up again at start and on `online`, like a DOI. With the browser online and `/meta` unreachable, the server is down, and the source goes straight to "We couldn't find this one" and the manual form instead of waiting. Any answer but an item (not found, failed, too slow, busy) does the same.
+- **The manual form** has no web page kind until V3, so a failed URL opens as a book with its URL filled in, and keeps the pasted address as its dedup key.
+
+`e2e/urls.test.ts` covers this in three engines against the I0.6 recordings, served the way `/meta` answers them.
+
+Left for the VPS: the deploy, the firewall rule, and the stack check run there.

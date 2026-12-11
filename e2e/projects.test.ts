@@ -68,8 +68,8 @@ test('create, list, open and reload a project; Quick cite stays out of the list'
 test('Start lists projects most recently opened first, with their source and note counts', async ({ page }) => {
   await newProject(page, 'Older');
   const older = new URL(page.url()).searchParams.get('id');
-  await page.getByLabel('Paste a DOI or ISBN').fill('10.1353/cj.2011.0009');
-  await page.getByLabel('Paste a DOI or ISBN').press('Enter');
+  await page.getByLabel('Paste a DOI, ISBN or web address').fill('10.1353/cj.2011.0009');
+  await page.getByLabel('Paste a DOI, ISBN or web address').press('Enter');
   await expect(panel(page).locator('[data-mode=entry] .q-cite')).toContainText('Frost, Jennifer.');
   await addQuote(page, 'A quote', '90');
   await expect(page.getByText('Saved', { exact: true })).toBeVisible();
@@ -158,8 +158,8 @@ test('manual forms for a book, an interview and a journal article render to thei
 
 test('a 404 leads to the form prefilled with the DOI, and saving keeps it typed', async ({ page }) => {
   await newProject(page, 'Lookups');
-  await page.getByLabel('Paste a DOI or ISBN').fill('10.9999/does.not.exist');
-  await page.getByLabel('Paste a DOI or ISBN').press('Enter');
+  await page.getByLabel('Paste a DOI, ISBN or web address').fill('10.9999/does.not.exist');
+  await page.getByLabel('Paste a DOI, ISBN or web address').press('Enter');
   await panel(page).getByRole('button', { name: 'Fill in by hand' }).click();
   const form = page.locator('form.source-form');
   await expect(form.getByLabel('Kind', { exact: true })).toHaveValue('article-journal');
@@ -182,8 +182,8 @@ test('a 404 leads to the form prefilled with the DOI, and saving keeps it typed'
 
 test('a title-only edit keeps the looked-up fields, and the DOI still finds the source', async ({ page }) => {
   await newProject(page, 'Edits');
-  await page.getByLabel('Paste a DOI or ISBN').fill('10.1353/cj.2011.0009');
-  await page.getByLabel('Paste a DOI or ISBN').press('Enter');
+  await page.getByLabel('Paste a DOI, ISBN or web address').fill('10.1353/cj.2011.0009');
+  await page.getByLabel('Paste a DOI, ISBN or web address').press('Enter');
   const p = panel(page);
   await expect(p.locator('[data-mode=entry] .q-cite')).toContainText('Frost, Jennifer.');
   await p.getByRole('button', { name: 'Edit details' }).click();
@@ -211,8 +211,8 @@ test('Save as a project moves sources with their lookups pending; the results la
   await page.goto('/');
   await expect(page.getByText('Saved', { exact: true })).toBeVisible();
   for (const doi of ['10.1353/cj.2011.0009', '10.1353/sor.2004.0067']) {
-    await page.getByLabel('Paste a DOI or ISBN').fill(doi);
-    await page.getByLabel('Paste a DOI or ISBN').press('Enter');
+    await page.getByLabel('Paste a DOI, ISBN or web address').fill(doi);
+    await page.getByLabel('Paste a DOI, ISBN or web address').press('Enter');
   }
   await expect(rows(page).filter({ hasText: 'Looking it up…' })).toHaveCount(2);
 

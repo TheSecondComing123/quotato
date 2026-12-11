@@ -13,7 +13,7 @@ async function setUp(context: BrowserContext, browserName: string, before?: (url
   if (browserName === 'chromium') await context.grantPermissions(['clipboard-read', 'clipboard-write']);
 }
 
-const box = (page: Page) => page.getByLabel('Paste a DOI or ISBN');
+const box = (page: Page) => page.getByLabel('Paste a DOI, ISBN or web address');
 const cards = (page: Page) => page.locator('li[data-source]');
 const cited = (page: Page) => cards(page).locator('[data-mode=entry] .citation');
 const offer = (page: Page) => page.getByRole('region', { name: 'Keep these together?' });

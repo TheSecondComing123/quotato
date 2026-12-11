@@ -28,7 +28,7 @@ export async function addByHand(page: Page) {
 
 export async function addByPaste(page: Page, value: string) {
   await page.getByRole('button', { name: 'Add source' }).click();
-  const field = page.getByRole('dialog').getByLabel('Paste a DOI or ISBN');
+  const field = page.getByRole('dialog').getByLabel('Paste a DOI, ISBN or web address');
   await field.fill(value);
   await field.press('Enter');
 }

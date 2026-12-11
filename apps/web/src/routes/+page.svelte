@@ -87,9 +87,15 @@ function onpaste(e: ClipboardEvent) {
 }
 
 const newest = $derived([...list.sources].reverse());
-const label = (s: Source) => s.ids.doi ?? s.ids.isbn?.[0] ?? '';
+const label = (s: Source) => s.ids.doi ?? s.ids.isbn?.[0] ?? s.ids.url ?? '';
 const how = (s: Source) =>
-  s.lookup !== 'done' ? strings.filledByHand : s.ids.doi ? strings.lookedUpBy('DOI') : strings.lookedUpBy('ISBN');
+  s.lookup !== 'done'
+    ? strings.filledByHand
+    : s.ids.doi
+      ? strings.lookedUpBy('DOI')
+      : s.ids.isbn
+        ? strings.lookedUpBy('ISBN')
+        : strings.readFromPage;
 const pages: Record<ID, string> = $state({});
 const copied = (id: ID, mode: string) => list.copiedKey === `${id}:${mode}`;
 

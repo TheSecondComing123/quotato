@@ -45,3 +45,22 @@ export async function replay(context: BrowserContext, before?: (url: string) => 
       : route.fulfill({ status: 404, body: 'not found' });
   });
 }
+
+// The URL recordings (plan I0.6), answered the way apps/server's /meta does: the export's first item, 422
+// for no translator or several items, 502 for anything else. `down` makes /meta refuse the connection.
+type UrlRecording = { id: string; requests: { status: number; body: string }[] };
+const pages: UrlRecording[] = readdirSync('packages/fixtures/urls').map((f) =>
+  JSON.parse(readFileSync(`packages/fixtures/urls/${f}`, 'utf8')),
+);
+export const META = 'http://127.0.0.1:8787/meta';
+export async function replayMeta(context: BrowserContext, opts: { down?: () => boolean } = {}) {
+  await context.route(META, (route) => {
+    if (opts.down?.()) return route.abort('connectionrefused');
+    const [web, exp] = pages.find((p) => p.id === route.request().postData())?.requests ?? [];
+    const reply = (status: number, body: unknown) =>
+      route.fulfill({ status, json: body, headers: { 'access-control-allow-origin': '*' } });
+    if (!web || web.status === 300 || web.status === 501) return reply(422, { error: 'not-found' });
+    if (web.status !== 200 || !exp) return reply(502, { error: 'failed' });
+    return reply(200, { item: JSON.parse(exp.body)[0] });
+  });
+}

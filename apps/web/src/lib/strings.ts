@@ -153,7 +153,7 @@ export const strings = {
   fillByHand: 'Fill in by hand',
   editDetails: 'Edit details',
   cantEditKind: 'This kind of source can’t be edited here yet.',
-  sourcesEmpty: 'No sources yet. Paste a DOI or ISBN to add your first.',
+  sourcesEmpty: 'No sources yet. Paste a DOI, ISBN or web address to add your first.',
   sourcesCount: (sources: number, primary: number, notes: number) =>
     `${sources} ${sources === 1 ? 'source' : 'sources'} · ${primary} primary · ${notes} ${notes === 1 ? 'note' : 'notes'}`,
   show: 'Show',
@@ -214,9 +214,11 @@ export const strings = {
   citeASource: 'Cite a source',
   quickCiteNoSpace:
     'Your browser is out of storage space for Quotato, so Quick cite can’t start. Your projects and Open a backup still work.',
-  citeLede: 'Paste a DOI or ISBN. Only the lookup goes online; everything you save stays on this computer.',
+  citeLede:
+    'Paste a DOI, ISBN or web address. Only the lookup goes online; everything you save stays on this computer.',
   offlinePending: 'You’re offline. We’ll fill this in when you’re back.',
   lookedUpBy: (by: string) => `looked up by ${by}`,
+  readFromPage: 'read from the page',
   filledByHand: 'filled in by hand',
   copyCitation: 'Copy citation',
   copyInText: 'Copy in-text',
@@ -235,8 +237,8 @@ export const strings = {
     `${sources} ${sources === 1 ? 'source' : 'sources'} · ${notes} ${notes === 1 ? 'note' : 'notes'} · ${opened}`,
   savedHere:
     'Saved in this browser. Back up a project to a file from its menu so you can move it to another Chromebook.',
-  pasteHere: 'Paste a DOI or ISBN',
-  notAnIdentifier: "That doesn't look like a DOI or ISBN.",
+  pasteHere: 'Paste a DOI, ISBN or web address',
+  notAnIdentifier: "That doesn't look like a DOI, ISBN or web address.",
   lookingUp: (id: string) => `Looking up ${id}…`,
   styleLabel: 'Style',
   styleNames: { 'mla-9': 'MLA 9', 'chicago-17-notes': 'Chicago 17 notes' },
