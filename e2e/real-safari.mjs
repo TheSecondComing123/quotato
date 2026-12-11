@@ -1,5 +1,5 @@
-// The PoC's real-Safari checks (plan M6 step 2), through safaridriver on port 4444 against the built
-// app on 4173: `node e2e/real-safari.mjs app|lateness`. Clicks, typing and the selection drag are real
+// The real-Safari checks (PoC plan M6 step 2; v1 plan V4, V8 and V10), through safaridriver on port 4444
+// against the built app on 4173: `node e2e/real-safari.mjs app|lateness`. Clicks, typing and the selection drag are real
 // WebDriver input. Each WebDriver session starts with empty website data, which stands in for "clear
 // site data". The script overwrites the system clipboard and puts its plain text back at the end.
 import { execFileSync } from 'node:child_process';
@@ -8,7 +8,7 @@ import { homedir, tmpdir } from 'node:os';
 import { basename, resolve } from 'node:path';
 
 const D = 'http://localhost:4444';
-const APP = 'http://localhost:4173';
+const APP = process.env.APP ?? 'http://localhost:4173';
 const JOULE = resolve('packages/fixtures/pdfs/arxiv-2410.24217-joule-expansion-quantum-gas.pdf');
 const SOULS = resolve('packages/fixtures/pdfs/souls-of-black-folk-1903.pdf');
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -18,6 +18,10 @@ const call = async (method, path, body) => {
     method,
     headers: { 'Content-Type': 'application/json' },
     body: body && JSON.stringify(body),
+    // A call Safari never answers (a dialog over the window, say) fails with its path instead of hanging the run.
+    signal: AbortSignal.timeout(60_000),
+  }).catch((e) => {
+    throw new Error(`${path}: ${e.message}`);
   });
   const j = await r.json();
   if (j.value?.error) throw new Error(`${path}: ${j.value.error} ${j.value.message}`);
@@ -30,21 +34,51 @@ async function session() {
   });
   const S = `/session/${sessionId}`;
   const id = (ref) => Object.values(ref)[0];
+  // Waits for the element as Playwright does: the next screen or sheet may not be drawn yet.
+  const find = async (using, value) => {
+    const t0 = Date.now();
+    for (;;) {
+      try {
+        return id(await call('POST', `${S}/element`, { using, value }));
+      } catch (e) {
+        if (!String(e.message).includes('no such element') || Date.now() - t0 > 15_000) throw e;
+        await sleep(250);
+      }
+    }
+  };
   const s = {
     version: capabilities.browserVersion,
     go: (url) => call('POST', `${S}/url`, { url: APP + url }),
     js: (script, args = []) => call('POST', `${S}/execute/sync`, { script, args }),
     jsAsync: (script, args = []) => call('POST', `${S}/execute/async`, { script, args }),
-    el: async (css) => id(await call('POST', `${S}/element`, { using: 'css selector', value: css })),
-    xel: async (xpath) => id(await call('POST', `${S}/element`, { using: 'xpath', value: xpath })),
+    el: (css) => find('css selector', css),
+    xel: (xpath) => find('xpath', xpath),
     click: (el) => call('POST', `${S}/element/${el}/click`, {}),
     type: (el, text) => call('POST', `${S}/element/${el}/value`, { text }),
     frame: (n) => call('POST', `${S}/frame`, { id: n }),
     parent: () => call('POST', `${S}/frame/parent`, {}),
     actions: (actions) => call('POST', `${S}/actions`, { actions }),
     close: () => call('DELETE', S).catch(() => {}),
+    shot: async (name) => {
+      const path = `${tmpdir()}/safari-${name}.png`;
+      writeFileSync(path, Buffer.from(await call('GET', `${S}/screenshot`), 'base64'));
+      return path;
+    },
     button: async (name) => s.click(await s.xel(`//button[normalize-space()='${name}']`)),
-    sources: async () => s.click(await s.xel("//nav//a[starts-with(normalize-space(),'Sources')]")),
+    // Followed by address: a click just after a page change sometimes doesn't take in Safari, and navigation isn't
+    // what this script checks.
+    follow: async (xpath) => {
+      const href = await s.js(
+        'return document.evaluate(arguments[0], document, null, XPathResult.FIRST_ORDERED_NODE_TYPE, null).singleNodeValue?.href',
+        [xpath],
+      );
+      if (!href) throw new Error(`no link: ${xpath}`);
+      await call('POST', `${S}/url`, { url: href });
+    },
+    sources: async () => {
+      await s.follow("//nav//a[starts-with(normalize-space(),'Sources')]");
+      await s.text('Add source');
+    },
     link: async (name) => s.click(await s.xel(`//a[normalize-space()='${name}']`)),
     until: async (script, label, ms = 30_000, args = []) => {
       const t0 = Date.now();
@@ -67,11 +101,14 @@ async function newProjectWithFile(s, title, pdf) {
   await s.text('Open a backup');
   const empty = await s.js("return document.body.innerText.includes('No projects yet.')");
   await s.button('New project');
-  await s.type(await s.el('dialog[open] input'), title);
+  await s.type(await s.xel("//label[starts-with(normalize-space(),'Project title')]//input"), title);
   await s.button('Create project');
+  await s.until("return location.pathname.startsWith('/p/')", 'project opened');
   await s.saved();
   await s.sources();
-  await s.button('Fill in by hand');
+  await s.button('Add source');
+  // The sheet's, not the empty page's: a click outside the sheet closes it.
+  await s.click(await s.xel("//dialog//button[normalize-space()='Fill in by hand']"));
   const titleInput = await s.xel(
     "//form[contains(@class,'source-form')]//label[starts-with(normalize-space(),'Title')]//input",
   );
@@ -81,6 +118,9 @@ async function newProjectWithFile(s, title, pdf) {
   await s.until("return document.querySelector('ul.files li.q-file')", 'file listed', 60_000);
   return { empty };
 }
+
+// The source's panel, where its notes and files are listed.
+const openSource = async (s) => s.click(await s.el('li[data-source] .q-source__select'));
 
 const copied = async (s, css) => {
   execFileSync('pbcopy', { input: 'before' });
@@ -169,8 +209,9 @@ async function app() {
         .map((r) => ({ left: r.left - page.left, top: r.top - page.top, right: r.right - page.left, bottom: r.bottom - page.top })) };`);
     await a.parent();
     out.selected = sel.text;
-    await a.until("return document.querySelector('section.capture blockquote')", 'capture panel');
-    await a.button('Save note');
+    // The menu over the selection files it under Unsorted.
+    await a.until("return document.querySelector('.q-selmenu [role=menuitem]')", 'selection menu');
+    await a.click(await a.el('.q-selmenu [role=menuitem]'));
     const note = await a.until(
       "const q = window.quotato; const s = new URL(location.href).searchParams.get('source'); const n = q.listNotes(q.session.doc, s); return n.length === 1 && n[0]",
       'note saved',
@@ -189,6 +230,8 @@ async function app() {
     // Copy the note with its citation (user activation), then back up.
     await a.go(project);
     await a.saved();
+    await a.sources();
+    await openSource(a);
     out.copyA = await copied(a, `li[data-note="${note.id}"] button`);
     const t0 = Date.now();
     await a.button('Back up');
@@ -225,9 +268,10 @@ async function app() {
       );
       await b.type(await b.el('input[type=file]'), file);
       await b.text('Restored “Safari check”.', 60_000);
-      await b.link('Safari check');
+      await b.follow("//a[.//span[@class='q-row__title' and normalize-space()='Safari check']]");
       await b.saved();
       await b.sources();
+      await openSource(b);
       out.summaryB = await b.jsAsync('window.quotato.summary().then(arguments[0])');
       out.summaryEqual = JSON.stringify(out.summaryA) === JSON.stringify(out.summaryB);
       out.copyB = await copied(b, `li[data-note="${note.id}"] button`);
@@ -241,12 +285,17 @@ async function app() {
         note.id,
         sel.words,
       ]);
+    } catch (e) {
+      out.pageB = await b.js('return location.href + "\\n" + document.body.innerText').catch(() => null);
+      out.shotB = await b.shot('b').catch(() => null);
+      throw e;
     } finally {
       await b.close();
     }
   } catch (e) {
     out.error = String(e.stack ?? e);
     out.page = await a.js('return document.body.innerText').catch(() => null);
+    out.shot = await a.shot('a').catch(() => null);
     await a.close();
   }
   return out;
