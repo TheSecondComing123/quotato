@@ -194,6 +194,23 @@ describe('saveForm', () => {
     expect(s?.ids).toEqual({ doi: '10.1353/nope.1' });
   });
 
+  it('an edit marks only the fields it changed as typed; the rest keep their origin', () => {
+    const doc = new Y.Doc();
+    const id = createSource(doc, {
+      csl: { type: 'book', title: 'Teh Souls', publisher: 'McClurg', issued: { 'date-parts': [[1903]] } },
+      provenance: { type: 'openlibrary', title: 'openlibrary', publisher: 'openlibrary', issued: 'openlibrary' },
+    });
+    saveForm(doc, { ...sourceToForm(readSource(doc, id) as never), title: 'The Souls' }, id);
+    const s = readSource(doc, id);
+    expect(s?.csl).toMatchObject({ title: 'The Souls', publisher: 'McClurg', issued: { 'date-parts': [[1903]] } });
+    expect(s?.provenance).toEqual({
+      type: 'openlibrary',
+      title: 'typed',
+      publisher: 'openlibrary',
+      issued: 'openlibrary',
+    });
+  });
+
   it('switching kind clears the old kind’s fields and keeps fields no form owns', () => {
     const doc = new Y.Doc();
     const id = createSource(doc, {

@@ -2,11 +2,14 @@ import type * as Y from 'yjs';
 import { detect } from '../sources/detect';
 import { escapeText, sanitize, unescapeText } from '../sources/sanitize';
 import type { CslItem, ID, Origin, Source } from './types';
-import { createSource, setCsl, setSourceFields, USER } from './ydoc';
+import { createSource, readSource, setCsl, setSourceFields, USER } from './ydoc';
 
 // R2: manual forms for a book, a journal article and an interview. Field shapes follow decision 0003
 // (interview place in archive-place, kind in genre, lowercase).
 export type FormKind = 'book' | 'article-journal' | 'interview';
+// The form edits only these; saving another kind through it would turn it into a book and drop its fields.
+export const isFormKind = (type: string): type is FormKind =>
+  type === 'book' || type === 'article-journal' || type === 'interview';
 export interface Person {
   given: string;
   family: string;
@@ -162,8 +165,8 @@ export function sourceToForm(s: Pick<Source, 'csl' | 'ids'>): FormFields {
   return f;
 }
 
-// Creates the source, or overwrites the fields the form owns, all as typed. A typed source has no
-// lookup state, so a failed one stops offering the form.
+// Creates the source, or overwrites the fields the form owns as typed. A field the student left as it was
+// keeps where it came from. A typed source has no lookup state, so a failed one stops offering the form.
 export function saveForm(doc: Y.Doc, f: FormFields, sourceId?: ID): ID {
   const csl = formToCsl(f);
   // The DOI as detected, not as escaped for CSL, so a paste of the same DOI still finds this source.
@@ -178,7 +181,11 @@ export function saveForm(doc: Y.Doc, f: FormFields, sourceId?: ID): ID {
       id = createSource(doc, { csl: fields as Omit<CslItem, 'id'>, provenance, ids });
       return;
     }
-    for (const [k, v] of Object.entries(csl)) setCsl(doc, sourceId, k, v, 'typed');
+    const was = readSource(doc, sourceId);
+    for (const [k, v] of Object.entries(csl)) {
+      if (was?.provenance[k] && JSON.stringify(was.csl[k]) === JSON.stringify(v)) continue;
+      setCsl(doc, sourceId, k, v, 'typed');
+    }
     setSourceFields(doc, sourceId, { ids, lookup: undefined });
   }, USER);
   return id;
