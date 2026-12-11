@@ -97,8 +97,14 @@ async function get(fetch: typeof globalThis.fetch, url: string, init?: RequestIn
 async function body(res: Response): Promise<Result<unknown>> {
   if (res.status === 404 || res.status === 410) return err('R002', res.url);
   if (!res.ok) return err('R003', `${res.url}: HTTP ${res.status}`);
+  let text: string;
   try {
-    return ok(await res.json());
+    text = await res.text();
+  } catch (e) {
+    return err('R001', `${res.url}: the body stopped: ${String(e)}`); // the connection went mid-body
+  }
+  try {
+    return ok(JSON.parse(text));
   } catch {
     return err('R003', `${res.url}: not JSON`);
   }

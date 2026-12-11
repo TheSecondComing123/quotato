@@ -64,23 +64,31 @@ async function resolve(session: ProjectSession, id: ID, identifier: Identifier) 
     return;
   }
   running.add(id);
+  // Offline at any point of the lookup, even if back by its end, keeps a network failure pending.
+  let dropped = !navigator.onLine;
+  const drop = () => {
+    dropped = true;
+  };
+  addEventListener('offline', drop);
   try {
-    const online = navigator.onLine;
-    const r = await lookupWorker()({ identifier });
+    const r = await lookupWorker()({ identifier }).finally(() => removeEventListener('offline', drop));
     if (session.mode !== 'writer') return;
     if (r.ok) {
       session.write((doc) => {
         mergeCsl(doc, id, r.value.csl, r.value.provenance);
         setSourceFields(doc, id, { lookup: 'done' });
       });
-    } else if (!RETRYABLE.has(r.error.code) || (identifier.kind === 'url' && online && navigator.onLine)) {
-      // /meta unreachable with the browser online from start to end: the server is down, so the page goes to
-      // the manual form instead of waiting (plan V2). Offline at either end, it stays pending for the retry.
+    } else if (!RETRYABLE.has(r.error.code) || (identifier.kind === 'url' && !dropped && navigator.onLine)) {
+      // /meta unreachable with the browser online throughout: the server is down, so the page goes to the
+      // manual form instead of waiting (plan V2). Offline at any point, it stays pending for the retry.
       session.write((doc) => setSourceFields(doc, id, { lookup: 'failed' }));
     }
   } finally {
     running.delete(id);
-    if (again.delete(id) && readSource(session.doc, id)?.lookup === 'pending') void resolve(session, id, identifier);
+    const s = readSource(session.doc, id);
+    if (again.delete(id) && session.mode === 'writer' && s?.lookup === 'pending' && !s.deletedAt) {
+      void resolve(session, id, identifier);
+    }
   }
 }
 

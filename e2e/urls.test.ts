@@ -89,6 +89,36 @@ test('a web address pasted offline fills in on reconnect, or when the app is ope
   await expect(cited(again).first()).toContainText('Bridgerton');
 });
 
+test('a lookup that loses the connection and gets it back before it fails is retried, not sent to the form', async ({
+  page,
+  context,
+}) => {
+  await replayMeta(context);
+  // The first request is held until the browser has gone offline and come back, then fails.
+  let release = () => {};
+  let first = true;
+  await context.route(META, async (route) => {
+    if (!first) return route.fallback();
+    first = false;
+    await new Promise<void>((r) => {
+      release = r;
+    });
+    await route.abort('connectionreset').catch(() => {});
+  });
+  await start(page);
+  const held = page.waitForRequest(META);
+  await paste(page, VOX);
+  await held;
+  await context.setOffline(true);
+  await context.setOffline(false);
+  await page.evaluate(() => new Promise((r) => setTimeout(r, 50)));
+  const retried = page.waitForRequest(META);
+  release();
+  await retried;
+  await expect(cited(page)).toContainText('Bridgerton');
+  await expect(cards(page)).not.toContainText('We couldn’t find this one');
+});
+
 test('the pasted address is the one cited, not the page’s own; one with a password isn’t sent', async ({
   page,
   context,

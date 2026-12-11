@@ -29,12 +29,17 @@ APP_ORIGIN=http://localhost:4173 CONTACT_URL=http://localhost:4173 node stack-ch
    CONTACT_URL=https://<a public page about Quotato>
    SITE_ADDRESS=meta.<domain>
    ```
-3. `docker compose -f compose.yaml -f compose.vps.yaml up -d --build`
-4. Smokescreen has no port rule, so the host firewall keeps the outside network (`172.31.0.0/24`) to web ports. Docker's `DOCKER-USER` chain sees container traffic. Each `-I` goes on top, so the rules below end up in reverse: 80 and 443 out for anything on the network, 53 out only for `dns` (`172.31.0.53`), and every other new connection dropped.
+3. Smokescreen has no port rule, so the host firewall keeps the outside network (`172.31.0.0/24`) to web ports. Docker's `DOCKER-USER` chain sees container traffic. Each `-I` goes on top, so the rules below end up in reverse: 80 and 443 out for anything on the network, 53 out only for `dns` (`172.31.0.53`), and every other new connection dropped. Set them before the stack first starts, and save them so they come back at boot before Docker does (Docker keeps a `DOCKER-USER` chain it finds):
    ```bash
+   apt-get install -y iptables-persistent
+   iptables -N DOCKER-USER 2>/dev/null || true
+   iptables -F DOCKER-USER
+   iptables -A DOCKER-USER -j RETURN
    iptables -I DOCKER-USER -s 172.31.0.0/24 -m conntrack --ctstate NEW -j DROP
    iptables -I DOCKER-USER -s 172.31.0.53 -p udp --dport 53 -j RETURN
    iptables -I DOCKER-USER -s 172.31.0.53 -p tcp --dport 53 -j RETURN
    iptables -I DOCKER-USER -s 172.31.0.0/24 -p tcp -m multiport --dports 80,443 -j RETURN
+   netfilter-persistent save
    ```
+4. `docker compose -f compose.yaml -f compose.vps.yaml up -d --build`. After any reboot, `iptables -S DOCKER-USER` should list the four rules above before the final `RETURN`.
 5. On the VPS, run `stack-check.mjs` with `META=https://meta.<domain>/meta EDGE=https://meta.<domain>/meta` and the same `.env`.

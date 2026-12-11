@@ -6,7 +6,6 @@
 // rbndr.us), restarts the app container between limit checks, and prints one line per check; it exits 1 if any fails.
 import { execFileSync, spawn } from 'node:child_process';
 import { readdirSync, readFileSync } from 'node:fs';
-import { connect } from 'node:net';
 
 const ORIGIN = process.env.APP_ORIGIN ?? 'http://localhost:4173';
 const META = process.env.META ?? 'http://127.0.0.1:8787/meta';
@@ -88,11 +87,11 @@ function inContainer(network, script) {
   // The recordings used translation-server's default user agent, a browser's; /meta sends Quotato's own
   // (decision 0012). A page found then counts as lost to that only if the site, fetched straight with our user
   // agent, refuses it or doesn't answer in 10 s; vault.fbi.gov now answers it. Any other difference fails, and
-  // a found page has to come back with the same type, title, authors and site.
+  // a found page has to come back with the same type, title, authors and site. Only a refusal /meta passes on
+  // (502) or a timeout (504) can be the user agent's doing.
   const KNOWN = { 'vault.fbi.gov': 'refused → 200' };
   const ua = JSON.parse(compose('config', '--format', 'json')).services['translation-server'].environment.USER_AGENT;
-  const key = (i) =>
-    JSON.stringify([i.type, i.title, (i.author ?? []).map((a) => a.family ?? a.literal), i['container-title']]);
+  const key = (i) => JSON.stringify([i.type, i.title, i.author ?? [], i['container-title']]);
   let same = 0;
   const known = [];
   const other = [];
@@ -120,9 +119,9 @@ function inContainer(network, script) {
       signal: AbortSignal.timeout(10_000),
     }).then(
       (r) => String(r.status),
-      () => 'no answer',
+      (e) => (e.name === 'TimeoutError' ? 'no answer' : `failed: ${e.message}`),
     );
-    const refusesUs = outcome.startsWith('found → ') && (direct === '403' || direct === 'no answer');
+    const refusesUs = /^found → 50[24]$/.test(outcome) && (direct === '403' || direct === 'no answer');
     (KNOWN[host] === outcome || refusesUs ? known : other).push(
       `${host} ${outcome} (direct with our user agent: ${direct})`,
     );
@@ -150,24 +149,17 @@ function inContainer(network, script) {
 {
   const started = () => JSON.parse(sh('docker', ['inspect', compose('ps', '-q', 'app').trim()]))[0].State.StartedAt;
   const before = started();
-  const url = new URL(META);
-  // A body cut off mid-way: the client goes before sending the rest.
-  for (const raw of [`POST /meta HTTP/1.1\r\nHost: x\r\nOrigin: ${ORIGIN}\r\nContent-Length: 100\r\n\r\nhttps://exa`]) {
-    await new Promise((resolve) => {
-      const sock = connect(Number(url.port || 80), url.hostname, () => {
-        sock.write(Buffer.from(raw, 'latin1'));
-        setTimeout(() => sock.destroy(), 300);
-      });
-      sock.on('close', resolve);
-      sock.on('error', resolve);
-    });
-  }
+  // A body cut off mid-way: the client goes before sending the rest. Sent to Node itself, from inside its
+  // container, so no proxy in front can answer it first.
+  const raw = `POST /meta HTTP/1.1\r\nHost: x\r\nOrigin: ${ORIGIN}\r\nContent-Length: 100\r\n\r\nhttps://exa`;
+  const probe = `const s=require('net').connect(8080,'127.0.0.1',()=>{s.write(${JSON.stringify(raw)});setTimeout(()=>s.destroy(),300)});s.on('close',()=>console.log('sent'))`;
+  const sent = compose('exec', '-T', 'app', 'node', '-e', probe).trim() === 'sent';
   await sleep(1000);
   const after = await meta('http://10.9.9.9/');
   check(
     'a request cut off mid-body leaves the app running',
-    started() === before && after.status === 502,
-    `app started ${before === started() ? 'once' : 'again'}, next request: ${after.status}`,
+    sent && started() === before && after.status === 502,
+    `probe ${sent ? 'sent' : 'not sent'}, app started ${before === started() ? 'once' : 'again'}, next request: ${after.status}`,
   );
 }
 

@@ -362,4 +362,18 @@ describe('URL lookups through /meta', () => {
     expect(await lookup(page, offline, { meta: META })).toMatchObject({ ok: false, error: { code: 'R001' } });
     expect(await lookup(page, meta([]).fetch)).toMatchObject({ ok: false, error: { code: 'R003' } });
   });
+
+  it('a reply cut off mid-body is a network failure (R001), not a bad reply', async () => {
+    const page = { kind: 'url', value: 'https://example.com/a' } as const;
+    const cut = (async () =>
+      new Response(
+        new ReadableStream({
+          start: (c) => {
+            c.enqueue(new TextEncoder().encode('{"item":{"ti'));
+            c.error(new TypeError('network error'));
+          },
+        }),
+      )) as unknown as typeof fetch;
+    expect(await lookup(page, cut, { meta: META })).toMatchObject({ ok: false, error: { code: 'R001' } });
+  });
 });
