@@ -44,6 +44,7 @@ async function session() {
     actions: (actions) => call('POST', `${S}/actions`, { actions }),
     close: () => call('DELETE', S).catch(() => {}),
     button: async (name) => s.click(await s.xel(`//button[normalize-space()='${name}']`)),
+    sources: async () => s.click(await s.xel("//nav//a[starts-with(normalize-space(),'Sources')]")),
     link: async (name) => s.click(await s.xel(`//a[normalize-space()='${name}']`)),
     until: async (script, label, ms = 30_000, args = []) => {
       const t0 = Date.now();
@@ -68,14 +69,15 @@ async function newProjectWithFile(s, title, pdf) {
   await s.type(await s.el('input[aria-label="Project title"]'), title);
   await s.button('New project');
   await s.saved();
-  await s.button('Add manually');
+  await s.sources();
+  await s.button('Fill in by hand');
   const titleInput = await s.xel(
     "//form[contains(@class,'source-form')]//label[starts-with(normalize-space(),'Title')]//input",
   );
   await s.type(titleInput, 'A source');
   await s.button('Save source');
   await s.type(await s.el('input[aria-label="Attach a PDF"]'), pdf);
-  await s.until("return document.querySelector('ul.files li')", 'file listed', 60_000);
+  await s.until("return document.querySelector('ul.files li.q-file')", 'file listed', 60_000);
   return { empty };
 }
 
@@ -224,6 +226,7 @@ async function app() {
       await b.text('Restored “Safari check”.', 60_000);
       await b.link('Safari check');
       await b.saved();
+      await b.sources();
       out.summaryB = await b.jsAsync('window.quotato.summary().then(arguments[0])');
       out.summaryEqual = JSON.stringify(out.summaryA) === JSON.stringify(out.summaryB);
       out.copyB = await copied(b, `li[data-note="${note.id}"] button`);

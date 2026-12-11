@@ -152,6 +152,7 @@ export const strings = {
   addSource: 'Add source',
   fillByHand: 'Fill in by hand',
   editDetails: 'Edit details',
+  cantEditKind: 'This kind of source can’t be edited here yet.',
   sourcesEmpty: 'No sources yet. Paste a DOI or ISBN to add your first.',
   sourcesCount: (sources: number, primary: number, notes: number) =>
     `${sources} ${sources === 1 ? 'source' : 'sources'} · ${primary} primary · ${notes} ${notes === 1 ? 'note' : 'notes'}`,

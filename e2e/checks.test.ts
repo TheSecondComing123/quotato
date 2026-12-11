@@ -1,5 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
-import { addByHand, addQuote, openSource, rows } from './sources';
+import { addByHand, addQuote, openSource, rows, select } from './sources';
 
 // M4 step 5: findings inline on Quick cite and the source list, with an icon and words; a fix and a
 // dismissal (R11) persist and a dismissed finding returns when its source changes.
@@ -91,6 +91,7 @@ test('source list: a quote with no page, and the same book added twice', async (
   await expect(page.locator(`aside[data-source="${b}"] [data-finding=Q009]`)).toHaveText(
     /You added this source twice\./,
   );
-  await rows(page).first().getByRole('button').click();
-  await expect(page.locator(`aside[data-source="${a}"] [data-finding=Q009]`)).toHaveCount(0);
+  const firstPanel = await select(page, rows(page).first());
+  await expect(firstPanel).toHaveAttribute('data-source', a as string);
+  await expect(firstPanel.locator('[data-finding=Q009]')).toHaveCount(0);
 });

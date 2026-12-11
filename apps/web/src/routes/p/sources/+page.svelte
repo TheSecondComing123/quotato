@@ -18,6 +18,7 @@ import Field from '#lib/ui/Field.svelte';
 import Icon from '#lib/ui/Icon.svelte';
 import Seg from '#lib/ui/Seg.svelte';
 import Sheet from '#lib/ui/Sheet.svelte';
+import { tooltip } from '#lib/ui/tooltip.ts';
 
 // Sources (ui-plan.md, Sources): the list, its filters, the side panel, and the sheets that add and edit.
 const session = useSession();
@@ -28,12 +29,14 @@ let selected: ID | undefined = $state();
 let note = $state(''); // a line for the panel, like "You already have this one."
 let show: 'all' | 'primary' | 'secondary' = $state('all');
 let answers: ID[] = $state([]);
-type SheetState = { kind: 'add' } | { kind: 'form'; id?: ID; form: FormFields } | { kind: 'quote'; sourceId: ID };
+// A quote's draft lives in its sheet, so a cancelled one never lands on the next source.
+type SheetState =
+  | { kind: 'add' }
+  | { kind: 'form'; id?: ID; form: FormFields }
+  | { kind: 'quote'; sourceId: ID; quote: string; page: string };
 let sheet: SheetState | undefined = $state();
 let pasted = $state('');
 let pasteError = $state('');
-let quote = $state('');
-let quotePage = $state('');
 
 const notes: Note[] = $derived(session.version >= 0 ? listNotes(session.doc) : []);
 const questions = $derived(session.version >= 0 ? listQuestions(session.doc) : []);
@@ -52,7 +55,7 @@ const needsFix = (s: Source) => {
 const rows = $derived(
   list.sources.filter((s) => (show === 'all' || s.role === show) && answers.every((q) => answered(s.id).has(q))),
 );
-const current = $derived(list.sources.find((s) => s.id === selected) ?? rows[0]);
+const current = $derived(rows.find((s) => s.id === selected) ?? rows[0]);
 const primary = $derived(list.sources.filter((s) => s.role === 'primary').length);
 
 function select(id: ID, line = '') {
@@ -60,13 +63,22 @@ function select(id: ID, line = '') {
   note = line;
 }
 
+// A source the student just added or pasted opens even if the filters would hide its row.
+function reveal(id: ID, line = '') {
+  show = 'all';
+  answers = [];
+  select(id, line);
+}
+
+const addQuote = (sourceId: ID) => (sheet = { kind: 'quote', sourceId, quote: '', page: '' });
+
 function add(text: string) {
   const r = paste(session, text);
   if (r.kind === 'none') {
     pasteError = strings.notAnIdentifier;
     return;
   }
-  select(r.id, r.kind === 'existing' ? strings.alreadyHave : '');
+  reveal(r.id, r.kind === 'existing' ? strings.alreadyHave : '');
   pasted = '';
   pasteError = '';
   sheet = undefined;
@@ -86,25 +98,23 @@ function saveSource(f: FormFields) {
   session.write((doc) => {
     saved = saveForm(doc, f, id);
   });
-  if (saved) select(saved);
+  if (saved) reveal(saved);
   sheet = undefined;
 }
 
 function saveQuote(e: SubmitEvent) {
   e.preventDefault();
   if (sheet?.kind !== 'quote') return;
-  const sourceId = sheet.sourceId;
-  const words = quote.trim();
+  const { sourceId } = sheet;
+  const words = sheet.quote.trim();
   if (!words) return;
-  const page = quotePage.trim();
+  const page = sheet.page.trim();
   session.write((doc) =>
     createNote(doc, {
       sourceId,
       evidence: { quote: words, selectors: [], ...(page && { locator: { label: 'page', value: page } }) },
     }),
   );
-  quote = '';
-  quotePage = '';
   sheet = undefined;
 }
 
@@ -165,25 +175,32 @@ const toggle = (q: ID) => (answers = answers.includes(q) ? answers.filter((x) =>
         {#each rows as s (s.id)}
           {@const st = status(s, notesOf(s.id).length, needsFix(s))}
           {@const filed = [...answered(s.id)].map((id) => questions.find((q) => q.id === id)).filter((q) => q !== undefined)}
-          <li data-source={s.id}>
-            <button
-              type="button"
-              class="q-row q-row--button"
-              aria-current={current?.id === s.id}
-              onclick={() => select(s.id)}
-            >
+          {@const file = Object.values(s.blobs)[0]}
+          <li class={['q-source', current?.id === s.id && 'is-current']} data-source={s.id}>
+            <button type="button" class="q-source__select" aria-current={current?.id === s.id} onclick={() => select(s.id)}>
               <span class="q-kind"><Icon name={kindOf(s).icon} /></span>
-              <span class="q-row__main">
-                <span class="q-row__title q-row__title--wrap">{heading(s)}</span>
+              <span class="q-source__main">
+                <span class="q-source__title">{heading(s)}</span>
                 <span class="q-row__meta">{meta(s)}</span>
               </span>
-              <span class="chips">
+              <span class="q-source__chips">
                 {#each filed.sort((a, b) => a.colour - b.colour) as q (q.id)}<Chip colour={q.colour}>Q{q.colour}</Chip>{/each}
               </span>
               <span class={['q-status', st.tone && `q-status--${st.tone}`]}>
                 {#if st.icon}<Icon name={st.icon} />{/if}{st.text}
               </span>
             </button>
+            <!-- A PDF source opens to read; any other gets its quotes pasted in (ui-plan.md, Sources that aren't PDFs). -->
+            {#if file}
+              <a
+                class="q-btn q-btn--ghost q-btn--sm q-btn--icon"
+                href="/p/read/?id={session.projectId}&source={s.id}&file={file.sha256}"
+                aria-label={strings.read}
+                {@attach tooltip(strings.read)}
+              ><Icon name="highlighter" /></a>
+            {:else}
+              <Button size="sm" variant="ghost" icon="quotes" label={strings.addQuote} disabled={!writer || s.lookup === 'pending' || s.lookup === 'failed'} onclick={() => addQuote(s.id)} />
+            {/if}
           </li>
         {/each}
       </ul>
@@ -200,7 +217,7 @@ const toggle = (q: ID) => (answers = answers.includes(q) ? answers.filter((x) =>
           notes={notesOf(current.id)}
           note={current.id === selected ? note : ''}
           onedit={() => (sheet = { kind: 'form', id: current.id, form: sourceToForm(current) })}
-          onquote={() => (sheet = { kind: 'quote', sourceId: current.id })}
+          onquote={() => addQuote(current.id)}
         />
       {/key}
     {/if}
@@ -214,11 +231,11 @@ const toggle = (q: ID) => (answers = answers.includes(q) ? answers.filter((x) =>
   {#if sheet?.kind === 'add'}
     {@render pasteForm()}
   {:else if sheet?.kind === 'form'}
-    <SourceForm initial={sheet.form} onsave={saveSource} oncancel={() => (sheet = undefined)} />
+    <SourceForm initial={sheet.form} disabled={!writer} onsave={saveSource} oncancel={() => (sheet = undefined)} />
   {:else if sheet?.kind === 'quote'}
     <form class="q-form" onsubmit={saveQuote}>
-      <label>{strings.quote}<textarea rows="5" bind:value={quote} required></textarea></label>
-      <label>{strings.quotePage}<input inputmode="numeric" bind:value={quotePage} /></label>
+      <label>{strings.quote}<textarea rows="5" bind:value={sheet.quote} required></textarea></label>
+      <label>{strings.quotePage}<input inputmode="numeric" bind:value={sheet.page} /></label>
       <div class="q-form__actions">
         <Button variant="ghost" onclick={() => (sheet = undefined)}>{strings.cancel}</Button>
         <Button variant="primary" type="submit" disabled={!writer}>{strings.addNote}</Button>
@@ -228,12 +245,11 @@ const toggle = (q: ID) => (answers = answers.includes(q) ? answers.filter((x) =>
 </Sheet>
 
 <style>
-  .empty { display: grid; justify-items: center; gap: var(--space-4); }
+  .empty { display: grid; gap: var(--space-4); }
   .paste { display: grid; gap: var(--space-2); width: 100%; max-width: 480px; justify-items: start; }
   .paste > :global(div) { width: 100%; }
   .toolbar { display: flex; align-items: center; gap: var(--space-3); flex-wrap: wrap; }
   .count { margin: 0 0 0 auto; }
   .layout { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: var(--space-6); align-items: start; }
-  .chips { display: flex; gap: var(--space-1); }
   @media (max-width: 1100px) { .layout { grid-template-columns: minmax(0, 1fr); } }
 </style>

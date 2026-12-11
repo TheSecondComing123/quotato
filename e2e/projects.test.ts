@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { expect, type Locator, type Page, test } from '@playwright/test';
 import { replay } from './replay';
-import { addByHand, addQuote, openSource, panel, rows, setStyle } from './sources';
+import { addByHand, addQuote, openSource, panel, row, rows, setStyle } from './sources';
 
 type Case = Record<string, unknown> & { id: string };
 const load = (f: string) => JSON.parse(readFileSync(`packages/fixtures/golden/${f}.json`, 'utf8')).cases as Case[];
@@ -235,6 +235,36 @@ for (const c of notes) {
     expect(await copied(page, copy)).toEqual({ html: c.chicago, text: plain(c.chicago) });
   });
 }
+
+test('a cancelled quote stays with its source, and a filter that hides the open source moves the panel', async ({
+  page,
+}) => {
+  await newProject(page, 'Drafts');
+  for (const title of ['Alpha', 'Beta']) {
+    const form = await addByHand(page);
+    await form.getByLabel('Title').fill(title);
+    await form.getByRole('button', { name: 'Save source' }).click();
+  }
+  const sheet = page.getByRole('dialog');
+  await (await openSource(page, 'Alpha')).getByRole('button', { name: 'Add a quote' }).click();
+  await sheet.getByLabel('Quote', { exact: true }).fill('Not for Beta.');
+  await sheet.getByLabel('Page of the quote').fill('9');
+  await sheet.getByRole('button', { name: 'Cancel' }).click();
+  await (await openSource(page, 'Beta')).getByRole('button', { name: 'Add a quote' }).click();
+  await expect(sheet.getByLabel('Quote', { exact: true })).toHaveValue('');
+  await expect(sheet.getByLabel('Page of the quote')).toHaveValue('');
+  await sheet.getByRole('button', { name: 'Cancel' }).click();
+
+  const alpha = await openSource(page, 'Alpha');
+  await alpha.getByRole('group', { name: 'Primary or secondary' }).getByRole('button', { name: 'Primary' }).click();
+  await openSource(page, 'Beta');
+  await page.getByRole('group', { name: 'Show' }).getByRole('button', { name: 'Primary' }).click();
+  await expect(rows(page)).toHaveCount(1);
+  await expect(panel(page)).toHaveAttribute(
+    'data-source',
+    (await row(page, 'Alpha').getAttribute('data-source')) as string,
+  );
+});
 
 test('a deleted note is gone, after a reload too', async ({ page }) => {
   await newProject(page, 'Notes');

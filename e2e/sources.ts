@@ -1,23 +1,23 @@
-import { expect, type Page } from '@playwright/test';
+import { expect, type Locator, type Page } from '@playwright/test';
 
 // The project Sources screen: a list of rows, the selected one's details in a side panel, and sheets that
 // add a source, edit it or add a quote.
 
 export const panel = (page: Page) => page.locator('aside[data-source]');
 export const rows = (page: Page) => page.locator('li[data-source]');
-export const titles = (page: Page) => page.locator('li[data-source] .q-row__title');
+export const titles = (page: Page) => page.locator('li[data-source] .q-source__title');
 export const row = (page: Page, title: string) =>
-  rows(page).filter({ has: page.locator('.q-row__title', { hasText: title }) });
+  rows(page).filter({ has: page.locator('.q-source__title', { hasText: title }) });
 
-// Selects a source and returns its panel.
-export async function openSource(page: Page, title: string) {
-  const r = row(page, title);
-  await r.getByRole('button').click();
-  const id = await r.getAttribute('data-source');
-  const p = page.locator(`aside[data-source="${id}"]`);
+// Selects a row and returns its panel, checked to be that source's.
+export async function select(page: Page, r: Locator) {
+  await r.locator('.q-source__select').click();
+  const p = page.locator(`aside[data-source="${await r.getAttribute('data-source')}"]`);
   await expect(p).toBeVisible();
   return p;
 }
+
+export const openSource = (page: Page, title: string) => select(page, row(page, title));
 
 // Opens the hand-entry form; the caller fills it and clicks Save source.
 export async function addByHand(page: Page) {

@@ -87,6 +87,9 @@ test('a second tab is read-only, never writes, and can take over mid-write witho
   await expect(b.getByRole('status')).toContainText('This project is open in another tab. Use it here?');
   await expect(titles(b)).toHaveText(['First']);
   await expect(b.getByRole('button', { name: 'Add source' })).toBeDisabled();
+  await expect(
+    b.getByRole('group', { name: 'Style' }).getByRole('button', { name: 'Chicago 17 notes' }),
+  ).toBeDisabled();
   expect(await updateRows(a)).toBe(rowsBefore);
 
   // 300 edits, each its own IndexedDB transaction, then take over while they are still in flight.

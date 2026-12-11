@@ -1,6 +1,7 @@
 <script lang="ts">
 import { applyFix, dismiss, type Finding as Found, snapshot } from '@quotato/core/checks/engine';
 import { readingText } from '@quotato/core/cite/note';
+import { isFormKind } from '@quotato/core/model/forms';
 import type { Note, Source, StyleId } from '@quotato/core/model/types';
 import { filedUnder, readQuestion, setProjectStyle, setSourceFields, tombstone } from '@quotato/core/model/ydoc';
 import { MODES } from '#lib/cite.ts';
@@ -14,7 +15,7 @@ import Chip from '#lib/ui/Chip.svelte';
 import Finding from '#lib/ui/Finding.svelte';
 import Icon from '#lib/ui/Icon.svelte';
 import Seg from '#lib/ui/Seg.svelte';
-import { heading, kindOf } from './sourceRow.ts';
+import { heading, meta } from './sourceRow.ts';
 
 // Source details beside the list (ui-plan.md, Sources): the citation, its fields and where each came from,
 // files, notes and findings.
@@ -39,7 +40,6 @@ let {
 let page = $state('');
 const writer = $derived(session.mode === 'writer');
 const done = $derived(source.lookup !== 'pending' && source.lookup !== 'failed');
-const kind = $derived(kindOf(source));
 const findingsOf = (id: string) => list.findings.filter((f) => f.targetId === id);
 const label = $derived(source.ids.doi ?? source.ids.isbn?.[0] ?? '');
 const readHref = (sha: string) => `/p/read/?id=${session.projectId}&source=${source.id}&file=${sha}`;
@@ -105,9 +105,9 @@ const ignore = (f: Found) => session.write((doc) => dismiss(doc, snapshot(doc), 
 {/snippet}
 
 <aside class="q-details" aria-label={strings.details} data-source={source.id}>
-  <header>
-    <p class="q-details__kind">{[kind.label, source.role && strings.roles[source.role]].filter(Boolean).join(' · ')}</p>
+  <header class="q-details__head">
     <h2 class="q-details__title">{heading(source)}</h2>
+    <p class="q-row__meta">{meta(source)}</p>
     {#if note}<p class="q-details__note" role="status">{note}</p>{/if}
   </header>
 
@@ -123,6 +123,7 @@ const ignore = (f: Found) => session.write((doc) => dismiss(doc, snapshot(doc), 
         <h3>{strings.citeIt}</h3>
         <Seg
           label={strings.styleLabel}
+          disabled={!writer}
           options={Object.entries(strings.styleNames).map(([value, label]) => ({ value: value as StyleId, label }))}
           bind:value={() => list.style, (v) => session.write((doc) => setProjectStyle(doc, v))}
         />
@@ -141,7 +142,7 @@ const ignore = (f: Found) => session.write((doc) => dismiss(doc, snapshot(doc), 
         {/if}
       {/each}
       <div class="locator">
-        <label class="q-label" for="locator-{source.id}">{strings.locatorPage}</label>
+        <label class="q-caption" for="locator-{source.id}">{strings.locatorPage}</label>
         <div class="q-field"><input id="locator-{source.id}" inputmode="numeric" bind:value={page} /></div>
         {#if list.style === 'chicago-17-notes'}
           <label class="q-check"><input type="checkbox" bind:checked={list.short[source.id]} />{strings.modeNames.noteShort}</label>
@@ -159,15 +160,21 @@ const ignore = (f: Found) => session.write((doc) => dismiss(doc, snapshot(doc), 
           <dd><span>{f.value}</span>{#if f.from}<span class="q-fields__from">{f.from}</span>{/if}</dd>
         {/each}
       </dl>
-      <Seg
-        label={strings.role}
-        options={[
-          { value: 'primary', label: strings.roles.primary },
-          { value: 'secondary', label: strings.roles.secondary },
-        ]}
-        bind:value={() => source.role ?? '', (v) => session.write((doc) => setSourceFields(doc, source.id, { role: v || undefined }))}
-      />
-      <Button size="sm" variant="ghost" flush icon="pencil-simple" disabled={!writer} onclick={onedit}>{strings.editDetails}</Button>
+      <div class="head split">
+        <Seg
+          label={strings.role}
+          disabled={!writer}
+          options={[
+            { value: 'primary', label: strings.roles.primary },
+            { value: 'secondary', label: strings.roles.secondary },
+          ]}
+          bind:value={() => source.role ?? '', (v) => session.write((doc) => setSourceFields(doc, source.id, { role: v || undefined }))}
+        />
+        {#if isFormKind(source.csl.type)}
+          <Button size="sm" variant="ghost" icon="pencil-simple" disabled={!writer} onclick={onedit}>{strings.editDetails}</Button>
+        {/if}
+      </div>
+      {#if !isFormKind(source.csl.type)}<p class="q-details__hint">{strings.cantEditKind}</p>{/if}
     </section>
   {/if}
 
@@ -194,8 +201,11 @@ const ignore = (f: Found) => session.write((doc) => dismiss(doc, snapshot(doc), 
         onchange={async (e) => {
           const input = e.currentTarget;
           const file = input.files?.[0];
-          if (file) await attachBlob(session, source.id, file);
-          input.value = '';
+          try {
+            if (file) await attachBlob(session, source.id, file);
+          } finally {
+            input.value = ''; // so picking the same file again after a refusal fires change
+          }
         }}
       />
     </label>
@@ -240,7 +250,8 @@ const ignore = (f: Found) => session.write((doc) => dismiss(doc, snapshot(doc), 
 <style>
   .head { display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; }
   .head h3 { flex: 1; }
-  .locator { display: grid; grid-template-columns: 1fr auto; gap: var(--space-2) var(--space-3); align-items: center; }
-  .locator .q-label { grid-column: 1 / -1; margin: 0; }
+  .split { justify-content: space-between; }
+  .locator { display: grid; grid-template-columns: 120px auto; justify-content: start; gap: var(--space-1) var(--space-3); align-items: center; }
+  .locator label:first-child { grid-column: 1 / -1; }
   .files, .notes, .findings { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-2); }
 </style>

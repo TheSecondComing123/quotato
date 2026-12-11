@@ -10,6 +10,7 @@ import {
   saveSelection,
   selectQuote,
 } from './anchor';
+import { rows } from './sources';
 
 const JOULE = 'packages/fixtures/pdfs/arxiv-2410.24217-joule-expansion-quantum-gas.pdf';
 const QUOTE =
@@ -58,7 +59,8 @@ test('select text, save notes with their printed page, and the highlight comes b
   await input.setInputFiles(JOULE);
   await expect(input).toHaveValue('');
   await expect(page.getByText('Saved', { exact: true })).toBeVisible();
-  await page.getByRole('link', { name: 'Read', exact: true }).click();
+  // The row's own Read, not the panel's (ui-plan.md: "the Read button on a source row").
+  await rows(page).first().getByRole('link', { name: 'Read', exact: true }).click();
   expect(await readerReady(page)).toEqual({ pages: 6 });
   expect(await selectQuote(frameOf(page), 2, PAGE_2)).toBe(true);
   await expect(page.getByRole('region', { name: 'Selected text' })).toContainText('102');

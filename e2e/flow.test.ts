@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { type BrowserContext, expect, type Page, test } from '@playwright/test';
 import { coverage, frameOf, matchesQuote, notes, readerReady, saved, saveSelection, selectQuote } from './anchor';
 import { replay } from './replay';
-import { addByHand, addByPaste, attach, openSource, panel, rows } from './sources';
+import { addByHand, addByPaste, attach, openSource, panel, rows, select } from './sources';
 
 // The PRD's done-when flow (plan M6 step 1), end to end in one test.
 
@@ -54,6 +54,12 @@ async function paste(page: Page, value: string) {
 
 const galileo = (page: Page) => openSource(page, 'Galileo Galilei');
 
+async function everyCitation(page: Page) {
+  await expect(rows(page)).toHaveCount(11);
+  for (const r of await rows(page).all())
+    await expect((await select(page, r)).locator('[data-mode=entry] .q-cite')).not.toBeEmpty();
+}
+
 test('the done-when flow: cite, project, 20 highlights, copies, back up, restore in an empty browser', async ({
   page,
   context,
@@ -87,11 +93,7 @@ test('the done-when flow: cite, project, 20 highlights, copies, back up, restore
   await form.getByLabel('Kind of interview').selectOption('telephone interview');
   await form.getByLabel('Year').fill('2012');
   await form.getByRole('button', { name: 'Save source' }).click();
-  await expect(rows(page)).toHaveCount(11);
-  for (const r of await rows(page).all()) {
-    await r.getByRole('button').click();
-    await expect(panel(page).locator('[data-mode=entry] .q-cite')).not.toBeEmpty();
-  }
+  await everyCitation(page);
   const projectUrl = page.url();
 
   // 3. Attach the PDF and highlight 20 passages; each is a note with the verbatim quote and its page.
@@ -145,7 +147,7 @@ test('the done-when flow: cite, project, 20 highlights, copies, back up, restore
 
   // 6. Everything is back; the three copies match byte for byte; highlights cover the same words.
   expect(await b.evaluate(() => (window as unknown as W).quotato.summary())).toEqual(before);
-  await expect(rows(b)).toHaveCount(11);
+  await everyCitation(b);
   const restored = await galileo(b);
   await expect(restored.locator('li[data-note]')).toHaveCount(20);
   await expect(restored.locator('ul.files li')).toHaveText([`${PDF} Read`]);

@@ -5,8 +5,12 @@ import { strings } from '#lib/strings.ts';
 import Button from '#lib/ui/Button.svelte';
 
 // R2: manual entry for a book, a journal article or an interview. V3 adds every NHD kind (v1-plan.md, V3).
-let { initial, onsave, oncancel }: { initial: FormFields; onsave: (f: FormFields) => void; oncancel: () => void } =
-  $props();
+let {
+  initial,
+  disabled = false,
+  onsave,
+  oncancel,
+}: { initial: FormFields; disabled?: boolean; onsave: (f: FormFields) => void; oncancel: () => void } = $props();
 // The form edits a copy taken when it opens.
 let f = $state(untrack(() => $state.snapshot(initial)));
 const person = (i: number) => (f.kind === 'interview' ? strings.interviewee : strings.author(i + 1));
@@ -94,6 +98,6 @@ const person = (i: number) => (f.kind === 'interview' ? strings.interviewee : st
 
   <div class="q-form__actions">
     <Button variant="ghost" onclick={oncancel}>{strings.cancel}</Button>
-    <Button variant="primary" type="submit">{strings.saveSource}</Button>
+    <Button variant="primary" type="submit" {disabled}>{strings.saveSource}</Button>
   </div>
 </form>
