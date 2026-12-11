@@ -40,6 +40,7 @@ interface PageState {
   content: Content;
   canon: CanonicalPage | null; // null: no exact offset map, so no capture or drawing on this page
   order: number[]; // the items in reading order
+  prepared: boolean; // false: its text didn't load, and drawing it tries again
   rendered: boolean;
   gen: number; // bumps on every render and unrender, so a late render of an evicted page stops
   canvas?: HTMLCanvasElement;
@@ -104,45 +105,61 @@ async function open(data: ArrayBuffer) {
   // The first page fits the frame's width, but never past the default: a wide window keeps 100%.
   const first = (await doc.getPage(1)).getViewport({ scale: 1 });
   const room = document.documentElement.clientWidth - 2 * PAGE_GUTTER;
-  scale = Math.min(DEFAULT_SCALE, Math.max(DEFAULT_SCALE / 2, room / first.width));
+  // A page too wide even at 20% (a poster) scrolls sideways.
+  scale = Math.min(DEFAULT_SCALE, Math.max(DEFAULT_SCALE / 5, room / first.width));
   send({ type: 'scale', scale });
   const labels = await doc.getPageLabels();
   const texts: string[] = [];
   const unmapped: number[] = [];
+  let unread = false;
   for (let n = 1; n <= doc.numPages; n++) {
-    const page = await doc.getPage(n);
-    const base = page.getViewport({ scale: 1 });
     const el = document.createElement('div');
     el.className = 'page';
     el.dataset.page = String(n);
     el.dataset.label = `p. ${labels?.[n - 1]?.trim() || n}`;
     el.append(placeholder(el));
     pagesEl.append(el);
-    const content = await page.getTextContent({ disableNormalization: true, includeMarkedContent: true });
-    const items = content.items as TextItemLike[];
-    const canon = canonicalPage(items);
-    const raw = items.map((i) => (i.str === undefined ? '' : i.str + (i.hasEOL ? '\n' : ''))).join('');
-    texts.push(canon?.text ?? raw.normalize('NFKC'));
-    if (!canon) unmapped.push(n);
     const ps: PageState = {
       n,
       el,
-      base,
-      viewport: base,
-      content,
-      canon,
-      order: readingOrder(items),
+      base: first,
+      viewport: first,
+      content: { items: [], styles: {}, lang: null },
+      canon: null,
+      order: [],
+      prepared: false,
       rendered: false,
       gen: 0,
     };
     size(ps);
     pages.push(ps);
+    // One page that won't read leaves the rest readable; its text is missing, so capture is off.
+    await prepare(ps).catch(() => {
+      unread = true;
+    });
+    const items = ps.content.items as TextItemLike[];
+    const raw = items.map((i) => (i.str === undefined ? '' : i.str + (i.hasEOL ? '\n' : ''))).join('');
+    texts.push(ps.canon?.text ?? raw.normalize('NFKC'));
+    if (ps.prepared && !ps.canon) unmapped.push(n);
     visible.observe(el);
   }
-  send({ type: 'pages', pages: texts, complete: !assetFailed, labels });
+  send({ type: 'pages', pages: texts, missing: assetFailed ? 'fonts' : unread ? 'text' : null, labels });
   if (unmapped.length) {
     send({ type: 'error', message: `Notes are off on page ${unmapped.join(', ')}: its text can't be mapped exactly.` });
   }
+}
+
+async function prepare(ps: PageState) {
+  if (!doc) return;
+  const page = await doc.getPage(ps.n);
+  const content = await page.getTextContent({ disableNormalization: true, includeMarkedContent: true });
+  const items = content.items as TextItemLike[];
+  ps.base = page.getViewport({ scale: 1 });
+  ps.content = content;
+  ps.canon = canonicalPage(items);
+  ps.order = readingOrder(items);
+  ps.prepared = true;
+  size(ps);
 }
 
 function size(ps: PageState) {
@@ -208,6 +225,7 @@ async function render(ps: PageState) {
   ps.rendered = true;
   const gen = ++ps.gen;
   ps.el.querySelector('.failed')?.replaceWith(placeholder(ps.el));
+  if (!ps.prepared) await prepare(ps);
   const page = await doc.getPage(ps.n);
   if (ps.gen !== gen) return;
   const { viewport } = ps;
@@ -375,12 +393,23 @@ function goto(n: number, id?: string) {
   if (id && document.querySelector(`.hl[data-note="${CSS.escape(id)}"]`)) return flash(id);
   flashId = id;
   ps.el.scrollIntoView({ block: 'start' });
+  jumped = n;
 }
 
 // The page at a height in the view: the one the line crosses, or the nearest below it.
 function pageAt(y: number) {
   return pages.find((ps) => ps.el.getBoundingClientRect().bottom > y);
 }
+
+// The page a jump asked for is the one in view while it's on screen, until the student scrolls: a short page put at
+// the top can leave its neighbour at the middle.
+let jumped = 0;
+for (const type of ['wheel', 'keydown', 'touchstart', 'pointerdown'])
+  addEventListener(type, () => (jumped = 0), { passive: true });
+const onScreen = (ps: PageState | undefined) => {
+  const r = ps?.el.getBoundingClientRect();
+  return !!r && r.bottom > 0 && r.top < innerHeight;
+};
 
 let viewed = 0;
 let viewFrame = 0;
@@ -392,7 +421,8 @@ addEventListener('scroll', () => {
   }
   cancelAnimationFrame(viewFrame);
   viewFrame = requestAnimationFrame(() => {
-    const n = pageAt(innerHeight / 2)?.n;
+    if (!onScreen(pages[jumped - 1])) jumped = 0;
+    const n = jumped || pageAt(innerHeight / 2)?.n;
     if (!n || n === viewed) return;
     viewed = n;
     send({ type: 'view', page: n });

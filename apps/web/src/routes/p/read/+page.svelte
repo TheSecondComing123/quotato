@@ -16,7 +16,7 @@ import {
   moveNote,
   readQuestion,
   readSource,
-  removeBlobRef,
+  replaceBlobRef,
   setPrimaryQuestion,
   tombstone,
   unfileNote,
@@ -56,7 +56,7 @@ let host: HTMLElement | undefined = $state();
 let reader: Reader | undefined = $state();
 let pages: string[] | undefined = $state(); // stored canonical text, once the live text is mapped onto it
 let aligned: Alignment | undefined; // live ↔ stored offsets
-let off: 'fonts' | 'changed' | 'readOnly' | undefined = $state();
+let off: 'fonts' | 'text' | 'changed' | 'readOnly' | undefined = $state();
 let extracted: string[] | undefined = $state(); // the text as the reader found it, checked or not
 let problem = $state('');
 let moved = new Map<ID, Selector[]>(); // re-anchored this open, for a tab that can't write them
@@ -69,7 +69,7 @@ let unreadable = $state(false);
 let why = $state(false);
 let notice = $state(''); // a 2 s line over the page
 let noticeTimer: ReturnType<typeof setTimeout> | undefined;
-let typing = $state(false);
+let typing = $state<number>(); // the scanned page a typed quote was started on
 let typedQuote = $state('');
 let labels: string[] | null = $state(null); // the PDF's own page labels, when it has them
 let received = false; // one page-text result per open, claimed before any await
@@ -115,14 +115,14 @@ const hashOf = (p: string[]) => sha256(new TextEncoder().encode(JSON.stringify(p
 // On every open the live text is hashed against the stored text (decision 0004). When they differ, the live text is
 // mapped onto the stored text (design, Canonical page text), and only a text too far apart to map stops capture.
 // A read-only tab still checks the text, so saved highlights draw; `off` only stops new notes.
-async function onPages(live: string[], complete: boolean, pageLabels: string[] | null) {
+async function onPages(live: string[], missing: 'fonts' | 'text' | null, pageLabels: string[] | null) {
   labels = pageLabels;
   total = live.length;
   extracted = live;
   if (received) return;
   received = true;
-  if (!complete) {
-    off = 'fonts';
+  if (missing) {
+    off = missing;
     return;
   }
   const stored = await getPageText(projectId, sha, EXTRACTOR);
@@ -155,20 +155,23 @@ async function onPages(live: string[], complete: boolean, pageLabels: string[] |
   reader?.capture(); // a selection made while the text was being checked was dropped
 }
 
-// Notes captured under an older extractor are found again in this one's text (design, Re-anchor); a writer
-// keeps where they landed. One that can't be found keeps its quote and isn't drawn.
-function relocate(live: string[]) {
+// Notes whose words aren't at their stored place in this text, captured under an older extractor or from a file
+// this one replaced, are found again in it (design, Re-anchor); a writer keeps where they landed. One that can't be
+// found, or whose live words differ from the stored ones, keeps its quote and isn't drawn.
+function relocate(text: string[]) {
   const found = new Map<ID, Selector[]>();
   const missing: typeof lost = [];
   for (const n of listNotes(session.doc, sourceId)) {
     const ev = n.evidence;
     const pageSel = ev?.selectors.find((x) => x.type === 'PageSelector');
-    // Only an older extractor's notes: a tab still on an older one leaves a newer one's notes as they are.
-    if (!ev || ev.blob !== sha || pageSel?.type !== 'PageSelector' || pageSel.extractor >= EXTRACTOR) continue;
+    // A tab still on an older extractor leaves a newer one's notes as they are.
+    if (!ev || ev.blob !== sha || pageSel?.type !== 'PageSelector' || pageSel.extractor > EXTRACTOR) continue;
     const anchor = anchorOf(ev.selectors);
-    const placed = anchor && reanchor(live, anchor);
-    if (placed) found.set(n.id, selectorsAt(live, placed, EXTRACTOR));
-    else missing.push({ id: n.id, quote: ev.quote, page: ev.locator?.label === 'page' ? ev.locator.value : undefined });
+    const placed = anchor && reanchor(text, anchor);
+    if (!placed || (aligned && placed.ranges.some((r) => !aligned?.toLive(placed.page, r))))
+      missing.push({ id: n.id, quote: ev.quote, page: ev.locator?.label === 'page' ? ev.locator.value : undefined });
+    else if (placed.how !== 'position' || pageSel.extractor < EXTRACTOR)
+      found.set(n.id, selectorsAt(text, placed, EXTRACTOR));
   }
   moved = found;
   lost = missing;
@@ -183,6 +186,7 @@ function placeOf(n: Note) {
   const selectors = moved.get(n.id) ?? n.evidence?.selectors ?? [];
   const pageSel = selectors.find((x) => x.type === 'PageSelector');
   if (n.evidence?.blob !== sha || pageSel?.type !== 'PageSelector' || pageSel.extractor !== EXTRACTOR) return;
+  if (lost.some((l) => l.id === n.id)) return;
   const starts = selectors.flatMap((x) => (x.type === 'TextPositionSelector' ? [x.start] : []));
   return { page: pageSel.page, start: Math.min(...starts), selectors };
 }
@@ -220,11 +224,6 @@ $effect(() => {
 // The printed page for a physical one: the confirmed numbering, else the PDF's own label, else the number.
 const offset = $derived(ref?.pageOffset);
 const printedOf = (p: number) => (offset !== undefined ? String(p + offset) : labels?.[p - 1]?.trim() || String(p));
-// The numbering a note took before any confirm: the PDF's label when it's a number.
-const suggestedOffset = (p: number) => {
-  const label = labels?.[p - 1]?.trim() ?? '';
-  return /^-?\d+$/.test(label) && Number.isSafeInteger(Number(label)) ? Number(label) - p : 0;
-};
 
 $effect(() => {
   if (!editingPage) pageField = printedOf(view);
@@ -299,11 +298,13 @@ function toStored(s: Selection, stored: string[]): Selection | undefined {
 }
 
 function onSelection(live: Selection) {
+  // A selection that fails its checks replaces the last good one: Enter has nothing to save.
+  pending = undefined;
   if (!pages || !extracted || off) return;
   // R7: the quote and its context must be exactly the live text at those offsets, and the stored text once mapped.
-  if (!checkSelection(live, extracted)) return;
+  if (!checkSelection(live, extracted)) return closeMenu();
   const s = toStored(live, pages);
-  if (!s || !checkSelection(s, pages)) return;
+  if (!s || !checkSelection(s, pages)) return closeMenu();
   pending = s;
   if (refinding) {
     if (s.point) refind(refinding, s);
@@ -374,11 +375,11 @@ function saveTyped(e: SubmitEvent) {
   e.preventDefault();
   const quote = typedQuote.trim();
   if (!quote || session.mode !== 'writer') return;
-  const value = printedOf(view);
+  const value = printedOf(typing ?? view);
   session.write((doc) =>
     createNote(doc, { sourceId, evidence: { quote, selectors: [], locator: { label: 'page', value }, blob: sha } }),
   );
-  typing = false;
+  typing = undefined;
   typedQuote = '';
   show(strings.savedTo(strings.unsorted));
 }
@@ -403,7 +404,7 @@ async function replace(e: Event & { currentTarget: HTMLInputElement }) {
     return;
   }
   const added = await attachBlob(session, sourceId, file);
-  if (added.sha256 !== sha) session.write((doc) => removeBlobRef(doc, sourceId, sha));
+  if (added.sha256 !== sha) session.write((doc) => replaceBlobRef(doc, sourceId, sha, added.sha256));
   // The page reads its file once, so a new one is a new page.
   location.assign(`/p/read/?id=${projectId}&source=${sourceId}&file=${added.sha256}`);
 }
@@ -497,7 +498,7 @@ const asking = $derived(
 );
 
 function confirmNumbering(physical: number, printed: number) {
-  session.write((doc) => confirmPages(doc, sourceId, sha, printed - physical, suggestedOffset(physical)));
+  session.write((doc) => confirmPages(doc, sourceId, sha, printed - physical, labels));
   changing = false;
 }
 
@@ -549,7 +550,7 @@ $effect(() => {
     }
     const fail = (e: unknown) => (problem = e instanceof Error ? e.message : String(e));
     const r = await startReader(el, {
-      pages: (live, complete, labels) => void onPages(live, complete, labels).catch(fail),
+      pages: (live, missing, labels) => void onPages(live, missing, labels).catch(fail),
       selection: onSelection,
       clear: () => {
         pending = undefined;
@@ -660,7 +661,7 @@ const byline = $derived(source ? [meta(source), ref?.name].filter(Boolean).join(
   <div class="body">
     <div class="well">
       {#if problem}<p class="banner" role="alert">{problem}</p>{/if}
-      {#if off === 'changed' || off === 'fonts'}
+      {#if off === 'changed' || off === 'fonts' || off === 'text'}
         <div class="bar" role="status">
           <Icon name="warning" />
           <span>{strings.captureOff[off]}</span>
@@ -674,7 +675,7 @@ const byline = $derived(source ? [meta(source), ref?.name].filter(Boolean).join(
           <Icon name="image" />
           <span>{strings.scanned}</span>
           {#if session.mode === 'writer' && !typing}
-            <Button size="sm" variant="secondary" onclick={() => (typing = true)}>{strings.typeNote}</Button>
+            <Button size="sm" variant="secondary" onclick={() => (typing = view)}>{strings.typeNote}</Button>
           {/if}
         </div>
         {#if typing}
@@ -682,8 +683,8 @@ const byline = $derived(source ? [meta(source), ref?.name].filter(Boolean).join(
             <!-- svelte-ignore a11y_autofocus -->
             <textarea rows="3" aria-label={strings.typedQuote} placeholder={strings.typedQuote} bind:value={typedQuote} autofocus required></textarea>
             <div class="row">
-              <span class="cap">p. {printedOf(view)}</span>
-              <Button variant="ghost" size="sm" onclick={() => (typing = false)}>{strings.cancel}</Button>
+              <span class="cap">p. {printedOf(typing)}</span>
+              <Button variant="ghost" size="sm" onclick={() => (typing = undefined)}>{strings.cancel}</Button>
               <Button size="sm" type="submit">{strings.saveTyped}</Button>
             </div>
           </form>

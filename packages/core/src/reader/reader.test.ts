@@ -130,7 +130,8 @@ describe('reader messages', () => {
     ['unknown type', { type: 'eval', code: '1' }],
     ['asset name with a path', { type: 'asset-req', id: 1, kind: 'cMapUrl', filename: '../secret' }],
     ['asset of another kind', { type: 'asset-req', id: 1, kind: 'pdf', filename: 'a' }],
-    ['pages that are not strings', { type: 'pages', pages: [1], complete: true }],
+    ['pages that are not strings', { type: 'pages', pages: [1], missing: null }],
+    ['an unknown missing part', { type: 'pages', pages: ['a'], missing: 'images' }],
     ['not an object', 'selection'],
     ['a key the app doesn’t take', { type: 'key', key: 'Tab' }],
     ['a selection with no box', { ...sel, rect: undefined }],
@@ -150,8 +151,8 @@ describe('reader messages', () => {
   });
 
   it('drops page labels that don’t fit, and keeps the page text', () => {
-    const m = parseFromReader({ type: 'pages', pages: ['a', 'b'], complete: true, labels: ['x'.repeat(101), 'ii'] });
-    expect(m).toEqual({ type: 'pages', pages: ['a', 'b'], complete: true, labels: null });
+    const m = parseFromReader({ type: 'pages', pages: ['a', 'b'], missing: null, labels: ['x'.repeat(101), 'ii'] });
+    expect(m).toEqual({ type: 'pages', pages: ['a', 'b'], missing: null, labels: null });
   });
 
   it('takes Enter, the pen keys and Escape from the reader, and the view, clicks and clears', () => {

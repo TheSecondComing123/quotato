@@ -233,6 +233,7 @@ export const strings = {
   // Read-only needs no line here: the layout's banner says the project is open in another tab.
   captureOff: {
     fonts: 'Highlighting is off: this PDF’s fonts didn’t load, so its text can’t be matched.',
+    text: 'Highlighting is off: a page of this PDF couldn’t be read, so its text can’t be matched.',
     changed: 'Highlighting is off: this is a different copy of the PDF.',
   },
   why: 'Why?',

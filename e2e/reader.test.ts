@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { expect, type Page, test } from '@playwright/test';
 import {
   coverage,
@@ -5,6 +6,7 @@ import {
   matchesQuote,
   notes,
   openInReader,
+  openMenu,
   openUnread,
   readerFrame,
   readerReady,
@@ -523,6 +525,94 @@ test('a file that won’t open says so, and another takes its place', async ({ p
   expect(files).toEqual([new URL(page.url()).searchParams.get('file')]);
 });
 
+test('a replacement for a file that won’t open takes its highlights, found again in its text', async ({ page }) => {
+  await openInReader(page, JOULE);
+  expect(await selectQuote(frameOf(page), 1, QUOTE)).toBe(true);
+  const note = await saveSelection(page);
+  await saved(page);
+  // The stored copy goes bad: it no longer reads as a PDF.
+  await page.evaluate(
+    () =>
+      new Promise<void>((resolve) => {
+        const u = new URL(location.href).searchParams;
+        const r = indexedDB.open('quotato-files');
+        r.onsuccess = () => {
+          const put = r.result
+            .transaction('blobs', 'readwrite')
+            .objectStore('blobs')
+            .put(new TextEncoder().encode('%PDF-1.7\nnot really').buffer, `${u.get('id')}:${u.get('file')}`);
+          put.onsuccess = () => resolve();
+        };
+      }),
+  );
+  const broken = new URL(page.url()).searchParams.get('file');
+  await page.reload();
+  const card = page.getByRole('alert').filter({ hasText: 'This file won’t open' });
+  // Another copy of the same paper: other bytes, the same text.
+  const copy = Buffer.concat([readFileSync(JOULE), Buffer.from('\n% another copy\n')]);
+  await card.getByLabel('Replace file').setInputFiles({ name: 'joule.pdf', mimeType: 'application/pdf', buffer: copy });
+  await page.waitForURL((u) => !!u.searchParams.get('file') && u.searchParams.get('file') !== broken);
+  expect(await readerReady(page)).toEqual({ pages: 6 });
+  expect((await coverage(frameOf(page), 1, QUOTE, note.id)).cover).toBeGreaterThan(0.99);
+  const file = new URL(page.url()).searchParams.get('file');
+  const blob = await page.evaluate((id) => {
+    const q = (window as unknown as { quotato: Q }).quotato;
+    return (q.readNote(q.session.doc, id).evidence as { blob?: string }).blob;
+  }, note.id);
+  expect(blob).toBe(file);
+});
+
+// The open file's stored text for page 1, as a first reading of another copy would have stored it.
+const rewriteStored = (page: Page, from: string, to: string) =>
+  page.evaluate(
+    ({ from, to }) =>
+      new Promise<void>((resolve) => {
+        const r = indexedDB.open('quotato-files');
+        r.onsuccess = () => {
+          const c = r.result.transaction('pagetext', 'readwrite').objectStore('pagetext').openCursor();
+          c.onsuccess = () => {
+            const cur = c.result as IDBCursorWithValue;
+            const v = cur.value as string[];
+            cur.update([(v[0] as string).replace(from, to), ...v.slice(1)]).onsuccess = () => resolve();
+          };
+        };
+      }),
+    { from, to },
+  );
+
+test('words that differ from the stored ones are neither captured nor drawn over, and Enter has nothing to save', async ({
+  page,
+}) => {
+  await openInReader(page, JOULE);
+  expect(await selectQuote(frameOf(page), 1, QUOTE)).toBe(true);
+  const note = await saveSelection(page);
+  // The copy first read here said "slowly" where this one says "freely", and the note took its words.
+  await rewriteStored(page, 'freely', 'slowly');
+  await page.evaluate((id) => {
+    const q = (window as unknown as { quotato: Q }).quotato;
+    const selectors = q
+      .readNote(q.session.doc, id)
+      .evidence.selectors.map((x) =>
+        x.type === 'TextQuoteSelector' ? { ...x, exact: x.exact?.replace('freely', 'slowly') } : x,
+      );
+    q.session.write((doc) => q.moveNote(doc, id, selectors));
+  }, note.id);
+  await saved(page);
+  await page.reload();
+  expect(await readerReady(page)).toEqual({ pages: 6 });
+  await expect(page.getByRole('region', { name: '1 highlight couldn’t be placed' })).toBeVisible();
+  await expect(frameOf(page).locator(`.hl[data-note="${note.id}"]`)).toHaveCount(0);
+  expect(await selectQuote(frameOf(page), 2, PAGE_2)).toBe(true);
+  const menu = await openMenu(page);
+  // Across the changed word: refused, and the menu for the passage before it goes.
+  expect(await selectQuote(frameOf(page), 1, QUOTE)).toBe(true);
+  await expect(menu).toHaveCount(0);
+  await page.locator('iframe.reader-frame').focus();
+  await page.keyboard.press('Enter');
+  await page.waitForTimeout(500);
+  await expect(menu).toHaveCount(0);
+});
+
 test('a scanned page says its text can’t be selected, and takes a typed quote with its page', async ({ page }) => {
   expect(await openInReader(page, 'packages/fixtures/pdfs/scanned-page.pdf')).toEqual({ pages: 2 });
   const bar = page.getByRole('status').filter({ hasText: 'This page is a picture, so text can’t be selected' });
@@ -605,4 +695,33 @@ test('a file opens fitted to the reading column’s width, and never past 100%',
   await page.reload();
   await readerReady(page);
   await expect(zoom.locator('.cap')).toHaveText('100%');
+});
+
+test('a page wider than the reading column fits it, below 50% when it must', async ({ page }) => {
+  await page.setViewportSize({ width: 700, height: 800 });
+  await openInReader(page, JOULE);
+  const fit = await frameOf(page).evaluate(() => {
+    const p = document.querySelector('.page[data-page="1"]') as HTMLElement;
+    return { left: p.getBoundingClientRect().left, right: p.getBoundingClientRect().right, frame: innerWidth };
+  });
+  expect(fit.left).toBeGreaterThanOrEqual(0);
+  expect(fit.right).toBeLessThanOrEqual(fit.frame);
+});
+
+test('going to a page short enough to leave the next one at the middle shows the page asked for', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 1400 });
+  await openInReader(page, JOULE);
+  const zoom = page.getByRole('group', { name: 'Zoom' });
+  while (await zoom.getByRole('button', { name: 'Zoom out' }).isEnabled())
+    await zoom.getByRole('button', { name: 'Zoom out' }).click();
+  const short = await frameOf(page).evaluate(
+    () => (document.querySelector('.page[data-page="2"]') as HTMLElement).offsetHeight < innerHeight / 2,
+  );
+  expect(short).toBe(true);
+  await page.getByLabel('Go to page').fill('pdf 2');
+  await page.getByLabel('Go to page').press('Enter');
+  await expect(frameOf(page).locator('.page[data-page="2"]')).toBeInViewport();
+  await page.getByLabel('Go to page').blur(); // while it's being typed in, the box keeps what was typed
+  await page.waitForTimeout(500);
+  await expect(page.getByLabel('Go to page')).toHaveValue('2');
 });

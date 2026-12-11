@@ -137,21 +137,37 @@ export function removeBlobRef(doc: Y.Doc, sourceId: ID, sha256: string) {
   }, USER);
 }
 
+// A file put in place of one that won't open takes its notes, which are found again in its text when it opens.
+export function replaceBlobRef(doc: Y.Doc, sourceId: ID, from: string, to: string) {
+  doc.transact(() => {
+    for (const n of notes(doc).values()) {
+      const ev = n.get('evidence') as Note['evidence'];
+      if (n.get('sourceId') === sourceId && ev?.blob === from)
+        setLeaves(n, { evidence: { ...ev, blob: to }, updatedAt: now() });
+    }
+    removeBlobRef(doc, sourceId, from);
+  }, USER);
+}
+
 // Confirms how a file's printed pages relate to its physical ones. A note whose page came from the old
 // numbering follows the new one; a page the student typed differently stays. Before a first confirm, notes
-// took the suggested numbering (`suggested`: the PDF's own page labels, or none), which they follow too.
-export function confirmPages(doc: Y.Doc, sourceId: ID, sha256: string, offset: number, suggested = 0) {
+// took the PDF's own label for their page (`labels`, by physical page), else the physical number, and follow
+// too when that was a number; labels can restart ("47" on one page, "1" on the next).
+export function confirmPages(doc: Y.Doc, sourceId: ID, sha256: string, offset: number, labels: string[] | null = null) {
   doc.transact(() => {
     const m = record(sources(doc), sourceId);
     const blobs = m.get('blobs') as Y.Map<unknown>;
     const ref = blobs.get(sha256) as BlobRef;
+    const old = (p: number) =>
+      ref.pageOffset !== undefined ? String(p + ref.pageOffset) : labels?.[p - 1]?.trim() || String(p);
+    const number = (v: string) => (/^-?\d+$/.test(v) ? Number(v) : Number.NaN);
     for (const n of notes(doc).values()) {
       const ev = n.get('evidence') as Note['evidence'];
       const page = ev?.selectors.find((x) => x.type === 'PageSelector');
       if (n.get('sourceId') !== sourceId || ev?.blob !== sha256 || page?.type !== 'PageSelector') continue;
       // "012" typed on a confirm followed the numbering as much as "12" did.
       const v = ev.locator?.label === 'page' ? ev.locator.value : '';
-      if (!/^-?\d+$/.test(v) || Number(v) !== page.page + (ref.pageOffset ?? suggested)) continue;
+      if (number(v) !== number(old(page.page))) continue;
       setLeaves(n, {
         evidence: { ...ev, locator: { label: 'page', value: String(page.page + offset) } },
         updatedAt: now(),

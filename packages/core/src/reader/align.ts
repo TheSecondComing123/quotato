@@ -9,9 +9,15 @@ export interface Alignment {
 
 // Past this share of a page changed, the texts are too far apart to map safely (re-anchoring's fuzzy bound too).
 export const MAX_EDITS = 0.15;
+// Past this many edits on one page the search's memory (about edits² cells) grows too large to run in the tab.
+export const EDIT_BUDGET = 2000;
+
+// What two passages must share to be the same quote: the extractors differ in spacing and line breaks, not words.
+const words = (s: string) => s.normalize('NFKC').replace(/[\s\u00AD]+/g, '');
 
 // Each page's live characters matched to stored ones by a shortest edit script (Myers), or null when a page differs
-// by more than MAX_EDITS or the page counts differ.
+// by more than MAX_EDITS (or EDIT_BUDGET) or the page counts differ. A range maps only onto the same words: one
+// across a changed word maps to null.
 export function align(live: string[], stored: string[]): Alignment | null {
   if (live.length !== stored.length) return null;
   const maps = new Map<number, { toStored: Bounds; toLive: Bounds }>();
@@ -19,7 +25,7 @@ export function align(live: string[], stored: string[]): Alignment | null {
     const a = live[i] as string;
     const b = stored[i] as string;
     if (a === b) continue;
-    const m = matches(a, b, Math.ceil(MAX_EDITS * Math.max(a.length, b.length)));
+    const m = matches(a, b, Math.min(EDIT_BUDGET, Math.ceil(MAX_EDITS * Math.max(a.length, b.length))));
     if (!m) return null;
     const back = new Int32Array(b.length).fill(-1);
     m.forEach((j, k) => {
@@ -32,7 +38,10 @@ export function align(live: string[], stored: string[]): Alignment | null {
     if (!b) return r;
     const start = b.start[r.start] as number;
     const end = b.end[r.end] as number;
-    return start < end ? { start, end } : null;
+    const [from, to] = f === 'toStored' ? [live, stored] : [stored, live];
+    const same =
+      words((from[page - 1] as string).slice(r.start, r.end)) === words((to[page - 1] as string).slice(start, end));
+    return start < end && same ? { start, end } : null;
   };
   return { toStored: via('toStored'), toLive: via('toLive') };
 }
@@ -81,7 +90,8 @@ export function matches(a: string, b: string, max: number): Int32Array | null {
   const n = a.length - head - tail;
   const m = b.length - head - tail;
   const same = (x: number, y: number) => a[x0 + x] === b[x0 + y];
-  // Myers' O(ND) search, each round's furthest x per diagonal kept for the walk back.
+  // Myers' O(ND) search. Round d's furthest x on diagonals -d - 1 to d + 1 is kept for the walk back, about max²
+  // cells in all.
   const off = max + 1;
   const v = new Int32Array(2 * max + 3);
   const trace: Int32Array[] = [];
@@ -98,23 +108,25 @@ export function matches(a: string, b: string, max: number): Int32Array | null {
       }
       v[off + k] = x;
       if (x >= n && y >= m) {
-        trace.push(v.slice());
-        walkBack(trace, off, n, m, (i, j) => {
+        trace.push(v.slice(off - d - 1, off + d + 2));
+        walkBack(trace, n, m, (i, j) => {
           out[x0 + i] = x0 + j;
         });
         return out;
       }
     }
-    trace.push(v.slice());
+    trace.push(v.slice(off - d - 1, off + d + 2));
   }
   return null;
 }
 
-function walkBack(trace: Int32Array[], off: number, n: number, m: number, match: (i: number, j: number) => void) {
+// Round d - 1's band starts at diagonal -d, so diagonal k is at index k + d.
+function walkBack(trace: Int32Array[], n: number, m: number, match: (i: number, j: number) => void) {
   let x = n;
   let y = m;
   for (let d = trace.length - 1; d > 0; d--) {
     const prev = trace[d - 1] as Int32Array;
+    const off = d;
     const k = x - y;
     const down = k === -d || (k !== d && (prev[off + k - 1] as number) < (prev[off + k + 1] as number));
     const pk = down ? k + 1 : k - 1;

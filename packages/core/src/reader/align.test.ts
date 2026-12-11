@@ -24,10 +24,18 @@ describe('align', () => {
     expect(kept[0]?.slice(word?.start, word?.end)).toBe('first');
   });
 
-  it('has no place for a passage only the other text has', () => {
+  it('maps a passage only onto the same words: none for words only one text has, or a word changed', () => {
     const a = align(['a page of words, then NEW and the rest of it'], ['a page of words, then and the rest of it']);
     expect(a?.toStored(1, { start: 22, end: 25 })).toBeNull();
-    expect(a?.toStored(1, { start: 17, end: 29 })).toEqual({ start: 17, end: 25 });
+    expect(a?.toStored(1, { start: 17, end: 29 })).toBeNull(); // "then NEW and" is not the stored "then and"
+    expect(a?.toStored(1, { start: 30, end: 44 })).toEqual({ start: 26, end: 40 });
+    const live = ['the water was safe to drink, the report said, and the town believed it'];
+    const kept = ['the water was fatal to drink, the report said, and the town believed it'];
+    const b = align(live, kept);
+    const at = (t: string, w: string) => ({ start: t.indexOf(w), end: t.indexOf(w) + w.length });
+    expect(b?.toStored(1, at(live[0] as string, 'was safe to'))).toBeNull();
+    expect(b?.toLive(1, at(kept[0] as string, 'was fatal to'))).toBeNull();
+    expect(b?.toStored(1, at(live[0] as string, 'the report said'))).toEqual(at(kept[0] as string, 'the report said'));
   });
 
   it('gives up on a page changed past 15%, or a different number of pages', () => {
@@ -72,6 +80,14 @@ describe('align', () => {
         });
         expect(same / chars.length).toBeGreaterThan(0.97);
       }
+  });
+
+  it('gives up quickly on a long page changed past its edit budget', () => {
+    const page = ((texts[0] as string[])[0] as string).repeat(40).slice(0, 100_000);
+    const live = page.replace(/e/g, 'é'); // over 10% of the characters, past the budget of 2,000
+    const t0 = performance.now();
+    expect(align([live], [page])).toBeNull();
+    expect(performance.now() - t0).toBeLessThan(2000);
   });
 
   it('aligns a 200-page document with a few changes per page quickly', () => {

@@ -498,10 +498,13 @@ it('a first confirm moves the notes that took the suggested numbering', () => {
         blob: sha,
       },
     });
-  // The PDF labels physical page 52 as 47; the student says it's 45.
+  // The PDF labels physical page 52 as 47 and restarts at 1 on page 53; the student says 52 is 45.
+  const labels = Array.from({ length: 60 }, (_, i) => (i + 1 <= 52 ? String(i + 1 - 5) : String(i + 1 - 52)));
   const labelled = note(52, '47');
-  const typed = note(53, '200');
-  confirmPages(doc, sourceId, sha, -7, -5);
+  const restarted = note(53, '1');
+  const typed = note(54, '200');
+  confirmPages(doc, sourceId, sha, -7, labels);
   expect(readNote(doc, labelled)?.evidence?.locator?.value).toBe('45');
+  expect(readNote(doc, restarted)?.evidence?.locator?.value).toBe('46');
   expect(readNote(doc, typed)?.evidence?.locator?.value).toBe('200');
 });

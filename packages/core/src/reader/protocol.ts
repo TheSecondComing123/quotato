@@ -44,7 +44,8 @@ export type AssetKind = 'cMapUrl' | 'standardFontDataUrl' | 'wasmUrl';
 export type FromReader =
   | { type: 'ready' }
   | { type: 'asset-req'; id: number; kind: AssetKind; filename: string }
-  | { type: 'pages'; pages: string[]; complete: boolean; labels: string[] | null } // labels: PDF.js page labels
+  // `missing`: the fonts' character maps, or a page's text, didn't load, so the text can't be trusted for capture.
+  | { type: 'pages'; pages: string[]; missing: 'fonts' | 'text' | null; labels: string[] | null } // labels: PDF.js page labels
   // In reading order; more than one range when the passage crosses a column break the content order interleaves.
   // `rect` bounds the selected text and `point` is where the mouse let go, both in the frame's viewport, so
   // the app places its menu without reaching into the frame. A keyboard selection has no point: Enter takes it.
@@ -119,11 +120,11 @@ export function parseFromReader(m: unknown): FromReader | null {
         m.pages.length >= 1 &&
         m.pages.length <= MAX_PAGES &&
         m.pages.every((p) => str(p, MAX_PAGE_TEXT)) &&
-        typeof m.complete === 'boolean'
+        (m.missing === null || m.missing === 'fonts' || m.missing === 'text')
         ? {
             type: 'pages',
             pages: m.pages as string[],
-            complete: m.complete,
+            missing: m.missing,
             // Optional: labels that don't fit are dropped, never the page text with them.
             labels:
               Array.isArray(m.labels) && m.labels.length === m.pages.length && m.labels.every((l) => str(l, 100))
