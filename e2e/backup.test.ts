@@ -270,7 +270,7 @@ test('a drag across a column break the content order interleaves takes the passa
   await page.mouse.move(to.x, to.y, { steps: 12 });
   await page.mouse.up();
   // The selection sent after the mouse comes up, not one from mid-drag.
-  await expect(page.getByRole('region', { name: 'Selected text' }).locator('blockquote')).toContainText('census sheet');
+  await expect(page.getByRole('menu', { name: 'Save the selected text' })).toBeVisible();
   const note = await saveSelection(page);
   expect(matchesQuote(note.quote, ACROSS.join(' ')), note.quote).toBe(true);
 

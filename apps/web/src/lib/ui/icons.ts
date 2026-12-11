@@ -7,7 +7,9 @@ import bookBookmark from '@phosphor-icons/core/assets/duotone/book-bookmark-duot
 import bookOpenText from '@phosphor-icons/core/assets/duotone/book-open-text-duotone.svg?raw';
 import books from '@phosphor-icons/core/assets/duotone/books-duotone.svg?raw';
 import caretDown from '@phosphor-icons/core/assets/duotone/caret-down-duotone.svg?raw';
+import caretLeft from '@phosphor-icons/core/assets/duotone/caret-left-duotone.svg?raw';
 import caretRight from '@phosphor-icons/core/assets/duotone/caret-right-duotone.svg?raw';
+import caretUp from '@phosphor-icons/core/assets/duotone/caret-up-duotone.svg?raw';
 import checkCircle from '@phosphor-icons/core/assets/duotone/check-circle-duotone.svg?raw';
 import check from '@phosphor-icons/core/assets/duotone/check-duotone.svg?raw';
 import copy from '@phosphor-icons/core/assets/duotone/copy-duotone.svg?raw';
@@ -39,6 +41,7 @@ import scales from '@phosphor-icons/core/assets/duotone/scales-duotone.svg?raw';
 import scroll from '@phosphor-icons/core/assets/duotone/scroll-duotone.svg?raw';
 import sidebarSimple from '@phosphor-icons/core/assets/duotone/sidebar-simple-duotone.svg?raw';
 import trash from '@phosphor-icons/core/assets/duotone/trash-duotone.svg?raw';
+import tray from '@phosphor-icons/core/assets/duotone/tray-duotone.svg?raw';
 import uploadSimple from '@phosphor-icons/core/assets/duotone/upload-simple-duotone.svg?raw';
 import warning from '@phosphor-icons/core/assets/duotone/warning-duotone.svg?raw';
 import x from '@phosphor-icons/core/assets/duotone/x-duotone.svg?raw';
@@ -70,6 +73,9 @@ const raw = {
   note,
   'book-bookmark': bookBookmark,
   'caret-down': caretDown,
+  'caret-left': caretLeft,
+  'caret-up': caretUp,
+  tray,
   'caret-right': caretRight,
   'sidebar-simple': sidebarSimple,
   printer,

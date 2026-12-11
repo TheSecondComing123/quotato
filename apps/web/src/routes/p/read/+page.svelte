@@ -1,58 +1,100 @@
 <script lang="ts">
-import type { BlobRef, ID, Note, Selector } from '@quotato/core/model/types';
+import type { BlobRef, ID, Note, Question, Selector } from '@quotato/core/model/types';
 import {
   addBlobRef,
   confirmPages,
   createNote,
+  filedUnder,
+  fileNote,
   listNotes,
+  listQuestions,
   moveNote,
   readQuestion,
   readSource,
+  setPrimaryQuestion,
+  tombstone,
+  unfileNote,
 } from '@quotato/core/model/ydoc';
 import { anchorOf, reanchor, selectorsAt } from '@quotato/core/reader/anchor';
 import { EXTRACTOR } from '@quotato/core/reader/canonical';
 import { checkSelection, type FromReader, type Highlight, type Tone } from '@quotato/core/reader/protocol';
 import { tick } from 'svelte';
-import PageBar from '#lib/PageBar.svelte';
 import { type Reader, startReader } from '#lib/reader.ts';
 import { useSession } from '#lib/session.ts';
+import { heading, meta } from '#lib/sourceRow.ts';
+import { sourceList } from '#lib/sources.svelte.ts';
 import { getBytes, getPageText, putPageText, sha256 } from '#lib/storage/files.ts';
 import { strings } from '#lib/strings.ts';
+import Button from '#lib/ui/Button.svelte';
+import Chip from '#lib/ui/Chip.svelte';
+import Dot from '#lib/ui/Dot.svelte';
+import Icon from '#lib/ui/Icon.svelte';
+import Menu from '#lib/ui/Menu.svelte';
+import { tooltip } from '#lib/ui/tooltip.ts';
 import { page } from '$app/state';
 
-// Throwaway PoC screen (PRD: UI is rebuilt in v1). R7: read an attached PDF and capture notes from it.
+// Read (ui-plan.md, Read): the sandboxed reader in a well, a toolbar above it and "On this page" beside it.
+// R7: a note is captured only from text that matches what was stored for the file.
 type Selection = Extract<FromReader, { type: 'selection' }>;
 const session = useSession();
+const list = sourceList(() => session);
 const projectId = session.projectId;
 const sourceId = page.url.searchParams.get('source') ?? '';
 // No file named: the source's first one.
 const sha = page.url.searchParams.get('file') ?? Object.keys(readSource(session.doc, sourceId)?.blobs ?? {})[0] ?? '';
 
 let host: HTMLElement | undefined = $state();
-let reader: Reader | undefined;
+let reader: Reader | undefined = $state();
 let pages: string[] | undefined = $state(); // stored canonical text, once the live text matched it
 let off: keyof typeof strings.captureOff | undefined = $state();
 let problem = $state('');
-let pending: Selection | undefined = $state();
-let printed = $state('');
-let captureEl: HTMLElement | undefined = $state();
-let changing = $state(false);
 let moved = new Map<ID, Selector[]>(); // re-anchored this open, for a tab that can't write them
 let lost = $state<{ quote: string; page: string | undefined }[]>([]); // this file's notes that re-anchoring couldn't find
-let labels: string[] | null = null; // the PDF's own page labels, when it has them // correcting a page numbering already confirmed
+let labels: string[] | null = $state(null); // the PDF's own page labels, when it has them
 let received = false; // one page-text result per open, claimed before any await
+let total = $state(0);
+
+let view = $state(1); // the physical page in the middle of the view
+let pageField = $state('');
+let editingPage = false;
+// Zoom as the student sees it; 100% is the reader's 1.25 CSS pixels a PDF point.
+const ZOOMS = [50, 75, 90, 100, 110, 125, 150, 200];
+let zoom = $state(100);
+let white = $state(localStorage.getItem('quotato.pageColours') === 'white');
+
+let pen: ID | 'ask' = $state('ask');
+let pending: Selection | undefined = $state(); // the selection as the reader last sent it, checked
+let menu: { s: Selection; x: number; y: number; below: boolean } | undefined = $state();
+let menuEl: HTMLElement | undefined = $state();
+let active: ID | undefined = $state(); // the note whose card is current
+let saved: { id: ID; label: string } | undefined = $state(); // a pen save, undoable for 6 s
+let savedTimer: ReturnType<typeof setTimeout> | undefined;
+let changing = $state(false);
+let typedPage = $state('');
+let typedProblem = $state('');
+let panelEl: HTMLElement | undefined = $state();
 
 const ref = $derived(
   session.version >= 0 ? (readSource(session.doc, sourceId)?.blobs[sha] as BlobRef | undefined) : undefined,
 );
+const source = $derived(session.version >= 0 ? readSource(session.doc, sourceId) : undefined);
+// Questions in colour slots 1 to 3 have a pen (ui-plan.md, Highlighter palette).
+const pens = $derived<Question[]>(
+  session.version >= 0
+    ? listQuestions(session.doc)
+        .filter((q) => q.colour <= 3)
+        .sort((a, b) => a.colour - b.colour)
+    : [],
+);
+const questionLabel = (q: Question) => `Q${q.colour}`;
 
 const hashOf = (p: string[]) => sha256(new TextEncoder().encode(JSON.stringify(p)).buffer as ArrayBuffer);
 
-// On every open the live text is hashed against the stored text (decision 0004). No match, no capture:
-// the PoC has no alignment map.
+// On every open the live text is hashed against the stored text (decision 0004). No match, no capture.
 // A read-only tab still checks the text, so saved highlights draw; `off` only stops new notes.
 async function onPages(live: string[], complete: boolean, pageLabels: string[] | null) {
   labels = pageLabels;
+  total = live.length;
   if (received) return;
   received = true;
   if (!complete) {
@@ -107,47 +149,153 @@ function relocate(live: string[]) {
     });
 }
 
+// Where a note of this file sits now: its page and first offset, or nothing when it isn't drawn.
+function placeOf(n: Note) {
+  const selectors = moved.get(n.id) ?? n.evidence?.selectors ?? [];
+  const pageSel = selectors.find((x) => x.type === 'PageSelector');
+  if (n.evidence?.blob !== sha || pageSel?.type !== 'PageSelector' || pageSel.extractor !== EXTRACTOR) return;
+  const starts = selectors.flatMap((x) => (x.type === 'TextPositionSelector' ? [x.start] : []));
+  return { page: pageSel.page, start: Math.min(...starts), selectors };
+}
+
+const toneOf = (n: Note): Tone => {
+  const colour = n.primaryQuestionId && readQuestion(session.doc, n.primaryQuestionId)?.colour;
+  return colour && colour <= 3 ? `q${colour as 1 | 2 | 3}` : 'unsorted';
+};
+
+const placed = $derived(
+  session.version >= 0 && pages
+    ? listNotes(session.doc, sourceId).flatMap((n) => {
+        const at = placeOf(n);
+        return at ? [{ note: n, ...at }] : [];
+      })
+    : [],
+);
+const inFile = $derived([...placed].sort((a, b) => a.page - b.page || a.start - b.start));
+const onPage = $derived(inFile.filter((p) => p.page === view));
+
+$effect(() => {
+  if (!reader) return;
+  const drawn: Highlight[] = placed.flatMap(({ note, page, selectors }) => {
+    const tone = toneOf(note);
+    // One position per range: a passage across a column break has several.
+    return selectors.flatMap((x) =>
+      x.type === 'TextPositionSelector'
+        ? [{ id: note.id, tone, page, start: x.start, end: x.end, ...(note.id === active && { active: true }) }]
+        : [],
+    );
+  });
+  reader.draw(drawn);
+});
+
+// The printed page for a physical one: the confirmed numbering, else the PDF's own label, else the number.
+const offset = $derived(ref?.pageOffset);
+const printedOf = (p: number) => (offset !== undefined ? String(p + offset) : labels?.[p - 1]?.trim() || String(p));
+// The numbering a note took before any confirm: the PDF's label when it's a number.
+const suggestedOffset = (p: number) => {
+  const label = labels?.[p - 1]?.trim() ?? '';
+  return /^-?\d+$/.test(label) && Number.isSafeInteger(Number(label)) ? Number(label) - p : 0;
+};
+
+$effect(() => {
+  if (!editingPage) pageField = printedOf(view);
+});
+
+// "47" is printed page 47; "pdf 52", or a number past the last printed page, is the physical page.
+function gotoTyped() {
+  const t = pageField.trim().toLowerCase();
+  const pdf = /^pdf\s*(\d+)$/.exec(t);
+  let n: number | undefined;
+  if (pdf) n = Number(pdf[1]);
+  else if (/^\d+$/.test(t)) {
+    const v = Number(t);
+    const byLabel = labels?.findIndex((l) => l.trim() === t);
+    if (offset !== undefined && v - offset >= 1 && v - offset <= total) n = v - offset;
+    else if (offset === undefined && byLabel !== undefined && byLabel >= 0) n = byLabel + 1;
+    else n = v;
+  } else {
+    const byLabel = labels?.findIndex((l) => l.trim().toLowerCase() === t);
+    if (byLabel !== undefined && byLabel >= 0) n = byLabel + 1;
+  }
+  if (n !== undefined && n >= 1 && n <= total) reader?.goto(n);
+  pageField = printedOf(n && n <= total ? n : view);
+}
+
+function step(by: number) {
+  const n = Math.min(Math.max(view + by, 1), total);
+  if (n !== view) reader?.goto(n);
+}
+
+function zoomBy(dir: number) {
+  const i = ZOOMS.indexOf(zoom) + dir;
+  const z = ZOOMS[i];
+  if (z === undefined) return;
+  zoom = z;
+  reader?.zoom((z / 100) * 1.25);
+}
+
+function setWhite(w: boolean) {
+  white = w;
+  localStorage.setItem('quotato.pageColours', w ? 'white' : 'match');
+}
+
+// Pages follow the app's theme (UI plan, Dark pages); the theme is `data-theme` on <html>.
+$effect(() => {
+  if (!reader) return;
+  const r = reader;
+  const w = white;
+  const send = () => r.look(document.documentElement.dataset.theme === 'dark', w);
+  send();
+  const watch = new MutationObserver(send);
+  watch.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+  return () => watch.disconnect();
+});
+
+const canSave = $derived(session.mode === 'writer' && !!pages && !off);
+
 function onSelection(s: Selection) {
   if (!pages || off) return;
   // R7: the quote and its context must be exactly the stored text at those offsets.
   if (!checkSelection(s, pages)) return;
-  // The same selection delivered again keeps the draft, and any printed page already typed.
-  if (pending && pending.page === s.page && JSON.stringify(pending.ranges) === JSON.stringify(s.ranges)) return;
   pending = s;
-  // Until the numbering is confirmed, the suggestion is the PDF's printed label for the page ("xii" too).
-  const label = labels?.[s.page - 1]?.trim();
-  printed = ref?.pageOffset === undefined && label ? label : String(s.page + (ref?.pageOffset ?? 0));
+  // A keyboard selection waits for Enter; a double-clicked word is often a lookup.
+  if (!s.point || s.word) return;
+  if (pen !== 'ask' && canSave) save(s, pen, true);
+  else openMenu(s);
 }
 
-const highlights = (notes: Note[]): Highlight[] =>
-  notes.flatMap((n) => {
-    const ev = n.evidence;
-    const selectors = moved.get(n.id) ?? ev?.selectors ?? [];
-    const pageSel = selectors.find((x) => x.type === 'PageSelector');
-    if (ev?.blob !== sha || pageSel?.type !== 'PageSelector' || pageSel.extractor !== EXTRACTOR) return [];
-    const colour = n.primaryQuestionId && readQuestion(session.doc, n.primaryQuestionId)?.colour;
-    const tone: Tone = colour && colour <= 3 ? `q${colour as 1 | 2 | 3}` : 'unsorted';
-    // One position per range: a passage across a column break has several.
-    return selectors.flatMap((x) =>
-      x.type === 'TextPositionSelector' ? [{ id: n.id, tone, page: pageSel.page, start: x.start, end: x.end }] : [],
-    );
-  });
+// Above the selection, centred on where the mouse let go, below it only when there's no room above. Kept
+// in the frame: a keyboard selection can run past its edges.
+function openMenu(s: Selection) {
+  const frame = reader?.frame.getBoundingClientRect();
+  if (!frame) return;
+  const clamp = (v: number, lo: number, hi: number) => Math.min(Math.max(v, lo), hi);
+  const x = clamp(frame.left + (s.point?.x ?? s.rect.x + s.rect.w / 2), frame.left + 160, frame.right - 160);
+  const below = s.rect.y < 56;
+  const y = below
+    ? clamp(frame.top + s.rect.y + s.rect.h + 8, frame.top + 8, frame.bottom - 48)
+    : clamp(frame.top + s.rect.y - 8, frame.top + 48, frame.bottom - 8);
+  menu = { s, x, y, below };
+}
 
-$effect(() => {
-  if (session.version >= 0 && pages && reader) reader.draw(highlights(listNotes(session.doc, sourceId)));
-});
+function closeMenu() {
+  menu = undefined;
+}
 
-function save() {
-  const s = pending;
+// After the menu leaves: the reader gets focus back, its selection collapsed to the end.
+function backToReader() {
+  closeMenu();
+  tick().then(() => reader?.focus());
+}
+
+function save(s: Selection, questionId: ID | undefined, fromPen = false) {
   const current = ref;
-  if (!s || !current || !pages || off) return;
-  const value = printed.trim() || String(s.page);
+  if (!current || !pages || !canSave) return;
+  // Until the numbering is confirmed, a note takes the PDF's label for its page ("xii" too).
+  const value = printedOf(s.page);
+  let id = '';
   session.write((doc) => {
-    // The printed page is confirmed once per file, and again on a correction; later notes add the stored offset.
-    // Only a number confirms the numbering; "xii", or one too long to add exactly, is kept as typed.
-    const offset = /^-?\d+$/.test(value) && Number.isSafeInteger(Number(value)) ? Number(value) - s.page : undefined;
-    if (offset !== undefined && offset !== current.pageOffset) confirmPages(doc, sourceId, sha, offset);
-    createNote(doc, {
+    id = createNote(doc, {
       sourceId,
       evidence: {
         quote: s.exact,
@@ -156,16 +304,93 @@ function save() {
           ...s.ranges.map((r) => ({ type: 'TextPositionSelector' as const, start: r.start, end: r.end })),
           { type: 'TextQuoteSelector', exact: s.exact, prefix: s.prefix, suffix: s.suffix },
         ],
-        // A number is stored as one ("012" as "12"), so a later change of numbering finds it.
-        locator: { label: 'page', value: offset === undefined ? value : String(Number(value)) },
+        locator: { label: 'page', value },
         blob: sha,
       },
     });
+    if (questionId) fileNote(doc, id, questionId);
   });
   pending = undefined;
+  active = id;
+  if (fromPen) {
+    const q = pens.find((p) => p.id === questionId);
+    clearTimeout(savedTimer);
+    saved = { id, label: q ? questionLabel(q) : strings.unsorted };
+    savedTimer = setTimeout(() => (saved = undefined), 6000);
+  }
+  backToReader();
+}
+
+function undo(id: ID) {
+  session.write((doc) => tombstone(doc, 'note', id));
+  saved = undefined;
+  if (active === id) active = undefined;
+}
+
+// Filed under that question only, or under none for Unsorted.
+function moveTo(n: Note, questionId: ID | undefined) {
+  session.write((doc) => {
+    if (questionId) {
+      fileNote(doc, n.id, questionId);
+      setPrimaryQuestion(doc, n.id, questionId);
+    }
+    for (const q of filedUnder(doc, n)) if (q !== questionId) unfileNote(doc, n.id, q);
+  });
+}
+
+const locatorOf = (n: Note) => (n.evidence?.locator ? { label: 'page', value: n.evidence.locator.value } : undefined);
+
+function onKey(key: string) {
+  if (key === 'Enter') {
+    if (!pending) return;
+    if (pen !== 'ask' && canSave) return save(pending, pen, true);
+    openMenu(pending);
+    tick().then(() => menuEl?.querySelector<HTMLElement>('button')?.focus());
+  } else if (key === 'Escape') {
+    if (menu) backToReader();
+    else pen = 'ask';
+  } else {
+    const q = pens.find((p) => p.colour === Number(key));
+    if (!q) return;
+    if (menu) save(menu.s, q.id);
+    else pen = q.id;
+  }
+}
+
+function showNote(n: Note, p: number) {
+  active = n.id;
+  reader?.goto(p, n.id);
+}
+
+// The previous or next highlight in the file from the current one, or from the page in view.
+function stepHighlight(dir: number) {
+  const i = inFile.findIndex((p) => p.note.id === active);
+  const from =
+    i >= 0 ? i : dir > 0 ? inFile.findIndex((p) => p.page > view) - 1 : inFile.findIndex((p) => p.page >= view);
+  const to = inFile[i >= 0 ? i + dir : dir > 0 ? from + 1 : (from < 0 ? inFile.length : from) - 1];
+  if (to) showNote(to.note, to.page);
+}
+
+// The first capture in a file asks once whether its page numbering is right (ui-plan.md, Capture).
+const asking = $derived(
+  offset === undefined && canSave
+    ? [...placed].sort((a, b) => (a.note.createdAt < b.note.createdAt ? 1 : -1))[0]
+    : undefined,
+);
+
+function confirmNumbering(physical: number, printed: number) {
+  session.write((doc) => confirmPages(doc, sourceId, sha, printed - physical, suggestedOffset(physical)));
   changing = false;
-  // After the capture controls leave the page: Firefox drops focus with the element that held it.
-  tick().then(() => reader?.focus());
+}
+
+function confirmTyped(physical: number) {
+  const t = typedPage.trim();
+  if (!/^\d+$/.test(t) || !Number.isSafeInteger(Number(t))) {
+    typedProblem = strings.confirmWholeNumber;
+    return;
+  }
+  typedProblem = '';
+  confirmNumbering(physical, Number(t));
 }
 
 // Taking the project over from another tab: start over, so the text check runs as the writer.
@@ -178,6 +403,16 @@ $effect(() => {
 // Apart from the reader below, so losing the lock to another tab turns capture off without reloading the file.
 $effect(() => {
   if (session.mode === 'reader') off = 'readOnly';
+});
+
+// The menu closes on a click anywhere outside it; one inside the frame comes as `clear` from the reader.
+$effect(() => {
+  if (!menu) return;
+  const outside = (e: PointerEvent) => {
+    if (!menuEl?.contains(e.target as Node)) closeMenu();
+  };
+  addEventListener('pointerdown', outside);
+  return () => removeEventListener('pointerdown', outside);
 });
 
 $effect(() => {
@@ -198,9 +433,18 @@ $effect(() => {
     const r = await startReader(el, {
       pages: (live, complete, labels) => void onPages(live, complete, labels).catch(fail),
       selection: onSelection,
-      // Enter in the reader opens the capture controls: the page field when it's asked, else Save.
-      key: () =>
-        tick().then(() => captureEl?.querySelector<HTMLElement>('input, button:not([type="button"])')?.focus()),
+      clear: () => {
+        pending = undefined;
+        closeMenu();
+      },
+      view: (p) => (view = p),
+      highlight: (id) => {
+        active = id;
+        tick().then(() =>
+          panelEl?.querySelector(`[data-note="${CSS.escape(id)}"]`)?.scrollIntoView({ block: 'nearest' }),
+        );
+      },
+      key: onKey,
       error: (m) => (problem = m),
     });
     if (stopped) return r.destroy();
@@ -213,47 +457,298 @@ $effect(() => {
     delete (window as unknown as { quotato: { state?: unknown } }).quotato.state;
   };
 });
+
+// The board's line under the title: who, what kind, when, and the file.
+const byline = $derived(source ? [meta(source), ref?.name].filter(Boolean).join(' · ') : '');
 </script>
 
-<PageBar title={ref?.name ?? strings.pickFile} />
-<div class="read">
-  {#if problem}<p role="alert">{problem}</p>{/if}
-  {#if off}<p role="status">{strings.captureOff[off]}</p>{/if}
-  {#if lost.length}
-    <div role="status">
-      <p>{strings.notesLost(lost.length)}</p>
-      <ul>
-        {#each lost as { quote, page }}
-          <li>{page ? `p. ${page}: ` : ''}{quote.length > 140 ? `${quote.slice(0, 140)}…` : quote}</li>
-        {/each}
-      </ul>
+<div class="rd">
+  <div class="tb">
+    <a class="q-btn q-btn--ghost q-btn--icon" href={`/p/sources/?id=${projectId}`} aria-label={strings.backToSources} {@attach tooltip(strings.backToSources)}>
+      <Icon name="caret-left" />
+    </a>
+    <div class="tb-title">
+      <h1>{source ? heading(source) : strings.pickFile}</h1>
+      {#if byline}<span>{byline}</span>{/if}
     </div>
-  {/if}
-
-  <section class="capture" aria-label={strings.selected} bind:this={captureEl}>
-    {#if pending}
-      <blockquote>{pending.exact}</blockquote>
-      <form
-        onsubmit={(e) => {
-          e.preventDefault();
-          save();
-        }}
-      >
-      {#if ref?.pageOffset === undefined || changing}
-        <label>{strings.printedPage} <input size="6" bind:value={printed} /></label>
-        <small>{strings.printedPageHelp}</small>
-      {:else}
-        <p>{strings.page} {printed} <button type="button" onclick={() => (changing = true)}>{strings.changePage}</button></p>
-      {/if}
-      <button disabled={session.mode !== 'writer' || !pages || !!off}>{strings.saveNote}</button>
-      </form>
+    {#if total}
+      <div class="pg" role="group" aria-label={strings.pageGroup}>
+        <Button variant="ghost" icon="caret-up" label={strings.previousPage} disabled={view <= 1} onclick={() => step(-1)} />
+        <span class="cap">p.</span>
+        <input
+          aria-label={strings.pageField}
+          bind:value={pageField}
+          onfocus={() => (editingPage = true)}
+          onblur={() => {
+            editingPage = false;
+            pageField = printedOf(view);
+          }}
+          onkeydown={(e) => {
+            if (e.key === 'Enter') {
+              e.preventDefault();
+              gotoTyped();
+              (e.currentTarget as HTMLInputElement).select();
+            }
+          }}
+        />
+        <span class="cap">{strings.pdfPageOf(view, total)}</span>
+        <Button variant="ghost" icon="caret-down" label={strings.nextPage} disabled={view >= total} onclick={() => step(1)} />
+      </div>
+      <div class="zoom" role="group" aria-label={strings.zoomGroup}>
+        <Button variant="ghost" icon="minus" label={strings.zoomOut} disabled={zoom === ZOOMS[0]} onclick={() => zoomBy(-1)} />
+        <span class="cap" aria-live="polite">{zoom}%</span>
+        <Button variant="ghost" icon="plus" label={strings.zoomIn} disabled={zoom === ZOOMS.at(-1)} onclick={() => zoomBy(1)} />
+      </div>
     {/if}
-  </section>
+    <span class="cap into"><Icon name="highlighter" />{strings.highlightInto}</span>
+    <div class="q-seg pens" role="group" aria-label={strings.highlightInto}>
+      <button type="button" aria-pressed={pen === 'ask'} title={strings.pickEachTimeTip} onclick={() => (pen = 'ask')}>
+        {strings.pickEachTime}
+      </button>
+      {#each pens as q (q.id)}
+        <button
+          type="button"
+          aria-pressed={pen === q.id}
+          title={strings.penTip(questionLabel(q), q.colour)}
+          onclick={() => (pen = q.id)}
+        >
+          <Dot colour={q.colour} />{questionLabel(q)}
+        </button>
+      {/each}
+    </div>
+    <Menu
+      label={strings.pageColours}
+      align="end"
+      items={[
+        { label: strings.pagesMatchTheme, ...(!white && { icon: 'check' as const }), onselect: () => setWhite(false) },
+        { label: strings.pagesWhite, ...(white && { icon: 'check' as const }), onselect: () => setWhite(true) },
+      ]}
+    >
+      {#snippet trigger(props)}
+        <Button {...props} variant="ghost" icon="dots-three" label={strings.pageColours} />
+      {/snippet}
+    </Menu>
+  </div>
 
-  {#if ref}<div class="reader-host" bind:this={host}></div>{/if}
+  <div class="body">
+    <div class="well">
+      {#if problem}<p class="banner" role="alert">{problem}</p>{/if}
+      {#if off}<p class="banner" role="status">{strings.captureOff[off]}</p>{/if}
+      {#if ref}<div class="reader-host" bind:this={host}></div>{/if}
+    </div>
+
+    <aside class="side" aria-label={strings.onThisPage} bind:this={panelEl}>
+      <div class="side-head">
+        <h2>{strings.onThisPage}</h2>
+        <Button variant="ghost" icon="caret-up" label={strings.previousHighlight} disabled={!inFile.length} onclick={() => stepHighlight(-1)} />
+        <Button variant="ghost" icon="caret-down" label={strings.nextHighlight} disabled={!inFile.length} onclick={() => stepHighlight(1)} />
+      </div>
+      {#if onPage.length}
+        <div class="counts">
+          {#each pens as q (q.id)}
+            <Chip colour={q.colour}>{questionLabel(q)} · {onPage.filter((p) => p.note.primaryQuestionId === q.id).length}</Chip>
+          {/each}
+          <Chip>{strings.unsorted} · {onPage.filter((p) => toneOf(p.note) === 'unsorted').length}</Chip>
+        </div>
+      {/if}
+      <div class="side-list">
+        {#if lost.length}
+          <div class="confirm" role="status">
+            <b>{strings.notesLost(lost.length)}</b>
+            <ul>
+              {#each lost as { quote, page }}
+                <li>{page ? `p. ${page}: ` : ''}{quote.length > 140 ? `${quote.slice(0, 140)}…` : quote}</li>
+              {/each}
+            </ul>
+          </div>
+        {/if}
+        {#if asking}
+          {@const p = asking.page}
+          {@const suggestion = printedOf(p)}
+          {@const labelled = !!labels?.[p - 1]?.trim()}
+          <div class="confirm">
+            <b>{strings.confirmPage(suggestion)}</b>
+            <span class="cap">{labelled ? strings.confirmPageLabelled(p, suggestion) : strings.confirmPagePlain}</span>
+            {#if changing}
+              <form
+                class="row"
+                onsubmit={(e) => {
+                  e.preventDefault();
+                  confirmTyped(p);
+                }}
+              >
+                <!-- svelte-ignore a11y_autofocus -->
+                <input class="typed" aria-label={strings.printedPage} bind:value={typedPage} autofocus />
+                <Button size="sm" variant="secondary" type="submit">{strings.confirm}</Button>
+              </form>
+              {#if typedProblem}<span class="cap" role="alert">{typedProblem}</span>{/if}
+            {:else}
+              <div class="row">
+                {#if /^\d+$/.test(suggestion)}
+                  <Button size="sm" variant="secondary" onclick={() => confirmNumbering(p, Number(suggestion))}>
+                    {strings.yesPage(suggestion)}
+                  </Button>
+                {/if}
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  onclick={() => {
+                    typedPage = /^\d+$/.test(suggestion) ? suggestion : '';
+                    changing = true;
+                  }}>{strings.changePage}</Button
+                >
+              </div>
+            {/if}
+          </div>
+        {/if}
+        {#each onPage as { note: n, page: p } (n.id)}
+          {@const q = n.primaryQuestionId ? readQuestion(session.doc, n.primaryQuestionId) : undefined}
+          <article class="hcard" data-note={n.id} aria-current={active === n.id}>
+            <div class="top">
+              <Chip colour={q?.colour}>{q ? `Q${q.colour}` : strings.unsorted}</Chip>
+              <span class="cap grow">{q?.text ?? ''}</span>
+              {#if saved?.id === n.id}
+                <span class="cap" role="status">{strings.savedTo(saved.label)}</span>
+                <Button size="sm" variant="ghost" onclick={() => undo(n.id)}>{strings.undo}</Button>
+              {/if}
+              <Menu
+                label={strings.noteActions}
+                align="end"
+                items={[
+                  ...[undefined, ...pens].map((t) => ({
+                    label: strings.moveTo(t ? `${questionLabel(t)}: ${t.text}` : strings.unsorted),
+                    disabled: !canSave || (t ? filedUnder(session.doc, n).length === 1 && n.primaryQuestionId === t.id : !filedUnder(session.doc, n).length),
+                    onselect: () => moveTo(n, t?.id),
+                  })),
+                  'separator' as const,
+                  {
+                    label: strings.copyWithCitation,
+                    icon: 'copy' as const,
+                    onselect: () => list.copyNote(sourceId, n.id, n.evidence?.quote ?? '', locatorOf(n)),
+                  },
+                  { label: strings.deleteNote, icon: 'trash' as const, disabled: !canSave, onselect: () => undo(n.id) },
+                ]}
+              >
+                {#snippet trigger(props)}
+                  <Button {...props} size="sm" variant="ghost" icon="dots-three" label={strings.noteActions} />
+                {/snippet}
+              </Menu>
+            </div>
+            <button type="button" class="quote" title={strings.showOnPage} onclick={() => showNote(n, p)}>
+              “{n.evidence?.quote}”
+            </button>
+            {#if n.thinking?.text}<p class="think">{n.thinking.text}</p>{/if}
+          </article>
+        {:else}
+          {#if pages}<p class="cap empty">{strings.noneOnPage}</p>{/if}
+        {/each}
+      </div>
+      {#if inFile.length > onPage.length}
+        <div class="side-foot">
+          <span class="cap">{strings.moreInFile(inFile.length - onPage.length)}</span>
+          <a class="q-btn q-btn--ghost q-btn--sm" href={`/p/notes/?id=${projectId}`}>{strings.showAll}</a>
+        </div>
+      {/if}
+    </aside>
+  </div>
 </div>
 
+{#if menu}
+  <div
+    class="q-selmenu selmenu"
+    class:below={menu.below}
+    role="menu"
+    aria-label={strings.saveSelection}
+    tabindex="-1"
+    style:left="{menu.x}px"
+    style:top="{menu.y}px"
+    bind:this={menuEl}
+    onkeydown={(e) => {
+      const all = [...(menuEl?.querySelectorAll<HTMLElement>('button:not([disabled])') ?? [])];
+      const i = all.indexOf(document.activeElement as HTMLElement);
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        backToReader();
+      } else if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+        e.preventDefault();
+        all[(i + (e.key === 'ArrowRight' ? 1 : -1) + all.length) % all.length]?.focus();
+      } else if (['1', '2', '3'].includes(e.key)) onKey(e.key);
+    }}
+  >
+    <button type="button" role="menuitem" disabled={!canSave} onclick={() => menu && save(menu.s, undefined)}>
+      <Icon name="tray" />{strings.unsorted}
+    </button>
+    {#if pens.length}<span class="q-selmenu__sep"></span>{/if}
+    {#each pens as q (q.id)}
+      <button
+        type="button"
+        role="menuitem"
+        title={strings.saveUnder(questionLabel(q), q.colour)}
+        disabled={!canSave}
+        onclick={() => menu && save(menu.s, q.id)}
+      >
+        <Chip colour={q.colour}>{questionLabel(q)}</Chip>
+      </button>
+    {/each}
+    <span class="q-selmenu__sep"></span>
+    <button
+      type="button"
+      role="menuitem"
+      onclick={() => {
+        if (!menu) return;
+        list.copyNote(sourceId, 'selection', menu.s.exact, { label: 'page', value: printedOf(menu.s.page) });
+        backToReader();
+      }}
+    >
+      <Icon name="copy" />{strings.copy}
+    </button>
+  </div>
+{/if}
+
 <style>
-  .read { display: grid; gap: var(--space-2); }
-  .reader-host :global(.reader-frame) { width: 100%; height: 75vh; border: 1px solid var(--separator); }
+  .rd { flex: 1; display: flex; flex-direction: column; min-height: 0; }
+  .tb { display: flex; align-items: center; gap: var(--space-3); height: 56px; padding: 0 var(--space-3) 0 var(--space-4); border-bottom: 1px solid var(--separator); flex: none; }
+  .tb-title { flex: 1; min-width: 0; }
+  .tb-title h1 { margin: 0; font: var(--text-headline); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .tb-title span { display: block; font: var(--text-caption); color: var(--ink-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .cap { font: var(--text-caption); color: var(--ink-2); }
+  .pg { display: flex; align-items: center; gap: 2px; height: 32px; padding: 0 var(--space-1); border-radius: var(--radius-sm); box-shadow: inset 0 0 0 1px var(--separator); }
+  .pg input { all: unset; width: 40px; height: 24px; text-align: center; border-radius: var(--radius-xs); background: var(--field); box-shadow: inset 0 0 0 1px var(--border-control); font: var(--text-label); }
+  .pg input:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
+  .pg .cap { padding: 0 2px; white-space: nowrap; }
+  .zoom { display: flex; align-items: center; gap: 2px; }
+  .zoom .cap { width: 44px; text-align: center; }
+  .into { display: inline-flex; align-items: center; gap: var(--space-1); white-space: nowrap; }
+  .pens :global(.q-dot) { width: 8px; height: 8px; }
+  .body { flex: 1; display: flex; min-height: 0; }
+  .well { flex: 1; min-width: 0; display: flex; flex-direction: column; background: var(--surface-sunken); border-bottom-left-radius: var(--radius-md); overflow: hidden; }
+  .banner { margin: 0; padding: var(--space-2) var(--space-4); font: var(--text-body); background: var(--finding-bg); color: var(--finding); border-bottom: 1px solid var(--separator); }
+  .reader-host { flex: 1; min-height: 0; }
+  .reader-host :global(.reader-frame) { display: block; width: 100%; height: 100%; border: 0; background: transparent; color-scheme: normal; }
+  .side { flex: none; width: 320px; border-left: 1px solid var(--separator); display: flex; flex-direction: column; min-height: 0; }
+  .side-head { display: flex; align-items: center; gap: var(--space-2); padding: var(--space-3) var(--space-4) var(--space-2); }
+  .side-head h2 { margin: 0; flex: 1; font: var(--text-headline); }
+  .counts { display: flex; gap: 6px; padding: 0 var(--space-4) var(--space-3); flex-wrap: wrap; }
+  .side-list { flex: 1; overflow-y: auto; padding: 0 var(--space-3) var(--space-3); display: flex; flex-direction: column; gap: var(--space-2); }
+  .empty { margin: 0; padding: 0 var(--space-1); }
+  .hcard { background: var(--surface); border-radius: var(--radius-md); box-shadow: var(--ring); padding: var(--space-3); display: grid; gap: var(--space-2); }
+  .hcard[aria-current='true'] { box-shadow: 0 0 0 2px var(--primary); }
+  .hcard .top { display: flex; align-items: center; gap: var(--space-2); min-height: 28px; }
+  .grow { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .quote { all: unset; cursor: pointer; font: var(--text-quote-compact); text-wrap: pretty; color: var(--ink-1); }
+  .quote:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: var(--radius-xs); }
+  .think { margin: 0; font: var(--text-body); color: var(--ink-1); }
+  .confirm { background: var(--surface-sunken); border-radius: var(--radius-md); padding: var(--space-3); display: grid; gap: var(--space-2); }
+  .confirm b { font: var(--text-label); }
+  .confirm ul { margin: 0; padding-left: var(--space-4); font: var(--text-caption); color: var(--ink-2); }
+  .confirm .row { display: flex; gap: var(--space-2); align-items: center; }
+  .typed { all: unset; width: 56px; height: 28px; padding: 0 var(--space-2); border-radius: var(--radius-xs); background: var(--field); box-shadow: inset 0 0 0 1px var(--border-control); font: var(--text-label); }
+  .typed:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
+  .side-foot { border-top: 1px solid var(--separator); padding: var(--space-2) var(--space-4); display: flex; align-items: center; gap: var(--space-2); }
+  .side-foot .cap { flex: 1; }
+  .selmenu { position: fixed; z-index: 10; transform: translate(-50%, -100%); animation: menu-in var(--dur-menu) var(--ease-out); }
+  .selmenu.below { transform: translate(-50%, 0); }
+  .selmenu :global(.q-chip) { height: 22px; }
+  @keyframes menu-in { from { opacity: 0; } }
+  @media (prefers-reduced-motion: reduce) { .selmenu { animation: none; } }
 </style>

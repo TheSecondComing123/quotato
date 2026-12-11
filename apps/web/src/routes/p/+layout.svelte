@@ -225,7 +225,7 @@ const here = (route: string, q?: string) =>
     </nav>
   {/if}
 
-  <main class="q-content">
+  <main class={['q-content', page.route.id === '/p/read' && 'q-content--fill']}>
     {#if quota.exceeded}<p role="alert">{strings.quotaExceeded}</p>{/if}
     {#if !session || session.mode === 'loading'}
       <p class="loading">{strings.loading}</p>

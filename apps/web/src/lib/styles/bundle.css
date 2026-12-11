@@ -137,6 +137,9 @@
 }
 .q-content > * { grid-column: 2; }
 .q-content > .q-topbar { grid-column: 1 / -1; }
+/* A screen that is one working surface (Read): edge to edge, exactly the window's height. */
+.q-content--fill { display: flex; flex-direction: column; height: calc(100dvh - 2 * var(--space-2)); padding-bottom: 0; overflow: hidden; }
+.q-content--fill > * { flex: none; }
 
 /* Top bar: where you are, and the screen's own actions on the right --- */
 .q-topbar {

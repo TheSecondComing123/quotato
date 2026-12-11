@@ -11,6 +11,9 @@ const ASSET_DIRS = {
 export interface ReaderEvents {
   pages(pages: string[], complete: boolean, labels: string[] | null): void;
   selection(s: Extract<FromReader, { type: 'selection' }>): void;
+  clear(): void;
+  view(page: number): void;
+  highlight(id: string): void;
   key(key: Extract<FromReader, { type: 'key' }>['key']): void;
   error(message: string): void;
 }
@@ -20,6 +23,10 @@ export interface Reader {
   draw(highlights: Highlight[]): void;
   capture(): void;
   focus(): void;
+  goto(page: number, id?: string): void;
+  zoom(scale: number): void;
+  look(dark: boolean, white: boolean): void;
+  readonly frame: HTMLIFrameElement;
   destroy(): void;
 }
 
@@ -47,6 +54,9 @@ export function startReader(host: HTMLElement, on: ReaderEvents): Promise<Reader
         if (m.type === 'ready') ready();
         else if (m.type === 'pages') on.pages(m.pages, m.complete, m.labels);
         else if (m.type === 'selection') on.selection(m);
+        else if (m.type === 'selection-clear') on.clear();
+        else if (m.type === 'view') on.view(m.page);
+        else if (m.type === 'hl-click') on.highlight(m.id);
         else if (m.type === 'key') on.key(m.key);
         else if (m.type === 'error') on.error(m.message);
         else if (m.type === 'asset-req') {
@@ -71,6 +81,10 @@ export function startReader(host: HTMLElement, on: ReaderEvents): Promise<Reader
           iframe.focus();
           post({ type: 'focus' });
         },
+        goto: (page, id) => post({ type: 'goto', page, ...(id && { id }) }),
+        zoom: (scale) => post({ type: 'zoom', scale }),
+        look: (dark, white) => post({ type: 'look', dark, white }),
+        frame: iframe,
         destroy: () => {
           port.close();
           iframe.remove();

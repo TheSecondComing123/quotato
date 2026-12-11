@@ -172,13 +172,22 @@ export async function notes(page: Page) {
   });
 }
 
-// Waits for the app's capture panel, saves, and returns the one note that save added.
+// The selection menu for the reader's current selection: a scripted selection is a keyboard one, which
+// Enter takes.
+export async function openMenu(page: Page) {
+  const menu = page.getByRole('menu', { name: 'Save the selected text' });
+  await expect(async () => {
+    await page.locator('iframe.reader-frame').focus();
+    await page.keyboard.press('Enter');
+    await expect(menu).toBeVisible({ timeout: 1_000 });
+  }).toPass({ timeout: 10_000 });
+  return menu;
+}
+
+// Saves the reader's current selection as Unsorted, and returns the one note that save added.
 export async function saveSelection(page: Page) {
   const before = new Set((await notes(page)).map((n) => n.id));
-  const panel = page.getByRole('region', { name: 'Selected text' });
-  await expect(panel.locator('blockquote')).toBeVisible({ timeout: 5_000 });
-  // The printed page field (asked once per file) keeps what the app prefilled: physical page + offset.
-  await panel.getByRole('button', { name: 'Save note' }).click();
+  await (await openMenu(page)).getByRole('menuitem', { name: 'Unsorted' }).click();
   // By id, not by count: a count that drifts once would misattribute every later note.
   let added: Awaited<ReturnType<typeof notes>> = [];
   await expect
@@ -190,6 +199,8 @@ export async function saveSelection(page: Page) {
       { timeout: 15_000 },
     )
     .toBe(1);
+  // The reader collapses the saved selection once focus is back; a person can't select again sooner.
+  await expect.poll(() => frameOf(page).evaluate(() => getSelection()?.isCollapsed)).toBe(true);
   return added[0] as (typeof added)[number];
 }
 

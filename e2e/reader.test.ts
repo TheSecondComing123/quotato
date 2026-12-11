@@ -26,24 +26,27 @@ test('select text, save notes with their printed page, and the highlight comes b
   const frame = frameOf(page);
   expect(await frame.evaluate(() => self.origin)).toBe('null');
   expect(await selectQuote(frame, 1, QUOTE)).toBe(true);
-  // Asked once per file: the printed page, prefilled with the physical page.
-  const printed = page.getByLabel('Printed page number');
-  await expect(printed).toHaveValue('1');
-  await printed.fill('101');
   const note = await saveSelection(page);
   expect(note.page).toBe(1);
-  expect(note.locator).toBe('101');
+  expect(note.locator).toBe('1'); // the physical page, until the numbering is confirmed
   expect(matchesQuote(note.quote, QUOTE)).toBe(true);
   expect(note.quote).toContain('\n'); // canonical text keeps its line ends
-  // A repeated selectionchange for the same selection doesn't bring the saved draft back.
+  // A repeated selectionchange for the same selection doesn't bring the saved one back to Enter.
   await frame.evaluate(() => document.dispatchEvent(new Event('selectionchange')));
   await page.waitForTimeout(300);
-  await expect(page.getByRole('region', { name: 'Selected text' }).locator('blockquote')).toHaveCount(0);
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('menu', { name: 'Save the selected text' })).toHaveCount(0);
 
-  // Once confirmed, the printed page isn't asked again; another physical page gets the same offset.
+  // Asked once per file, beside the newest note: its printed page. The note takes the confirmed number.
+  const side = page.getByRole('complementary', { name: 'On this page' });
+  await side.getByRole('button', { name: 'Change' }).click();
+  await side.getByLabel('Printed page number').fill('0101');
+  await side.getByLabel('Printed page number').press('Enter');
+  await expect.poll(async () => (await notes(page)).find((n) => n.id === note.id)?.locator).toBe('101');
+  await expect(side.getByRole('button', { name: 'Change' })).toHaveCount(0);
+
+  // Not asked again; another physical page gets the same offset.
   expect(await selectQuote(frame, 2, PAGE_2)).toBe(true);
-  await expect(page.getByRole('region', { name: 'Selected text' }).locator('blockquote')).toBeVisible();
-  await expect(printed).toHaveCount(0);
   const second = await saveSelection(page);
   expect([second.page, second.locator]).toEqual([2, '102']);
 
@@ -64,8 +67,8 @@ test('select text, save notes with their printed page, and the highlight comes b
   await rows(page).first().getByRole('link', { name: 'Read', exact: true }).click();
   expect(await readerReady(page)).toEqual({ pages: 6 });
   expect(await selectQuote(frameOf(page), 2, PAGE_2)).toBe(true);
-  await expect(page.getByRole('region', { name: 'Selected text' })).toContainText('102');
-  await expect(printed).toHaveCount(0);
+  expect((await saveSelection(page)).locator).toBe('102');
+  await expect(side.getByRole('button', { name: 'Change' })).toHaveCount(0);
 });
 
 test('a page scrolled far away gives back its canvas, and draws again on return', async ({ page }) => {
@@ -216,15 +219,17 @@ test('changing the page numbering fixes the citation of a note captured before',
   await openInReader(page, JOULE);
   const frame = frameOf(page);
   expect(await selectQuote(frame, 1, QUOTE)).toBe(true);
-  const first = await saveSelection(page); // the physical page, as prefilled
+  const first = await saveSelection(page); // the physical page, until confirmed
   expect(first.locator).toBe('1');
 
   expect(await selectQuote(frame, 2, PAGE_2)).toBe(true);
-  const panel = page.getByRole('region', { name: 'Selected text' });
-  await panel.getByRole('button', { name: 'Change' }).click();
-  await page.getByLabel('Printed page number').fill('12');
   const second = await saveSelection(page);
-  expect(second.locator).toBe('12');
+  // Confirmed from the newest note: the one taken before follows.
+  const side = page.getByRole('complementary', { name: 'On this page' });
+  await side.getByRole('button', { name: 'Change' }).click();
+  await side.getByLabel('Printed page number').fill('12');
+  await side.getByRole('button', { name: 'Save' }).click();
+  await expect.poll(async () => (await notes(page)).find((n) => n.id === second.id)?.locator).toBe('12');
   await expect.poll(async () => (await notes(page)).find((n) => n.id === first.id)?.locator).toBe('11');
 
   await page.getByRole('link', { name: /^Sources/ }).click();
@@ -244,13 +249,13 @@ test('a note captured with the keyboard alone, and focus back in the reader for 
 
   await page.keyboard.press('Shift+ArrowDown');
   await page.keyboard.press('Shift+ArrowRight');
-  const panel = page.getByRole('region', { name: 'Selected text' });
-  const draft = (await panel.locator('blockquote').textContent()) ?? '';
+  const frame = frameOf(page);
+  const draft = (await frame.evaluate(() => getSelection()?.toString())) ?? '';
   expect(draft).toMatch(/^Joule expansion/); // the first line on screen, not the margin stamp
-  // Extended and taken at once: Enter carries the selection as it is now, not the draft before it.
+  // Extended and taken at once: Enter carries the selection as it is now, not the one before it.
   await page.keyboard.press('Shift+ArrowRight');
-  await page.keyboard.press('Enter'); // to the capture controls: the page field, asked once
-  await expect(page.getByLabel('Printed page number')).toBeFocused();
+  await page.keyboard.press('Enter'); // the selection menu, its first item focused
+  await expect(page.getByRole('menuitem', { name: 'Unsorted' })).toBeFocused();
   const before = (await notes(page)).length;
   await page.keyboard.press('Enter');
   await expect.poll(async () => (await notes(page)).length).toBe(before + 1);
@@ -263,14 +268,20 @@ test('a note captured with the keyboard alone, and focus back in the reader for 
   // The reader collapses the saved selection on the app's message, which keys pressed in the same instant
   // can overtake; a person can't type that fast. Scrolled on, the next selection starts on screen, not at
   // the last one's end.
-  const frame = frameOf(page);
   await expect.poll(() => frame.evaluate(() => getSelection()?.isCollapsed)).toBe(true);
-  await frame.evaluate(() => scrollBy(0, 400));
+  // Its scroll event lands a frame later and closes the menu, as a person's scrolling would.
+  await frame.evaluate(
+    () =>
+      new Promise((done) => {
+        addEventListener('scroll', done, { once: true });
+        scrollBy(0, 400);
+      }),
+  );
   await page.keyboard.press('Shift+ArrowRight');
   await page.keyboard.press('Shift+ArrowRight');
   expect(await frame.evaluate(() => scrollY)).toBeGreaterThanOrEqual(400); // no jump back to the old end
   await page.keyboard.press('Enter');
-  await expect(panel.getByRole('button', { name: 'Save note' })).toBeFocused();
+  await expect(page.getByRole('menuitem', { name: 'Unsorted' })).toBeFocused();
   await page.keyboard.press('Enter');
   await expect.poll(async () => (await notes(page)).length).toBe(before + 2);
   const [second] = (await notes(page)).slice(-1);
@@ -278,20 +289,18 @@ test('a note captured with the keyboard alone, and focus back in the reader for 
   expect(await inReader()).toBe(true);
 });
 
-test('the first page confirm suggests the PDF’s own printed label', async ({ page }) => {
+test('the page confirm suggests the PDF’s own printed label', async ({ page }) => {
   await openInReader(page, 'packages/fixtures/pdfs/page-labels-from-47.pdf');
   expect(await selectQuote(frameOf(page), 2, 'The second page carries on the same chapter')).toBe(true);
-  await expect(page.getByLabel('Printed page number')).toHaveValue('48');
-  await page.getByLabel('Printed page number').fill('048');
   const first = await saveSelection(page);
-  expect(first.locator).toBe('48'); // a number is stored as one
+  expect(first.locator).toBe('48'); // the PDF's own label, until confirmed
+  const side = page.getByRole('complementary', { name: 'On this page' });
+  await side.getByRole('button', { name: 'Yes, p. 48' }).click();
+  await expect(side.getByRole('button', { name: 'Change' })).toHaveCount(0);
+  expect((await notes(page)).find((n) => n.id === first.id)?.locator).toBe('48');
 
-  // Renumbered from another page: the note taken before follows.
   expect(await selectQuote(frameOf(page), 3, 'The third page ends the chapter, printed as')).toBe(true);
-  await page.getByRole('region', { name: 'Selected text' }).getByRole('button', { name: 'Change' }).click();
-  await page.getByLabel('Printed page number').fill('60');
-  expect((await saveSelection(page)).locator).toBe('60');
-  await expect.poll(async () => (await notes(page)).find((n) => n.id === first.id)?.locator).toBe('59');
+  expect((await saveSelection(page)).locator).toBe('49');
 });
 
 // The layout's test hook, as this test drives it.
