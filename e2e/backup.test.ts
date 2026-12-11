@@ -221,17 +221,20 @@ async function redrawn(page: Page, id: string) {
     id,
   );
   expect(marks.length).toBeGreaterThan(0);
-  // The painted area outside the passage's words, on a 1 px grid with a 1 px allowance at word edges.
-  const inWords = (x: number, y: number) =>
-    words.some((w) => x >= w.left - 1 && x <= w.right + 1 && y >= w.top - 1 && y <= w.bottom + 1);
+  // The painted area outside the passage's words: one 1 px grid over the marks' union, each point counted
+  // once (marks can overlap), with a 1 px allowance at word edges.
+  const within = (rs: typeof words, x: number, y: number, pad: number) =>
+    rs.some((w) => x >= w.left - pad && x <= w.right + pad && y >= w.top - pad && y <= w.bottom + pad);
   let painted = 0;
   let outside = 0;
-  for (const m of marks)
-    for (let x = m.left + 0.5; x < m.right; x++)
-      for (let y = m.top + 0.5; y < m.bottom; y++) {
-        painted++;
-        if (!inWords(x, y)) outside++;
-      }
+  const [left, top] = [Math.min(...marks.map((m) => m.left)), Math.min(...marks.map((m) => m.top))];
+  const [right, bottom] = [Math.max(...marks.map((m) => m.right)), Math.max(...marks.map((m) => m.bottom))];
+  for (let x = left + 0.5; x < right; x++)
+    for (let y = top + 0.5; y < bottom; y++) {
+      if (!within(marks, x, y, 0)) continue;
+      painted++;
+      if (!within(words, x, y, 1)) outside++;
+    }
   expect(outside / painted).toBeLessThanOrEqual(0.02);
 }
 

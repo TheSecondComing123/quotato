@@ -134,6 +134,11 @@ describe('reader messages', () => {
     expect(parseFromReader(m)).toBeNull();
   });
 
+  it('drops page labels that don’t fit, and keeps the page text', () => {
+    const m = parseFromReader({ type: 'pages', pages: ['a', 'b'], complete: true, labels: ['x'.repeat(101), 'ii'] });
+    expect(m).toEqual({ type: 'pages', pages: ['a', 'b'], complete: true, labels: null });
+  });
+
   it('takes Enter from the reader', () => {
     expect(parseFromReader({ type: 'key', key: 'Enter' })).toEqual({ type: 'key', key: 'Enter' });
   });

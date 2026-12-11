@@ -67,10 +67,17 @@ export function parseFromReader(m: unknown): FromReader | null {
         m.pages.length >= 1 &&
         m.pages.length <= MAX_PAGES &&
         m.pages.every((p) => str(p, MAX_PAGE_TEXT)) &&
-        typeof m.complete === 'boolean' &&
-        (m.labels === null ||
-          (Array.isArray(m.labels) && m.labels.length === m.pages.length && m.labels.every((l) => str(l, 100))))
-        ? { type: 'pages', pages: m.pages as string[], complete: m.complete, labels: m.labels as string[] | null }
+        typeof m.complete === 'boolean'
+        ? {
+            type: 'pages',
+            pages: m.pages as string[],
+            complete: m.complete,
+            // Optional: labels that don't fit are dropped, never the page text with them.
+            labels:
+              Array.isArray(m.labels) && m.labels.length === m.pages.length && m.labels.every((l) => str(l, 100))
+                ? (m.labels as string[])
+                : null,
+          }
         : null;
     case 'selection':
       return int(m.page, 1, MAX_PAGES) &&

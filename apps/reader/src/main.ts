@@ -260,32 +260,34 @@ function rawPoint(node: Node, offset: number, side: 'start' | 'end'): { n: numbe
 // load splits one change across the debounce), and a repeat would bring back a draft the user just saved.
 // `force` re-sends it after the app dropped one that came before the page text was checked.
 let lastSent = '';
-function capture(force = false) {
+// True when the selection as it is now is one the app has: sent now, or sent before unchanged.
+function capture(force = false): boolean {
   const sel = getSelection();
   if (!sel || sel.rangeCount === 0 || sel.isCollapsed) {
     lastSent = '';
-    return;
+    return false;
   }
   const r = sel.getRangeAt(0);
   const a = rawPoint(r.startContainer, r.startOffset, 'start');
-  if (!a) return;
+  if (!a) return false;
   const ps = pages[a.n - 1] as PageState;
-  if (!ps.canon) return;
+  if (!ps.canon) return false;
   let b = rawPoint(r.endContainer, r.endOffset, 'end');
   // Clamped to one page: a selection that runs on ends at its first page's end, in reading order.
   const last = ps.order.at(-1) ?? 0;
   if (!b || b.n !== a.n) b = { n: a.n, k: last, raw: ps.canon.base[last + 1] ?? ps.canon.raw.length };
   // The browser's range follows content order; only its two ends count, taken in reading order.
   const s = selection(ps.canon, a, b, ps.order);
-  if (!s) return;
+  if (!s) return false;
   if (s.exact.length > MAX_QUOTE) {
     send({ type: 'error', message: 'That selection is too long for one note.' });
-    return;
+    return false;
   }
   const key = `${a.n}:${JSON.stringify(s.ranges)}`;
-  if (key === lastSent && !force) return;
+  if (key === lastSent && !force) return true;
   lastSent = key;
   send({ type: 'selection', page: a.n, ...s });
+  return true;
 }
 
 let selTimer: ReturnType<typeof setTimeout> | undefined;
@@ -309,9 +311,9 @@ document.addEventListener('keydown', (e) => {
   if (e.key === 'Enter' && !sel.isCollapsed) {
     e.preventDefault();
     // The selection as it is now goes first: the port keeps order, so the app opens the controls on it.
+    // A selection that can't be a note (too long) doesn't open the controls on an older draft.
     clearTimeout(selTimer);
-    capture();
-    send({ type: 'key', key: 'Enter' });
+    if (capture()) send({ type: 'key', key: 'Enter' });
     return;
   }
   const word = e.key === 'ArrowRight' || e.key === 'ArrowLeft';
@@ -324,14 +326,13 @@ document.addEventListener('keydown', (e) => {
   caret?.collapse(false);
   const at = caret && (caret.getClientRects()[0] ?? sel.focusNode?.parentElement?.getBoundingClientRect());
   if (!at || (sel.isCollapsed && (at.bottom <= 0 || at.top >= innerHeight))) {
-    // The first line wholly on screen, not the first item in content order (often a margin stamp).
-    const top = pages.find((ps) => ps.divs && ps.el.getBoundingClientRect().bottom > 0);
+    // The first line wholly on screen, on whichever page shows one, not the first item in content order
+    // (often a margin stamp).
     const line = ({ r }: { r: DOMRect }) => Math.round(r.top / 4) * 1e5 + r.left;
-    const first =
-      top &&
-      horizontal(top)
-        .filter(({ r }) => r.top >= 0)
-        .sort((a, b) => line(a) - line(b))[0];
+    const first = pages
+      .flatMap((ps) => (ps.divs ? horizontal(ps) : []))
+      .filter(({ r }) => r.top >= 0 && r.bottom <= innerHeight)
+      .sort((a, b) => line(a) - line(b))[0];
     if (!first) return;
     sel.collapse(first.t, 0);
   }

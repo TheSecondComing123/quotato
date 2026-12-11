@@ -282,5 +282,14 @@ test('the first page confirm suggests the PDF’s own printed label', async ({ p
   await openInReader(page, 'packages/fixtures/pdfs/page-labels-from-47.pdf');
   expect(await selectQuote(frameOf(page), 2, 'The second page carries on the same chapter')).toBe(true);
   await expect(page.getByLabel('Printed page number')).toHaveValue('48');
-  expect((await saveSelection(page)).locator).toBe('48');
+  await page.getByLabel('Printed page number').fill('048');
+  const first = await saveSelection(page);
+  expect(first.locator).toBe('48'); // a number is stored as one
+
+  // Renumbered from another page: the note taken before follows.
+  expect(await selectQuote(frameOf(page), 3, 'The third page ends the chapter, printed as')).toBe(true);
+  await page.getByRole('region', { name: 'Selected text' }).getByRole('button', { name: 'Change' }).click();
+  await page.getByLabel('Printed page number').fill('60');
+  expect((await saveSelection(page)).locator).toBe('60');
+  await expect.poll(async () => (await notes(page)).find((n) => n.id === first.id)?.locator).toBe('59');
 });

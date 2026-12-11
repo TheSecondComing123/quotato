@@ -77,9 +77,9 @@ function onSelection(s: Selection) {
   // The same selection delivered again keeps the draft, and any printed page already typed.
   if (pending && pending.page === s.page && JSON.stringify(pending.ranges) === JSON.stringify(s.ranges)) return;
   pending = s;
-  // Until the numbering is confirmed, the suggestion is the PDF's printed label for the page, if it's a number.
-  const label = labels?.[s.page - 1] ?? '';
-  printed = ref?.pageOffset === undefined && /^\d+$/.test(label) ? label : String(s.page + (ref?.pageOffset ?? 0));
+  // Until the numbering is confirmed, the suggestion is the PDF's printed label for the page ("xii" too).
+  const label = labels?.[s.page - 1]?.trim();
+  printed = ref?.pageOffset === undefined && label ? label : String(s.page + (ref?.pageOffset ?? 0));
 }
 
 const highlights = (notes: Note[]): Highlight[] =>
@@ -106,7 +106,8 @@ function save() {
   const value = printed.trim() || String(s.page);
   session.write((doc) => {
     // The printed page is confirmed once per file, and again on a correction; later notes add the stored offset.
-    const offset = /^-?\d+$/.test(value) ? Number(value) - s.page : undefined;
+    // Only a number confirms the numbering; "xii", or one too long to add exactly, is kept as typed.
+    const offset = /^-?\d+$/.test(value) && Number.isSafeInteger(Number(value)) ? Number(value) - s.page : undefined;
     if (offset !== undefined && offset !== current.pageOffset) confirmPages(doc, sourceId, sha, offset);
     createNote(doc, {
       sourceId,
