@@ -291,6 +291,76 @@ document.addEventListener('selectionchange', () => {
   selTimer = setTimeout(() => capture(), 100);
 });
 
+// Text that runs left to right, with its boxes: what keyboard selection moves over.
+const horizontal = (ps: PageState) =>
+  (ps.divs ?? []).flatMap((d) => {
+    const r = d.getBoundingClientRect();
+    return d.firstChild instanceof Text && d.firstChild.length && r.width >= r.height ? [{ t: d.firstChild, r }] : [];
+  });
+
+// Keyboard capture: Shift with an arrow selects by word or line, starting at the top of the page in view,
+// and Enter hands the selection to the app's capture controls.
+document.addEventListener('keydown', (e) => {
+  const sel = getSelection();
+  if (!sel) return;
+  if (e.key === 'Enter' && !sel.isCollapsed) {
+    e.preventDefault();
+    send({ type: 'key', key: 'Enter' });
+    return;
+  }
+  const word = e.key === 'ArrowRight' || e.key === 'ArrowLeft';
+  const down = e.key === 'ArrowDown';
+  if (!e.shiftKey || !(word || down || e.key === 'ArrowUp')) return;
+  e.preventDefault();
+  // A caret off screen (Firefox keeps one wherever it last was) doesn't count; the last capture's end does.
+  const caretPage = sel.anchorNode?.parentElement?.closest('.page')?.getBoundingClientRect();
+  if (!caretPage || caretPage.bottom <= 0 || caretPage.top >= innerHeight) {
+    // The first line on screen, not the first item in content order (often a margin stamp).
+    const top = pages.find((ps) => ps.divs && ps.el.getBoundingClientRect().bottom > 0);
+    const line = ({ r }: { r: DOMRect }) => Math.round(r.top / 4) * 1e5 + r.left;
+    const first =
+      top &&
+      horizontal(top)
+        .filter(({ r }) => r.bottom > 0)
+        .sort((a, b) => line(a) - line(b))[0];
+    if (!first) return;
+    sel.collapse(first.t, 0);
+  }
+  const focus = sel.focusNode;
+  if (word) {
+    // Non-standard but in Chromium, Firefox and WebKit.
+    (sel as Selection & { modify(a: string, d: string, g: string): void }).modify(
+      'extend',
+      e.key === 'ArrowRight' ? 'forward' : 'backward',
+      'word',
+    );
+  } else if (focus instanceof Text && focus.parentElement) {
+    // The browser's own line step jumps around absolutely placed text (Firefox: to the document's end), so
+    // the next line is found by its box: the nearest one below or above, at the same x. It stays on the page.
+    const ps = pages[Number(focus.parentElement.closest<HTMLElement>('.page')?.dataset.page) - 1];
+    const cur = focus.parentElement.getBoundingClientRect();
+    const x = cur.left + (cur.width * sel.focusOffset) / focus.length;
+    const beyond = horizontal(ps as PageState).filter(({ r }) =>
+      down ? r.top >= cur.bottom - cur.height * 0.3 : r.bottom <= cur.top + cur.height * 0.3,
+    );
+    if (!beyond.length) return;
+    const tops = beyond.map(({ r }) => r.top);
+    const lineTop = down ? Math.min(...tops) : Math.max(...tops);
+    const gap = (r: DOMRect) => Math.max(r.left - x, x - r.right, 0);
+    const to = beyond
+      .filter(({ r }) => Math.abs(r.top - lineTop) < cur.height * 0.5)
+      .reduce((a, b) => (gap(b.r) < gap(a.r) ? b : a));
+    sel.extend(to.t, Math.max(0, Math.min(to.t.length, Math.round(((x - to.r.left) / to.r.width) * to.t.length))));
+  }
+  // Keep the moving end in view, scrolled by its own box.
+  if (!sel.focusNode) return;
+  const end = document.createRange();
+  end.setStart(sel.focusNode, sel.focusOffset);
+  const box = end.getBoundingClientRect();
+  if (box.bottom > innerHeight) scrollBy(0, box.bottom - innerHeight + 24);
+  else if (box.top < 0) scrollBy(0, box.top - 24);
+});
+
 function onMessage({ data: m }: MessageEvent<ToReader>) {
   if (m.type === 'init') {
     worker = new Worker(URL.createObjectURL(new Blob([m.worker], { type: 'text/javascript' })));
@@ -307,6 +377,8 @@ function onMessage({ data: m }: MessageEvent<ToReader>) {
     );
   } else if (m.type === 'capture') {
     capture(true);
+  } else if (m.type === 'focus') {
+    getSelection()?.collapseToEnd();
   } else if (m.type === 'draw') {
     highlights = m.highlights;
     for (const ps of pages) if (ps.divs) draw(ps);

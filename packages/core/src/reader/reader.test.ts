@@ -95,7 +95,12 @@ describe('reader messages', () => {
     ['asset of another kind', { type: 'asset-req', id: 1, kind: 'pdf', filename: 'a' }],
     ['pages that are not strings', { type: 'pages', pages: [1], complete: true }],
     ['not an object', 'selection'],
+    ['a key the app doesn’t take', { type: 'key', key: 'Tab' }],
   ])('rejects a malformed message: %s', (_, m) => {
     expect(parseFromReader(m)).toBeNull();
+  });
+
+  it('takes Enter from the reader', () => {
+    expect(parseFromReader({ type: 'key', key: 'Enter' })).toEqual({ type: 'key', key: 'Enter' });
   });
 });

@@ -18,7 +18,8 @@ export type ToReader =
   | { type: 'asset'; id: number; ok: false; error: string }
   | { type: 'open'; pdf: ArrayBuffer }
   | { type: 'capture' } // re-send the current selection: one made before the page text was checked was dropped
-  | { type: 'draw'; highlights: Highlight[] };
+  | { type: 'draw'; highlights: Highlight[] }
+  | { type: 'focus' }; // back to the reader after a capture, the selection collapsed to its end
 
 export type AssetKind = 'cMapUrl' | 'standardFontDataUrl' | 'wasmUrl';
 
@@ -27,6 +28,7 @@ export type FromReader =
   | { type: 'asset-req'; id: number; kind: AssetKind; filename: string }
   | { type: 'pages'; pages: string[]; complete: boolean }
   | { type: 'selection'; page: number; start: number; end: number; exact: string; prefix: string; suffix: string }
+  | { type: 'key'; key: 'Enter' } // the frame has focus while reading; only these keys are forwarded
   | { type: 'error'; message: string };
 
 export const MAX_QUOTE = 5000;
@@ -80,6 +82,8 @@ export function parseFromReader(m: unknown): FromReader | null {
             suffix: m.suffix,
           }
         : null;
+    case 'key':
+      return m.key === 'Enter' ? { type: 'key', key: m.key } : null;
     case 'error':
       return str(m.message, MAX_MESSAGE) ? { type: 'error', message: m.message } : null;
     default:

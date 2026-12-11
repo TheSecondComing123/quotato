@@ -3,6 +3,7 @@ import type { BlobRef, Note } from '@quotato/core/model/types';
 import { addBlobRef, confirmPages, createNote, listNotes, readQuestion, readSource } from '@quotato/core/model/ydoc';
 import { EXTRACTOR } from '@quotato/core/reader/canonical';
 import { checkSelection, type FromReader, type Highlight, type Tone } from '@quotato/core/reader/protocol';
+import { tick } from 'svelte';
 import PageBar from '#lib/PageBar.svelte';
 import { type Reader, startReader } from '#lib/reader.ts';
 import { useSession } from '#lib/session.ts';
@@ -25,6 +26,7 @@ let off: keyof typeof strings.captureOff | undefined = $state();
 let problem = $state('');
 let pending: Selection | undefined = $state();
 let printed = $state('');
+let captureEl: HTMLElement | undefined = $state();
 let changing = $state(false); // correcting a page numbering already confirmed
 let received = false; // one page-text result per open, claimed before any await
 
@@ -117,6 +119,8 @@ function save() {
   });
   pending = undefined;
   changing = false;
+  // After the capture controls leave the page: Firefox drops focus with the element that held it.
+  tick().then(() => reader?.focus());
 }
 
 // Taking the project over from another tab: start over, so the text check runs as the writer.
@@ -149,6 +153,9 @@ $effect(() => {
     const r = await startReader(el, {
       pages: (live, complete) => void onPages(live, complete).catch(fail),
       selection: onSelection,
+      // Enter in the reader opens the capture controls: the page field when it's asked, else Save.
+      key: () =>
+        tick().then(() => captureEl?.querySelector<HTMLElement>('input, button:not([type="button"])')?.focus()),
       error: (m) => (problem = m),
     });
     if (stopped) return r.destroy();
@@ -168,16 +175,23 @@ $effect(() => {
   {#if problem}<p role="alert">{problem}</p>{/if}
   {#if off}<p role="status">{strings.captureOff[off]}</p>{/if}
 
-  <section class="capture" aria-label={strings.selected}>
+  <section class="capture" aria-label={strings.selected} bind:this={captureEl}>
     {#if pending}
       <blockquote>{pending.exact}</blockquote>
+      <form
+        onsubmit={(e) => {
+          e.preventDefault();
+          save();
+        }}
+      >
       {#if ref?.pageOffset === undefined || changing}
         <label>{strings.printedPage} <input size="6" bind:value={printed} /></label>
         <small>{strings.printedPageHelp}</small>
       {:else}
-        <p>{strings.page} {printed} <button onclick={() => (changing = true)}>{strings.changePage}</button></p>
+        <p>{strings.page} {printed} <button type="button" onclick={() => (changing = true)}>{strings.changePage}</button></p>
       {/if}
-      <button onclick={save} disabled={session.mode !== 'writer' || !pages || !!off}>{strings.saveNote}</button>
+      <button disabled={session.mode !== 'writer' || !pages || !!off}>{strings.saveNote}</button>
+      </form>
     {/if}
   </section>
 

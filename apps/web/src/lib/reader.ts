@@ -11,6 +11,7 @@ const ASSET_DIRS = {
 export interface ReaderEvents {
   pages(pages: string[], complete: boolean): void;
   selection(s: Extract<FromReader, { type: 'selection' }>): void;
+  key(key: Extract<FromReader, { type: 'key' }>['key']): void;
   error(message: string): void;
 }
 
@@ -18,6 +19,7 @@ export interface Reader {
   open(pdf: ArrayBuffer): void;
   draw(highlights: Highlight[]): void;
   capture(): void;
+  focus(): void;
   destroy(): void;
 }
 
@@ -45,6 +47,7 @@ export function startReader(host: HTMLElement, on: ReaderEvents): Promise<Reader
         if (m.type === 'ready') ready();
         else if (m.type === 'pages') on.pages(m.pages, m.complete);
         else if (m.type === 'selection') on.selection(m);
+        else if (m.type === 'key') on.key(m.key);
         else if (m.type === 'error') on.error(m.message);
         else if (m.type === 'asset-req') {
           // The name is already checked against a safe pattern; the folder comes from the kind.
@@ -64,6 +67,10 @@ export function startReader(host: HTMLElement, on: ReaderEvents): Promise<Reader
         open: (pdf) => post({ type: 'open', pdf }, [pdf]),
         draw: (highlights) => post({ type: 'draw', highlights }),
         capture: () => post({ type: 'capture' }),
+        focus: () => {
+          iframe.focus();
+          post({ type: 'focus' });
+        },
         destroy: () => {
           port.close();
           iframe.remove();

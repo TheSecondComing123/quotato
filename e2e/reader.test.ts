@@ -235,3 +235,36 @@ test('changing the page numbering fixes the citation of a note captured before',
   await page.waitForFunction(() => (window as unknown as W).quotato.lastCopy);
   expect(await page.evaluate(() => (window as unknown as W).quotato.lastCopy?.text)).toMatch(/\b11\)/);
 });
+
+test('a note captured with the keyboard alone, and focus back in the reader for the next', async ({ page }) => {
+  await openInReader(page, JOULE);
+  const inReader = () => page.evaluate(() => document.activeElement?.classList.contains('reader-frame'));
+  for (let i = 0; i < 40 && !(await inReader()); i++) await page.keyboard.press('Tab');
+  expect(await inReader()).toBe(true);
+
+  await page.keyboard.press('Shift+ArrowDown');
+  await page.keyboard.press('Shift+ArrowRight');
+  const panel = page.getByRole('region', { name: 'Selected text' });
+  await expect(panel.locator('blockquote')).toBeVisible();
+  await page.keyboard.press('Enter'); // to the capture controls: the page field, asked once
+  await expect(page.getByLabel('Printed page number')).toBeFocused();
+  const before = (await notes(page)).length;
+  await page.keyboard.press('Enter');
+  await expect.poll(async () => (await notes(page)).length).toBe(before + 1);
+  const [first] = (await notes(page)).slice(-1);
+  expect(first?.page).toBe(1);
+  expect(first?.quote.length).toBeGreaterThan(10);
+  expect(await inReader()).toBe(true);
+
+  // The next selection starts where the last one ended.
+  await page.keyboard.press('Shift+ArrowRight');
+  await page.keyboard.press('Shift+ArrowRight');
+  await expect(panel.locator('blockquote')).toBeVisible();
+  await page.keyboard.press('Enter');
+  await expect(panel.getByRole('button', { name: 'Save note' })).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect.poll(async () => (await notes(page)).length).toBe(before + 2);
+  const [second] = (await notes(page)).slice(-1);
+  expect(second?.quote).not.toBe(first?.quote);
+  expect(await inReader()).toBe(true);
+});
