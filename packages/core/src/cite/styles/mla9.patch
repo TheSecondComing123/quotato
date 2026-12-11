@@ -1,7 +1,10 @@
 Tracked patch on the vendored MLA 9 style (PRD D3, D16), applied by scripts/gen-styles.mjs.
 Each hunk opens with an XML comment naming the golden case(s) it fixes, its source and its label:
-general (upstream-worthy, issue drafted in docs/decisions/0008-style-patches.md) or NHD-only (kept local).
-Sources: the MLA-selected student essays cited in packages/fixtures/golden/mla9.json.
+general (upstream-worthy, issue drafted in docs/decisions/0008-style-patches.md) or NHD-only (kept local;
+in this style, a hunk that reads an input shape chosen for the NHD Chicago hunks, such as a database,
+platform or museum in `archive`).
+Sources: the MLA-selected student essays cited in packages/fixtures/golden/mla9.json, and the MLA Style
+Center pages named in packages/fixtures/golden/mla9-v1.json.
 
 --- modern-language-association.csl
 +++ modern-language-association.csl
@@ -17,7 +20,53 @@ Sources: the MLA-selected student essays cited in packages/fixtures/golden/mla9.
      </terms>
    </locale>
    <!-- Contents:
-@@ -744,6 +749,10 @@
+@@ -493,6 +498,23 @@
+       </if>
+       <else-if type="thesis"/>
+       <else-if variable="number"/>
++      <!-- quotato: general. mla-benton-letter-archive, mla-moore-letter-in-collection (physical-archives page, Letters: "Letter to Charles Fremont"). A letter's description names its recipient. -->
++      <else-if variable="recipient">
++        <group delimiter=" ">
++          <text text-case="capitalize-first" variable="genre"/>
++          <names variable="recipient">
++            <label form="verb" suffix=" "/>
++            <name initialize="false"/>
++          </names>
++        </group>
++      </else-if>
++      <!-- quotato: general. mla-hughes-fbi-file (digital-archives page, Example 4: "FBI file for Langston Hughes, part 4, document no. 100-25776, 4 Oct. 1944. <i>The FBI: Federal Bureau of Investigation</i>"). A document on a website is dated by its description; the website gives no date. -->
++      <else-if type="document" variable="container-title">
++        <group delimiter=", ">
++          <text text-case="capitalize-first" variable="genre"/>
++          <date form="text" variable="issued"/>
++        </group>
++      </else-if>
+       <else>
+         <text text-case="capitalize-first" variable="genre"/>
+       </else>
+@@ -661,11 +683,17 @@
+   <!-- 4.2. Contributor (MLA 5.38-47) -->
+   <macro name="container1-contributor">
+     <group delimiter=", ">
+-      <names delimiter=", " variable="container-author">
+-        <label form="verb" suffix=" "/>
+-        <name initialize="false"/>
+-      </names>
++      <!-- quotato: NHD-only. mla-sanctuary-film-youtube (movies page, A Movie Viewed Online: "<i>YouTube</i>, uploaded by LostCinemaChannel, 17 July 2014"). A video on a platform stores the platform in archive, the uploader in container-author and the upload date in available-date, as Chicago's NHD hunks read them: uploader and date follow the platform. -->
+       <choose>
++        <if type="motion_picture" variable="archive"/>
++        <else>
++          <names delimiter=", " variable="container-author">
++            <label form="verb" suffix=" "/>
++            <name initialize="false"/>
++          </names>
++        </else>
++      </choose>
++      <choose>
+         <if variable="container-title">
+           <names delimiter=", " variable="editor-translator">
+             <label form="verb" suffix=" "/>
+@@ -744,6 +772,10 @@
              <if match="any" variable="container-author contributor director editor editor-translator illustrator interviewer translator">
                <text macro="label-volume"/>
              </if>
@@ -28,3 +77,118 @@ Sources: the MLA-selected student essays cited in packages/fixtures/golden/mla9.
            </choose>
          </else-if>
          <else>
+@@ -823,6 +855,8 @@
+         </choose>
+       </else-if>
+       <else-if type="speech"/>
++      <!-- quotato: general. mla-hughes-fbi-file (digital-archives page, Example 4: "FBI file for Langston Hughes, part 4, document no. 100-25776, 4 Oct. 1944. <i>The FBI: Federal Bureau of Investigation</i>"). A document on a website is dated by its description; the website gives no date. -->
++      <else-if type="document" variable="container-title"/>
+       <else>
+         <choose>
+           <if is-uncertain-date="issued">
+@@ -860,15 +894,31 @@
+           <text macro="container1-location-event"/>
+         </else>
+       </choose>
+-      <text variable="archive"/>
+-      <text variable="archive-place"/>
+-      <text variable="archive_collection"/>
+-      <text variable="archive_location"/>
++      <!-- quotato: general. mla-benton-letter-archive, mla-moore-letter-in-collection (physical-archives page, Letters: "22 June 1847. John Charles Fremont Papers, Southwest Museum Library, Los Angeles."). A named archival collection is a container of its own after the date, with the archive, its place and the box and folder. -->
++      <choose>
++        <if variable="archive_collection"/>
++        <else>
++          <!-- quotato: NHD-only. mla-goldman-journal-database (online page, Journal Article in a Database: "<i>JSTOR</i>, www.jstor.org/stable/41403188"). A database is stored in archive, as Chicago's NHD hunks read it; with a URL it is the second container, as `source` is. -->
++          <choose>
++            <if variable="archive URL"/>
++            <else>
++              <text variable="archive"/>
++            </else>
++          </choose>
++          <text variable="archive-place"/>
++          <text variable="archive_location"/>
++        </else>
++      </choose>
+       <text macro="label-page"/>
++      <!-- quotato: NHD-only. mla-goldman-journal-database (online page, Journal Article in a Database: "<i>JSTOR</i>, www.jstor.org/stable/41403188"). A database is stored in archive, as Chicago's NHD hunks read it; with a URL it is the second container, as `source` is. -->
+       <choose>
+-        <if match="none" variable="source">
++        <if variable="source"/>
++        <else-if variable="archive URL"/>
++        <!-- quotato: general. mla-benton-letter-archive, mla-moore-letter-in-collection (physical-archives page, Letters: "22 June 1847. John Charles Fremont Papers, Southwest Museum Library, Los Angeles."). A named archival collection is a container of its own after the date, with the archive, its place and the box and folder. -->
++        <else-if variable="archive_collection"/>
++        <else>
+           <text macro="container1-location-URI"/>
+-        </if>
++        </else>
+       </choose>
+     </group>
+   </macro>
+@@ -914,13 +964,42 @@
+       <if variable="source">
+         <text macro="supplemental-element-movable"/>
+       </if>
++      <!-- quotato: NHD-only. mla-goldman-journal-database (online page, Journal Article in a Database: "<i>JSTOR</i>, www.jstor.org/stable/41403188"). A database is stored in archive, as Chicago's NHD hunks read it; with a URL it is the second container, as `source` is. -->
++      <else-if variable="archive URL">
++        <text macro="supplemental-element-movable"/>
++      </else-if>
+     </choose>
+   </macro>
+   <!-- 6. Container 2 (MLA 5.102) -->
+   <macro name="container2">
+     <group delimiter=", ">
+       <choose>
+-        <if match="none" variable="source"/>
++        <!-- quotato: general. mla-benton-letter-archive, mla-moore-letter-in-collection (physical-archives page, Letters: "22 June 1847. John Charles Fremont Papers, Southwest Museum Library, Los Angeles."). A named archival collection is a container of its own after the date, with the archive, its place and the box and folder. -->
++        <if variable="archive_collection">
++          <text variable="archive_collection"/>
++          <text variable="archive"/>
++          <text variable="archive-place"/>
++          <text variable="archive_location"/>
++          <text macro="container1-location-URI"/>
++        </if>
++        <!-- quotato: NHD-only. mla-goldman-journal-database (online page, Journal Article in a Database: "<i>JSTOR</i>, www.jstor.org/stable/41403188"). A database is stored in archive, as Chicago's NHD hunks read it; with a URL it is the second container, as `source` is. -->
++        <else-if variable="archive URL">
++          <text font-style="italic" variable="archive"/>
++          <!-- quotato: NHD-only. mla-sanctuary-film-youtube (movies page, A Movie Viewed Online: "<i>YouTube</i>, uploaded by LostCinemaChannel, 17 July 2014"). A video on a platform stores the platform in archive, the uploader in container-author and the upload date in available-date, as Chicago's NHD hunks read them: uploader and date follow the platform. -->
++          <choose>
++            <if type="motion_picture">
++              <group delimiter=" ">
++                <text value="uploaded by"/>
++                <names variable="container-author">
++                  <name initialize="false"/>
++                </names>
++              </group>
++              <date form="text" variable="available-date"/>
++            </if>
++          </choose>
++          <text macro="container1-location-URI"/>
++        </else-if>
++        <else-if match="none" variable="source"/>
+         <else-if match="any" variable="DOI URL">
+           <!-- Title of Container -->
+           <text font-style="italic" variable="source"/>
+@@ -937,6 +1016,8 @@
+       <text macro="supplemental-medium"/>
+       <choose>
+         <if variable="source"/>
++        <!-- quotato: NHD-only. mla-goldman-journal-database (online page, Journal Article in a Database: "<i>JSTOR</i>, www.jstor.org/stable/41403188"). A database is stored in archive, as Chicago's NHD hunks read it; with a URL it is the second container, as `source` is. -->
++        <else-if variable="archive URL"/>
+         <else>
+           <text macro="supplemental-element-movable"/>
+         </else>
+@@ -989,7 +1070,13 @@
+   </macro>
+   <!-- 7.2. Medium of publication (MLA 5.112) -->
+   <macro name="supplemental-medium">
+-    <text text-case="capitalize-first" variable="medium"/>
++    <!-- quotato: NHD-only. mla-lunch-counter-artifact, mla-cameron-photograph-museum (image page, A Photograph Viewed in Person: no medium). The medium a v1 form stores for Chicago's image template is left out of an MLA entry for a work held by a museum or archive. -->
++    <choose>
++      <if type="graphic" variable="archive"/>
++      <else>
++        <text text-case="capitalize-first" variable="medium"/>
++      </else>
++    </choose>
+   </macro>
+   <!-- 7.3. Dissertations and theses (MLA 5.113) -->
+   <macro name="supplemental-dissertations-theses">

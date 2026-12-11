@@ -3,6 +3,7 @@ scripts/gen-styles.mjs. Each hunk opens with an XML comment naming the golden ca
 source and its label: general (upstream-worthy, issue drafted in docs/decisions/0008-style-patches.md)
 or NHD-only (follows NHD's Annotated Bibliography Booklet where it departs from CMOS as the style
 reads it; kept local). Pages are the booklet's printed pages, as in packages/fixtures/golden/chicago17.json.
+The Turabian quick guide cited in packages/fixtures/golden/chicago17-v1.json is a second source.
 
 --- chicago-notes-bibliography-17th-edition.csl
 +++ chicago-notes-bibliography-17th-edition.csl
@@ -82,7 +83,7 @@ reads it; kept local). Pages are the booklet's printed pages, as in packages/fix
      </group>
    </macro>
    <macro name="title-and-descriptions-note">
-@@ -1154,6 +1165,13 @@
+@@ -1154,13 +1165,24 @@
            <text macro="identifier-note"/>
          </else>
        </choose>
@@ -96,7 +97,20 @@ reads it; kept local). Pages are the booklet's printed pages, as in packages/fix
      </group>
    </macro>
    <macro name="title-and-descriptions-short">
-@@ -1207,11 +1225,27 @@
+     <choose>
+-      <if variable="title">
+-        <text macro="title-short"/>
++      <!-- quotato: general. chi-stamper-audio-interview (Turabian quick guide, Audiovisual Content, shortened note 3: "Stamper, interview."). A short note for an interview gives "interview", not its title. -->
++      <if type="interview" variable="interviewer title">
++        <text term="interview"/>
+       </if>
++      <else-if variable="title">
++        <text macro="title-short"/>
++      </else-if>
+       <else-if match="any" type="bill report">
+         <!-- Bills, resolutions, and congressional reports substitute bill number if no title -->
+         <text macro="legal-identifier-bill-report"/>
+@@ -1207,11 +1229,27 @@
              <text macro="source-bib"/>
            </group>
          </else-if>
@@ -115,16 +129,16 @@ reads it; kept local). Pages are the booklet's printed pages, as in packages/fix
            <text macro="source-bib"/>
          </else>
        </choose>
-+      <!-- quotato: NHD-only. chi-griffin-drawing-archive (booklet p. 17: "Drawing. c. 1856."). A graphic gives its medium before its date. -->
++      <!-- quotato: NHD-only. chi-griffin-drawing-archive (booklet p. 17: "Drawing. c. 1856."). A graphic held as an archival item (with an accession number) gives its medium before its date; chi-cameron-photograph-museum keeps the image template's date first (booklet p. 25). -->
 +      <choose>
-+        <if type="graphic">
++        <if type="graphic" variable="archive_location">
 +          <text macro="source-medium-bib"/>
 +        </if>
 +      </choose>
        <group delimiter=", ">
          <choose>
            <!-- show event information here only if collapsed with `issued` (CMOS18 14.167) -->
-@@ -1229,9 +1263,21 @@
+@@ -1229,9 +1267,21 @@
              <text macro="source-event-bib"/>
            </else>
          </choose>
@@ -138,9 +152,9 @@ reads it; kept local). Pages are the booklet's printed pages, as in packages/fix
 +        </choose>
        </group>
 -      <text macro="source-medium-bib"/>
-+      <!-- quotato: NHD-only. chi-griffin-drawing-archive (booklet p. 17: "Drawing. c. 1856."). A graphic gives its medium before its date. -->
++      <!-- quotato: NHD-only. chi-griffin-drawing-archive (booklet p. 17: "Drawing. c. 1856."). A graphic held as an archival item (with an accession number) gives its medium before its date; chi-cameron-photograph-museum keeps the image template's date first (booklet p. 25). -->
 +      <choose>
-+        <if type="graphic"/>
++        <if type="graphic" variable="archive_location"/>
 +        <else>
 +          <text macro="source-medium-bib"/>
 +        </else>
@@ -148,27 +162,27 @@ reads it; kept local). Pages are the booklet's printed pages, as in packages/fix
        <text macro="source-archive-bib"/>
        <text macro="source-date-accessed-DOI-URL-bib"/>
      </group>
-@@ -1272,6 +1318,12 @@
+@@ -1272,6 +1322,12 @@
                <text macro="source-note"/>
              </else>
            </choose>
-+          <!-- quotato: NHD-only. chi-griffin-drawing-archive (booklet p. 17: "Drawing. c. 1856."). A graphic gives its medium before its date. -->
++          <!-- quotato: NHD-only. chi-griffin-drawing-archive (booklet p. 17: "Drawing. c. 1856."). A graphic held as an archival item (with an accession number) gives its medium before its date; chi-cameron-photograph-museum keeps the image template's date first (booklet p. 25). -->
 +          <choose>
-+            <if type="graphic">
++            <if type="graphic" variable="archive_location">
 +              <text macro="source-medium-note"/>
 +            </if>
 +          </choose>
            <text macro="source-monographic-publication-note-unbracketed"/>
          </group>
          <text macro="source-monographic-publication-note-bracketed"/>
-@@ -1291,7 +1343,13 @@
+@@ -1291,7 +1347,13 @@
            <text macro="source-monographic-locator"/>
          </else>
        </choose>
 -      <text macro="source-medium-note"/>
-+      <!-- quotato: NHD-only. chi-griffin-drawing-archive (booklet p. 17: "Drawing. c. 1856."). A graphic gives its medium before its date. -->
++      <!-- quotato: NHD-only. chi-griffin-drawing-archive (booklet p. 17: "Drawing. c. 1856."). A graphic held as an archival item (with an accession number) gives its medium before its date; chi-cameron-photograph-museum keeps the image template's date first (booklet p. 25). -->
 +      <choose>
-+        <if type="graphic"/>
++        <if type="graphic" variable="archive_location"/>
 +        <else>
 +          <text macro="source-medium-note"/>
 +        </else>
@@ -176,7 +190,7 @@ reads it; kept local). Pages are the booklet's printed pages, as in packages/fix
        <text macro="source-archive-note"/>
        <text macro="source-date-accessed-DOI-URL-note"/>
      </group>
-@@ -1501,7 +1559,8 @@
+@@ -1501,7 +1563,8 @@
          <!-- No italics or quotes, sentence case -->
          <text form="short" text-case="capitalize-first" variable="title"/>
        </if>
@@ -186,7 +200,7 @@ reads it; kept local). Pages are the booklet's printed pages, as in packages/fix
          <!-- No italics or quotes, title case -->
          <text text-case="title" variable="title"/>
        </else-if>
-@@ -1509,7 +1568,8 @@
+@@ -1509,7 +1572,8 @@
          <!-- Italicized, sentence case -->
          <text font-style="italic" variable="title"/>
        </else-if>
@@ -196,7 +210,25 @@ reads it; kept local). Pages are the booklet's printed pages, as in packages/fix
          <!-- Italicized, title case (regardless of `container-title`) -->
          <text font-style="italic" text-case="title" variable="title"/>
        </else-if>
-@@ -1551,7 +1611,8 @@
+@@ -1529,6 +1593,17 @@
+         <!-- Quotes, sentence case -->
+         <text quotes="true" variable="title"/>
+       </else-if>
++      <!-- quotato: general. chi-beyonce-music-video (Turabian quick guide, Audiovisual Content: "Beyoncé. “Sorry.” ... June 22, 2016."). A video posted online with no studio (a motion_picture with a URL and no publisher) has its title in quotes and a full date. -->
++      <else-if type="motion_picture" variable="URL">
++        <choose>
++          <if variable="publisher">
++            <text font-style="italic" text-case="title" variable="title"/>
++          </if>
++          <else>
++            <text quotes="true" text-case="title" variable="title"/>
++          </else>
++        </choose>
++      </else-if>
+       <!-- Other types are formatted based on presence of `container-title` -->
+       <else-if variable="container-title">
+         <!-- Quotes, title case -->
+@@ -1551,7 +1626,8 @@
          <!-- No italics or quotes, sentence case -->
          <text form="short" text-case="capitalize-first" variable="title"/>
        </if>
@@ -206,7 +238,7 @@ reads it; kept local). Pages are the booklet's printed pages, as in packages/fix
          <!-- No italics or quotes, title case -->
          <text form="short" text-case="title" variable="title"/>
        </else-if>
-@@ -1559,7 +1620,8 @@
+@@ -1559,7 +1635,8 @@
          <!-- Italicized, sentence case -->
          <text font-style="italic" form="short" variable="title"/>
        </else-if>
@@ -216,7 +248,25 @@ reads it; kept local). Pages are the booklet's printed pages, as in packages/fix
          <!-- Italicized, title case (regardless of `container-title`) -->
          <text font-style="italic" form="short" text-case="title" variable="title"/>
        </else-if>
-@@ -1914,20 +1976,37 @@
+@@ -1579,6 +1656,17 @@
+         <!-- Quotes, sentence case -->
+         <text form="short" quotes="true" variable="title"/>
+       </else-if>
++      <!-- quotato: general. chi-beyonce-music-video (Turabian quick guide, Audiovisual Content: "Beyoncé. “Sorry.” ... June 22, 2016."). A video posted online with no studio (a motion_picture with a URL and no publisher) has its title in quotes and a full date. -->
++      <else-if type="motion_picture" variable="URL">
++        <choose>
++          <if variable="publisher">
++            <text font-style="italic" form="short" text-case="title" variable="title"/>
++          </if>
++          <else>
++            <text form="short" quotes="true" text-case="title" variable="title"/>
++          </else>
++        </choose>
++      </else-if>
+       <!-- Other types are formatted based on presence of `container-title` -->
+       <else-if variable="container-title">
+         <!-- Quotes, title case -->
+@@ -1914,20 +2002,37 @@
            </substitute>
          </names>
        </if>
@@ -264,7 +314,49 @@ reads it; kept local). Pages are the booklet's printed pages, as in packages/fix
        </else>
      </choose>
    </macro>
-@@ -4568,10 +4647,7 @@
+@@ -2500,10 +2605,16 @@
+           <!-- print `container-title` on `post` or `webpage` in the same way as `publisher` (CMOS18 14.104-106) -->
+           <choose>
+             <if match="none" variable="container-title">
+-              <names variable="container-author">
+-                <label form="verb" suffix=" " text-case="capitalize-first"/>
+-                <name and="text" initialize="false"/>
+-              </names>
++              <!-- quotato: NHD-only. chi-history-youtube-video (booklet p. 34: "Video file, 5:01. YouTube. Posted by HISTORY, March 8, 2019."). A video on a platform stores the platform in archive, the uploader in container-author and the upload date in available-date: "posted by" and the date follow the platform. -->
++              <choose>
++                <if type="motion_picture" variable="archive"/>
++                <else>
++                  <names variable="container-author">
++                    <label form="verb" suffix=" " text-case="capitalize-first"/>
++                    <name and="text" initialize="false"/>
++                  </names>
++                </else>
++              </choose>
+               <names variable="editor-translator">
+                 <label form="verb" suffix=" " text-case="capitalize-first"/>
+                 <name and="text" initialize="false"/>
+@@ -2762,10 +2873,16 @@
+           <!-- print `container-title` on `post` or `webpage` in the same way as `publisher` (CMOS18 14.104-106) -->
+           <choose>
+             <if match="none" variable="container-title">
+-              <names variable="container-author">
+-                <label form="verb" suffix=" "/>
+-                <name and="text" initialize="false"/>
+-              </names>
++              <!-- quotato: NHD-only. chi-history-youtube-video (booklet p. 34: "Video file, 5:01. YouTube. Posted by HISTORY, March 8, 2019."). A video on a platform stores the platform in archive, the uploader in container-author and the upload date in available-date: "posted by" and the date follow the platform. -->
++              <choose>
++                <if type="motion_picture" variable="archive"/>
++                <else>
++                  <names variable="container-author">
++                    <label form="verb" suffix=" "/>
++                    <name and="text" initialize="false"/>
++                  </names>
++                </else>
++              </choose>
+               <names variable="editor-translator">
+                 <label form="verb-short" suffix=" "/>
+                 <name and="text" initialize="false"/>
+@@ -4568,10 +4685,7 @@
            </if>
          </choose>
        </else-if>
@@ -276,7 +368,7 @@ reads it; kept local). Pages are the booklet's printed pages, as in packages/fix
      </choose>
    </macro>
    <macro name="source-monographic-publication-note-unbracketed">
-@@ -4597,7 +4673,7 @@
+@@ -4597,7 +4711,7 @@
            </if>
          </choose>
        </else-if>
@@ -285,7 +377,7 @@ reads it; kept local). Pages are the booklet's printed pages, as in packages/fix
        <else>
          <text macro="source-monographic-publication-note"/>
        </else>
-@@ -4664,10 +4740,7 @@
+@@ -4664,10 +4778,7 @@
              </if>
            </choose>
          </else-if>
@@ -297,7 +389,7 @@ reads it; kept local). Pages are the booklet's printed pages, as in packages/fix
        </choose>
      </group>
    </macro>
-@@ -4696,7 +4769,7 @@
+@@ -4696,7 +4807,7 @@
            </if>
          </choose>
        </else-if>
@@ -306,7 +398,32 @@ reads it; kept local). Pages are the booklet's printed pages, as in packages/fix
        <else>
          <text macro="source-date-issued-or-status"/>
        </else>
-@@ -5117,9 +5190,11 @@
+@@ -5052,6 +5163,17 @@
+       <else-if match="any" type="article broadcast collection dataset document event graphic manuscript map patent performance personal_communication post software song speech standard webpage">
+         <text macro="date-issued-full"/>
+       </else-if>
++      <!-- quotato: general. chi-beyonce-music-video (Turabian quick guide, Audiovisual Content: "Beyoncé. “Sorry.” ... June 22, 2016."). A video posted online with no studio (a motion_picture with a URL and no publisher) has its title in quotes and a full date. -->
++      <else-if type="motion_picture" variable="URL">
++        <choose>
++          <if variable="publisher">
++            <text macro="date-issued-year"/>
++          </if>
++          <else>
++            <text macro="date-issued-full"/>
++          </else>
++        </choose>
++      </else-if>
+       <else-if match="any" type="article-journal article-magazine article-newspaper periodical post-weblog review review-book">
+         <!-- serial types -->
+         <text macro="source-date-issued-full-serial"/>
+@@ -5114,12 +5236,18 @@
+       </else-if>
+       <!-- types with unusual reference (CMOS18 14.44, 14.127) -->
+       <else-if match="any" type="classic collection entry entry-dictionary entry-encyclopedia webpage"/>
++      <!-- quotato: NHD-only. chi-history-youtube-video (booklet p. 34: "Video file, 5:01. YouTube. Posted by HISTORY, March 8, 2019."). A video on a platform stores the platform in archive, the uploader in container-author and the upload date in available-date: "posted by" and the date follow the platform. -->
++      <else-if type="motion_picture" variable="available-date"/>
++      <!-- quotato: NHD-only. chi-lunch-counter-artifact (the booklet's image template, p. 25, gives the date "if known"). No n.d. for an object held by a museum or archive. -->
++      <else-if type="graphic" variable="archive"/>
        <else-if type="manuscript">
          <!-- do not give n.d. with a bare shelfmark -->
          <choose>
@@ -320,7 +437,7 @@ reads it; kept local). Pages are the booklet's printed pages, as in packages/fix
          </choose>
        </else-if>
        <else-if type="article-journal">
-@@ -5380,7 +5455,12 @@
+@@ -5380,7 +5508,12 @@
    <macro name="source-archive-database-number">
      <!-- database identifier, if not included elsewhere (CMOS18 14.113) -->
      <choose>
@@ -334,7 +451,7 @@ reads it; kept local). Pages are the booklet's printed pages, as in packages/fix
        <!-- `number` never shown elsewhere with a thesis -->
        <else-if type="thesis">
          <text variable="number"/>
-@@ -5424,7 +5504,16 @@
+@@ -5424,7 +5557,16 @@
        <text variable="archive"/>
        <text variable="archive-place"/>
        <text variable="archive_collection"/>
@@ -352,7 +469,7 @@ reads it; kept local). Pages are the booklet's printed pages, as in packages/fix
        <text macro="source-archive-locator"/>
      </group>
    </macro>
-@@ -5432,24 +5521,60 @@
+@@ -5432,24 +5574,60 @@
      <!-- Order of elements begins with the most specific (CMOS18 14.128) -->
      <group delimiter=". ">
        <group delimiter=", ">
@@ -417,7 +534,7 @@ reads it; kept local). Pages are the booklet's printed pages, as in packages/fix
      </group>
    </macro>
    <!-- 4.10. URL or persistent identifier -->
-@@ -5457,6 +5582,17 @@
+@@ -5457,6 +5635,29 @@
      <group delimiter=". ">
        <choose>
          <if variable="DOI"/>
@@ -432,10 +549,22 @@ reads it; kept local). Pages are the booklet's printed pages, as in packages/fix
 +            <date form="text" variable="accessed"/>
 +          </group>
 +        </else-if>
++        <!-- quotato: NHD-only. chi-history-youtube-video (booklet p. 34: "Video file, 5:01. YouTube. Posted by HISTORY, March 8, 2019."). A video on a platform stores the platform in archive, the uploader in container-author and the upload date in available-date: "posted by" and the date follow the platform. -->
++        <else-if type="motion_picture" variable="available-date">
++          <group delimiter=", ">
++            <group delimiter=" ">
++              <text value="Posted by"/>
++              <names variable="container-author">
++                <name and="text" initialize="false"/>
++              </names>
++            </group>
++            <date form="text" variable="available-date"/>
++          </group>
++        </else-if>
          <else-if match="any" variable="available-date event-date issued status"/>
          <else-if variable="accessed URL">
            <group delimiter=" ">
-@@ -5472,6 +5608,17 @@
+@@ -5472,6 +5673,29 @@
      <group delimiter=", ">
        <choose>
          <if variable="DOI"/>
@@ -450,10 +579,22 @@ reads it; kept local). Pages are the booklet's printed pages, as in packages/fix
 +            <date form="text" variable="accessed"/>
 +          </group>
 +        </else-if>
++        <!-- quotato: NHD-only. chi-history-youtube-video (booklet p. 34: "Video file, 5:01. YouTube. Posted by HISTORY, March 8, 2019."). A video on a platform stores the platform in archive, the uploader in container-author and the upload date in available-date: "posted by" and the date follow the platform. -->
++        <else-if type="motion_picture" variable="available-date">
++          <group delimiter=", ">
++            <group delimiter=" ">
++              <text value="posted by"/>
++              <names variable="container-author">
++                <name and="text" initialize="false"/>
++              </names>
++            </group>
++            <date form="text" variable="available-date"/>
++          </group>
++        </else-if>
          <else-if match="any" variable="available-date event-date issued status"/>
          <else-if variable="accessed URL">
            <group delimiter=" ">
-@@ -6042,7 +6189,8 @@
+@@ -6042,7 +6266,8 @@
            <text macro="bibliography-notes"/>
          </else-if>
          <!-- Personal communications only appear in the bibliography if the reader can retrieve them (CMOS18 14.13, 14.111) -->
