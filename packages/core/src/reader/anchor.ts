@@ -45,7 +45,7 @@ export function selectorsAt(pages: string[], p: Placement, extractor: number): S
 // Design, Re-anchor: when the text a note was captured from isn't the text read now (a new extractor, a
 // replaced file), the stored position first; then the stored page, exactly and then with at most 15% of
 // the words edited; then ±1 and ±2 pages, exactly and then fuzzily, all four compared together; then the
-// rest of the document the same way. The design searches the whole document exactly before any fuzzy
+// rest of the document, exactly. The design searches the whole document exactly before any fuzzy
 // match; the stored page comes first here, since an extractor change keeps the pages and a near-exact
 // passage there beats the same words elsewhere. Ties go to fewer edits, then the occurrence whose
 // surroundings match the stored prefix and suffix, then the nearest page and offset. `null`: the passage
@@ -66,60 +66,68 @@ export function reanchor(pages: string[], a: Anchor): Placement | null {
   const near = all.filter((n) => n !== a.page && Math.abs(n - a.page) <= 2);
   const far = all.filter((n) => Math.abs(n - a.page) > 2);
   const ctx = { prefix: a.prefix, suffix: rest.length ? '' : a.suffix };
-  let first: Found | null = null;
+  const distance = (page: number, h: Range) =>
+    Math.abs(page - a.page) * 1e5 + Math.min(Math.abs(h.start - head.start), 99_999);
+  // ponytail: no fuzzy search past ±2 pages. Over a whole long file it takes seconds, and a short quote
+  // finds look-alikes ("1.52 eV" as "1.53 eV"); an extractor change keeps the pages.
   for (const [tier, exact] of [
     [[a.page], true],
     [[a.page], false],
     [near, true],
     [near, false],
     [far, true],
-    [far, false],
   ] as const) {
-    first = best(
-      pages,
-      tier,
-      exact,
-      head.text,
-      ctx,
-      (page, h) => Math.abs(page - a.page) * 1e5 + Math.min(Math.abs(h.start - head.start), 99_999),
-    );
-    if (first) break;
+    const first = best(pages, tier, exact, head.text, ctx, distance);
+    if (!first) continue;
+    const placed = following(pages[first.page - 1] ?? '', first, head.start, rest, a.suffix);
+    // A first range whose continuation isn't on its page: the next tier may hold the whole passage.
+    if (!placed) continue;
+    return { how: first.how === 'fuzzy' || placed.fuzzy ? 'fuzzy' : 'exact', page: first.page, ranges: placed.list };
   }
-  if (!first) return null;
-  // A passage across a column break: the later ranges on the same page, first close to where the first
-  // range's move puts each (the gap between them may change by 15% and a line or so), then anywhere on the
-  // page; never over a range already placed. The fuzzy search returns only its fewest-edit hits, so the
-  // window keeps an exact copy elsewhere from hiding the edited range in its place.
-  const page = first.page;
-  const t = pages[page - 1] ?? '';
-  const shift = first.range.start - head.start;
-  const ranges = [first.range];
-  let how = first.how;
+  return null;
+}
+
+// A passage across a column break: the later ranges on the first one's page, each where the first range's
+// move puts it, searched in widening windows: a few characters either side, then the gap between the
+// ranges changed by 15% and a line, then the page. The fuzzy search returns only its fewest-edit hits, so
+// a window keeps an exact copy elsewhere from hiding the edited range in its place. Never over a range
+// already placed.
+function following(
+  t: string,
+  first: Found,
+  headStart: number,
+  rest: { text: string; start: number }[],
+  suffix: string,
+) {
+  const shift = first.range.start - headStart;
+  const list = [first.range];
+  let fuzzy = false;
   for (const [i, p] of rest.entries()) {
     const want = p.start + shift;
-    const slack = 32 + Math.ceil(Math.abs(p.start - head.start) * EDITS);
-    const ctx = { prefix: '', suffix: i === rest.length - 1 ? a.suffix : '' };
-    const lo = Math.max(0, want - slack);
-    const windowed = [t.slice(lo, want + p.text.length + slack)];
+    const ctx = { prefix: '', suffix: i === rest.length - 1 ? suffix : '' };
     let found: Found | null = null;
-    for (const [text, off, exact] of [
-      [windowed, lo, true],
-      [windowed, lo, false],
-      [[t], 0, true],
-      [[t], 0, false],
-    ] as const) {
-      const moved = ranges.map((r) => ({ start: r.start - off, end: r.end - off }));
-      found = best(text, [1], exact, p.text, ctx, (_, h) => Math.abs(h.start + off - want), moved);
-      if (found) {
-        found.range = { start: found.range.start + off, end: found.range.end + off };
-        break;
+    for (const slack of [
+      4 + Math.ceil(p.text.length * EDITS),
+      32 + Math.ceil(Math.abs(p.start - headStart) * EDITS),
+      t.length,
+    ]) {
+      const lo = Math.max(0, want - slack);
+      const window = [t.slice(lo, want + p.text.length + slack)];
+      const taken = list.map((r) => ({ start: r.start - lo, end: r.end - lo }));
+      for (const exact of [true, false]) {
+        found = best(window, [1], exact, p.text, ctx, (_, h) => Math.abs(h.start + lo - want), taken);
+        if (found) {
+          found.range = { start: found.range.start + lo, end: found.range.end + lo };
+          break;
+        }
       }
+      if (found) break;
     }
     if (!found) return null;
-    ranges.push(found.range);
-    if (found.how === 'fuzzy') how = 'fuzzy';
+    list.push(found.range);
+    if (found.how === 'fuzzy') fuzzy = true;
   }
-  return { how, page, ranges };
+  return { list, fuzzy };
 }
 
 type Found = { how: 'exact' | 'fuzzy'; page: number; range: Range; errors: number; distance: number };

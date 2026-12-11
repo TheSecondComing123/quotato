@@ -44,7 +44,7 @@ export function readCslJson(text: string): Result<Ingested[]> {
 export function readImport(text: string): Result<Ingested[]> {
   if (/^\s*[[{]/.test(text)) return readCslJson(text);
   try {
-    if (/^TY {2}- /m.test(text)) return readItems(ris(text), 'ris');
+    if (/^[ \t]*TY {2}- /m.test(text)) return readItems(ris(text), 'ris');
     if (/^\s*@\w+\s*[{(]/m.test(text)) return readItems(plugins.input.chain(text, as('@biblatex/text')), 'bibtex');
   } catch (e) {
     return err('R003', e instanceof Error ? e.message : 'unreadable');
@@ -82,31 +82,50 @@ function fromFile(item: unknown) {
 // One record at a time, so each keeps its own dates. The plugin takes a chapter's date from PY, the year
 // alone, over Zotero's full DA. JSTOR puts the season or months of an issue only in its C1 note ("Full
 // publication date: Fall, 1992", "Jul. - Aug., 1997").
-// A record runs from its TY line to the next one, so one missing its ER can't swallow the next; a tag
-// indented by an exporter counts as written at the line's start. Each must read as exactly one source.
+// A record runs from its TY line to its ER, or to the next TY when its ER is missing; a tag indented by an
+// exporter counts as written at the line's start. Text after an ER is the exporter's own (a footer), but a
+// tag there belongs to no record and refuses the file. Each record must read as exactly one source.
 function ris(text: string): unknown[] {
   return text
     .replace(/^[ \t]+(?=[A-Z][A-Z0-9] {2}-)/gm, '')
     .split(/^(?=TY {2}- )/m)
     .filter((r) => r.startsWith('TY  - '))
     .map((r, i) => {
-      const items = plugins.input.chain(`${r.replace(/^ER {2}-.*$/gm, '')}\nER  - \n`, as('@ris/file'));
+      const end = /^ER {2}-.*$/m.exec(r);
+      const body = end ? r.slice(0, end.index) : r;
+      if (end && /^[A-Z][A-Z0-9] {2}-/m.test(r.slice(end.index + end[0].length)))
+        throw new Error(`a field after record ${i + 1}'s end`);
+      const items = plugins.input.chain(`${body}\nER  - \n`, as('@ris/file'));
       if (items.length !== 1) throw new Error(`record ${i + 1} isn't one source`);
-      // "2020/00/00/": a zero month or day is one the file doesn't give, in the plugin's date or ours.
-      const known = <T>(p: T[]) => {
-        const zero = p.findIndex((x) => Number(x) === 0);
-        return zero < 0 ? p : p.slice(0, zero);
-      };
-      const parsed = items[0];
-      const dates = parsed?.issued?.['date-parts'];
-      const item = dates ? { ...parsed, issued: { ...parsed.issued, 'date-parts': dates.map(known) } } : parsed;
-      const year = item?.issued?.['date-parts']?.[0];
-      const da = known(/^DA {2}- (\d{4})\/(\d{2})?\/?(\d{2})?/m.exec(r)?.slice(1).filter(Boolean).map(Number) ?? []);
+      const item: Record<string, unknown> = { ...items[0] };
+      for (const [k, v] of Object.entries(item)) {
+        const parts = (v as { 'date-parts'?: unknown[][] } | null)?.['date-parts'];
+        if (!parts) continue;
+        const kept = parts.map(datePart).filter((d) => d.length);
+        if (kept.length) item[k] = { ...(v as object), 'date-parts': kept };
+        else delete item[k];
+      }
+      // The plugin takes a chapter's date from PY over a fuller DA ("2020/01/15/").
+      const year = (item.issued as { 'date-parts'?: number[][] } | undefined)?.['date-parts']?.[0];
+      const da = datePart(/^DA {2}- (.*)$/m.exec(body)?.[1]?.split('/') ?? []);
       if (year?.length === 1 && da[0] === year[0] && da.length > 1) return { ...item, issued: { 'date-parts': [da] } };
-      const note = /^C1 {2}- Full publication date: (.+)$/m.exec(r)?.[1];
-      const issued = note && published(note, item?.issued);
+      const note = /^C1 {2}- Full publication date: (.+)$/m.exec(body)?.[1];
+      const issued = note && published(note, item.issued);
       return issued ? { ...item, issued } : item;
     });
+}
+
+// Year, month and day by position, up to the first one missing, zero or impossible ("2020/00/00/" is a
+// year; "2020//09/" too, not September).
+function datePart(p: unknown[]): number[] {
+  const out: number[] = [];
+  for (const [i, max] of [9999, 12, 31].entries()) {
+    const raw = p[i];
+    const v = typeof raw === 'string' ? (/^\s*\d+\s*$/.test(raw) ? Number(raw) : Number.NaN) : Number(raw);
+    if (!Number.isInteger(v) || v < 1 || v > max) break;
+    out.push(v);
+  }
+  return out;
 }
 
 function published(note: string, issued: unknown) {

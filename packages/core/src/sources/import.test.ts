@@ -205,3 +205,27 @@ it('a zero month or day in an RIS date is one the file doesn’t give', () => {
   const m = readImport('TY  - JOUR\nTI  - A\nPY  - 2020\nDA  - 2020/05/00/\nER  - \n');
   expect(m.ok && m.value[0]?.csl.issued).toEqual({ 'date-parts': [[2020, 5]] });
 });
+
+it('text after an RIS record’s end stays out of it, a field there refuses the file, and an indented file reads', () => {
+  const footer = readImport('TY  - JOUR\nTI  - A\nER  - \nExported by Library\nTY  - BOOK\nTI  - B\nER  - \n');
+  if (!footer.ok) throw new Error(footer.error.detail);
+  expect(footer.value.map((x) => x.csl.title)).toEqual(['A', 'B']);
+  expect(readImport('TY  - JOUR\nTI  - A\nER  - \nAU  - Orphan, Ann\nTY  - BOOK\nTI  - B\nER  - \n')).toMatchObject({
+    ok: false,
+  });
+  const indented = readImport('  TY  - JOUR\n  TI  - Indented\n  ER  - \n');
+  expect(indented.ok && indented.value[0]?.csl.title).toBe('Indented');
+});
+
+it('RIS dates keep year, month and day by position, up to the first missing or impossible one, in every date', () => {
+  const issued = (da: string) => {
+    const r = readImport(`TY  - CHAP\nTI  - A\nPY  - 2020\nDA  - ${da}\nER  - \n`);
+    return r.ok ? r.value[0]?.csl.issued : r.error.detail;
+  };
+  expect(issued('2020//09/')).toEqual({ 'date-parts': [[2020]] });
+  expect(issued('2020/13/40/')).toEqual({ 'date-parts': [[2020]] });
+  expect(issued('2020/05/40/')).toEqual({ 'date-parts': [[2020, 5]] });
+  const r = readImport('TY  - EBOOK\nTI  - A\nDA  - 2020/00/00/\nY2  - 2026/12/00/\nER  - \n');
+  if (!r.ok) throw new Error(r.error.detail);
+  expect(JSON.stringify(r.value[0]?.csl)).not.toMatch(/,0\]|,0,/);
+});

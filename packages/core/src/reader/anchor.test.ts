@@ -147,7 +147,7 @@ describe('reanchor', () => {
     });
   });
 
-  it('compares nearby pages by their context, and finds a slightly changed passage far away', () => {
+  it('compares nearby pages by their context, and leaves a changed passage far away unplaced', () => {
     const words = 'the same sentence on three pages';
     const p = at([`before ${words} after`, 'page two now says something else', `left ${words} right`], {
       page: 2,
@@ -157,8 +157,42 @@ describe('reanchor', () => {
       suffix: ' right',
     });
     expect(p).toMatchObject({ how: 'exact', page: 3 });
-    const moved = at(['one', 'two', 'three', 'a passage that movad far'], { exact: 'a passage that moved far' });
-    expect(moved).toMatchObject({ how: 'fuzzy', page: 4 });
+    // Far away only the exact words count: a short quote would find look-alikes ("1.53 eV" for "1.52 eV").
+    expect(at(['one', 'two', 'three', 'a passage that movad far'], { exact: 'a passage that moved far' })).toBeNull();
+    expect(at(['at 2.0 K', 'b', 'c', 'at 1.53 eV'], { exact: '1.52 eV', ranges: [{ start: 3, end: 10 }] })).toBeNull();
+    expect(
+      at(['one', 'two', 'three', 'x a passage that moved far'], { exact: 'a passage that moved far' }),
+    ).toMatchObject({
+      how: 'exact',
+      page: 4,
+    });
+  });
+
+  it('places a later range close to where the first one’s move puts it, over a nearer exact copy', () => {
+    // The second range belongs 30 characters after the first, edited once; an exact copy sits 19 before it.
+    const now = `Head\n${'first part'.padEnd(11, ' ')}and the second ${''.padEnd(4)}and the secand`;
+    const head = now.indexOf('first part');
+    const want = head + 30;
+    expect(now.slice(want, want + 14)).toBe('and the secand');
+    const p = at([now], {
+      exact: 'first part\nand the second',
+      ranges: [
+        { start: 0, end: 10 },
+        { start: 30, end: 44 },
+      ],
+    });
+    expect(p?.ranges[1]).toEqual({ start: want, end: want + 14 });
+  });
+
+  it('a first range alone on its page tries the next page, where the whole passage is', () => {
+    const p = at(['first part only here', `x ${'first part'.padEnd(30, ' ')}and the second`], {
+      exact: 'first part\nand the second',
+      ranges: [
+        { start: 0, end: 10 },
+        { start: 30, end: 44 },
+      ],
+    });
+    expect(p).toMatchObject({ page: 2, ranges: [{ start: 2 }, { start: 32 }] });
   });
 
   it('places a later range where the first one’s move puts it, not on a copy of its words elsewhere', () => {

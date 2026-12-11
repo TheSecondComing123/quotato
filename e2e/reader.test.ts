@@ -320,7 +320,7 @@ test('a note stored by an older extractor is found again, drawn over its words a
   const gone = await saveSelection(page);
   const original = await selectorsOf(page, note.id);
   // As extractor 0 would have stored them: the first five characters off, the second words this file lacks.
-  await page.evaluate(
+  const textHash = await page.evaluate(
     ({ id, gone }) => {
       const q = (window as unknown as { quotato: Q }).quotato;
       const older = (n: string, f: (x: Sel) => Sel) =>
@@ -342,6 +342,7 @@ test('a note stored by an older extractor is found again, drawn over its words a
         q.moveNote(doc, gone, missing);
         q.addBlobRef(doc, source, { ...ref, pageText: { extractor: 0, sha256: sha } });
       });
+      return ref.pageText?.sha256;
     },
     { id: note.id, gone: gone.id },
   );
@@ -350,17 +351,56 @@ test('a note stored by an older extractor is found again, drawn over its words a
   await readerReady(page);
   const status = page.getByRole('status').filter({ hasText: 'Can’t find this note’s passage in this file anymore.' });
   await expect(status).toBeVisible();
-  await expect(status.getByRole('listitem')).toHaveText([gone.quote]);
+  await expect(status.getByRole('listitem')).toHaveText([`p. ${gone.locator}: ${gone.quote}`]);
   // Drawn over its words, and stored back where capture put it.
   expect(await coverage(frameOf(page), 1, QUOTE, note.id)).toMatchObject({ cover: 1 });
   await expect.poll(() => selectorsOf(page, note.id)).toEqual(original);
   // The file's reference names this extractor's text again, which a backup carries for those selectors.
-  const extractor = () =>
+  // The hash of this extractor's stored text, which the backup looks up, not the file's.
+  const text = () =>
     page.evaluate(() => {
       const q = (window as unknown as { quotato: Q }).quotato;
       const source = new URL(location.href).searchParams.get('source') as string;
-      return Object.values(q.readSource(q.session.doc, source).blobs)[0]?.pageText?.extractor;
+      return Object.values(q.readSource(q.session.doc, source).blobs)[0]?.pageText;
     });
-  await expect.poll(extractor).toBe(1);
+  expect(textHash).toMatch(/^[0-9a-f]{64}$/);
+  await expect.poll(text).toEqual({ extractor: 1, sha256: textHash });
   expect((await notes(page)).find((n) => n.id === gone.id)?.quote).toBe(gone.quote);
+});
+
+test('a tab on an older extractor leaves a newer one’s notes and text as they are', async ({ page }) => {
+  await openInReader(page, JOULE);
+  expect(await selectQuote(frameOf(page), 1, QUOTE)).toBe(true);
+  const note = await saveSelection(page);
+  // As extractor 2 would store them: positions this text doesn't match, and its own text's hash.
+  const newer = await page.evaluate((id) => {
+    const q = (window as unknown as { quotato: Q }).quotato;
+    const selectors = q
+      .readNote(q.session.doc, id)
+      .evidence.selectors.map((x) =>
+        x.type === 'PageSelector'
+          ? { ...x, extractor: 2 }
+          : x.type === 'TextPositionSelector'
+            ? { ...x, start: (x.start ?? 0) + 5, end: (x.end ?? 0) + 5 }
+            : x,
+      );
+    const source = new URL(location.href).searchParams.get('source') as string;
+    const ref = Object.values(q.readSource(q.session.doc, source).blobs)[0] as Ref;
+    const pageText = { extractor: 2, sha256: 'f'.repeat(64) };
+    q.session.write((doc) => {
+      q.moveNote(doc, id, selectors);
+      q.addBlobRef(doc, source, { ...ref, pageText });
+    });
+    return { selectors, pageText };
+  }, note.id);
+  await saved(page);
+  await page.reload();
+  await readerReady(page);
+  const text = await page.evaluate(() => {
+    const q = (window as unknown as { quotato: Q }).quotato;
+    const source = new URL(location.href).searchParams.get('source') as string;
+    return Object.values(q.readSource(q.session.doc, source).blobs)[0]?.pageText;
+  });
+  expect(text).toEqual(newer.pageText);
+  expect(await selectorsOf(page, note.id)).toEqual(newer.selectors);
 });

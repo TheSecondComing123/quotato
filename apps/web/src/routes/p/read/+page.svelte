@@ -38,7 +38,7 @@ let printed = $state('');
 let captureEl: HTMLElement | undefined = $state();
 let changing = $state(false);
 let moved = new Map<ID, Selector[]>(); // re-anchored this open, for a tab that can't write them
-let lost = $state<string[]>([]); // the quotes of this file's notes that re-anchoring couldn't find
+let lost = $state<{ quote: string; page: string | undefined }[]>([]); // this file's notes that re-anchoring couldn't find
 let labels: string[] | null = null; // the PDF's own page labels, when it has them // correcting a page numbering already confirmed
 let received = false; // one page-text result per open, claimed before any await
 
@@ -73,9 +73,9 @@ async function onPages(live: string[], complete: boolean, pageLabels: string[] |
   }
   // A file attached again after it was removed finds its text stored already; its reference gets it back.
   // After an extractor change the reference names the new text, which the notes re-anchored to it need in
-  // a backup.
+  // a backup; an older tab leaves a newer one's text named.
   const current = readSource(session.doc, sourceId)?.blobs[sha];
-  if (current && current.pageText?.extractor !== EXTRACTOR && session.mode === 'writer')
+  if (current && (current.pageText?.extractor ?? -1) < EXTRACTOR && session.mode === 'writer')
     session.write((doc) =>
       addBlobRef(doc, sourceId, { ...current, pageText: { extractor: EXTRACTOR, sha256: liveHash } }),
     );
@@ -88,7 +88,7 @@ async function onPages(live: string[], complete: boolean, pageLabels: string[] |
 // keeps where they landed. One that can't be found keeps its quote and isn't drawn.
 function relocate(live: string[]) {
   const found = new Map<ID, Selector[]>();
-  const missing: string[] = [];
+  const missing: { quote: string; page: string | undefined }[] = [];
   for (const n of listNotes(session.doc, sourceId)) {
     const ev = n.evidence;
     const pageSel = ev?.selectors.find((x) => x.type === 'PageSelector');
@@ -97,7 +97,7 @@ function relocate(live: string[]) {
     const anchor = anchorOf(ev.selectors);
     const placed = anchor && reanchor(live, anchor);
     if (placed) found.set(n.id, selectorsAt(live, placed, EXTRACTOR));
-    else missing.push(ev.quote);
+    else missing.push({ quote: ev.quote, page: ev.locator?.label === 'page' ? ev.locator.value : undefined });
   }
   moved = found;
   lost = missing;
@@ -223,7 +223,9 @@ $effect(() => {
     <div role="status">
       <p>{strings.notesLost(lost.length)}</p>
       <ul>
-        {#each lost as quote}<li>{quote.length > 140 ? `${quote.slice(0, 140)}…` : quote}</li>{/each}
+        {#each lost as { quote, page }}
+          <li>{page ? `p. ${page}: ` : ''}{quote.length > 140 ? `${quote.slice(0, 140)}…` : quote}</li>
+        {/each}
       </ul>
     </div>
   {/if}
