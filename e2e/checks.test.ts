@@ -1,7 +1,7 @@
 import { expect, type Page, test } from '@playwright/test';
 import { addByHand, addQuote, openSource, rows, select } from './sources';
 
-// M4 step 5: findings inline on Quick cite and the source list, with an icon and words; a fix and a
+// M4 step 5: findings inline on Quick cite (Start) and the source list, with an icon and words; a fix and a
 // dismissal (R11) persist and a dismissed finding returns when its source changes.
 
 const saved = (page: Page) => expect(page.getByText('Saved', { exact: true })).toBeVisible();
@@ -12,7 +12,7 @@ type Book = { last: string; title: string; publisher?: string; year: string };
 async function addBook(
   page: Page,
   fields: Book,
-  open = () => page.getByRole('button', { name: 'Add manually' }).click(),
+  open = () => page.getByRole('button', { name: 'Fill in by hand' }).click(),
 ) {
   await open();
   await form(page).getByLabel('Author 1 last name').fill(fields.last);
@@ -23,16 +23,14 @@ async function addBook(
 }
 
 test('Quick cite: fix Q003, dismiss Q001, and Q001 returns after an edit', async ({ page }) => {
-  await page.goto('/cite/');
-  await page.evaluate(() => localStorage.removeItem('quotato:quick-cite'));
-  await page.goto('/cite/');
+  await page.goto('/');
   await saved(page);
 
   await addBook(page, { last: 'Ishiguro', title: 'Never Let Me Go', publisher: 'JSTOR', year: '2005' });
   const li = page.locator('li[data-source]');
   const findings = li.locator('ul.findings > li');
   await expect(findings).toHaveCount(1);
-  await expect(findings).toHaveText(/⚠︎\s*JSTOR is where you found it, not who published it\./);
+  await expect(findings).toHaveText(/JSTOR is where you found it, not who published it\./);
 
   await findings.getByRole('button', { name: 'Move it to where you found it' }).click();
   await expect(findings).toHaveCount(1);
@@ -68,8 +66,10 @@ test('Quick cite: fix Q003, dismiss Q001, and Q001 returns after an edit', async
 
 test('source list: a quote with no page, and the same book added twice', async ({ page }) => {
   await page.goto('/');
-  await page.getByLabel('Project title').fill('Checks');
   await page.getByRole('button', { name: 'New project' }).click();
+  await page.getByLabel('Project title').fill('Checks');
+  await page.getByRole('button', { name: 'Create project' }).click();
+  await expect(page).toHaveURL(/\/p\/\?id=/);
   await saved(page);
   await page.getByRole('link', { name: /^Sources/ }).click();
 

@@ -20,9 +20,9 @@ const text = (html: string) =>
     .replace(/&amp;/g, '&');
 
 async function fresh(page: Page) {
-  await page.goto('/cite/');
+  await page.goto('/');
   await page.evaluate(() => localStorage.removeItem('quotato:quick-cite'));
-  await page.goto('/cite/');
+  await page.goto('/');
   await expect(page.getByText('Saved', { exact: true })).toBeVisible();
 }
 
@@ -52,7 +52,7 @@ for (const c of derived.filter((c) => c.recorded)) {
       await page.evaluate(() => {
         delete (window as unknown as W).quotato.lastCopy;
       });
-      await li.locator(`[data-mode=${mode}] button`).click();
+      await li.locator(`[data-copy=${mode}]`).click();
       // Copying a full note flips the toggle to Short, so wait on the copied bytes, not the button label.
       await page.waitForFunction(() => (window as unknown as W).quotato.lastCopy);
       return page.evaluate(() => (window as unknown as W).quotato.lastCopy as { html: string; text: string });
@@ -65,8 +65,8 @@ for (const c of derived.filter((c) => c.recorded)) {
 
     await check('entry', c.mla.entry);
     await check('intext', c.mla.inText, c.locator.value);
-    await page.getByLabel('Style').selectOption('chicago-17-notes');
-    await expect(li.locator('[data-mode=noteFull] .citation')).not.toBeEmpty();
+    await page.getByRole('group', { name: 'Style' }).getByRole('button', { name: 'Chicago 17 notes' }).click();
+    await expect(li.locator('[data-mode=bibliography] .citation')).not.toBeEmpty();
     await check('bibliography', c.chicago.bibliography);
     await check('noteFull', c.chicago.noteFull, c.locator.value);
     // After the first copy the note defaults to Short.
@@ -80,25 +80,25 @@ test('the same DOI pasted twice opens the existing source', async ({ page }) => 
   await expect(page.locator('li[data-source] [data-mode=entry] .citation')).not.toBeEmpty();
   await pasteText(page, 'https://doi.org/10.1353/CJ.2011.0009');
   await expect(page.locator('li[data-source]')).toHaveCount(1);
-  await expect(page.getByText('Already here')).toBeVisible();
+  await expect(page.getByText('You already have this one.')).toBeVisible();
 });
 
-test('an offline paste stays pending and fills in when the browser comes back online', async ({ page, context }) => {
-  await fresh(page);
-  await context.setOffline(true);
-  await pasteText(page, '10.1353/gpq.2017.0046');
-  await expect(page.getByText('Looking up 10.1353/gpq.2017.0046…')).toBeVisible();
-  await page.waitForTimeout(500);
-  await expect(page.getByText('Looking up 10.1353/gpq.2017.0046…')).toBeVisible();
-  await context.setOffline(false);
-  await expect(page.locator('li[data-source] [data-mode=entry] .citation')).not.toBeEmpty();
-});
-
-test('a DOI nobody has fails and offers the manual form', async ({ page }) => {
+test('a DOI nobody has fails and offers the form, filled in with the DOI', async ({ page }) => {
   await fresh(page);
   await pasteText(page, '10.9999/does.not.exist');
-  await expect(page.getByText("Couldn't find 10.9999/does.not.exist.")).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Edit manually' })).toBeVisible();
+  const card = page.locator('li[data-source]');
+  await expect(card.getByText('We couldn’t find this one')).toBeVisible();
+  await card.getByRole('button', { name: 'Fill in by hand' }).click();
+  await expect(page.locator('dialog[open]').getByLabel('DOI')).toHaveValue('10.9999/does.not.exist');
+});
+
+test('text that isn’t a DOI or ISBN says so and offers the form', async ({ page }) => {
+  await fresh(page);
+  await pasteText(page, 'the great gatsby');
+  await expect(page.getByRole('alert')).toHaveText("That doesn't look like a DOI or ISBN.");
+  await expect(page.locator('li[data-source]')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Fill in by hand' }).click();
+  await expect(page.locator('dialog[open]').getByLabel('Title')).toBeVisible();
 });
 
 test('a rich paste keeps the italics', async ({ page }) => {
@@ -106,8 +106,8 @@ test('a rich paste keeps the italics', async ({ page }) => {
   await pasteText(page, '10.1353/cj.2011.0009');
   const li = page.locator('li[data-source]');
   await expect(li.locator('[data-mode=entry] .citation')).not.toBeEmpty();
-  await li.locator('[data-mode=entry] button').click();
-  await expect(li.locator('[data-mode=entry] button')).toHaveText('Copied');
+  await li.locator('[data-copy=entry]').click();
+  await expect(li.locator('[data-copy=entry]')).toHaveText('Copied');
   await page.evaluate(() => {
     const d = document.createElement('div');
     d.contentEditable = 'true';

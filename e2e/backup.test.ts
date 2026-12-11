@@ -133,6 +133,7 @@ for (const [style, title] of [
     await openFile(page, `packages/fixtures/backups/${style}.quotato`);
     await expect(page.getByText(`Restored “${title}”.`)).toBeVisible();
     await page.getByRole('link', { name: title }).click();
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(title);
     await expect(page.getByText('Saved', { exact: true })).toBeVisible();
     const frozen = JSON.parse(readFileSync(`packages/fixtures/backups/${style}.summary.json`, 'utf8'));
     expect(JSON.parse(JSON.stringify(await summary(page)))).toEqual(frozen);
@@ -141,8 +142,10 @@ for (const [style, title] of [
 
 test('a restore whose database can’t be written rolls back and says so', async ({ page, browser }) => {
   await page.goto('/');
-  await page.getByLabel('Project title').fill('Rollback');
   await page.getByRole('button', { name: 'New project' }).click();
+  await page.getByLabel('Project title').fill('Rollback');
+  await page.getByRole('button', { name: 'Create project' }).click();
+  await expect(page).toHaveURL(/\/p\/\?id=/);
   await expect(page.getByText('Saved', { exact: true })).toBeVisible();
   await page.getByRole('link', { name: /^Sources/ }).click();
   const form = await addByHand(page);
@@ -159,6 +162,8 @@ test('a restore whose database can’t be written rolls back and says so', async
   const b = await fresh.newPage();
   await b.goto('/');
   await expect(b.getByText('No projects yet.')).toBeVisible();
+  await expect(b.getByText('Saved', { exact: true })).toBeVisible(); // Quick cite's database exists
+  const quick = await b.evaluate(() => `quotato:${localStorage.getItem('quotato:quick-cite')}`);
   // The project's database can't be created: its upgrade is aborted. The file store still works, so the
   // file goes in first and has to be taken out again.
   await b.evaluate(() => {
@@ -174,7 +179,7 @@ test('a restore whose database can’t be written rolls back and says so', async
   await expect(b.getByRole('button', { name: 'Open a backup' })).toBeEnabled();
   await expect(b.getByText('No projects yet.')).toBeVisible();
   const after = await stored(b);
-  expect(after.names.filter((n) => n?.startsWith('quotato:'))).toEqual([]);
+  expect(after.names.filter((n) => n?.startsWith('quotato:') && n !== quick)).toEqual([]);
   expect(after.keys).toEqual([]);
   await fresh.close();
 });

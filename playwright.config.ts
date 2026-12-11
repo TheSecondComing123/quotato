@@ -5,9 +5,17 @@ export default defineConfig({
   use: { baseURL: 'http://localhost:4173' },
   projects: [
     { name: 'chromium', use: { ...devices['Desktop Chrome'] }, grepInvert: /@timing/ },
-    // H2 (plan M3 step 6) and the V0 shell run in all three engines; the rest of the suite is Chromium only.
-    { name: 'firefox', use: { ...devices['Desktop Firefox'] }, testMatch: /(anchoring|backup|flow|shell)\.test\.ts/ },
-    { name: 'webkit', use: { ...devices['Desktop Safari'] }, testMatch: /(anchoring|backup|flow|shell)\.test\.ts/ },
+    // H2 (plan M3 step 6), the V0 shell and V1 Start run in all three engines; the rest of the suite is Chromium only.
+    {
+      name: 'firefox',
+      use: { ...devices['Desktop Firefox'] },
+      testMatch: /(anchoring|backup|flow|shell|start)\.test\.ts/,
+    },
+    {
+      name: 'webkit',
+      use: { ...devices['Desktop Safari'] },
+      testMatch: /(anchoring|backup|flow|shell|start)\.test\.ts/,
+    },
     // Timing gates run alone, after everything else: parallel workers skew the lateness numbers.
     {
       name: 'timing',

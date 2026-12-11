@@ -1,10 +1,10 @@
 <script lang="ts">
-import { applyFix, dismiss, type Finding as Found, snapshot } from '@quotato/core/checks/engine';
 import { readingText } from '@quotato/core/cite/note';
 import { isFormKind } from '@quotato/core/model/forms';
 import type { Note, Source, StyleId } from '@quotato/core/model/types';
 import { filedUnder, readQuestion, setProjectStyle, setSourceFields, tombstone } from '@quotato/core/model/ydoc';
 import { MODES } from '#lib/cite.ts';
+import Findings from '#lib/Findings.svelte';
 import SafeCitationHtml from '#lib/SafeCitationHtml.svelte';
 import type { sourceList } from '#lib/sources.svelte.ts';
 import { attachBlob } from '#lib/storage/files.ts';
@@ -82,27 +82,7 @@ const byQuestion = $derived.by(() => {
   }
   return [...counts].sort(([a], [b]) => (a ?? 99) - (b ?? 99));
 });
-
-const fix = (f: Found) => session.write((doc) => applyFix(doc, f.fix ?? []));
-const ignore = (f: Found) => session.write((doc) => dismiss(doc, snapshot(doc), f));
 </script>
-
-{#snippet findings(found: Found[])}
-  {#if found.length}
-    <ul class="findings">
-      {#each found as f (`${f.code}:${f.field}`)}
-        <li data-finding={f.code}>
-          <Finding title={strings.finding(f)}>
-            {#snippet actions()}
-              {#if f.fix}<Button size="sm" disabled={!writer} onclick={() => fix(f)}>{strings.findingFix}</Button>{/if}
-              <Button size="sm" variant="ghost" disabled={!writer} onclick={() => ignore(f)}>{strings.findingDismiss}</Button>
-            {/snippet}
-          </Finding>
-        </li>
-      {/each}
-    </ul>
-  {/if}
-{/snippet}
 
 <aside class="q-details" aria-label={strings.details} data-source={source.id}>
   <header class="q-details__head">
@@ -150,7 +130,7 @@ const ignore = (f: Found) => session.write((doc) => dismiss(doc, snapshot(doc), 
       </div>
     </section>
 
-    {@render findings(findingsOf(source.id))}
+    <Findings {session} findings={findingsOf(source.id)} />
 
     <section class="q-details__section">
       <h3>{strings.details}</h3>
@@ -237,7 +217,7 @@ const ignore = (f: Found) => session.write((doc) => dismiss(doc, snapshot(doc), 
               {strings.deleteNote}
             </Button>
           </div>
-          {@render findings(findingsOf(n.id))}
+          <Findings {session} findings={findingsOf(n.id)} />
         </li>
       {:else}
         <li class="q-details__hint">{strings.noNotes}</li>
@@ -253,5 +233,5 @@ const ignore = (f: Found) => session.write((doc) => dismiss(doc, snapshot(doc), 
   .split { justify-content: space-between; }
   .locator { display: grid; grid-template-columns: 120px auto; justify-content: start; gap: var(--space-1) var(--space-3); align-items: center; }
   .locator label:first-child { grid-column: 1 / -1; }
-  .files, .notes, .findings { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-2); }
+  .files, .notes { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-2); }
 </style>

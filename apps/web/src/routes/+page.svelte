@@ -1,26 +1,152 @@
 <script lang="ts">
+import { emptyForm, type FormFields, isFormKind, saveForm, sourceToForm } from '@quotato/core/model/forms';
+import { uuidv7 } from '@quotato/core/model/id';
+import type { ID, Source, StyleId } from '@quotato/core/model/types';
+import { listSources, setProjectStyle, tombstone } from '@quotato/core/model/ydoc';
 import { openBackup } from '#lib/backup.ts';
-import { listProjects, newProject } from '#lib/projects.ts';
+import Findings from '#lib/Findings.svelte';
+import { listProjects, newProject, type ProjectSummary, QUICK_CITE_KEY } from '#lib/projects.ts';
+import { paste } from '#lib/quickcite.svelte.ts';
+import SafeCitationHtml from '#lib/SafeCitationHtml.svelte';
+import SaveStatus from '#lib/SaveStatus.svelte';
+import SourceForm from '#lib/SourceForm.svelte';
+import { askBeforeLeaving } from '#lib/session.ts';
+import { kindOf } from '#lib/sourceRow.ts';
+import { sourceList } from '#lib/sources.svelte.ts';
+import { ProjectSession } from '#lib/storage/project.svelte.ts';
 import { quota, watchQuota } from '#lib/storage/quota.svelte.ts';
 import { strings } from '#lib/strings.ts';
 import Button from '#lib/ui/Button.svelte';
 import Field from '#lib/ui/Field.svelte';
 import Icon from '#lib/ui/Icon.svelte';
+import Seg from '#lib/ui/Seg.svelte';
+import Sheet from '#lib/ui/Sheet.svelte';
 import { goto } from '$app/navigation';
 
-// Start: projects, New project and Open a backup. Quick cite moves here in V1 (ui-plan.md, Build order 4).
+// Start (ui-plan.md, First run): Quick cite, then your projects, New project and Open a backup.
 watchQuota();
-let projects: { id: string; title: string }[] | undefined = $state();
-let title = $state('');
-let opening = $state(false);
-let picker: HTMLInputElement | undefined = $state();
-let opened = $state<string[]>([]);
 
+// D11: Quick cite writes to one auto-created project that the project list leaves out.
+const quickId = localStorage.getItem(QUICK_CITE_KEY) ?? uuidv7();
+localStorage.setItem(QUICK_CITE_KEY, quickId);
+const session = new ProjectSession(quickId, strings.quickCite);
+const list = sourceList(() => session);
+const writer = $derived(session.mode === 'writer');
+
+$effect(() => {
+  session.open();
+  Object.assign(window, { quotato: { session } });
+  return () => session.close();
+});
+askBeforeLeaving(
+  () => session,
+  () => false,
+);
+
+let online = $state(navigator.onLine);
+$effect(() => {
+  const update = () => (online = navigator.onLine);
+  addEventListener('online', update);
+  addEventListener('offline', update);
+  return () => {
+    removeEventListener('online', update);
+    removeEventListener('offline', update);
+  };
+});
+
+let projects: ProjectSummary[] | undefined = $state();
 $effect(() => {
   listProjects().then((p) => (projects = p));
 });
 
-// R15: the way back for a wiped browser.
+// Paste --------------------------------------------------------------------------------------------
+let pasted = $state('');
+let notAnId = $state(false);
+let existing: ID | undefined = $state();
+
+function add(text: string) {
+  const r = paste(session, text);
+  notAnId = r.kind === 'none';
+  if (r.kind === 'none') return;
+  pasted = '';
+  existing = r.kind === 'existing' ? r.id : undefined;
+}
+
+function onpaste(e: ClipboardEvent) {
+  const text = e.clipboardData?.getData('text/plain');
+  if (!text) return;
+  e.preventDefault();
+  add(text);
+}
+
+const newest = $derived([...list.sources].reverse());
+const label = (s: Source) => s.ids.doi ?? s.ids.isbn?.[0] ?? '';
+const how = (s: Source) =>
+  s.lookup !== 'done' ? strings.filledByHand : s.ids.doi ? strings.lookedUpBy('DOI') : strings.lookedUpBy('ISBN');
+const pages: Record<ID, string> = $state({});
+const copied = (id: ID, mode: string) => list.copiedKey === `${id}:${mode}`;
+
+// "Keep these together?" shows from the second citation; Not now hides it until the fifth.
+const NOT_NOW = 'quotato:quick-cite:not-now';
+let notNow = $state(Number(localStorage.getItem(NOT_NOW)));
+const count = $derived(list.sources.length);
+const offerProject = $derived(count >= 2 && (!notNow || (notNow < 5 && count >= 5)));
+function dismissOffer() {
+  notNow = count;
+  localStorage.setItem(NOT_NOW, String(count));
+}
+
+// Sheets -------------------------------------------------------------------------------------------
+type SheetState =
+  | { kind: 'form'; id?: ID; form: FormFields }
+  | { kind: 'project'; move: boolean; title: string; style: StyleId; busy: boolean; error: string };
+let sheet: SheetState | undefined = $state();
+
+const fillIn = (s?: Source) =>
+  (sheet = { kind: 'form', ...(s && { id: s.id }), form: s ? sourceToForm(s) : emptyForm('book') });
+const projectSheet = (move: boolean) =>
+  (sheet = { kind: 'project', move, title: '', style: list.style, busy: false, error: '' });
+
+function saveSource(f: FormFields) {
+  if (sheet?.kind !== 'form') return;
+  const { id, form: opened } = sheet;
+  session.write((doc) => saveForm(doc, f, id, opened));
+  sheet = undefined;
+}
+
+// D11: the new project is committed before Quick cite lets go of anything, so a refused write leaves
+// every citation here to try again.
+async function createProject(e: SubmitEvent) {
+  e.preventDefault();
+  if (sheet?.kind !== 'project' || sheet.busy) return;
+  const s = sheet;
+  s.busy = true;
+  s.error = '';
+  const sources = s.move ? listSources(session.doc) : [];
+  let id: string;
+  try {
+    id = await newProject(s.title.trim() || strings.untitledProject, { sources, style: s.style });
+  } catch {
+    s.busy = false;
+    s.error = strings.projectNotStored;
+    return;
+  }
+  // Another tab that took Quick cite over keeps its copies; the project already has them.
+  if (s.move && session.mode === 'writer') {
+    session.write((doc) => {
+      for (const x of sources) tombstone(doc, 'source', x.id);
+    });
+    localStorage.removeItem(NOT_NOW);
+    await session.settled();
+  }
+  goto(`/p/?id=${id}`);
+}
+
+// Open a backup (R15: always here, so a wiped browser has a way back) ------------------------------
+let opening = $state(false);
+let picker: HTMLInputElement | undefined = $state();
+let opened = $state<string[]>([]);
+
 async function open(e: Event & { currentTarget: HTMLInputElement }) {
   const file = e.currentTarget.files?.[0];
   e.currentTarget.value = '';
@@ -39,62 +165,225 @@ async function open(e: Event & { currentTarget: HTMLInputElement }) {
   if (r.value.missing) opened.push(strings.filesMissing(r.value.missing));
 }
 
-async function create(e: SubmitEvent) {
-  e.preventDefault();
-  goto(`/p/?id=${await newProject(title.trim() || strings.untitledProject)}`);
-}
+const styles = Object.entries(strings.styleNames).map(([value, label]) => ({ value: value as StyleId, label }));
+const day = (ms: number) => new Date(ms).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
 </script>
 
-<main class="start">
-  {#if quota.exceeded}<p role="alert">{strings.quotaExceeded}</p>{/if}
-  <header class="brand">
+<div class="start">
+  <header class="top">
     <span class="q-mark" aria-hidden="true">Q</span>
-    <h1 class="title">{strings.appName}</h1>
-  </header>
-
-  <div class="q-card panel">
-  <form class="new" onsubmit={create}>
-    <Field label={strings.projectTitle} hideLabel placeholder={strings.projectTitle} bind:value={title} />
-    <Button variant="primary" type="submit">{strings.newProject}</Button>
-    <!-- R15: always shown, so a wiped browser has a way back. -->
-    <Button disabled={opening} onclick={() => picker?.click()}>{opening ? strings.opening : strings.openBackup}</Button>
+    <span class="word">{strings.appName}</span>
+    <div class="q-caption"><SaveStatus {session} /></div>
+    <Button size="sm" variant="ghost" icon="upload-simple" disabled={opening} onclick={() => picker?.click()}>
+      {opening ? strings.opening : strings.openBackup}
+    </Button>
     <!-- No accept filter: Safari saves a second download of the same name as "x.quotato-2", which
          it would grey out. The importer checks every file. -->
     <input type="file" hidden bind:this={picker} onchange={open} />
-  </form>
-  {#each opened as line}<p role="status">{line}</p>{/each}
+  </header>
 
-  <section class="section" aria-labelledby="projects">
-    <h2 id="projects" class="heading">{strings.yourProjects}</h2>
-    {#if projects?.length === 0}
-      <p class="empty">{strings.noProjects}</p>
-    {:else}
-      <ul class="q-list">
-        {#each projects ?? [] as p (p.id)}
-          <li>
-            <a class="q-row" href="/p/?id={p.id}">
-              <span class="q-mark" aria-hidden="true">{p.title.trim().charAt(0).toUpperCase()}</span>
-              <span class="q-row__title">{p.title}</span>
-            </a>
+  <div class="body">
+    <main class="cite">
+      {#if quota.exceeded}<p class="q-hint" role="alert">{strings.quotaExceeded}</p>{/if}
+      {#each opened as line}<p class="q-hint" role="status">{line}</p>{/each}
+      <h1 class="title">{strings.citeASource}</h1>
+      <p class="lede">{strings.citeLede}</p>
+
+      {#if session.mode === 'reader'}
+        <p class="q-hint" role="status">
+          {strings.otherTab} <Button size="sm" onclick={() => session.takeOver()}>{strings.useHere}</Button>
+        </p>
+      {/if}
+
+      <form
+        class="paste"
+        onsubmit={(e) => {
+          e.preventDefault();
+          add(pasted);
+        }}
+      >
+        <Field
+          label={strings.pasteHere}
+          hideLabel
+          size="lg"
+          icon="quotes"
+          placeholder={strings.pasteHere}
+          bind:value={pasted}
+          {onpaste}
+          disabled={!writer}
+          {@attach (el: HTMLElement) => {
+            if (writer) el.focus();
+          }}
+        />
+        <Seg
+          label={strings.styleLabel}
+          disabled={!writer}
+          options={styles}
+          bind:value={() => list.style, (v) => session.write((doc) => setProjectStyle(doc, v))}
+        />
+      </form>
+      <p class="nope">
+        {#if notAnId}<span role="alert">{strings.notAnIdentifier}</span>{/if}
+        <Button variant="ghost" flush disabled={!writer} onclick={() => fillIn()}>{strings.fillByHand}</Button>
+      </p>
+      {#if offerProject}
+        <section class="q-card offer" aria-label={strings.keepTogether}>
+          <div class="grow">
+            <b>{strings.keepTogether}</b>
+            <span class="q-caption">{strings.keepTogetherWhy(count)}</span>
+          </div>
+          <Button onclick={dismissOffer}>{strings.notNow}</Button>
+          <Button variant="primary" disabled={!writer} onclick={() => projectSheet(true)}>{strings.saveAsProject}</Button>
+        </section>
+      {/if}
+
+      <ul class="results">
+        {#each newest as s (s.id)}
+          {@const main = list.style === 'mla-9' ? 'entry' : 'bibliography'}
+          {@const second = list.style === 'mla-9' ? 'intext' : list.short[s.id] ? 'noteShort' : 'noteFull'}
+          <li class="q-card result" data-source={s.id} class:is-existing={existing === s.id}>
+            {#if s.lookup === 'pending'}
+              <div class="src">
+                <span class="q-kind"><Icon name={kindOf(s).icon} /></span>
+                <div class="grow">
+                  <b class="pid">{label(s)}</b>
+                  <span class="q-caption" aria-live="polite">{online ? strings.lookingItUp : strings.offlinePending}</span>
+                </div>
+              </div>
+            {:else if s.lookup === 'failed'}
+              <div class="src">
+                <span class="q-kind"><Icon name="warning" /></span>
+                <div class="grow">
+                  <b class="pid">{strings.notFound}</b>
+                  <span class="q-caption">{strings.notFoundWhy(label(s))}</span>
+                </div>
+                <Button size="sm" disabled={!writer} onclick={() => fillIn(s)}>{strings.fillByHand}</Button>
+              </div>
+            {:else}
+              <div class="src">
+                <span class="q-kind"><Icon name={kindOf(s).icon} /></span>
+                <span class="q-caption">{kindOf(s).label} · {how(s)}</span>
+                {#if existing === s.id}<span class="q-caption here" role="status">{strings.alreadyHave}</span>{/if}
+              </div>
+              <p class="q-cite cite-text" data-mode={main}>
+                {#if list.rendered[s.id]?.[main]}<SafeCitationHtml html={list.rendered[s.id]![main]!.html} />{/if}
+              </p>
+              <Findings {session} findings={list.findings.filter((f) => f.targetId === s.id).slice(0, 2)} />
+              <div class="acts">
+                <Button variant="primary" icon={copied(s.id, main) ? 'check' : 'copy'} data-copy={main} onclick={() => list.copy(s.id, main)}>
+                  {copied(s.id, main) ? strings.copied : strings.copyCitation}
+                </Button>
+                <Button icon={copied(s.id, second) ? 'check' : 'copy'} data-copy={second} onclick={() => list.copy(s.id, second, pages[s.id]?.trim())}>
+                  {copied(s.id, second) ? strings.copied : list.style === 'mla-9' ? strings.copyInText : strings.copyFootnote}
+                </Button>
+                {#if list.style === 'chicago-17-notes'}
+                  <Seg
+                    label={strings.noteLength}
+                    options={[
+                      { value: 'full', label: strings.full },
+                      { value: 'short', label: strings.short },
+                    ]}
+                    bind:value={() => (list.short[s.id] ? 'short' : 'full'), (v) => (list.short[s.id] = v === 'short')}
+                  />
+                {/if}
+                <label class="page">
+                  <span class="q-caption">{strings.page}</span>
+                  <span class="q-field"><input inputmode="numeric" bind:value={pages[s.id]} /></span>
+                </label>
+                {#if isFormKind(s.csl.type)}
+                  <Button variant="ghost" icon="pencil-simple" disabled={!writer} onclick={() => fillIn(s)}>{strings.edit}</Button>
+                {/if}
+              </div>
+            {/if}
           </li>
         {/each}
       </ul>
-    {/if}
-  </section>
+    </main>
+
+    <aside class="side" aria-label={strings.yourProjects}>
+      <h2 class="heading">{strings.yourProjects}</h2>
+      {#if projects?.length === 0}
+        <p class="q-caption">{strings.noProjects}</p>
+      {:else if projects}
+        <ul class="q-card projects">
+          {#each projects as p (p.id)}
+            <li>
+              <a class="q-row" href="/p/?id={p.id}">
+                <span class="q-mark" aria-hidden="true">{p.title.trim().charAt(0).toUpperCase()}</span>
+                <span class="q-row__main">
+                  <span class="q-row__title">{p.title}</span>
+                  <span class="q-row__meta">{strings.projectMeta(p.sources, p.notes, day(p.opened))}</span>
+                </span>
+              </a>
+            </li>
+          {/each}
+        </ul>
+      {/if}
+      <Button icon="plus" onclick={() => projectSheet(false)}>{strings.newProject}</Button>
+      <p class="q-caption keep"><Icon name="hard-drives" />{strings.savedHere}</p>
+    </aside>
   </div>
-  <p class="cite"><Icon name="quotes" /><a href="/cite/">{strings.quickCite}</a></p>
-</main>
+</div>
+
+<Sheet
+  bind:open={() => sheet !== undefined, (open) => !open && (sheet = undefined)}
+  title={sheet?.kind === 'form' ? (sheet.id ? strings.editDetails : strings.fillByHand) : sheet?.move ? strings.saveAsProject : strings.newProject}
+>
+  {#if sheet?.kind === 'form'}
+    {#if !writer}<p class="q-hint" role="status">{strings.sheetReadOnly}</p>{/if}
+    <SourceForm initial={sheet.form} disabled={!writer} onsave={saveSource} oncancel={() => (sheet = undefined)} />
+  {:else if sheet?.kind === 'project'}
+    <form class="q-form" onsubmit={createProject}>
+      <label>{strings.projectTitle}<input bind:value={sheet.title} placeholder={strings.projectPlaceholder} /></label>
+      <div>
+        <span class="q-label">{strings.styleLabel}</span>
+        <Seg label={strings.styleLabel} options={styles} bind:value={sheet.style} />
+      </div>
+      {#if sheet.error}<p class="q-hint" role="alert">{sheet.error}</p>{/if}
+      <div class="q-form__actions">
+        <Button variant="ghost" onclick={() => (sheet = undefined)}>{strings.cancel}</Button>
+        <Button variant="primary" type="submit" disabled={sheet.busy || (sheet.move && !writer)}>
+          {sheet.move ? strings.save : strings.createProject}
+        </Button>
+      </div>
+    </form>
+  {/if}
+</Sheet>
 
 <style>
-  .start { max-width: 640px; margin: 0 auto; padding: var(--space-12) var(--space-6); display: grid; gap: var(--space-4); }
-  .brand { display: flex; align-items: center; gap: var(--space-2); }
-  .title { margin: 0; font: var(--text-title); letter-spacing: var(--tracking-title); }
-  .panel { display: grid; gap: var(--space-6); }
-  .cite { margin: 0; display: flex; align-items: center; gap: var(--space-2); color: var(--ink-2); }
-  .new { display: flex; gap: var(--space-2); align-items: center; }
-  .new > :global(div:first-child) { flex: 1; }
-  .section { display: grid; gap: var(--space-3); }
+  .start { min-height: 100dvh; background: var(--bg); }
+  .top { display: flex; align-items: center; gap: var(--space-2); height: 56px; padding: 0 var(--space-6); }
+  .word { flex: 1; font: var(--text-headline); color: var(--ink-1); }
+  .top :global(p) { margin: 0; }
+  .body {
+    display: grid; grid-template-columns: minmax(0, 680px) 320px; gap: var(--space-12); justify-content: center;
+    padding: var(--space-8) var(--space-6) var(--space-12);
+  }
+  @media (max-width: 1100px) { .body { grid-template-columns: minmax(0, 680px); } }
+  .cite { display: grid; gap: var(--space-4); align-content: start; }
+  .title { margin: 0; font: var(--text-display); letter-spacing: var(--tracking-display); }
+  .lede { margin: calc(-1 * var(--space-2)) 0 var(--space-2); font: var(--text-note); color: var(--ink-2); max-width: var(--measure); }
+  .paste { display: flex; gap: var(--space-3); align-items: center; }
+  .paste > :global(div:first-child) { flex: 1; }
+  .nope { margin: calc(-1 * var(--space-2)) 0 0; display: flex; align-items: center; gap: var(--space-3); font: var(--text-small); color: var(--ink-2); }
+  .offer { display: flex; align-items: center; gap: var(--space-3); }
+  .offer b { display: block; font: var(--text-headline); color: var(--ink-1); }
+  .grow { flex: 1; min-width: 0; display: grid; gap: 2px; }
+  .results { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-3); }
+  .result { display: grid; gap: var(--space-4); padding: var(--space-4) var(--space-6); }
+  .result.is-existing { box-shadow: var(--ring), 0 0 0 2px var(--focus); }
+  .src { display: flex; align-items: center; gap: var(--space-3); }
+  .here { margin-left: auto; color: var(--ink-1); }
+  .pid { font: var(--text-body-medium); color: var(--ink-1); }
+  .cite-text { margin: 0; font: var(--text-note); }
+  .acts { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+  .page { display: inline-flex; align-items: center; gap: var(--space-2); margin-left: auto; }
+  .page .q-field { width: 72px; }
+  .side { display: grid; gap: var(--space-3); align-content: start; justify-items: start; }
   .heading { margin: 0; font: var(--text-headline); }
-  .empty { margin: 0; color: var(--ink-2); }
-  .q-row { color: var(--ink-1); text-decoration: none; }
+  .projects { list-style: none; margin: 0; padding: var(--space-1); width: 100%; }
+  .projects .q-row { color: var(--ink-1); text-decoration: none; }
+  .projects .q-row__main { display: grid; }
+  .keep { display: flex; gap: var(--space-2); margin-top: var(--space-3); }
+  .keep :global(.q-icon) { flex: none; margin-top: 2px; color: var(--ink-3); }
 </style>

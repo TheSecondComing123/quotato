@@ -1,5 +1,5 @@
 import type { Backup } from '@quotato/core/file/badge';
-import { createProject, readProject } from '@quotato/core/model/ydoc';
+import { createProject, listNotes, listSources, readProject } from '@quotato/core/model/ydoc';
 import { IndexeddbPersistence } from 'y-indexeddb';
 import * as Y from 'yjs';
 import { strings } from '#lib/strings.ts';
@@ -47,11 +47,17 @@ export function readSnapshot(projectId: string, doc: Y.Doc): Promise<void> {
   });
 }
 
-// For the project list: read a project's title without taking its lock or writing.
-export async function readTitle(projectId: string): Promise<string> {
+// For the project list: read a project's title and counts without taking its lock or writing. Notes
+// whose source was deleted aren't counted, as in the sidebar.
+export async function readSummary(projectId: string) {
   const doc = new Y.Doc();
   await readSnapshot(projectId, doc);
-  return readProject(doc).title ?? strings.untitledProject;
+  const live = new Set(listSources(doc).map((s) => s.id));
+  return {
+    title: readProject(doc).title ?? strings.untitledProject,
+    sources: live.size,
+    notes: listNotes(doc).filter((n) => live.has(n.sourceId)).length,
+  };
 }
 
 // R14: the last verified backup of a project and the edits made here since, kept on this device.
@@ -176,12 +182,13 @@ export class ProjectSession {
     this.provider = new IndexeddbPersistence(dbName(this.projectId), this.doc);
     await this.provider.whenSynced;
     if (this.closed) return;
+    // Tracked from the first write, so a refused title counts as unsaved like any other change.
+    this.trackSaves(this.provider);
     if (this.doc.getMap('meta').size === 0) {
       createProject(this.doc, { id: this.projectId, title: this.newTitle, style: 'mla-9' });
       askPersist();
     }
     this.watch();
-    this.trackSaves(this.provider);
     this.mode = 'writer';
   }
 

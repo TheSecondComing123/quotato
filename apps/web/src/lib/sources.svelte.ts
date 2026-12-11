@@ -72,6 +72,9 @@ export function sourceList(get: () => ProjectSession) {
   const copied = (key: string) => (b: Rendered) => {
     Object.assign(window, { quotato: { ...(window as unknown as { quotato?: object }).quotato, lastCopy: b } });
     copiedKey = key;
+    setTimeout(() => {
+      if (copiedKey === key) copiedKey = '';
+    }, 1500);
   };
 
   return {

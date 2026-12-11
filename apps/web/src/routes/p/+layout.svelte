@@ -17,7 +17,7 @@ import {
 import { MediaQuery } from 'svelte/reactivity';
 import BackupBadge from '#lib/BackupBadge.svelte';
 import { summaryOf } from '#lib/backup.ts';
-import { listProjects } from '#lib/projects.ts';
+import { listProjects, markOpened } from '#lib/projects.ts';
 import QuestionSheet from '#lib/QuestionSheet.svelte';
 import SaveStatus from '#lib/SaveStatus.svelte';
 import { askBeforeLeaving, provideSession } from '#lib/session.ts';
@@ -59,6 +59,7 @@ $effect(() => {
   const s = new ProjectSession(id);
   session = s;
   s.open();
+  markOpened(id);
   listProjects().then((p) => (projects = p));
   // Test hook: e2e drives storage directly through this.
   Object.assign(window, {

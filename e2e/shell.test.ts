@@ -19,8 +19,10 @@ type Hook = {
 
 async function newProject(page: Page, title: string) {
   await page.goto('/');
-  await page.getByLabel('Project title').fill(title);
   await page.getByRole('button', { name: 'New project' }).click();
+  await page.getByLabel('Project title').fill(title);
+  await page.getByRole('button', { name: 'Create project' }).click();
+  await expect(page).toHaveURL(/\/p\/\?id=/);
   await expect(page.getByText('Saved', { exact: true })).toBeVisible();
 }
 
@@ -140,9 +142,7 @@ test('the menu on the bottom row opens upward when there is no room below', asyn
   await expect(page.getByRole('menuitem', { name: 'Delete question' })).toBeInViewport({ ratio: 1 });
 });
 
-test('leaving with a change the browser has not stored asks first, in a project and in Quick cite', async ({
-  page,
-}) => {
+test('leaving with a change the browser has not stored asks first, in a project and on Start', async ({ page }) => {
   await newProject(page, 'Unstored');
   const projectUrl = page.url();
   await page.evaluate(() => {
@@ -166,15 +166,15 @@ test('leaving with a change the browser has not stored asks first, in a project 
   });
   await expect(page.getByText('Saved', { exact: true })).toBeVisible();
 
+  // Start holds Quick cite's session.
   await page.goto('/');
-  await page.getByRole('link', { name: 'Quick cite' }).click();
   await expect(page.getByText('Saved', { exact: true })).toBeVisible();
   await page.evaluate(() => {
     (window as unknown as { quotato: { session: { unsaved: boolean } } }).quotato.session.unsaved = true;
   });
-  await page.goBack();
+  await page.getByRole('link', { name: /^Unstored/ }).click();
   await expect.poll(() => asked).toEqual(['confirm', 'confirm']);
-  await expect(page).toHaveURL(/\/$/);
+  await expect(page).toHaveURL(projectUrl);
 });
 
 test('a note filed under a question survives reload and backup restore', async ({ page, browser }) => {

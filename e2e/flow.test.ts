@@ -69,22 +69,25 @@ test('the done-when flow: cite, project, 20 highlights, copies, back up, restore
   test.setTimeout(600_000);
   await setUp(context, browserName);
 
-  // 1. Paste a DOI, see the citation, copy it.
-  await page.goto('/cite/');
+  // 1. Paste a DOI, see the citation, copy it. Then a second, which offers to keep them together.
+  await page.goto('/');
   await expect(page.getByText('Saved', { exact: true })).toBeVisible();
   await paste(page, '10.1353/cj.2011.0009');
-  const first = page.locator('li[data-source] [data-mode=entry]');
-  await expect(first.locator('.citation')).not.toBeEmpty();
-  expect((await copied(page, first.locator('button'))).html).toBe(frost?.mla.entry);
+  const first = page.locator('li[data-source]');
+  await expect(first.locator('[data-mode=entry] .citation')).not.toBeEmpty();
+  expect((await copied(page, first.locator('[data-copy=entry]'))).html).toBe(frost?.mla.entry);
+  await paste(page, IDENTIFIERS[0] as string);
+  await expect(page.locator('li[data-source] [data-mode=entry] .citation')).toHaveCount(2);
 
-  // 2. Save as a project, add nine more by DOI / ISBN and one interview by hand.
+  // 2. Save as a project, add eight more by DOI / ISBN and one interview by hand.
+  await page.getByRole('button', { name: 'Save as a project' }).click();
   await page.getByLabel('Project title').fill('History Day');
-  await page.getByRole('button', { name: 'Save as project' }).click();
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('History Day');
   await page.getByRole('link', { name: /^Sources/ }).click();
-  for (const [i, id] of IDENTIFIERS.entries()) {
+  for (const [i, id] of IDENTIFIERS.slice(1).entries()) {
     await addByPaste(page, id);
-    await expect(rows(page)).toHaveCount(i + 2);
+    await expect(rows(page)).toHaveCount(i + 3);
   }
   const form = await addByHand(page);
   await form.getByLabel('Kind', { exact: true }).selectOption('interview');

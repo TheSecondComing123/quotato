@@ -30,8 +30,9 @@ async function copied(page: Page, button: Locator) {
 
 async function newProject(page: Page, title: string) {
   await page.goto('/');
-  await page.getByLabel('Project title').fill(title);
   await page.getByRole('button', { name: 'New project' }).click();
+  await page.getByLabel('Project title').fill(title);
+  await page.getByRole('button', { name: 'Create project' }).click();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(title);
   await expect(page.getByText('Saved', { exact: true })).toBeVisible();
   await page.getByRole('link', { name: /^Sources/ }).click();
@@ -43,15 +44,17 @@ test.beforeEach(async ({ context }) => {
 });
 
 test('create, list, open and reload a project; Quick cite stays out of the list', async ({ page }) => {
-  await page.goto('/cite/');
-  await expect(page.getByText('Saved', { exact: true })).toBeVisible();
   await page.goto('/');
+  await expect(page.getByText('Saved', { exact: true })).toBeVisible();
+  await page.reload();
   await expect(page.getByText('No projects yet.')).toBeVisible();
   await expect(page.getByRole('button', { name: 'New project' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Open a backup' })).toBeVisible();
 
-  await page.getByLabel('Project title').fill('History Day 2027');
   await page.getByRole('button', { name: 'New project' }).click();
+  await page.getByLabel('Project title').fill('History Day 2027');
+  await page.getByRole('button', { name: 'Create project' }).click();
+  await expect(page).toHaveURL(/\/p\/\?id=/);
   await expect(page.getByText('Saved', { exact: true })).toBeVisible();
   const url = page.url();
   await page.reload();
@@ -166,7 +169,7 @@ test('a title-only edit keeps the looked-up fields, and the DOI still finds the 
   await expect(p.getByText('You already have this one')).toBeVisible();
 });
 
-test('Save as project moves a source with its lookup pending; the result lands in the new project', async ({
+test('Save as a project moves sources with their lookups pending; the results land in the new project', async ({
   page,
   context,
 }) => {
@@ -175,27 +178,31 @@ test('Save as project moves a source with its lookup pending; the result lands i
     release = r;
   });
   await replay(context, () => held);
-  await page.goto('/cite/');
+  await page.goto('/');
   await expect(page.getByText('Saved', { exact: true })).toBeVisible();
-  await page.getByLabel('Paste a DOI or ISBN').fill('10.1353/cj.2011.0009');
-  await page.getByLabel('Paste a DOI or ISBN').press('Enter');
-  await expect(page.getByText('Looking up 10.1353/cj.2011.0009…')).toBeVisible();
+  for (const doi of ['10.1353/cj.2011.0009', '10.1353/sor.2004.0067']) {
+    await page.getByLabel('Paste a DOI or ISBN').fill(doi);
+    await page.getByLabel('Paste a DOI or ISBN').press('Enter');
+  }
+  await expect(rows(page).filter({ hasText: 'Looking it up…' })).toHaveCount(2);
 
+  await page.getByRole('button', { name: 'Save as a project' }).click();
   await page.getByLabel('Project title').fill('Moved');
-  await page.getByRole('button', { name: 'Save as project' }).click();
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Moved');
   await page.getByRole('link', { name: /^Sources/ }).click();
   await expect(page.getByText('Looking up 10.1353/cj.2011.0009…')).toBeVisible();
   release();
-  await expect(rows(page)).toHaveCount(1);
+  await expect(rows(page)).toHaveCount(2);
   await expect(panel(page).locator('[data-mode=entry] .q-cite')).toContainText('Frost, Jennifer.');
   await expect(page.getByText('Saved', { exact: true })).toBeVisible();
   const project = page.url();
 
-  await page.goto('/cite/');
-  await expect(page.getByText('No sources yet.')).toBeVisible();
+  await page.goto('/');
+  await expect(page.getByText('Saved', { exact: true })).toBeVisible();
+  await expect(rows(page)).toHaveCount(0);
   await page.goto(project);
-  await expect(rows(page)).toHaveCount(1);
+  await expect(rows(page)).toHaveCount(2);
   await expect(panel(page).locator('[data-mode=entry] .q-cite')).toContainText('Frost, Jennifer.');
 });
 

@@ -20,8 +20,10 @@ const summary = (page: Page) =>
 async function make(page: Page, name: string, style: 'mla-9' | 'chicago-17-notes') {
   await replay(page.context());
   await page.goto('/');
-  await page.getByLabel('Project title').fill(name);
   await page.getByRole('button', { name: 'New project' }).click();
+  await page.getByLabel('Project title').fill(name);
+  await page.getByRole('button', { name: 'Create project' }).click();
+  await expect(page).toHaveURL(/\/p\/\?id=/);
   await expect(page.getByText('Saved', { exact: true })).toBeVisible();
   await page.getByRole('link', { name: /^Sources/ }).click();
   // A looked-up source, a typed one, and a typed one with a PDF and notes.

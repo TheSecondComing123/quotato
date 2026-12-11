@@ -66,8 +66,9 @@ async function newProjectWithFile(s, title, pdf) {
   await s.go('/');
   await s.text('Open a backup');
   const empty = await s.js("return document.body.innerText.includes('No projects yet.')");
-  await s.type(await s.el('input[aria-label="Project title"]'), title);
   await s.button('New project');
+  await s.type(await s.el('dialog[open] input'), title);
+  await s.button('Create project');
   await s.saved();
   await s.sources();
   await s.button('Fill in by hand');

@@ -1,0 +1,229 @@
+import { type BrowserContext, expect, type Page, test } from '@playwright/test';
+import { replay } from './replay';
+import { rows } from './sources';
+
+// V1 Start (v1-plan.md): first run, Keep these together, Save as a project, the save guard and the
+// offline queue. Runs in all three engines.
+
+type W = { quotato: { lastCopy?: { html: string; text: string } } };
+
+async function setUp(context: BrowserContext, browserName: string, before?: (url: string) => Promise<void>) {
+  await replay(context, before);
+  // Firefox and WebKit write to the clipboard on a click without a permission (and refuse these names).
+  if (browserName === 'chromium') await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+}
+
+const box = (page: Page) => page.getByLabel('Paste a DOI or ISBN');
+const cards = (page: Page) => page.locator('li[data-source]');
+const cited = (page: Page) => cards(page).locator('[data-mode=entry] .citation');
+const offer = (page: Page) => page.getByRole('region', { name: 'Keep these together?' });
+
+async function paste(page: Page, value: string) {
+  await box(page).fill(value);
+  await box(page).press('Enter');
+}
+
+async function start(page: Page) {
+  await page.goto('/');
+  await expect(page.getByText('Saved', { exact: true })).toBeVisible();
+}
+
+async function saveAsProject(page: Page, title: string) {
+  await offer(page).getByRole('button', { name: 'Save as a project' }).click();
+  const sheet = page.locator('dialog[open]');
+  await sheet.getByLabel('Project title').fill(title);
+  await sheet.getByRole('button', { name: 'Save', exact: true }).click();
+  return sheet;
+}
+
+const quickDb = (page: Page) => page.evaluate(() => `quotato:${localStorage.getItem('quotato:quick-cite')}`);
+const projectDbs = (page: Page) =>
+  page.evaluate(async () => (await indexedDB.databases()).filter((d) => d.name?.startsWith('quotato:')).length);
+
+test('first run: paste to a copied citation in under 10 s of app time', async ({ page, context, browserName }) => {
+  await setUp(context, browserName);
+  const t0 = Date.now();
+  await page.goto('/');
+  await expect(box(page)).toBeFocused();
+  await expect(page.getByText('No projects yet.')).toBeVisible();
+  await page.keyboard.insertText('10.1353/cj.2011.0009');
+  await page.keyboard.press('Enter');
+  await expect(cited(page)).toContainText('Frost, Jennifer.');
+  await page.getByRole('button', { name: 'Copy citation' }).click();
+  await page.waitForFunction(() => (window as unknown as W).quotato.lastCopy);
+  await expect(page.getByRole('button', { name: 'Copied' })).toBeVisible();
+  const ms = Date.now() - t0;
+  console.log(`first run, ${browserName}: ${ms} ms`);
+  expect(ms).toBeLessThan(10_000);
+  await expect(page.getByRole('button', { name: 'Copy citation' })).toBeVisible(); // back after 1.5 s
+});
+
+test('Keep these together shows from the second citation, and Not now hides it until the fifth', async ({
+  page,
+  context,
+  browserName,
+}) => {
+  await setUp(context, browserName);
+  await start(page);
+  const dois = ['10.1353/cj.2011.0009', '10.1353/sor.2004.0067', '10.1353/gpq.2020.0020', '10.1353/gpq.2017.0046'];
+  await paste(page, dois[0] as string);
+  await expect(cited(page)).toHaveCount(1);
+  await expect(offer(page)).toHaveCount(0);
+  await paste(page, dois[1] as string);
+  await expect(offer(page)).toContainText('Save these 2 citations as a project');
+  await offer(page).getByRole('button', { name: 'Not now' }).click();
+  await expect(offer(page)).toHaveCount(0);
+  for (const d of dois.slice(2)) await paste(page, d);
+  await expect(cards(page)).toHaveCount(4);
+  await expect(page.getByText('Saved', { exact: true })).toBeVisible();
+  await page.reload();
+  await expect(cards(page)).toHaveCount(4);
+  await expect(offer(page)).toHaveCount(0);
+  await paste(page, '9780374500016');
+  await expect(offer(page)).toContainText('Save these 5 citations as a project');
+});
+
+test('reloading right after a paste keeps the source', async ({ page, context, browserName }) => {
+  await setUp(context, browserName);
+  await start(page);
+  // While the write is still going to IndexedDB the browser asks first; the student stays.
+  page.on('dialog', (d) => d.dismiss());
+  await paste(page, '10.1353/cj.2011.0009');
+  await page.evaluate(() => location.reload()).catch(() => {});
+  await expect(cited(page)).toContainText('Frost, Jennifer.');
+  await expect(page.getByText('Saved', { exact: true })).toBeVisible();
+  await page.reload();
+  await expect(cards(page)).toHaveCount(1);
+  await expect(cited(page)).toContainText('Frost, Jennifer.');
+});
+
+test('a Save as a project the browser refuses leaves every source here, and a retry moves them', async ({
+  page,
+  context,
+  browserName,
+}) => {
+  await setUp(context, browserName);
+  await start(page);
+  await paste(page, '10.1353/cj.2011.0009');
+  await paste(page, '10.1353/sor.2004.0067');
+  await expect(cited(page)).toHaveCount(2);
+  // Every write to a project other than Quick cite aborts, as a full disk does.
+  await page.evaluate(
+    (quick) => {
+      const add = IDBObjectStore.prototype.add;
+      Object.assign(window, {
+        unstub: () => {
+          IDBObjectStore.prototype.add = add;
+        },
+      });
+      IDBObjectStore.prototype.add = function (this: IDBObjectStore, ...args: Parameters<IDBObjectStore['add']>) {
+        const req = add.apply(this, args);
+        const name = this.transaction.db.name;
+        if (name.startsWith('quotato:') && name !== quick) this.transaction.abort();
+        return req;
+      };
+    },
+    await quickDb(page),
+  );
+
+  const sheet = await saveAsProject(page, 'Kept');
+  await expect(sheet.getByRole('alert')).toContainText('your citations are still here');
+  await expect(page).toHaveURL(/\/$/);
+  await expect(cards(page)).toHaveCount(2);
+  await expect.poll(() => projectDbs(page)).toBe(1); // the half-made project is gone
+
+  await page.evaluate(() => (window as unknown as { unstub(): void }).unstub());
+  await sheet.getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Kept');
+  await page.getByRole('link', { name: /^Sources/ }).click();
+  await expect(rows(page)).toHaveCount(2);
+  await page.goto('/');
+  await expect(page.getByRole('link', { name: /^Kept/ })).toBeVisible();
+  await expect(cards(page)).toHaveCount(0);
+});
+
+test('moving to the new project while a save is pending keeps every source', async ({ page, context, browserName }) => {
+  await setUp(context, browserName);
+  await start(page);
+  await paste(page, '10.1353/cj.2011.0009');
+  await expect(cited(page)).toHaveCount(1);
+  // A readwrite transaction kept busy on Quick cite's store holds every later write uncommitted.
+  await page.evaluate(
+    (name) =>
+      new Promise<void>((resolve) => {
+        const open = indexedDB.open(name);
+        open.onsuccess = () => {
+          const store = open.result.transaction('updates', 'readwrite').objectStore('updates');
+          let hold = true;
+          Object.assign(window, {
+            release: () => {
+              hold = false;
+            },
+          });
+          const spin = () => {
+            if (hold) store.count().onsuccess = spin;
+          };
+          spin();
+          resolve();
+        };
+      }),
+    await quickDb(page),
+  );
+  await paste(page, '10.1353/sor.2004.0067');
+  await expect(page.getByText('Saving…')).toBeVisible();
+  await saveAsProject(page, 'Moved');
+  await page.evaluate(() => (window as unknown as { release(): void }).release());
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Moved');
+  await page.getByRole('link', { name: /^Sources/ }).click();
+  await expect(rows(page)).toHaveCount(2);
+  await page.goto('/');
+  await expect(page.getByText('Saved', { exact: true })).toBeVisible();
+  await expect(cards(page)).toHaveCount(0);
+});
+
+test('a DOI pasted offline says so, and fills in once the browser is back online', async ({
+  page,
+  context,
+  browserName,
+}) => {
+  await setUp(context, browserName);
+  // Offline, a lookup fails as it would without a network (routed replies would still answer).
+  let offline = false;
+  await context.route(/^https:\/\//, (route) => (offline ? route.abort('internetdisconnected') : route.fallback()));
+  await start(page);
+  await paste(page, '10.1353/cj.2011.0009');
+  await expect(cited(page)).toHaveCount(1);
+  offline = true;
+  await context.setOffline(true);
+  await paste(page, '10.1353/gpq.2017.0046');
+  const card = cards(page).first();
+  await expect(card).toContainText('10.1353/gpq.2017.0046');
+  await expect(card).toContainText('You’re offline. We’ll fill this in when you’re back.');
+  await page.waitForTimeout(500);
+  await expect(card.locator('[data-mode=entry]')).toHaveCount(0);
+  offline = false;
+  await context.setOffline(false);
+  await expect(cited(page)).toHaveCount(2);
+  await expect(cited(page).first()).toContainText('Berg, Donald J.');
+});
+
+test('a DOI still pending when the tab closed is looked up when Start opens again', async ({
+  page,
+  context,
+  browserName,
+}) => {
+  // The first lookup answers only once its tab has reloaded, too late to land.
+  let release = () => {};
+  const held = new Promise<void>((r) => {
+    release = r;
+  });
+  let calls = 0;
+  await setUp(context, browserName, () => (calls++ === 0 ? held : Promise.resolve()));
+  await start(page);
+  await paste(page, '10.1353/cj.2011.0009');
+  await expect(cards(page)).toContainText('Looking it up…');
+  await expect(page.getByText('Saved', { exact: true })).toBeVisible();
+  await page.reload();
+  release();
+  await expect(cited(page)).toContainText('Frost, Jennifer.');
+});

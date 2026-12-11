@@ -202,8 +202,10 @@ export const frameOf = (page: Page) => {
 // New project, one source, one attached PDF, opened in the reader.
 export async function openInReader(page: Page, pdf: string) {
   await page.goto('/');
-  await page.getByLabel('Project title').fill('Reading');
   await page.getByRole('button', { name: 'New project' }).click();
+  await page.getByLabel('Project title').fill('Reading');
+  await page.getByRole('button', { name: 'Create project' }).click();
+  await expect(page).toHaveURL(/\/p\/\?id=/);
   await expect(page.getByText('Saved', { exact: true })).toBeVisible();
   await page.getByRole('link', { name: /^Sources/ }).click();
   const form = await addByHand(page);
