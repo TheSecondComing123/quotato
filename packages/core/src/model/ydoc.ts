@@ -136,8 +136,9 @@ export function removeBlobRef(doc: Y.Doc, sourceId: ID, sha256: string) {
 }
 
 // Confirms how a file's printed pages relate to its physical ones. A note whose page came from the old
-// numbering follows the new one; a page the student typed differently stays.
-export function confirmPages(doc: Y.Doc, sourceId: ID, sha256: string, offset: number) {
+// numbering follows the new one; a page the student typed differently stays. Before a first confirm, notes
+// took the suggested numbering (`suggested`: the PDF's own page labels, or none), which they follow too.
+export function confirmPages(doc: Y.Doc, sourceId: ID, sha256: string, offset: number, suggested = 0) {
   doc.transact(() => {
     const m = record(sources(doc), sourceId);
     const blobs = m.get('blobs') as Y.Map<unknown>;
@@ -148,7 +149,7 @@ export function confirmPages(doc: Y.Doc, sourceId: ID, sha256: string, offset: n
       if (n.get('sourceId') !== sourceId || ev?.blob !== sha256 || page?.type !== 'PageSelector') continue;
       // "012" typed on a confirm followed the numbering as much as "12" did.
       const v = ev.locator?.label === 'page' ? ev.locator.value : '';
-      if (!/^-?\d+$/.test(v) || Number(v) !== page.page + (ref.pageOffset ?? 0)) continue;
+      if (!/^-?\d+$/.test(v) || Number(v) !== page.page + (ref.pageOffset ?? suggested)) continue;
       setLeaves(n, {
         evidence: { ...ev, locator: { label: 'page', value: String(page.page + offset) } },
         updatedAt: now(),

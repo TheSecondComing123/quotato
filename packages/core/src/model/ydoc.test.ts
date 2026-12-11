@@ -323,3 +323,26 @@ it('a re-anchored note that moves page carries a page number that followed the n
   confirmPages(doc, sourceId, sha, 20);
   expect(readNote(doc, followed)?.evidence?.locator?.value).toBe('22');
 });
+
+it('a first confirm moves the notes that took the suggested numbering', () => {
+  const doc = new Y.Doc();
+  const sourceId = createSource(doc, { csl: { type: 'book', title: 'B' }, provenance: {} });
+  const sha = 'd'.repeat(64);
+  addBlobRef(doc, sourceId, { sha256: sha, mime: 'application/pdf', bytes: 10, name: 'd.pdf' });
+  const note = (page: number, value: string) =>
+    createNote(doc, {
+      sourceId,
+      evidence: {
+        quote: 'q',
+        selectors: [{ type: 'PageSelector', page, extractor: 1 }],
+        locator: { label: 'page', value },
+        blob: sha,
+      },
+    });
+  // The PDF labels physical page 52 as 47; the student says it's 45.
+  const labelled = note(52, '47');
+  const typed = note(53, '200');
+  confirmPages(doc, sourceId, sha, -7, -5);
+  expect(readNote(doc, labelled)?.evidence?.locator?.value).toBe('45');
+  expect(readNote(doc, typed)?.evidence?.locator?.value).toBe('200');
+});
