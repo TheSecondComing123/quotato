@@ -6,7 +6,7 @@ import { createCiter, type Locator, type Mode } from '../cite/render';
 import { detect } from '../sources/detect';
 import { sanitize, unescapeText } from '../sources/sanitize';
 import { emptyForm, type FormFields, type FormKind, formToCsl, saveForm, sourceToForm } from './forms';
-import type { CslItem, StyleId } from './types';
+import type { CslItem, Source, StyleId } from './types';
 import { createSource, readSource } from './ydoc';
 
 // What a student types into the form for every book, journal article and interview golden (R2).
@@ -186,7 +186,7 @@ describe('saveForm', () => {
     });
     const f = sourceToForm(readSource(doc, id) as never);
     expect(f).toMatchObject({ kind: 'article-journal', doi: '10.1353/nope.1', title: '' });
-    saveForm(doc, { ...f, title: 'Found it', people: [p('A', 'B')] }, id);
+    saveForm(doc, { ...f, title: 'Found it', people: [p('A', 'B')] }, id, f);
     const s = readSource(doc, id);
     expect(s?.lookup).toBeUndefined();
     expect(s?.csl).toMatchObject({ title: 'Found it', DOI: '10.1353/nope.1', author: [{ family: 'B', given: 'A' }] });
@@ -218,13 +218,16 @@ describe('saveForm', () => {
     expect(s?.ids).toEqual({ doi: '10.1/vg' });
   });
 
-  it('switching kind clears the old kind’s fields and keeps fields no form owns', () => {
+  it('switching kind clears the old kind’s fields and identifiers and keeps fields no form owns', () => {
     const doc = new Y.Doc();
     const id = createSource(doc, {
-      csl: { type: 'book', title: 'T', publisher: 'P', editor: [{ family: 'E' }] },
-      provenance: { title: 'crossref', publisher: 'crossref', editor: 'crossref' },
+      csl: { type: 'book', title: 'T', publisher: 'P', editor: [{ family: 'E' }], ISBN: '9780140449136' },
+      provenance: { title: 'crossref', publisher: 'crossref', editor: 'crossref', ISBN: 'crossref' },
+      ids: { isbn: ['9780140449136'] },
     });
-    saveForm(doc, { ...emptyForm('interview'), people: [p('S', 'W')], year: '2021' }, id);
+    const opened = sourceToForm(readSource(doc, id) as never);
+    saveForm(doc, { ...emptyForm('interview'), people: [p('S', 'W')], year: '2021' }, id, opened);
+    expect(readSource(doc, id)?.ids).toEqual({});
     const csl = readSource(doc, id)?.csl;
     expect(csl).toEqual({
       id,
@@ -234,6 +237,89 @@ describe('saveForm', () => {
       issued: { 'date-parts': [[2021]] },
       editor: [{ family: 'E' }],
     });
+  });
+
+  const lookedUp = (csl: Record<string, unknown>, ids: Source['ids'] = {}) => {
+    const doc = new Y.Doc();
+    const provenance = Object.fromEntries(Object.keys(csl).map((k) => [k, 'crossref' as const]));
+    const id = createSource(doc, { csl: csl as never, provenance, ids, lookup: 'done' });
+    return { doc, id, opened: sourceToForm(readSource(doc, id) as never) };
+  };
+
+  it('a DOI typed while another kind showed never reaches a book', () => {
+    const { doc, id, opened } = lookedUp({ type: 'book', title: 'B', DOI: '10.1234/b' }, { doi: '10.1234/b' });
+    saveForm(doc, { ...opened, doi: '10.9999/other' }, id, opened);
+    expect(readSource(doc, id)?.csl.DOI).toBe('10.1234/b');
+    expect(readSource(doc, id)?.ids).toEqual({ doi: '10.1234/b' });
+  });
+
+  it('a journal DOI edit moves the citation and the dedup key together', () => {
+    const { doc, id, opened } = lookedUp(
+      { type: 'article-journal', title: 'A', DOI: '10.1234/a' },
+      { doi: '10.1234/a' },
+    );
+    saveForm(doc, { ...opened, doi: '10.1234/a2' }, id, opened);
+    expect(readSource(doc, id)?.csl.DOI).toBe('10.1234/a2');
+    expect(readSource(doc, id)?.ids).toEqual({ doi: '10.1234/a2' });
+  });
+
+  it('a title fix drops a short title cut from the old one', () => {
+    const { doc, id, opened } = lookedUp({ type: 'book', title: 'Teh Book:A Subtitle', 'title-short': 'Teh Book' });
+    saveForm(doc, { ...opened, title: 'The Book:A Subtitle' }, id, opened);
+    expect(readSource(doc, id)?.csl).not.toHaveProperty('title-short');
+  });
+
+  it('fixing one author keeps the others as stored', () => {
+    const vincent = { given: 'Vincent', family: 'Gogh', 'non-dropping-particle': 'van' };
+    const { doc, id, opened } = lookedUp({
+      type: 'book',
+      title: 'L',
+      author: [vincent, { given: 'Teho', family: 'Gogh' }],
+    });
+    saveForm(doc, { ...opened, people: [opened.people[0] as never, p('Theo', 'Gogh')] }, id, opened);
+    expect(readSource(doc, id)?.csl.author).toEqual([vincent, { given: 'Theo', family: 'Gogh' }]);
+  });
+
+  it('saving an unchanged form writes nothing', () => {
+    const { doc, id, opened } = lookedUp(
+      { type: 'book', title: 'B', ISBN: '9780140449136' },
+      { isbn: ['9780140449136'] },
+    );
+    let updates = 0;
+    doc.on('update', () => updates++);
+    saveForm(doc, { ...opened }, id, opened);
+    expect(updates).toBe(0);
+  });
+
+  it('a draft opened before another tab changed the kind saves whole, identifiers with it', () => {
+    const { doc, id, opened } = lookedUp(
+      { type: 'article-journal', title: 'A', DOI: '10.1234/a' },
+      { doi: '10.1234/a' },
+    );
+    saveForm(doc, { ...emptyForm('interview'), people: [p('S', 'W')] }, id, opened);
+    saveForm(doc, { ...opened, doi: '10.1234/a2' }, id, opened);
+    const s = readSource(doc, id);
+    expect(s?.csl).toMatchObject({ type: 'article-journal', DOI: '10.1234/a2', title: 'A' });
+    expect(s?.ids).toEqual({ doi: '10.1234/a2' });
+  });
+
+  it('a failed DOI filled in as a book keeps its DOI', () => {
+    const doc = new Y.Doc();
+    const id = createSource(doc, {
+      csl: { type: 'article-journal' },
+      ids: { doi: '10.1353/nope.1' },
+      lookup: 'failed',
+    });
+    const opened = sourceToForm(readSource(doc, id) as never);
+    saveForm(doc, { ...opened, kind: 'book', title: 'Found it' }, id, opened);
+    expect(readSource(doc, id)?.csl).toMatchObject({ type: 'book', DOI: '10.1353/nope.1' });
+    expect(readSource(doc, id)?.ids).toEqual({ doi: '10.1353/nope.1' });
+  });
+
+  it('refuses to edit a kind the form can’t hold', () => {
+    const { doc, id } = lookedUp({ type: 'chapter', title: 'C', 'container-title': 'Book' });
+    expect(() => saveForm(doc, { ...emptyForm('book'), title: 'C2' }, id, emptyForm('book'))).toThrow();
+    expect(readSource(doc, id)?.csl).toMatchObject({ type: 'chapter', 'container-title': 'Book' });
   });
 
   it('escapes typed text like any ingest path (R4) and shows it unescaped again', () => {

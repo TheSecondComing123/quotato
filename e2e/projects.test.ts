@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { expect, type Locator, type Page, test } from '@playwright/test';
 import { replay } from './replay';
-import { addByHand, addQuote, openSource, panel, row, rows, setStyle } from './sources';
+import { addByHand, addByPaste, addQuote, openSource, panel, row, rows, setStyle } from './sources';
 
 type Case = Record<string, unknown> & { id: string };
 const load = (f: string) => JSON.parse(readFileSync(`packages/fixtures/golden/${f}.json`, 'utf8')).cases as Case[];
@@ -145,6 +145,25 @@ test('a 404 leads to the form prefilled with the DOI, and saving keeps it typed'
   await page.reload();
   await expect(entry).not.toBeEmpty();
   await expect(page.getByText('We couldn’t find this one')).toHaveCount(0);
+});
+
+test('a title-only edit keeps the looked-up fields, and the DOI still finds the source', async ({ page }) => {
+  await newProject(page, 'Edits');
+  await page.getByLabel('Paste a DOI or ISBN').fill('10.1353/cj.2011.0009');
+  await page.getByLabel('Paste a DOI or ISBN').press('Enter');
+  const p = panel(page);
+  await expect(p.locator('[data-mode=entry] .q-cite')).toContainText('Frost, Jennifer.');
+  await p.getByRole('button', { name: 'Edit details' }).click();
+  const form = page.locator('form.source-form');
+  await form.getByLabel('Title').fill('Hollywood Gossip as a Public Sphere');
+  await form.getByRole('button', { name: 'Save source' }).click();
+  const field = (name: string) => p.locator(`dt:text-is("${name}") + dd`);
+  await expect(field('Title')).toContainText('you typed');
+  await expect(field('Author')).toContainText('looked up');
+  await expect(field('In')).toContainText('looked up');
+  await addByPaste(page, '10.1353/cj.2011.0009');
+  await expect(rows(page)).toHaveCount(1);
+  await expect(p.getByText('You already have this one')).toBeVisible();
 });
 
 test('Save as project moves a source with its lookup pending; the result lands in the new project', async ({

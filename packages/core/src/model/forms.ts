@@ -165,16 +165,17 @@ export function sourceToForm(s: Pick<Source, 'csl' | 'ids'>): FormFields {
   return f;
 }
 
-// Creates the source, or saves an edit. An edit writes, as typed, only the fields whose form value changed from
-// `opened` (what the form showed when it opened): the form can't show every field exactly (a name particle,
-// a date range, a book's DOI), so rewriting the rest would lose them. A failed lookup has nothing worth keeping
-// and takes every field. A typed source has no lookup state, so a failed one stops offering the form.
+// Creates the source, or saves an edit. A draft whose kind is what the source still is writes, as typed, only
+// the fields that changed since it opened: the form can't show every field exactly (a name particle, a date
+// range, a book's DOI), so rewriting the rest would lose them. A failed lookup, a change of kind, or a draft
+// opened before another tab changed the kind writes the whole draft and its identifiers. A typed source has
+// no lookup state, so a failed one stops offering the form.
 export function saveForm(doc: Y.Doc, f: FormFields, sourceId?: ID, opened?: FormFields): ID {
   const csl = formToCsl(f);
   // The DOI as detected, not as escaped for CSL, so a paste of the same DOI still finds this source.
   const doi = csl.DOI ? detect(f.doi)?.value : undefined;
   const isbn = csl.ISBN as string | undefined;
-  const ids = { ...(doi && { doi }), ...(isbn && { isbn: [isbn] }) };
+  const ids: Source['ids'] = { ...(doi && { doi }), ...(isbn && { isbn: [isbn] }) };
   let id = sourceId ?? '';
   doc.transact(() => {
     if (!sourceId) {
@@ -184,23 +185,44 @@ export function saveForm(doc: Y.Doc, f: FormFields, sourceId?: ID, opened?: Form
       return;
     }
     const was = readSource(doc, sourceId);
-    if (!opened || !was || was.lookup === 'failed') {
+    if (!was) return;
+    const failed = was.lookup === 'failed';
+    if (!failed && !isFormKind(was.csl.type)) throw new Error(`the form can't edit a ${was.csl.type}`);
+    if (!opened || failed || f.kind !== opened.kind || was.csl.type !== opened.kind) {
+      // A failed DOI filled in as a kind with no DOI box keeps the DOI it was pasted with.
+      if (failed && was.ids.doi && csl.DOI === undefined && f.doi === opened?.doi) {
+        csl.DOI = escapeText(was.ids.doi);
+        ids.doi = was.ids.doi;
+      }
       for (const [k, v] of Object.entries(csl)) setCsl(doc, sourceId, k, v, 'typed');
       setSourceFields(doc, sourceId, { ids, lookup: undefined });
       return;
     }
     const before = formToCsl(opened);
-    for (const k of new Set([...Object.keys(before), ...Object.keys(csl)]) as Set<keyof typeof csl>)
-      if (JSON.stringify(before[k]) !== JSON.stringify(csl[k])) setCsl(doc, sourceId, k, csl[k], 'typed');
-    const next = {
-      ...was.ids,
-      ...(f.doi !== opened.doi && { doi: ids.doi }),
-      ...(f.isbn !== opened.isbn && { isbn: ids.isbn }),
-    };
-    setSourceFields(doc, sourceId, {
-      ids: Object.fromEntries(Object.entries(next).filter(([, v]) => v !== undefined)),
-      lookup: undefined,
-    });
+    const changed = OWNED.filter((k) => JSON.stringify(before[k]) !== JSON.stringify(csl[k]));
+    // The short title comes from the title, even when both drafts cut none (a lookup may have cut one).
+    if (changed.includes('title') && !changed.includes('title-short')) changed.push('title-short');
+    for (const k of changed) setCsl(doc, sourceId, k, k === 'author' ? authors(f, opened, was) : csl[k], 'typed');
+    // An identifier and its dedup key move together, and only through a box the kind shows.
+    if (changed.includes('DOI') || changed.includes('ISBN')) {
+      const next = {
+        ...was.ids,
+        ...(changed.includes('DOI') && { doi: ids.doi }),
+        ...(changed.includes('ISBN') && { isbn: ids.isbn }),
+      };
+      setSourceFields(doc, sourceId, { ids: Object.fromEntries(Object.entries(next).filter(([, v]) => v)) });
+    }
   }, USER);
   return id;
+}
+
+// An author row left as it opened keeps its stored name, which can hold more than the form shows (a "van").
+function authors(f: FormFields, opened: FormFields, was: Source) {
+  const stored = was.csl.author as unknown[] | undefined;
+  const out = f.people.flatMap((p, i) => {
+    const typed = names([p]) ?? [];
+    const same = JSON.stringify(p) === JSON.stringify(opened.people[i]);
+    return same && typed.length && stored?.[i] ? [stored[i]] : typed;
+  });
+  return out.length ? out : undefined;
 }
