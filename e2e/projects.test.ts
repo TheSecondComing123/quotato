@@ -255,7 +255,15 @@ test('a cancelled quote stays with its source, and a filter that hides the open 
   await expect(sheet.getByLabel('Page of the quote')).toHaveValue('');
   await sheet.getByRole('button', { name: 'Cancel' }).click();
 
+  // The row's own Add a quote writes to its row, not to the source open beside it.
   const alpha = await openSource(page, 'Alpha');
+  await row(page, 'Beta').getByRole('button', { name: 'Add a quote' }).click();
+  await sheet.getByLabel('Quote', { exact: true }).fill('For Beta.');
+  await sheet.getByRole('button', { name: 'Add note' }).click();
+  await expect(alpha.locator('li[data-note]')).toHaveCount(0);
+  await expect((await openSource(page, 'Beta')).locator('li[data-note] q')).toHaveText(['For Beta.']);
+
+  await openSource(page, 'Alpha');
   await alpha.getByRole('group', { name: 'Primary or secondary' }).getByRole('button', { name: 'Primary' }).click();
   await openSource(page, 'Beta');
   await page.getByRole('group', { name: 'Show' }).getByRole('button', { name: 'Primary' }).click();

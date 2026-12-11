@@ -171,7 +171,7 @@ async function app() {
     await a.until("return document.querySelector('section.capture blockquote')", 'capture panel');
     await a.button('Save note');
     const note = await a.until(
-      "const q = window.quotato; const s = new URL(location.href).searchParams.get('s'); const n = q.listNotes(q.session.doc, s); return n.length === 1 && n[0]",
+      "const q = window.quotato; const s = new URL(location.href).searchParams.get('source'); const n = q.listNotes(q.session.doc, s); return n.length === 1 && n[0]",
       'note saved',
     );
     await a.until('return window.quotato.session.saving === 0', 'note written');

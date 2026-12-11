@@ -36,6 +36,7 @@ export const strings = {
   pickFile: 'Pick a file to read from Sources.',
   noProjectId: 'That link is missing its project.',
   otherTab: 'This project is open in another tab. Use it here?',
+  sheetReadOnly: 'This project is open in another tab now, so this can’t be saved here. What you typed stays.',
   useHere: 'Use it here',
   readOnly: 'read-only',
   projectTitle: 'Project title',

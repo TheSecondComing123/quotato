@@ -1,5 +1,5 @@
 <script lang="ts">
-import { emptyForm, type FormFields, saveForm, sourceToForm } from '@quotato/core/model/forms';
+import { emptyForm, type FormFields, isFormKind, saveForm, sourceToForm } from '@quotato/core/model/forms';
 import type { ID, Source, StyleId } from '@quotato/core/model/types';
 import { setProjectStyle } from '@quotato/core/model/ydoc';
 import { MODES } from '#lib/cite.ts';
@@ -37,7 +37,8 @@ function onpaste(e: ClipboardEvent) {
 
 function save(f: FormFields) {
   const id = editing?.id;
-  session.write((doc) => saveForm(doc, f, id));
+  const opened = editing?.form;
+  session.write((doc) => saveForm(doc, f, id, opened));
   editing = undefined;
 }
 
@@ -65,7 +66,7 @@ const label = (s: Source) => s.ids.doi ?? s.ids.isbn?.[0] ?? '';
 </form>
 {#if last?.kind === 'none'}<p>{strings.notAnIdentifier}</p>{/if}
 {#if editing && !editing.id}
-  <SourceForm initial={editing.form} onsave={save} oncancel={() => (editing = undefined)} />
+  <SourceForm initial={editing.form} disabled={!writer} onsave={save} oncancel={() => (editing = undefined)} />
 {/if}
 {#if list.sources.length === 0}<p>{strings.noSources}</p>{/if}
 
@@ -75,7 +76,7 @@ const label = (s: Source) => s.ids.doi ?? s.ids.isbn?.[0] ?? '';
       {#if last?.kind === 'existing' && last.id === s.id}<strong>{strings.alreadyHere}</strong>{/if}
       <h3>{heading(s)}</h3>
       {#if editing?.id === s.id}
-        <SourceForm initial={editing.form} onsave={save} oncancel={() => (editing = undefined)} />
+        <SourceForm initial={editing.form} disabled={!writer} onsave={save} oncancel={() => (editing = undefined)} />
       {:else if s.lookup === 'pending'}
         <p>{strings.lookingUp(label(s))}</p>
       {:else if s.lookup === 'failed'}
@@ -99,7 +100,9 @@ const label = (s: Source) => s.ids.doi ?? s.ids.isbn?.[0] ?? '';
           <label><input type="checkbox" bind:checked={list.short[s.id]} /> {strings.modeNames.noteShort}</label>
         {/if}
         <label>{strings.page} <input size="6" bind:value={pages[s.id]} /></label>
-        <button disabled={!writer} onclick={() => (editing = { id: s.id, form: sourceToForm(s) })}>{strings.edit}</button>
+        {#if isFormKind(s.csl.type)}
+          <button disabled={!writer} onclick={() => (editing = { id: s.id, form: sourceToForm(s) })}>{strings.edit}</button>
+        {/if}
         <Findings {session} findings={list.findings.filter((f) => f.targetId === s.id)} />
       {/if}
     </li>

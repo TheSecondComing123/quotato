@@ -63,10 +63,12 @@ function select(id: ID, line = '') {
   note = line;
 }
 
-// A source the student just added or pasted opens even if the filters would hide its row.
+// A source the student just added or pasted opens; the filters clear only if they would hide its row.
 function reveal(id: ID, line = '') {
-  show = 'all';
-  answers = [];
+  if (!rows.some((s) => s.id === id)) {
+    show = 'all';
+    answers = [];
+  }
   select(id, line);
 }
 
@@ -93,10 +95,10 @@ function onpaste(e: ClipboardEvent) {
 
 function saveSource(f: FormFields) {
   if (sheet?.kind !== 'form') return;
-  const id = sheet.id;
+  const { id, form: opened } = sheet;
   let saved: ID | undefined;
   session.write((doc) => {
-    saved = saveForm(doc, f, id);
+    saved = saveForm(doc, f, id, opened);
   });
   if (saved) reveal(saved);
   sheet = undefined;
@@ -231,8 +233,10 @@ const toggle = (q: ID) => (answers = answers.includes(q) ? answers.filter((x) =>
   {#if sheet?.kind === 'add'}
     {@render pasteForm()}
   {:else if sheet?.kind === 'form'}
+    {#if !writer}<p class="q-hint" role="status">{strings.sheetReadOnly}</p>{/if}
     <SourceForm initial={sheet.form} disabled={!writer} onsave={saveSource} oncancel={() => (sheet = undefined)} />
   {:else if sheet?.kind === 'quote'}
+    {#if !writer}<p class="q-hint" role="status">{strings.sheetReadOnly}</p>{/if}
     <form class="q-form" onsubmit={saveQuote}>
       <label>{strings.quote}<textarea rows="5" bind:value={sheet.quote} required></textarea></label>
       <label>{strings.quotePage}<input inputmode="numeric" bind:value={sheet.page} /></label>

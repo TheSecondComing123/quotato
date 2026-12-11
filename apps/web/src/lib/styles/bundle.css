@@ -333,7 +333,7 @@
 .q-source__select:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
 .q-source__main { display: grid; gap: 2px; min-width: 0; }
 .q-source__title { font: var(--text-label); color: var(--ink-1); overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
-.q-source__chips { display: flex; gap: var(--space-1); }
+.q-source__chips { display: flex; flex-wrap: wrap; gap: var(--space-1); }
 .q-source .q-status { justify-self: end; }
 .q-status { display: inline-flex; align-items: center; gap: 6px; flex: none; font: var(--text-locator); color: var(--ink-2); white-space: nowrap; }
 .q-status .q-icon { width: 14px; height: 14px; }

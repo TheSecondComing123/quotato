@@ -101,9 +101,15 @@ test('a second tab is read-only, never writes, and can take over mid-write witho
     };
     for (let i = 0; i < 300; i++) doc.transact(() => doc.getMap('bulk').set(String(i), i));
   });
+  // A draft open in the first tab survives the takeover, and can't be saved there any more.
+  const draft = await addByHand(a);
+  await draft.getByLabel('Title', { exact: true }).fill('Draft');
   await b.getByRole('button', { name: 'Use it here' }).click();
+  await expect(draft.getByRole('button', { name: 'Save source' })).toBeDisabled();
+  await expect(draft.getByLabel('Title', { exact: true })).toHaveValue('Draft');
+  await expect(a.getByRole('dialog').getByText('open in another tab now')).toBeVisible();
   await expect(b.getByRole('button', { name: 'Add source' })).toBeEnabled();
-  await expect(a.getByRole('status')).toBeVisible();
+  await expect(a.getByRole('status').filter({ hasText: 'Use it here?' })).toBeVisible();
   await expect(a.getByRole('button', { name: 'Add source' })).toBeDisabled();
   await addSource(b, 'Second');
 
