@@ -140,6 +140,9 @@ describe('reader messages', () => {
     ['a page past the last', { type: 'view', page: 10_001 }],
     ['a highlight click with no id', { type: 'hl-click', id: '' }],
     ['a highlight click with a long id', { type: 'hl-click', id: 'x'.repeat(101) }],
+    ['a password ask with no flag', { type: 'password' }],
+    ['a notice of another kind', { type: 'notice', kind: 'other', page: 1 }],
+    ['a notice with no page', { type: 'notice', kind: 'clamped' }],
   ])('rejects a malformed message: %s', (_, m) => {
     expect(parseFromReader(m)).toBeNull();
   });
@@ -157,6 +160,16 @@ describe('reader messages', () => {
     expect(parseFromReader({ type: 'selection-clear', x: 1 })).toEqual({ type: 'selection-clear' });
     const { point: _, ...keyboard } = sel;
     expect(parseFromReader(keyboard)).toEqual(keyboard);
+  });
+
+  it('takes a locked file, a damaged one and the selection notices', () => {
+    expect(parseFromReader({ type: 'password', wrong: true, password: 'x' })).toEqual({
+      type: 'password',
+      wrong: true,
+    });
+    expect(parseFromReader({ type: 'unreadable', message: 'x' })).toEqual({ type: 'unreadable' });
+    for (const kind of ['clamped', 'long'])
+      expect(parseFromReader({ type: 'notice', kind, page: 47 })).toEqual({ type: 'notice', kind, page: 47 });
   });
 });
 

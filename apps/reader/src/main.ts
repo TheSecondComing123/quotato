@@ -69,8 +69,7 @@ class PortBinaryDataFactory {
   }
 }
 
-const withTimeout = <T>(p: Promise<T>, ms: number, message: string) =>
-  Promise.race([p, new Promise<never>((_, reject) => setTimeout(() => reject(new Error(message)), ms))]);
+let unlock: ((password: string) => void) | undefined;
 
 async function open(data: ArrayBuffer) {
   const task = pdfjs.getDocument({
@@ -80,8 +79,27 @@ async function open(data: ArrayBuffer) {
     BinaryDataFactory: PortBinaryDataFactory,
     enableXfa: false,
   });
-  // With `workerPort` a blocked worker hangs silently (decision 0005 follow-up).
-  doc = await withTimeout(task.promise, 30_000, 'The PDF reader did not start.');
+  // A locked file asks the app, which asks the student; that wait has no time limit.
+  let asked = false;
+  task.onPassword = (update: (password: string) => void, reason: number) => {
+    asked = true;
+    unlock = update;
+    send({ type: 'password', wrong: reason === pdfjs.PasswordResponses.INCORRECT_PASSWORD });
+  };
+  try {
+    // With `workerPort` a blocked worker hangs silently (decision 0005 follow-up).
+    doc = await Promise.race([
+      task.promise,
+      new Promise<never>((_, reject) =>
+        setTimeout(() => asked || reject(new Error('The PDF reader did not start.')), 30_000),
+      ),
+    ]);
+  } catch (e) {
+    if (e instanceof Error && e.name === 'InvalidPDFException') return send({ type: 'unreadable' });
+    throw e;
+  }
+  unlock = undefined;
+  const labels = await doc.getPageLabels();
   const texts: string[] = [];
   const unmapped: number[] = [];
   for (let n = 1; n <= doc.numPages; n++) {
@@ -90,6 +108,8 @@ async function open(data: ArrayBuffer) {
     const el = document.createElement('div');
     el.className = 'page';
     el.dataset.page = String(n);
+    el.dataset.label = `p. ${labels?.[n - 1]?.trim() || n}`;
+    el.append(placeholder(el));
     pagesEl.append(el);
     const content = await page.getTextContent({ disableNormalization: true, includeMarkedContent: true });
     const items = content.items as TextItemLike[];
@@ -112,7 +132,7 @@ async function open(data: ArrayBuffer) {
     pages.push(ps);
     visible.observe(el);
   }
-  send({ type: 'pages', pages: texts, complete: !assetFailed, labels: await doc.getPageLabels() });
+  send({ type: 'pages', pages: texts, complete: !assetFailed, labels });
   if (unmapped.length) {
     send({ type: 'error', message: `Notes are off on page ${unmapped.join(', ')}: its text can't be mapped exactly.` });
   }
@@ -156,14 +176,31 @@ const visible = new IntersectionObserver(
 const cancelled = (e: unknown) =>
   e instanceof Error && (e.name === 'RenderingCancelledException' || e.name === 'AbortException');
 
-function renderFailed(ps: PageState, e: unknown) {
-  if (!cancelled(e)) send({ type: 'error', message: `Page ${ps.n} could not be drawn.` });
+// Flat paper with the page's label until it draws; the spinner shows only after 400 ms (reader.css).
+function placeholder(el: HTMLElement) {
+  const label = document.createElement('span');
+  label.className = 'lbl';
+  label.append(Object.assign(document.createElement('span'), { className: 'spin' }), el.dataset.label ?? '');
+  return label;
+}
+
+// In place of that page only; the others are unaffected.
+function renderFailed(ps: PageState, e: unknown, gen = ps.gen) {
+  if (cancelled(e) || ps.gen !== gen) return;
+  unrender(ps);
+  const box = document.createElement('div');
+  box.className = 'failed';
+  const again = Object.assign(document.createElement('button'), { type: 'button', textContent: 'Try again' });
+  again.addEventListener('click', () => render(ps).catch((err: unknown) => renderFailed(ps, err)));
+  box.append(Object.assign(document.createElement('p'), { textContent: "This page didn't draw." }), again);
+  ps.el.replaceChildren(box);
 }
 
 async function render(ps: PageState) {
   if (ps.rendered || !doc) return;
   ps.rendered = true;
   const gen = ++ps.gen;
+  ps.el.querySelector('.failed')?.replaceWith(placeholder(ps.el));
   const page = await doc.getPage(ps.n);
   if (ps.gen !== gen) return;
   const { viewport } = ps;
@@ -192,13 +229,17 @@ async function render(ps: PageState) {
     ...(dpr !== 1 && { transform: [dpr, 0, 0, dpr, 0, 0] }),
   });
   ps.task.promise.then(
-    () => ps.gen === gen && ps.el.classList.toggle('white', mostlyPicture(canvas)),
-    (e: unknown) => renderFailed(ps, e),
+    () => {
+      if (ps.gen !== gen) return;
+      ps.el.classList.toggle('white', mostlyPicture(canvas));
+      ps.el.classList.add('drawn');
+    },
+    (e: unknown) => renderFailed(ps, e, gen),
   );
   try {
     await textLayer.render();
   } catch (e) {
-    renderFailed(ps, e);
+    renderFailed(ps, e, gen);
     return;
   }
   if (ps.gen !== gen) return;
@@ -233,7 +274,8 @@ function unrender(ps: PageState) {
   ps.task?.cancel();
   ps.textLayer?.cancel();
   if (ps.canvas) ps.canvas.width = ps.canvas.height = 0;
-  ps.el.replaceChildren();
+  ps.el.classList.remove('drawn');
+  ps.el.replaceChildren(placeholder(ps.el));
   delete ps.task;
   delete ps.textLayer;
   delete ps.canvas;
@@ -398,15 +440,16 @@ function capture(force = false): boolean {
   if (!a) return false;
   const ps = pages[a.n - 1] as PageState;
   if (!ps.canon) return false;
-  let b = rawPoint(r.endContainer, r.endOffset, 'end');
+  const end = rawPoint(r.endContainer, r.endOffset, 'end');
   // Clamped to one page: a selection that runs on ends at its first page's end, in reading order.
   const last = ps.order.at(-1) ?? 0;
-  if (!b || b.n !== a.n) b = { n: a.n, k: last, raw: ps.canon.base[last + 1] ?? ps.canon.raw.length };
+  const clamped = !end || end.n !== a.n;
+  const b = clamped ? { n: a.n, k: last, raw: ps.canon.base[last + 1] ?? ps.canon.raw.length } : end;
   // The browser's range follows content order; only its two ends count, taken in reading order.
   const s = selection(ps.canon, a, b, ps.order);
   if (!s) return false;
   if (s.exact.length > MAX_QUOTE) {
-    send({ type: 'error', message: 'That selection is too long for one note.' });
+    send({ type: 'notice', kind: 'long', page: a.n });
     return false;
   }
   const key = `${a.n}:${JSON.stringify(s.ranges)}`;
@@ -421,6 +464,7 @@ function capture(force = false): boolean {
     ...(pointer && { point: pointer }),
     word: doubled && !/\s/.test(s.exact),
   });
+  if (clamped) send({ type: 'notice', kind: 'clamped', page: a.n });
   return true;
 }
 
@@ -577,6 +621,8 @@ function onMessage({ data: m }: MessageEvent<ToReader>) {
     zoom(m.scale);
   } else if (m.type === 'look') {
     document.body.classList.toggle('dark', m.dark && !m.white);
+  } else if (m.type === 'password') {
+    unlock?.(m.password);
   }
 }
 

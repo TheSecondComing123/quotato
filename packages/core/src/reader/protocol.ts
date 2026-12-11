@@ -24,7 +24,8 @@ export type ToReader =
   | { type: 'goto'; page: number; id?: string } // with an id, that highlight scrolled into view and flashed once
   | { type: 'zoom'; scale: number }
   // Pages follow the app's theme (UI plan, Dark pages); `white` keeps every page white.
-  | { type: 'look'; dark: boolean; white: boolean };
+  | { type: 'look'; dark: boolean; white: boolean }
+  | { type: 'password'; password: string }; // for a locked file, after the reader asked
 
 export interface Rect {
   x: number; // CSS pixels in the frame's viewport
@@ -63,6 +64,10 @@ export type FromReader =
   | { type: 'view'; page: number } // the page at the middle of the view, when it changes
   | { type: 'hl-click'; id: string }
   | { type: 'key'; key: ReaderKey }
+  | { type: 'password'; wrong: boolean } // the file is locked; `wrong`: the last password didn't open it
+  | { type: 'unreadable' } // damaged, or not really a PDF
+  // A selection that ran past its page's end was stopped there; one longer than MAX_QUOTE wasn't sent.
+  | { type: 'notice'; kind: 'clamped' | 'long'; page: number }
   | { type: 'error'; message: string };
 
 export interface Range {
@@ -159,6 +164,14 @@ export function parseFromReader(m: unknown): FromReader | null {
       return str(m.id, MAX_ID) && m.id ? { type: 'hl-click', id: m.id } : null;
     case 'key':
       return (READER_KEYS as readonly unknown[]).includes(m.key) ? { type: 'key', key: m.key as ReaderKey } : null;
+    case 'password':
+      return typeof m.wrong === 'boolean' ? { type: 'password', wrong: m.wrong } : null;
+    case 'unreadable':
+      return { type: 'unreadable' };
+    case 'notice':
+      return (m.kind === 'clamped' || m.kind === 'long') && int(m.page, 1, MAX_PAGES)
+        ? { type: 'notice', kind: m.kind, page: m.page }
+        : null;
     case 'error':
       return str(m.message, MAX_MESSAGE) ? { type: 'error', message: m.message } : null;
     default:

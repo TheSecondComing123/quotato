@@ -10,3 +10,5 @@
 | `pdfs/crisis-1920-10.pdf` | *The Crisis* 20, no. 6 (October 1920), NAACP, [archive.org/details/crisis00dubo](https://archive.org/details/crisis00dubo) | Public domain (published 1920) | magazine, multi-column, OCR |
 | `pdfs/two-columns-interleaved.pdf` | Written for Quotato's tests (text and file), 2026-12-10 | Same as the project | two columns interleaved in content order |
 | `pdfs/page-labels-from-47.pdf` | Written for Quotato's tests (text and file), 2026-12-10 | Same as the project | page labels that differ from physical pages |
+| `pdfs/scanned-page.pdf` | Written for Quotato's tests (text and file), 2026-12-11 | Same as the project | a page that is only a picture, no text layer |
+| `pdfs/locked.pdf` | `scanned-page.pdf` encrypted for Quotato's tests, 2026-12-11 | Same as the project | a user password (AES-128) |

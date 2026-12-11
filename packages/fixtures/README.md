@@ -110,6 +110,8 @@ Eight PDFs; source and licence for each are in `LICENSES.md`.
 
 `two-columns-interleaved.pdf` (v1 plan V4, VD8) was written by hand on 2026-12-10: one page, a title across both columns, then two columns of eight lines whose content stream alternates left and right line by line, so content order interleaves them. Helvetica, no embedded font. Its frozen passage, which crosses the column break, is `ACROSS` in `e2e/backup.test.ts`. `page-labels-from-47.pdf`, written the same way, has three pages whose PDF page labels are 47, 48 and 49, for the page confirm's suggestion.
 
+`scanned-page.pdf` (v1 plan V4, Read states) was written by hand on 2026-12-11: page 1 has one line of Helvetica text, page 2 is only an 8×8 grey image stretched over most of the page, a scan with no text layer. `locked.pdf` is the same file encrypted with pypdf 7.3.1 (AES-128, user password `quotato`, no owner password), for the password state.
+
 ## Crossref contact address
 
 Not set. The plan wants a project address (never a personal one) in config for Crossref's `mailto`; until one exists, lookups go without it, as the recordings did.
