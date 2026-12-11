@@ -21,8 +21,9 @@ import {
   tombstone,
   unfileNote,
 } from '@quotato/core/model/ydoc';
+import { type Alignment, align } from '@quotato/core/reader/align';
 import { anchorOf, reanchor, selectorsAt } from '@quotato/core/reader/anchor';
-import { EXTRACTOR } from '@quotato/core/reader/canonical';
+import { CONTEXT, EXTRACTOR } from '@quotato/core/reader/canonical';
 import { checkSelection, type FromReader, type Highlight, type Tone } from '@quotato/core/reader/protocol';
 import { tick } from 'svelte';
 import { backupRoom } from '#lib/backup.ts';
@@ -53,7 +54,8 @@ const sha = page.url.searchParams.get('file') ?? Object.keys(readSource(session.
 
 let host: HTMLElement | undefined = $state();
 let reader: Reader | undefined = $state();
-let pages: string[] | undefined = $state(); // stored canonical text, once the live text matched it
+let pages: string[] | undefined = $state(); // stored canonical text, once the live text is mapped onto it
+let aligned: Alignment | undefined; // live ↔ stored offsets
 let off: 'fonts' | 'changed' | 'readOnly' | undefined = $state();
 let extracted: string[] | undefined = $state(); // the text as the reader found it, checked or not
 let problem = $state('');
@@ -110,7 +112,8 @@ const questionLabel = (q: Question) => `Q${q.colour}`;
 
 const hashOf = (p: string[]) => sha256(new TextEncoder().encode(JSON.stringify(p)).buffer as ArrayBuffer);
 
-// On every open the live text is hashed against the stored text (decision 0004). No match, no capture.
+// On every open the live text is hashed against the stored text (decision 0004). When they differ, the live text is
+// mapped onto the stored text (design, Canonical page text), and only a text too far apart to map stops capture.
 // A read-only tab still checks the text, so saved highlights draw; `off` only stops new notes.
 async function onPages(live: string[], complete: boolean, pageLabels: string[] | null) {
   labels = pageLabels;
@@ -123,16 +126,21 @@ async function onPages(live: string[], complete: boolean, pageLabels: string[] |
     return;
   }
   const stored = await getPageText(projectId, sha, EXTRACTOR);
-  const liveHash = await hashOf(live);
   if (!stored) {
     if (session.mode !== 'writer') {
       off = 'readOnly';
       return;
     }
     await putPageText(projectId, sha, EXTRACTOR, live);
-  } else if ((await hashOf(stored)) !== liveHash) {
-    off = 'changed';
-    return;
+  }
+  const text = stored ?? live;
+  const textHash = await hashOf(text);
+  if (textHash !== (await hashOf(live))) {
+    aligned = align(live, text) ?? undefined;
+    if (!aligned) {
+      off = 'changed';
+      return;
+    }
   }
   // A file attached again after it was removed finds its text stored already; its reference gets it back.
   // After an extractor change the reference names the new text, which the notes re-anchored to it need in
@@ -140,10 +148,10 @@ async function onPages(live: string[], complete: boolean, pageLabels: string[] |
   const current = readSource(session.doc, sourceId)?.blobs[sha];
   if (current && (current.pageText?.extractor ?? -1) < EXTRACTOR && session.mode === 'writer')
     session.write((doc) =>
-      addBlobRef(doc, sourceId, { ...current, pageText: { extractor: EXTRACTOR, sha256: liveHash } }),
+      addBlobRef(doc, sourceId, { ...current, pageText: { extractor: EXTRACTOR, sha256: textHash } }),
     );
-  pages = live;
-  relocate(live);
+  pages = text;
+  relocate(text);
   reader?.capture(); // a selection made while the text was being checked was dropped
 }
 
@@ -200,11 +208,11 @@ $effect(() => {
   const drawn: Highlight[] = placed.flatMap(({ note, page, selectors }) => {
     const tone = toneOf(note);
     // One position per range: a passage across a column break has several.
-    return selectors.flatMap((x) =>
-      x.type === 'TextPositionSelector'
-        ? [{ id: note.id, tone, page, start: x.start, end: x.end, ...(note.id === active && { active: true }) }]
-        : [],
-    );
+    // Stored offsets, drawn where the mapped live text has those words.
+    return selectors.flatMap((x) => {
+      const r = x.type === 'TextPositionSelector' && (aligned ? aligned.toLive(page, x) : x);
+      return r ? [{ id: note.id, tone, page, start: r.start, end: r.end, ...(note.id === active && { active: true }) }] : [];
+    });
   });
   reader.draw(drawn);
 });
@@ -273,10 +281,29 @@ $effect(() => {
 
 const canSave = $derived(session.mode === 'writer' && !!pages && !off);
 
-function onSelection(s: Selection) {
-  if (!pages || off) return;
-  // R7: the quote and its context must be exactly the stored text at those offsets.
-  if (!checkSelection(s, pages)) return;
+// A selection in the live text, moved onto the stored words. Text only the live copy has can't be saved.
+function toStored(s: Selection, stored: string[]): Selection | undefined {
+  if (!aligned) return s;
+  const ranges = s.ranges.flatMap((r) => aligned?.toStored(s.page, r) ?? []);
+  const t = stored[s.page - 1] ?? '';
+  const first = ranges[0];
+  const last = ranges.at(-1);
+  if (ranges.length !== s.ranges.length || !first || !last) return;
+  return {
+    ...s,
+    ranges,
+    exact: ranges.map((r) => t.slice(r.start, r.end)).join('\n'),
+    prefix: t.slice(Math.max(0, first.start - CONTEXT), first.start),
+    suffix: t.slice(last.end, last.end + CONTEXT),
+  };
+}
+
+function onSelection(live: Selection) {
+  if (!pages || !extracted || off) return;
+  // R7: the quote and its context must be exactly the live text at those offsets, and the stored text once mapped.
+  if (!checkSelection(live, extracted)) return;
+  const s = toStored(live, pages);
+  if (!s || !checkSelection(s, pages)) return;
   pending = s;
   if (refinding) {
     if (s.point) refind(refinding, s);

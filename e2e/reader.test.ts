@@ -163,6 +163,53 @@ test('a changed text after the first open turns capture off for that file', asyn
   await expect(page.getByText('Reading still works.')).toBeVisible();
 });
 
+test('a text a little different from the stored one is mapped onto it: a capture keeps the stored words and draws over the live ones', async ({
+  page,
+}) => {
+  await openInReader(page, JOULE);
+  // As if this PDF.js no longer kept a running header the stored text has on page 1.
+  const storedText = () =>
+    page.evaluate(
+      () =>
+        new Promise<string[]>((resolve) => {
+          const r = indexedDB.open('quotato-files');
+          r.onsuccess = () => {
+            const c = r.result.transaction('pagetext').objectStore('pagetext').openCursor();
+            c.onsuccess = () => resolve((c.result as IDBCursorWithValue).value);
+          };
+        }),
+    );
+  await page.evaluate(
+    () =>
+      new Promise<void>((resolve) => {
+        const r = indexedDB.open('quotato-files');
+        r.onsuccess = () => {
+          const store = r.result.transaction('pagetext', 'readwrite').objectStore('pagetext');
+          const c = store.openCursor();
+          c.onsuccess = () => {
+            const cur = c.result as IDBCursorWithValue;
+            const v = cur.value as string[];
+            cur.update([`Page 1\n${v[0]}`, ...v.slice(1)]).onsuccess = () => resolve();
+          };
+        };
+      }),
+  );
+  await page.reload();
+  expect(await readerReady(page)).toEqual({ pages: 6 });
+  expect(await selectQuote(frameOf(page), 1, QUOTE)).toBe(true);
+  const note = await saveSelection(page);
+  expect(matchesQuote(note.quote, QUOTE)).toBe(true);
+  const pos = (await selectorsOf(page, note.id)).find((x) => x.type === 'TextPositionSelector') as Sel & {
+    start: number;
+    end: number;
+  };
+  expect((await storedText())[0]?.slice(pos.start, pos.end)).toBe(note.quote);
+  await saved(page);
+  await page.reload();
+  await readerReady(page);
+  expect((await coverage(frameOf(page), 1, QUOTE, note.id)).cover).toBeGreaterThan(0.99);
+});
+
 test('a highlight takes its primary question’s colour, and grey while unsorted', async ({ page }) => {
   await openInReader(page, JOULE);
   expect(await selectQuote(frameOf(page), 1, QUOTE)).toBe(true);
