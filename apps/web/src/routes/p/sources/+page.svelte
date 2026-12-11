@@ -78,7 +78,11 @@ function reveal(id: ID, line = '') {
   select(id, line);
 }
 
-const addQuote = (sourceId: ID) => (sheet = { kind: 'quote', sourceId, quote: '', page: '' });
+// The page cursor for a print book: a new quote starts on the page of the last one typed from that source.
+const lastPage = (sourceId: ID) =>
+  listNotes(session.doc, sourceId).findLast((n) => !n.evidence?.blob && n.evidence?.locator?.label === 'page')?.evidence
+    ?.locator?.value ?? '';
+const addQuote = (sourceId: ID) => (sheet = { kind: 'quote', sourceId, quote: '', page: lastPage(sourceId) });
 
 // A pasted list, or one entry that isn't an identifier, goes to the review queue (plan V3).
 function add(text: string, html?: string) {

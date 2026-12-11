@@ -416,3 +416,18 @@ test('a deleted note is gone, after a reload too', async ({ page }) => {
   await page.reload();
   await expect(li.locator('li[data-note] q')).toHaveText(['Keep this one.']);
 });
+
+test('a quote typed from a print book starts on the page of the last one', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: 'New project' }).click();
+  await page.getByLabel('Project title').fill('Print');
+  await page.getByRole('button', { name: 'Create project' }).click();
+  await page.getByRole('link', { name: /^Sources/ }).click();
+  const form = await addByHand(page);
+  await form.getByLabel('Title', { exact: true }).fill('A print book');
+  await form.getByRole('button', { name: 'Save source' }).click();
+  await openSource(page, 'A print book');
+  await addQuote(page, 'First words', '112');
+  await panel(page).getByRole('button', { name: 'Add a quote' }).click();
+  await expect(page.getByRole('dialog').getByLabel('Page of the quote')).toHaveValue('112');
+});
