@@ -21,14 +21,35 @@ const Q001: Check = {
   },
 };
 
-// Q002: a quote with no page or other locator.
+// Q002: a quote with no page or other locator, from a source that has one to give (ui-plan, Sources that
+// aren't PDFs): pages, or a running time. A web page, an image or an online article without page numbers
+// has neither, and flagging its quotes would teach students to make pages up. An attached file has pages.
+const PAGED = new Set([
+  'book',
+  'chapter',
+  'entry-dictionary',
+  'entry-encyclopedia',
+  'paper-conference',
+  'report',
+  'thesis',
+]);
+const TIMED = new Set(['motion_picture', 'broadcast', 'song', 'speech']);
+const hasLocator = (s: Source) =>
+  PAGED.has(s.csl.type) ||
+  TIMED.has(s.csl.type) ||
+  present(s.csl.page) ||
+  Object.keys(s.blobs).length > 0 ||
+  (s.csl.type.startsWith('article') && !present(s.csl.URL));
+
 const Q002: Check = {
   code: 'Q002',
   level: 'fix',
-  scope: 'note',
-  run(_, n) {
-    const e = n.evidence;
-    return e?.quote.trim() && !e.locator?.value.trim() ? [{ code: 'Q002', targetId: n.id, field: 'locator' }] : [];
+  scope: 'project',
+  run(_, snap) {
+    const located = new Set(snap.sources.filter(hasLocator).map((s) => s.id));
+    return snap.notes
+      .filter((n) => located.has(n.sourceId) && n.evidence?.quote.trim() && !n.evidence.locator?.value.trim())
+      .map((n) => ({ code: 'Q002', targetId: n.id, field: 'locator' }));
   },
 };
 

@@ -45,6 +45,35 @@ describe('dismissal (R11)', () => {
   });
 });
 
+it('Q002 asks for a locator only from a source that has pages or a running time', () => {
+  const doc = project();
+  const quoteFrom = (csl: object) => {
+    const sourceId = createSource(doc, { csl: { title: 'T', ...csl } as never });
+    return createNote(doc, { sourceId, evidence: { quote: 'words', selectors: [] } });
+  };
+  const flagged = [
+    quoteFrom({ type: 'book' }),
+    quoteFrom({ type: 'article-journal', URL: 'https://www.jstor.org/stable/1', page: '69-88' }),
+    quoteFrom({ type: 'article-newspaper' }),
+    quoteFrom({ type: 'motion_picture', URL: 'https://youtu.be/x' }),
+  ];
+  quoteFrom({ type: 'webpage', URL: 'https://example.org/a' });
+  quoteFrom({ type: 'article-newspaper', URL: 'https://example.org/b' });
+  quoteFrom({ type: 'graphic' });
+  quoteFrom({ type: 'interview' });
+  const q002 = () =>
+    check(snapshot(doc))
+      .filter((f) => f.code === 'Q002')
+      .map((f) => f.targetId);
+  expect(q002()).toEqual(flagged);
+
+  // A web page saved as a PDF and attached has pages.
+  const saved = createSource(doc, { csl: { type: 'webpage', title: 'Saved', URL: 'https://example.org/c' } as never });
+  (doc.getMap<Y.Map<unknown>>('sources').get(saved) as Y.Map<unknown>).set('blobs', { abc: { sha256: 'abc' } });
+  const fromSaved = createNote(doc, { sourceId: saved, evidence: { quote: 'words', selectors: [] } });
+  expect(q002()).toEqual([...flagged, fromSaved]);
+});
+
 describe('fixes', () => {
   it('Q003 moves the platform to `source` in one checkfix transaction', () => {
     const doc = project();
