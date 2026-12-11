@@ -212,6 +212,8 @@ export const strings = {
   otherKind: 'Source',
   quickCite: 'Quick cite',
   citeASource: 'Cite a source',
+  quickCiteNoSpace:
+    'Your browser is out of storage space for Quotato, so Quick cite can’t start. Your projects and Open a backup still work.',
   citeLede: 'Paste a DOI or ISBN. Only the lookup goes online; everything you save stays on this computer.',
   offlinePending: 'You’re offline. We’ll fill this in when you’re back.',
   lookedUpBy: (by: string) => `looked up by ${by}`,

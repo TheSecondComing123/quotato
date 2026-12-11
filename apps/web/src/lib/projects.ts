@@ -3,7 +3,7 @@ import type { Source, StyleId } from '@quotato/core/model/types';
 import { createProject, createSource } from '@quotato/core/model/ydoc';
 import * as Y from 'yjs';
 import { writeDoc } from './backup.ts';
-import { askPersist, dbName, readSummary } from './storage/project.svelte.ts';
+import { askPersist, readSummary } from './storage/project.svelte.ts';
 
 const PREFIX = 'quotato:';
 export const QUICK_CITE_KEY = 'quotato:quick-cite';
@@ -41,8 +41,7 @@ export async function listProjects(): Promise<ProjectSummary[]> {
 
 // Creates a project, optionally with sources moved in from Quick cite (D11), and resolves once IndexedDB
 // has committed it. Ids are kept, so a pending lookup resumes in the new project when it opens. If the
-// browser refuses the database or the write, the half-made project is deleted and this throws, so the
-// caller still has every source and can try again.
+// browser refuses it, nothing is left behind and this throws, so the caller still has every source.
 export async function newProject(
   title: string,
   { sources = [], style = 'mla-9' }: { sources?: Source[]; style?: StyleId } = {},
@@ -54,15 +53,7 @@ export async function newProject(
     const { id: _, ...csl } = s.csl;
     createSource(doc, { id: s.id, csl, provenance: s.provenance, ids: s.ids, ...(s.lookup && { lookup: s.lookup }) });
   }
-  try {
-    await writeDoc(id, doc);
-  } catch (e) {
-    await new Promise((done) => {
-      const del = indexedDB.deleteDatabase(dbName(id));
-      del.onsuccess = del.onerror = del.onblocked = done;
-    });
-    throw e;
-  }
+  await writeDoc(id, doc);
   askPersist(); // R14: a project's first save here
   return id;
 }

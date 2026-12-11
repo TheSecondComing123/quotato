@@ -26,18 +26,22 @@ import { goto } from '$app/navigation';
 // Start (ui-plan.md, First run): Quick cite, then your projects, New project and Open a backup.
 watchQuota();
 
-// D11: Quick cite writes to one auto-created project that the project list leaves out. A full localStorage
-// can't take Start down with it: Open a backup has to stay reachable (R15).
-const quickId = localStorage.getItem(QUICK_CITE_KEY) ?? uuidv7();
-try {
-  localStorage.setItem(QUICK_CITE_KEY, quickId);
-} catch {}
-const session = new ProjectSession(quickId, strings.quickCite);
+// D11: Quick cite writes to one auto-created project that the project list leaves out. It opens only once
+// its id is stored, so its citations can't land in a database Start won't find again. A full localStorage
+// leaves the rest of Start working: Open a backup has to stay reachable (R15).
+function storedQuickId() {
+  try {
+    if (!localStorage.getItem(QUICK_CITE_KEY)) localStorage.setItem(QUICK_CITE_KEY, uuidv7());
+  } catch {}
+  return localStorage.getItem(QUICK_CITE_KEY);
+}
+const quickId = storedQuickId();
+const session = new ProjectSession(quickId ?? '', strings.quickCite);
 const list = sourceList(() => session);
 const writer = $derived(session.mode === 'writer');
 
 $effect(() => {
-  session.open();
+  if (quickId) session.open();
   Object.assign(window, { quotato: { session } });
   return () => session.close();
 });
@@ -190,6 +194,7 @@ const day = (ms: number) => new Date(ms).toLocaleDateString('en-US', { month: 's
   <div class="body">
     <main class="cite">
       {#if quota.exceeded}<p class="q-hint" role="alert">{strings.quotaExceeded}</p>{/if}
+      {#if !quickId}<p class="q-hint" role="alert">{strings.quickCiteNoSpace}</p>{/if}
       {#each opened as line}<p class="q-hint" role="status">{line}</p>{/each}
       <h1 class="title">{strings.citeASource}</h1>
       <p class="lede">{strings.citeLede}</p>
@@ -230,7 +235,6 @@ const day = (ms: number) => new Date(ms).toLocaleDateString('en-US', { month: 's
       <p class="nope">
         {#if notAnId}<span role="alert">{strings.notAnIdentifier}</span>{/if}
         <Button variant="ghost" flush disabled={!writer} onclick={() => fillIn()}>{strings.fillByHand}</Button>
-        <!-- After Not now, moving these into a project stays one quiet click away. -->
         {#if count >= 2 && !offerProject}
           <Button variant="ghost" flush disabled={!writer} onclick={() => projectSheet(true)}>{strings.saveAsProject}</Button>
         {/if}

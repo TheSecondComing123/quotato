@@ -134,6 +134,14 @@ test('leaving while a paste is still being stored asks first, and staying keeps 
   const release = await holdWrites(page);
   await paste(page, '10.1353/cj.2011.0009');
   await expect(page.getByText('Saving…')).toBeVisible();
+  // Closing or reloading the tab now gets the browser's own prompt (the engines gate showing it).
+  const unloadBlocked = () =>
+    page.evaluate(() => {
+      const e = new Event('beforeunload', { cancelable: true });
+      dispatchEvent(e);
+      return e.defaultPrevented;
+    });
+  expect(await unloadBlocked()).toBe(true);
   const asked: string[] = [];
   page.on('dialog', (d) => {
     asked.push(d.message());
@@ -144,6 +152,7 @@ test('leaving while a paste is still being stored asks first, and staying keeps 
   await expect(page).toHaveURL(/\/$/);
   await release();
   await expect(page.getByText('Saved', { exact: true })).toBeVisible();
+  expect(await unloadBlocked()).toBe(false);
   await page.reload();
   await expect(cards(page)).toHaveCount(1);
 });
@@ -221,12 +230,32 @@ test('moving to the new project while a save is pending keeps every source', asy
   await start(page);
   await paste(page, '10.1353/cj.2011.0009');
   await expect(cited(page)).toHaveCount(1);
+  const quick = await quickDb(page);
   const release = await holdWrites(page);
   await paste(page, '10.1353/sor.2004.0067');
   await expect(page.getByText('Saving…')).toBeVisible();
   await saveAsProject(page, 'Moved');
   // The new project is committed, and Start waits on its own write before it lets go.
-  await expect.poll(() => projectDbs(page)).toBe(2);
+  // The new project's database exists only with its one committed row.
+  await expect
+    .poll(() =>
+      page.evaluate(async (quick) => {
+        const name = (await indexedDB.databases()).find(
+          (d) => d.name?.startsWith('quotato:') && d.name !== quick,
+        )?.name;
+        if (!name) return 0;
+        return new Promise<number>((resolve) => {
+          indexedDB.open(name).onsuccess = (e) => {
+            const db = (e.target as IDBOpenDBRequest).result;
+            db.transaction('updates').objectStore('updates').count().onsuccess = (c) => {
+              db.close();
+              resolve((c.target as IDBRequest<number>).result);
+            };
+          };
+        });
+      }, quick),
+    )
+    .toBe(1);
   await expect(page.getByText('Saving…')).toBeVisible();
   await expect(page).toHaveURL(/\/$/);
   await release();
@@ -307,4 +336,58 @@ test('a lookup still running when Start is left in the app runs again when Start
   await expect(cards(page)).toHaveCount(1);
   release();
   await expect(cited(page)).toContainText('Frost, Jennifer.');
+});
+
+test('a refused first write to Quick cite shows Not saved instead of Saved', async ({ page, context, browserName }) => {
+  await setUp(context, browserName);
+  // The first row is y-indexeddb's sync of the empty doc; the second is the new project's metadata.
+  await page.addInitScript(() => {
+    const add = IDBObjectStore.prototype.add;
+    let rows = 0;
+    IDBObjectStore.prototype.add = function (this: IDBObjectStore, ...args: Parameters<IDBObjectStore['add']>) {
+      const req = add.apply(this, args);
+      if (++rows === 2) this.transaction.abort();
+      return req;
+    };
+  });
+  await page.goto('/');
+  await expect(page.getByRole('alert').filter({ hasText: 'Not saved' })).toBeVisible();
+  await expect(page.getByText('Saved', { exact: true })).toHaveCount(0);
+});
+
+test('a full localStorage leaves Open a backup and projects working, and Quick cite off', async ({
+  page,
+  context,
+  browserName,
+}) => {
+  await setUp(context, browserName);
+  await page.addInitScript(() => {
+    Storage.prototype.setItem = () => {
+      throw new DOMException('full', 'QuotaExceededError');
+    };
+  });
+  await page.goto('/');
+  await expect(page.getByRole('alert').filter({ hasText: 'Quick cite can’t start' })).toBeVisible();
+  await expect(box(page)).toBeDisabled();
+  await expect(page.getByRole('button', { name: 'Open a backup' })).toBeEnabled();
+  await page.getByRole('button', { name: 'New project' }).click();
+  await page.locator('dialog[open]').getByLabel('Project title').fill('Still works');
+  await page.getByRole('button', { name: 'Create project' }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Still works');
+  await expect(page.getByText('Saved', { exact: true })).toBeVisible(); // the writer, though last opened wasn't stored
+});
+
+test('Not now hides the offer even when the browser can’t store the choice', async ({ page, context, browserName }) => {
+  await setUp(context, browserName);
+  await start(page);
+  await paste(page, '10.1353/cj.2011.0009');
+  await paste(page, '10.1353/sor.2004.0067');
+  await expect(offer(page)).toBeVisible();
+  await page.evaluate(() => {
+    Storage.prototype.setItem = () => {
+      throw new DOMException('full', 'QuotaExceededError');
+    };
+  });
+  await offer(page).getByRole('button', { name: 'Not now' }).click();
+  await expect(offer(page)).toHaveCount(0);
 });

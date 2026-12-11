@@ -86,34 +86,23 @@ export async function backUp(session: ProjectSession): Promise<Result<{ missing:
   return ok({ missing: r.value.missing.length });
 }
 
-// The row y-indexeddb writes first when it creates a project's database (its stores, then the whole
-// state), through a transaction whose failure is reported: y-indexeddb's whenSynced never settles when
-// the open fails.
+// Creates a project's database as y-indexeddb would (its stores, then the whole state as one row), all in
+// the transaction that creates it: the database appears only with its contents, and a refusal leaves no
+// database behind. Its failure is reported, where y-indexeddb's whenSynced never settles.
 export function writeDoc(projectId: string, doc: Y.Doc): Promise<void> {
   return new Promise((resolve, reject) => {
     const open = indexedDB.open(dbName(projectId));
+    let created = false;
     open.onupgradeneeded = () => {
-      open.result.createObjectStore('updates', { autoIncrement: true });
+      created = true;
+      open.result.createObjectStore('updates', { autoIncrement: true }).add(Y.encodeStateAsUpdate(doc));
       open.result.createObjectStore('custom');
     };
     open.onerror = () => reject(open.error);
     open.onsuccess = () => {
-      const db = open.result;
-      try {
-        const tx = db.transaction('updates', 'readwrite');
-        tx.objectStore('updates').add(Y.encodeStateAsUpdate(doc));
-        tx.oncomplete = () => {
-          db.close();
-          resolve();
-        };
-        tx.onabort = () => {
-          db.close();
-          reject(tx.error);
-        };
-      } catch (e) {
-        db.close();
-        reject(e);
-      }
+      open.result.close();
+      if (created) resolve();
+      else reject(new Error('the project already exists'));
     };
   });
 }
