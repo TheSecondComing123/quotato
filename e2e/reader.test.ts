@@ -10,7 +10,7 @@ import {
   saveSelection,
   selectQuote,
 } from './anchor';
-import { rows } from './sources';
+import { attach, panel, rows } from './sources';
 
 const JOULE = 'packages/fixtures/pdfs/arxiv-2410.24217-joule-expansion-quantum-gas.pdf';
 const QUOTE =
@@ -182,4 +182,25 @@ test('a highlight takes its primary question’s colour, and grey while unsorted
   }, note.id);
   await expect(hl).toHaveAttribute('data-tone', 'q2');
   expect(await fill()).toBe('rgb(207, 230, 247)');
+});
+
+test('a file removed and attached again gets its page text back for the backup', async ({ page }) => {
+  await openInReader(page, JOULE);
+  type W = { quotato: { session: { doc: { getMap(n: string): { toJSON(): Record<string, { blobs: object }> } } } } };
+  const refs = () =>
+    page.evaluate(() =>
+      Object.values(
+        Object.values((window as unknown as W).quotato.session.doc.getMap('sources').toJSON())[0]?.blobs ?? {},
+      ),
+    );
+  await expect.poll(async () => (await refs())[0]).toHaveProperty('pageText');
+  await page.goBack();
+  const p = panel(page);
+  await p.getByRole('button', { name: /^Remove / }).click();
+  await expect.poll(async () => (await refs()).length).toBe(0);
+  await attach(page, JOULE);
+  expect((await refs())[0]).not.toHaveProperty('pageText');
+  await p.getByRole('link', { name: 'Read', exact: true }).click();
+  await readerReady(page);
+  await expect.poll(async () => (await refs())[0]).toHaveProperty('pageText');
 });

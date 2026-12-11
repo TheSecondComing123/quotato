@@ -70,3 +70,39 @@ it('keeps no markup but italics marks, which it drops from the text', () => {
   expect(e?.text).toBe('Ball, Lucille. Love, Lucy. Berkley, 1996.');
   expect(e?.csl.title).toBe('Love, Lucy');
 });
+
+it('reads a journal set roman in plain text, in Chicago and MLA', () => {
+  const [chi] = splitBibliography(
+    'Ballek, Barry J. “When the Ends Justify the Means.” Presidential Studies Quarterly 22, no. 4 (1992): 679–96. https://doi.org/10.2307/27551031.',
+  );
+  expect(chi?.csl).toMatchObject({
+    type: 'article-journal',
+    title: 'When the Ends Justify the Means',
+    'container-title': 'Presidential Studies Quarterly',
+    volume: '22',
+    issue: '4',
+    page: '679–96',
+  });
+  const [mla] = splitBibliography(
+    'Goldman, Anne. “Questions of Transport.” The Georgia Review, vol. 64, no. 1, 2010, pp. 69-88.',
+  );
+  expect(mla?.csl).toMatchObject({
+    type: 'article-journal',
+    'container-title': 'The Georgia Review',
+    volume: '64',
+    issue: '1',
+    page: '69-88',
+  });
+});
+
+it('reads a plain-text title only before an imprint, and a city with a comma', () => {
+  const [book] = splitBibliography('Lee, Ann. A Life. Washington, DC: Beacon Press, 2020.');
+  expect(book?.csl).toMatchObject({ title: 'A Life', publisher: 'Beacon Press', 'publisher-place': 'Washington, DC' });
+  for (const text of [
+    'Griffin, Robert K. [Liberian Senate]. Drawing. c. 1856. Library of Congress (96521350). https://www.loc.gov/item/96521350.',
+    'Maps of Liberia, 1830 to 1870. Digital collection. Library of Congress. https://www.loc.gov/collections/maps-of-liberia-1830-to-1870/',
+  ]) {
+    const [e] = splitBibliography(text);
+    expect(['Drawing', 'Digital collection']).not.toContain(e?.csl.title);
+  }
+});

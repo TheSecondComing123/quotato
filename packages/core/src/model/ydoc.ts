@@ -197,11 +197,11 @@ export function withCollections(list: Source[]): Source[] {
     const p = parent.csl;
     const csl = { ...s.csl };
     csl.archive_collection ??= p.title;
-    // The archive and its city come as a pair: an item naming another archive keeps its own city.
-    if (csl.archive === undefined && p.archive !== undefined) {
-      csl.archive = p.archive;
-      if (p['archive-place'] !== undefined) csl['archive-place'] = p['archive-place'];
-    }
+    // The collection's city goes with its archive: to an item that names no archive or the same one, and
+    // never over a city the item names.
+    const same = csl.archive === undefined || csl.archive === p.archive;
+    csl.archive ??= p.archive;
+    if (same) csl['archive-place'] ??= p['archive-place'];
     return { ...s, csl };
   });
 }

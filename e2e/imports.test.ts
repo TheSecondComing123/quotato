@@ -63,6 +63,11 @@ test('a written citation holding a DOI opens the queue with its text, not a look
   const item = page.getByRole('dialog').locator('.review li');
   await expect(item).toHaveCount(1);
   await expect(item).toContainText(entry);
+  await page.getByRole('dialog').getByRole('button', { name: 'Add 1 source' }).click();
+  const ballek = await openSource(page, 'When the Ends');
+  await expect(ballek.locator('[data-mode=entry] .citation')).toContainText(
+    'Presidential Studies Quarterly, vol. 22, no. 4, 1992, pp. 679–96',
+  );
 });
 
 test('a CSL-JSON file imports, and the same file again adds nothing', async ({ page }) => {

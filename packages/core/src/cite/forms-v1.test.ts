@@ -291,8 +291,15 @@ test('an item naming another archive keeps its own city, not the collection’s'
     form('personal_communication', { genre: 'letter', archive: 'Boston Library', partOf: papers }),
   );
   const homeless = saveForm(doc, form('personal_communication', { genre: 'letter', partOf: papers }));
+  const ownCity = saveForm(
+    doc,
+    form('personal_communication', { genre: 'letter', archivePlace: 'Chicago', partOf: papers }),
+  );
+  const sameArchive = saveForm(doc, form('personal_communication', { genre: 'letter', archive: 'A', partOf: papers }));
   const csl = (id: string) => withCollections(listSources(doc)).find((s) => s.id === id)?.csl;
   expect(csl(elsewhere)).toMatchObject({ archive_collection: 'P', archive: 'Boston Library' });
   expect(csl(elsewhere)).not.toHaveProperty('archive-place');
   expect(csl(homeless)).toMatchObject({ archive: 'A', 'archive-place': 'Los Angeles' });
+  expect(csl(ownCity)).toMatchObject({ archive: 'A', 'archive-place': 'Chicago' });
+  expect(csl(sameArchive)).toMatchObject({ archive: 'A', 'archive-place': 'Los Angeles' });
 });

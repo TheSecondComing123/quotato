@@ -80,9 +80,9 @@ function readEntry(line: string): Omit<CslItem, 'id'> {
     out.title = t[1];
     rest = rest.slice(t[0].length);
   } else if (!line.includes('\uE000')) {
-    // Plain text has no italics: a book's title is the sentence after the names.
+    // Plain text has no italics: a book's title is the sentence after the names, when an imprint follows.
     const [first = '', ...after] = rest.split(/\.\s+/);
-    if (first && after.length && !DESCRIPTION.test(first) && !/^\d/.test(first)) {
+    if (first && IMPRINT.test(after.join('. ')) && !DESCRIPTION.test(first) && !/^\d/.test(first)) {
       out.title = first;
       rest = after.join('. ');
     }
@@ -103,12 +103,24 @@ function readEntry(line: string): Omit<CslItem, 'id'> {
   const site = quoted && out.URL && segments[0] && !/\d/.test(segments[0]) && !CREDIT.test(segments[0]);
   const container = run?.[1] ?? (site ? segments[0] : segments.find((s) => VIDEO_SITES.has(s)));
   if (container) out['container-title'] = container.replace(/[.,]$/, '');
+  // A journal set roman, as plain text has it, after a quoted title: "Quarterly 22, no. 4 (1992)" (Chicago)
+  // or "Review, vol. 64, no. 1" (MLA).
+  const roman =
+    quoted && !run
+      ? (rest.match(/^\s*([^.\d“"][^.]*?)\s+(\d+)(?:,\s*no\.\s*(\w+))?\s*\(/) ??
+        rest.match(/^\s*([^.,\d“"][^.,]*?),\s*vol\.\s*(\w+)(?:,\s*no\.\s*(\w+))?/i))
+      : null;
+  if (roman?.[1] && !out['container-title']) {
+    out['container-title'] = roman[1];
+    out.volume = roman[2];
+    if (roman[3]) out.issue = roman[3];
+  }
 
   const plain = rest.replace(/[\uE000\uE001]/g, '');
   const vol =
     plain.match(/\bvol\.\s*(\w+)(?:,\s*no\.\s*(\w+))?/i) ??
     (run ? rest.slice((run.index ?? 0) + run[0].length).match(/^\s*(\d+),\s*no\.\s*(\w+)/) : null);
-  if (vol) {
+  if (vol && !roman) {
     out.volume = vol[1];
     if (vol[2]) out.issue = vol[2];
   }
@@ -122,21 +134,21 @@ function readEntry(line: string): Omit<CslItem, 'id'> {
     }
   }
 
+  const pages = plain.match(/(?:\bpp?\.\s*|\):\s*)(\d+(?:[–-]\d+)?)/);
+  if (pages?.[1]) out.page = pages[1];
+
   out.type = guessType(out, plain);
   // A book's publisher, and in Chicago its city, before the year: "Cambridge: Da Capo Press, 2003."
-  const imprint =
-    out.type === 'book'
-      ? plain
-          .trim()
-          .replace(/^vol\.\s*\w+,\s*/i, '')
-          .match(/^(?:([^:,.]+):\s*)?([^,]+?),\s*\d{4}\b/)
-      : null;
+  const imprint = out.type === 'book' ? plain.trim().match(IMPRINT) : null;
   if (imprint?.[2]) {
     out.publisher = imprint[2];
     if (imprint[1]) out['publisher-place'] = imprint[1];
   }
   return out as Omit<CslItem, 'id'>;
 }
+
+// A book's imprint: "Berkley, 1996" (MLA) or "Washington, DC: Beacon Press, 2020" (Chicago), a volume first.
+const IMPRINT = /^(?:vol\.\s*\w+,\s*)?(?:([^:.]+?):\s*)?([^,:]+?),\s*\d{4}\b/i;
 
 // What a student writes in place of a title for an untitled work (Letter to …, Cartoon).
 const DESCRIPTION =

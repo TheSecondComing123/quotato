@@ -1,6 +1,8 @@
 import { expect, it } from 'vitest';
 import * as Y from 'yjs';
-import { findByIdentifier } from './dedup';
+import { readCslJson } from '../sources/import';
+import { addUnlessKnown, findByIdentifier } from './dedup';
+import { emptyForm, saveForm } from './forms';
 import { createSource, tombstone } from './ydoc';
 
 it('finds a source by DOI in any case, or by ISBN-13, and skips deleted ones', () => {
@@ -32,4 +34,12 @@ it('finds a typed web page by its URL field, and keeps a port in the key', () =>
   expect(findByIdentifier(doc, { kind: 'url', value: 'https://example.org:8443/b' })).toBe(port);
   expect(findByIdentifier(doc, { kind: 'url', value: 'https://example.org:9443/b' })).toBeUndefined();
   expect(findByIdentifier(doc, { kind: 'url', value: 'https://example.org:443/a?x=1&y=2' })).toBe(typed);
+});
+
+it('an import finds a typed source whose URL has an ampersand', () => {
+  const doc = new Y.Doc();
+  const typed = saveForm(doc, { ...emptyForm('webpage'), title: 'A', url: 'https://example.org/a?x=1&y=2' });
+  const r = readCslJson(JSON.stringify({ type: 'webpage', title: 'A', URL: 'https://example.org/a?x=1&y=2' }));
+  if (!r.ok) throw new Error(r.error.detail);
+  expect(addUnlessKnown(doc, r.value[0]?.csl as never, {})).toEqual({ id: typed, existing: true });
 });

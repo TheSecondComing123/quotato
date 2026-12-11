@@ -94,10 +94,13 @@ const words = (s: string) =>
     .replace(/[^\p{L}\p{N}]+/gu, ' ')
     .trim();
 
-const isPlatform = (ctx: CheckContext, name: string) => {
+// The known platform a name belongs to ("JSTOR Daily" is JSTOR's), if any.
+const platformOf = (ctx: CheckContext, name: string) => {
   const w = words(name);
-  return [...ctx.knownPlatforms].some((p) => w === p || w.startsWith(`${p} `));
+  return [...ctx.knownPlatforms].find((p) => w === p || w.startsWith(`${p} `));
 };
+// Works a platform hosts for others; their platform is never their author or publisher.
+const HOSTED = new Set(['motion_picture', 'broadcast', 'song']);
 
 type Name = { family?: string; given?: string; literal?: string };
 const nameText = (n: Name) => n.literal ?? [n.given, n.family].filter(Boolean).join(' ');
@@ -112,9 +115,15 @@ const Q003: Check = {
   scope: 'source',
   run(ctx, s) {
     const c = s.csl;
-    const home = typeof c['container-title'] === 'string' ? words(c['container-title']) : '';
-    // The platform the page is on may credit itself; any other platform may not.
-    const misplaced = (name: string) => isPlatform(ctx, name) && words(name) !== home;
+    const home =
+      typeof c['container-title'] === 'string' && !HOSTED.has(c.type)
+        ? platformOf(ctx, c['container-title'])
+        : undefined;
+    // A platform's own page may credit the platform; any other platform may not.
+    const misplaced = (name: string) => {
+      const p = platformOf(ctx, name);
+      return !!p && p !== home;
+    };
     const out: Finding[] = [];
     const toSource = (name: string): Patch[] =>
       present(c.archive) ? [] : [{ sourceId: s.id, variable: 'archive', value: name }];

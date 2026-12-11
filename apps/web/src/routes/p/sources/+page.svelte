@@ -3,6 +3,7 @@ import { addUnlessKnown } from '@quotato/core/model/dedup';
 import { emptyForm, type FormFields, saveForm, sourceToForm } from '@quotato/core/model/forms';
 import type { ID, Note, Source } from '@quotato/core/model/types';
 import { createNote, filedUnder, listNotes, listQuestions } from '@quotato/core/model/ydoc';
+import { detect } from '@quotato/core/sources/detect';
 import { readCslJson } from '@quotato/core/sources/import';
 import { type PastedEntry, splitBibliography } from '@quotato/core/sources/paste';
 import PageBar from '#lib/PageBar.svelte';
@@ -84,7 +85,8 @@ function add(text: string, html?: string) {
   importLine = '';
   const entries = splitBibliography(text, html);
   // A written citation goes to review with its text, even one holding a DOI; a bare identifier is looked up.
-  const written = entries.length > 1 || entries.some((e) => e.csl.title || e.csl.author);
+  const bare = !/\s/.test(text.trim()) && !!detect(text.trim()); // one identifier, however it was formatted
+  const written = !bare && (entries.length > 1 || entries.some((e) => e.csl.title || e.csl.author));
   const r = written ? undefined : paste(session, text);
   if (!r || r.kind === 'none') {
     if (written) {

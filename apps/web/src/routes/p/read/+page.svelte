@@ -51,15 +51,16 @@ async function onPages(live: string[], complete: boolean) {
       return;
     }
     await putPageText(projectId, sha, EXTRACTOR, live);
-    const current = readSource(session.doc, sourceId)?.blobs[sha];
-    if (current)
-      session.write((doc) =>
-        addBlobRef(doc, sourceId, { ...current, pageText: { extractor: EXTRACTOR, sha256: liveHash } }),
-      );
   } else if ((await hashOf(stored)) !== liveHash) {
     off = 'changed';
     return;
   }
+  // A file attached again after it was removed finds its text stored already; its reference gets it back.
+  const current = readSource(session.doc, sourceId)?.blobs[sha];
+  if (current && !current.pageText && session.mode === 'writer')
+    session.write((doc) =>
+      addBlobRef(doc, sourceId, { ...current, pageText: { extractor: EXTRACTOR, sha256: liveHash } }),
+    );
   pages = live;
   reader?.capture(); // a selection made while the text was being checked was dropped
 }

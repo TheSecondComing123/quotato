@@ -37,9 +37,10 @@ export function addUnlessKnown(
   csl: Omit<CslItem, 'id'>,
   provenance: Record<string, Origin>,
 ): { id: ID; existing: boolean } {
-  const doi = typeof csl.DOI === 'string' ? detect(csl.DOI) : null;
+  // Stored CSL text is escaped (&amp;); identifiers are compared as written.
+  const doi = typeof csl.DOI === 'string' ? detect(unescapeText(csl.DOI)) : null;
   const isbn = typeof csl.ISBN === 'string' ? findIsbn(csl.ISBN) : null;
-  const url = typeof csl.URL === 'string' ? detect(csl.URL) : null;
+  const url = typeof csl.URL === 'string' ? detect(unescapeText(csl.URL)) : null;
   const ids: Source['ids'] = {
     ...(doi?.kind === 'doi' && { doi: doi.value }),
     ...(isbn && { isbn: [isbn] }),
