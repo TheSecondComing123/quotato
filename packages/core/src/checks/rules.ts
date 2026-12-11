@@ -23,7 +23,8 @@ const Q001: Check = {
 
 // Q002: a quote with no page or other locator, from a source that has one to give (ui-plan, Sources that
 // aren't PDFs): pages, or a running time. A web page, an image or an online article without page numbers
-// has neither, and flagging its quotes would teach students to make pages up. An attached file has pages.
+// (it has a URL or a DOI) has neither, and flagging its quotes would teach students to make pages up. An
+// attached file has pages; a recorded interview has its length.
 const PAGED = new Set([
   'book',
   'chapter',
@@ -39,7 +40,8 @@ const hasLocator = (s: Source) =>
   TIMED.has(s.csl.type) ||
   present(s.csl.page) ||
   Object.keys(s.blobs).length > 0 ||
-  (s.csl.type.startsWith('article') && !present(s.csl.URL));
+  (s.csl.type === 'interview' && present(s.csl.dimensions)) ||
+  (s.csl.type.startsWith('article') && !present(s.csl.URL) && !present(s.csl.DOI));
 
 const Q002: Check = {
   code: 'Q002',
@@ -80,6 +82,8 @@ export const PLATFORMS = [
   'researchgate',
   'sciencedirect',
   'science direct',
+  'vimeo',
+  'youtube',
 ];
 
 const words = (s: string) =>
@@ -108,11 +112,13 @@ const Q003: Check = {
   scope: 'source',
   run(ctx, s) {
     const c = s.csl;
-    if (typeof c['container-title'] === 'string' && isPlatform(ctx, c['container-title'])) return [];
+    const home = typeof c['container-title'] === 'string' ? words(c['container-title']) : '';
+    // The platform the page is on may credit itself; any other platform may not.
+    const misplaced = (name: string) => isPlatform(ctx, name) && words(name) !== home;
     const out: Finding[] = [];
     const toSource = (name: string): Patch[] =>
       present(c.archive) ? [] : [{ sourceId: s.id, variable: 'archive', value: name }];
-    if (typeof c.publisher === 'string' && isPlatform(ctx, c.publisher)) {
+    if (typeof c.publisher === 'string' && misplaced(c.publisher)) {
       out.push({
         code: 'Q003',
         targetId: s.id,
@@ -122,9 +128,9 @@ const Q003: Check = {
       });
     }
     const authors = Array.isArray(c.author) ? (c.author as Name[]) : [];
-    const platform = authors.find((a) => isPlatform(ctx, nameText(a)));
+    const platform = authors.find((a) => misplaced(nameText(a)));
     if (platform) {
-      const rest = authors.filter((a) => !isPlatform(ctx, nameText(a)));
+      const rest = authors.filter((a) => !misplaced(nameText(a)));
       out.push({
         code: 'Q003',
         targetId: s.id,

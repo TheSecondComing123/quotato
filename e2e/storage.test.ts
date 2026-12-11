@@ -1,4 +1,4 @@
-import { closeSync, ftruncateSync, mkdtempSync, openSync } from 'node:fs';
+import { closeSync, ftruncateSync, mkdtempSync, openSync, writeSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { expect, type Page, test } from '@playwright/test';
@@ -193,4 +193,36 @@ test('a file that would push the backup past 300 MB is refused, and the project 
     page.getByRole('button', { name: 'Back up' }).click(),
   ]);
   expect(download.suggestedFilename()).toMatch(/\.quotato$/);
+});
+
+test('files picked at once can’t take room only some of them have, and removing a file makes room', async ({
+  page,
+}) => {
+  test.setTimeout(180_000);
+  const dir = mkdtempSync(join(tmpdir(), 'quotato-'));
+  // 110 MB: under the largest value Chromium's IndexedDB stores, and three of them pass the 300 MB cap.
+  const sized = (name: string) => {
+    const path = join(dir, name);
+    const fd = openSync(path, 'w');
+    writeSync(fd, `%PDF ${name}`); // files are stored by hash, so each needs its own bytes
+    ftruncateSync(fd, 110 * 2 ** 20);
+    closeSync(fd);
+    return path;
+  };
+  await page.goto(projectUrl);
+  await addSource(page, 'Scans');
+  const panel = await openSource(page, 'Scans');
+  const input = panel.getByLabel('Attach a PDF');
+  // Each pick lands while the first is still being stored.
+  for (const name of ['one.pdf', 'two.pdf', 'three.pdf']) await input.setInputFiles(sized(name));
+  await expect(panel.getByText('two.pdf')).toBeVisible({ timeout: 60_000 });
+  await expect(panel.getByText('one.pdf')).toBeVisible();
+  await expect(panel.getByRole('alert')).toContainText('There isn’t room for this file');
+  await expect(panel.getByText('three.pdf')).toHaveCount(0);
+
+  await panel.getByRole('button', { name: 'Remove one.pdf' }).click();
+  await expect(panel.getByText('one.pdf')).toHaveCount(0);
+  await input.setInputFiles(sized('four.pdf'));
+  await expect(panel.getByText('four.pdf')).toBeVisible({ timeout: 60_000 });
+  await expect(panel.getByRole('alert')).toHaveCount(0);
 });

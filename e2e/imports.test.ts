@@ -36,7 +36,7 @@ test('a pasted Works Cited opens a review queue, and the ticked entries are adde
   await expect(titles(page).filter({ hasText: 'Asteroid City' })).toHaveCount(0);
   await expect(page.getByText(`Added ${mla.entries.length - 1} sources.`)).toBeVisible();
   const ball = await openSource(page, 'Love, Lucy');
-  await expect(ball.locator('[data-mode=entry] .citation')).toHaveText('Ball, Lucille. Love, Lucy. 1996.');
+  await expect(ball.locator('[data-mode=entry] .citation')).toHaveText('Ball, Lucille. Love, Lucy. Berkley, 1996.');
 });
 
 test('one entry typed into the box opens the queue too, keeping what was typed', async ({ page }) => {
@@ -50,6 +50,19 @@ test('one entry typed into the box opens the queue too, keeping what was typed',
   await expect(item).toContainText('Kershaw, Alex. The Bedford Boys. Da Capo Press, 2003.');
   await page.getByRole('dialog').getByRole('button', { name: 'Add 1 source' }).click();
   await expect(titles(page)).toHaveCount(1);
+});
+
+test('a written citation holding a DOI opens the queue with its text, not a lookup', async ({ page }) => {
+  await page.goto(projectUrl);
+  await page.getByRole('button', { name: 'Add source' }).click();
+  const box = page.getByRole('dialog').getByLabel('Paste a DOI, ISBN or web address');
+  const entry =
+    'Ballek, Barry J. “When the Ends Justify the Means.” Presidential Studies Quarterly 22, no. 4 (1992): 679–96. https://doi.org/10.2307/27551031.';
+  await box.fill(entry);
+  await box.press('Enter');
+  const item = page.getByRole('dialog').locator('.review li');
+  await expect(item).toHaveCount(1);
+  await expect(item).toContainText(entry);
 });
 
 test('a CSL-JSON file imports, and the same file again adds nothing', async ({ page }) => {

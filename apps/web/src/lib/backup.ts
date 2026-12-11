@@ -54,6 +54,14 @@ async function filesOf(projectId: string, refs: BlobRef[]): Promise<Files> {
   return { blobs, pagetext };
 }
 
+// Attachments wait in line, so two picked at once can't both take room only one of them has.
+let line: Promise<unknown> = Promise.resolve();
+export function inLine<T>(fn: () => Promise<T>): Promise<T> {
+  const run = line.then(fn);
+  line = run.catch(() => undefined);
+  return run;
+}
+
 // Plan V3: a backup is capped at LIMITS.total unpacked. What's left of it, counting each file once and every
 // page text; and the project's files, biggest first, for when there's nothing left.
 export async function backupRoom(session: ProjectSession) {

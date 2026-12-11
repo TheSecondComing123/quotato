@@ -83,9 +83,11 @@ const addQuote = (sourceId: ID) => (sheet = { kind: 'quote', sourceId, quote: ''
 function add(text: string, html?: string) {
   importLine = '';
   const entries = splitBibliography(text, html);
-  const r = entries.length > 1 ? undefined : paste(session, text);
+  // A written citation goes to review with its text, even one holding a DOI; a bare identifier is looked up.
+  const written = entries.length > 1 || entries.some((e) => e.csl.title || e.csl.author);
+  const r = written ? undefined : paste(session, text);
   if (!r || r.kind === 'none') {
-    if (entries.length > 1 || entries.some((e) => e.csl.title || e.csl.author)) {
+    if (written) {
       sheet = { kind: 'review', entries: entries.map((e) => ({ ...e, take: true })) };
       pasted = '';
       pasteError = '';

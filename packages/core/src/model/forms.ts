@@ -337,6 +337,9 @@ export function sourceToForm(s: Pick<Source, 'csl' | 'ids' | 'collectionId'>): F
 // range, a book's DOI), so rewriting the rest would lose them. A failed lookup, a change of kind, or a draft
 // opened before another tab changed the kind writes the whole draft and its identifiers. A typed source has
 // no lookup state, so a failed one stops offering the form.
+// Fields that mean the same whatever the kind, kept when it changes.
+const KINDLESS = new Set(['id', 'accessed', 'language', 'abstract', 'note']);
+
 export function saveForm(doc: Y.Doc, f: FormFields, sourceId?: ID, opened?: FormFields): ID {
   const csl = formToCsl(f);
   // The DOI as detected, not as escaped for CSL, so a paste of the same DOI still finds this source.
@@ -362,6 +365,13 @@ export function saveForm(doc: Y.Doc, f: FormFields, sourceId?: ID, opened?: Form
         ids.doi = was.ids.doi;
       }
       for (const [k, v] of Object.entries(csl)) setCsl(doc, sourceId, k, v, 'typed');
+      // A new kind drops what only the old one printed (a book's editor or series in a video's citation).
+      if (f.kind !== was.csl.type) {
+        for (const k of Object.keys(was.csl)) {
+          if (!(OWNED as readonly string[]).includes(k) && !KINDLESS.has(k))
+            setCsl(doc, sourceId, k, undefined, 'typed');
+        }
+      }
       // A pasted URL stays its dedup key whatever the form's URL box says.
       setSourceFields(doc, sourceId, { ids: { ...ids, ...(was.ids.url && { url: was.ids.url }) }, lookup: undefined });
       return;

@@ -2,8 +2,15 @@
 import { readingText } from '@quotato/core/cite/note';
 import { isFormKind } from '@quotato/core/model/forms';
 import type { Note, Source, StyleId } from '@quotato/core/model/types';
-import { filedUnder, readQuestion, setProjectStyle, setSourceFields, tombstone } from '@quotato/core/model/ydoc';
-import { backupRoom } from '#lib/backup.ts';
+import {
+  filedUnder,
+  readQuestion,
+  removeBlobRef,
+  setProjectStyle,
+  setSourceFields,
+  tombstone,
+} from '@quotato/core/model/ydoc';
+import { backupRoom, inLine } from '#lib/backup.ts';
 import { MODES } from '#lib/cite.ts';
 import Findings from '#lib/Findings.svelte';
 import SafeCitationHtml from '#lib/SafeCitationHtml.svelte';
@@ -175,6 +182,13 @@ const byQuestion = $derived.by(() => {
           <Icon name="file-pdf" />
           <span class="q-file__name">{b.name}</span>
           <a class="q-btn q-btn--secondary q-btn--sm" href={readHref(b.sha256)}>{strings.read}</a>
+          <Button
+            size="sm"
+            icon="trash"
+            label={strings.removeFile(b.name)}
+            disabled={!writer}
+            onclick={() => session.write((doc) => removeBlobRef(doc, source.id, b.sha256))}
+          />
         </li>
       {:else}
         <li class="q-details__hint">{strings.noFile}</li>
@@ -193,10 +207,12 @@ const byQuestion = $derived.by(() => {
           noRoom = '';
           try {
             if (!file) return;
-            // The file's reference adds a little to the project data too.
-            const { left } = await backupRoom(session);
-            if (file.size + 4096 > left) noRoom = strings.noRoom(`${Math.max(0, left / 2 ** 20).toFixed(1)} MB`);
-            else await attachBlob(session, source.id, file);
+            await inLine(async () => {
+              // The file's reference adds a little to the project data too.
+              const { left } = await backupRoom(session);
+              if (file.size + 4096 > left) noRoom = strings.noRoom(`${Math.max(0, left / 2 ** 20).toFixed(1)} MB`);
+              else await attachBlob(session, source.id, file);
+            });
           } finally {
             input.value = ''; // so picking the same file again after a refusal fires change
           }

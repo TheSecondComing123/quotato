@@ -20,3 +20,16 @@ it('finds a source by DOI in any case, or by ISBN-13, and skips deleted ones', (
   tombstone(doc, 'source', book);
   expect(findByIdentifier(doc, { kind: 'isbn', value: '9780226309958' })).toBeUndefined();
 });
+
+it('finds a typed web page by its URL field, and keeps a port in the key', () => {
+  const doc = new Y.Doc();
+  const typed = createSource(doc, {
+    csl: { type: 'webpage', URL: 'https://example.org/a?x=1&amp;y=2' },
+    provenance: { URL: 'typed' },
+  });
+  expect(findByIdentifier(doc, { kind: 'url', value: 'http://www.example.org/a/?x=1&y=2' })).toBe(typed);
+  const port = createSource(doc, { csl: { type: 'webpage' }, ids: { url: 'https://example.org:8443/b' } });
+  expect(findByIdentifier(doc, { kind: 'url', value: 'https://example.org:8443/b' })).toBe(port);
+  expect(findByIdentifier(doc, { kind: 'url', value: 'https://example.org:9443/b' })).toBeUndefined();
+  expect(findByIdentifier(doc, { kind: 'url', value: 'https://example.org:443/a?x=1&y=2' })).toBe(typed);
+});

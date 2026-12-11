@@ -37,9 +37,9 @@ const V1: Table = {
   speech: { needs: [need('author'), need('issued')], cites: 'golden chi-johnson-speech-video' },
   // A film's genre ("Music video") is no stand-in for its title (q001v1-31). A video first put online is
   // dated by its posting (chi-history-youtube-video); a film with a studio has a release date of its own,
-  // even when uploaded later (q001v1-16).
+  // even when uploaded later (q001v1-16). MLA prints the posting with the URL, so it needs both.
   motion_picture: {
-    needs: [need('title'), { fields: ['issued'], unless: (c) => !!c['available-date'] && !c.publisher }],
+    needs: [need('title'), { fields: ['issued'], unless: (c) => !!c['available-date'] && !!c.URL && !c.publisher }],
     cites: 'golden mla-red-menace-film (Kumar p. 9), chi-history-youtube-video',
   },
 };

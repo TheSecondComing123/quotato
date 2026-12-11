@@ -56,11 +56,13 @@ it('Q002 asks for a locator only from a source that has pages or a running time'
     quoteFrom({ type: 'article-journal', URL: 'https://www.jstor.org/stable/1', page: '69-88' }),
     quoteFrom({ type: 'article-newspaper' }),
     quoteFrom({ type: 'motion_picture', URL: 'https://youtu.be/x' }),
+    quoteFrom({ type: 'interview', medium: 'audio', dimensions: '35:25' }),
   ];
   quoteFrom({ type: 'webpage', URL: 'https://example.org/a' });
   quoteFrom({ type: 'article-newspaper', URL: 'https://example.org/b' });
   quoteFrom({ type: 'graphic' });
   quoteFrom({ type: 'interview' });
+  quoteFrom({ type: 'article-journal', DOI: '10.1371/journal.pone.1' });
   const q002 = () =>
     check(snapshot(doc))
       .filter((f) => f.code === 'Q002')
@@ -78,13 +80,19 @@ it('Q001 takes a video’s posted date as its date when it has no studio, not a 
   const doc = project('chicago-17-notes');
   const posted = { 'date-parts': [[2019, 3, 8]] };
   createSource(doc, {
-    csl: { type: 'motion_picture', title: 'V', archive: 'YouTube', 'available-date': posted } as never,
+    csl: { type: 'motion_picture', title: 'V', URL: 'https://youtu.be/x', 'available-date': posted } as never,
   });
   const film = createSource(doc, {
     csl: { type: 'motion_picture', title: 'F', publisher: 'Fox', 'available-date': posted } as never,
   });
+  const unlinked = createSource(doc, {
+    csl: { type: 'motion_picture', title: 'U', archive: 'YouTube', 'available-date': posted } as never,
+  });
   const q001 = check(snapshot(doc)).filter((f) => f.code === 'Q001');
-  expect(q001.map((f) => [f.targetId, f.field])).toEqual([[film, 'issued']]);
+  expect(q001.map((f) => [f.targetId, f.field])).toEqual([
+    [film, 'issued'],
+    [unlinked, 'issued'],
+  ]);
 });
 
 describe('fixes', () => {

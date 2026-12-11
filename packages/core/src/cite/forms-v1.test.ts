@@ -278,3 +278,21 @@ test('a letter filed in a collection takes its archive from the collection', () 
     expect(chicago.render(filed, mode)).toEqual(chicago.render(full, mode));
   }
 });
+
+test('an item naming another archive keeps its own city, not the collection’s', () => {
+  const doc = new Y.Doc();
+  createProject(doc, { id: 'p', title: 'T', style: 'mla-9' });
+  const papers = saveForm(
+    doc,
+    form('collection', { people: [], title: 'P', archive: 'A', archivePlace: 'Los Angeles' }),
+  );
+  const elsewhere = saveForm(
+    doc,
+    form('personal_communication', { genre: 'letter', archive: 'Boston Library', partOf: papers }),
+  );
+  const homeless = saveForm(doc, form('personal_communication', { genre: 'letter', partOf: papers }));
+  const csl = (id: string) => withCollections(listSources(doc)).find((s) => s.id === id)?.csl;
+  expect(csl(elsewhere)).toMatchObject({ archive_collection: 'P', archive: 'Boston Library' });
+  expect(csl(elsewhere)).not.toHaveProperty('archive-place');
+  expect(csl(homeless)).toMatchObject({ archive: 'A', 'archive-place': 'Los Angeles' });
+});

@@ -209,10 +209,11 @@ export const strings = {
   byMe: 'I did this interview',
   untitledSource: 'Untitled source',
   attachPdf: 'Attach a PDF',
+  removeFile: (name: string) => `Remove ${name}`,
   noRoom: (left: string) =>
     `There isn’t room for this file in the project’s backup, which holds 300 MB: ${left} left. Remove a file to make room.`,
   overCap: (files: string) =>
-    `This project is over the 300 MB a backup holds, so your last backup stays as it was. Remove a file to make room: ${files}.`,
+    `This project is over the 300 MB a backup holds, so your last backup stays as it was. Remove a file from its source’s Files to make room: ${files}.`,
   files: 'Files',
   notes: 'Notes',
   unsorted: 'Unsorted',

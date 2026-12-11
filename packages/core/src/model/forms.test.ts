@@ -218,7 +218,7 @@ describe('saveForm', () => {
     expect(s?.ids).toEqual({ doi: '10.1/vg' });
   });
 
-  it('switching kind clears the old kind’s fields and identifiers and keeps fields no form owns', () => {
+  it('switching kind clears the old kind’s fields and identifiers, shown or not', () => {
     const doc = new Y.Doc();
     const id = createSource(doc, {
       csl: { type: 'book', title: 'T', publisher: 'P', editor: [{ family: 'E' }], ISBN: '9780140449136' },
@@ -235,7 +235,6 @@ describe('saveForm', () => {
       author: [{ family: 'W', given: 'S' }],
       interviewer: [{ literal: 'author' }],
       issued: { 'date-parts': [[2021]] },
-      editor: [{ family: 'E' }],
     });
   });
 
@@ -278,6 +277,21 @@ describe('saveForm', () => {
     });
     saveForm(doc, { ...opened, people: [opened.people[0] as never, p('Theo', 'Gogh')] }, id, opened);
     expect(readSource(doc, id)?.csl.author).toEqual([vincent, { given: 'Theo', family: 'Gogh' }]);
+  });
+
+  it('a new kind drops what only the old kind printed, and keeps the access date', () => {
+    const { doc, id, opened } = lookedUp({
+      type: 'book',
+      title: 'B',
+      editor: [{ family: 'Ed' }],
+      'collection-title': 'Series',
+      accessed: { 'date-parts': [[2026, 1, 2]] },
+    });
+    saveForm(doc, { ...opened, kind: 'motion_picture' }, id, opened);
+    const csl = readSource(doc, id)?.csl;
+    expect(csl).toMatchObject({ type: 'motion_picture', title: 'B', accessed: { 'date-parts': [[2026, 1, 2]] } });
+    expect(csl).not.toHaveProperty('editor');
+    expect(csl).not.toHaveProperty('collection-title');
   });
 
   it('saving an unchanged form writes nothing', () => {

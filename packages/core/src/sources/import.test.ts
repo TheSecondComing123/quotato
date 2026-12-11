@@ -88,10 +88,12 @@ it('an imported platform as author or publisher arrives as where the work was fo
       { type: 'book', title: 'A', publisher: 'ProQuest' },
       { type: 'article-magazine', title: 'B', author: [{ literal: 'JSTOR' }, { family: 'Lee', given: 'Ann' }] },
       { type: 'webpage', title: 'About JSTOR', 'container-title': 'JSTOR', author: [{ literal: 'JSTOR' }] },
+      { type: 'motion_picture', title: 'V', author: [{ literal: 'YouTube' }], publisher: 'YouTube' },
+      { type: 'article-journal', title: 'J', 'container-title': 'JSTOR', publisher: 'ProQuest' },
     ]),
   );
   if (!r.ok) throw new Error(r.error.detail);
-  const [a, b, about] = r.value;
+  const [a, b, about, video, hosted] = r.value;
   expect(a?.csl).toEqual({ type: 'book', title: 'A', archive: 'ProQuest' });
   expect(a?.provenance.archive).toBe('csljson');
   expect(b?.csl).toEqual({
@@ -101,4 +103,6 @@ it('an imported platform as author or publisher arrives as where the work was fo
     archive: 'JSTOR',
   });
   expect(about?.csl.author).toEqual([{ literal: 'JSTOR' }]);
+  expect(video?.csl).toEqual({ type: 'motion_picture', title: 'V', archive: 'YouTube' });
+  expect(hosted?.csl).toEqual({ type: 'article-journal', title: 'J', 'container-title': 'JSTOR', archive: 'ProQuest' });
 });

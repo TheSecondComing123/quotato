@@ -79,6 +79,13 @@ function readEntry(line: string): Omit<CslItem, 'id'> {
   if (t) {
     out.title = t[1];
     rest = rest.slice(t[0].length);
+  } else if (!line.includes('\uE000')) {
+    // Plain text has no italics: a book's title is the sentence after the names.
+    const [first = '', ...after] = rest.split(/\.\s+/);
+    if (first && after.length && !DESCRIPTION.test(first) && !/^\d/.test(first)) {
+      out.title = first;
+      rest = after.join('. ');
+    }
   }
 
   // The URL is the last word, when it looks like one; MLA leaves out the scheme.
@@ -116,8 +123,24 @@ function readEntry(line: string): Omit<CslItem, 'id'> {
   }
 
   out.type = guessType(out, plain);
+  // A book's publisher, and in Chicago its city, before the year: "Cambridge: Da Capo Press, 2003."
+  const imprint =
+    out.type === 'book'
+      ? plain
+          .trim()
+          .replace(/^vol\.\s*\w+,\s*/i, '')
+          .match(/^(?:([^:,.]+):\s*)?([^,]+?),\s*\d{4}\b/)
+      : null;
+  if (imprint?.[2]) {
+    out.publisher = imprint[2];
+    if (imprint[1]) out['publisher-place'] = imprint[1];
+  }
   return out as Omit<CslItem, 'id'>;
 }
+
+// What a student writes in place of a title for an untitled work (Letter to …, Cartoon).
+const DESCRIPTION =
+  /^(?:(?:telephone|e-?mail|video|personal) )?(?:letter|interview|speech|cartoon|photograph|map|painting|review|directed by)\b/i;
 
 // A starting point for the review queue's kind; the student checks it.
 function guessType(f: Record<string, unknown>, rest: string) {

@@ -118,6 +118,15 @@ export function addBlobRef(doc: Y.Doc, sourceId: ID, ref: BlobRef) {
   }, USER);
 }
 
+// The bytes stay in the browser's store, so attaching the same file again brings its highlights back.
+export function removeBlobRef(doc: Y.Doc, sourceId: ID, sha256: string) {
+  doc.transact(() => {
+    const m = record(sources(doc), sourceId);
+    (m.get('blobs') as Y.Map<unknown>).delete(sha256);
+    setLeaf(m, 'updatedAt', now());
+  }, USER);
+}
+
 export interface NewNote {
   sourceId: ID;
   evidence?: Note['evidence'];
@@ -186,9 +195,13 @@ export function withCollections(list: Source[]): Source[] {
     const parent = s.collectionId ? byId.get(s.collectionId) : undefined;
     if (parent?.csl.type !== 'collection') return s;
     const p = parent.csl;
-    const filled = { archive_collection: p.title, archive: p.archive, 'archive-place': p['archive-place'] };
     const csl = { ...s.csl };
-    for (const [k, v] of Object.entries(filled)) if (csl[k] === undefined && v !== undefined) csl[k] = v;
+    csl.archive_collection ??= p.title;
+    // The archive and its city come as a pair: an item naming another archive keeps its own city.
+    if (csl.archive === undefined && p.archive !== undefined) {
+      csl.archive = p.archive;
+      if (p['archive-place'] !== undefined) csl['archive-place'] = p['archive-place'];
+    }
     return { ...s, csl };
   });
 }
