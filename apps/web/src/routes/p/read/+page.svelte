@@ -76,7 +76,8 @@ let total = $state(0);
 let view = $state(1); // the physical page in the middle of the view
 let pageField = $state('');
 let editingPage = false;
-// Zoom as the student sees it; 100% is the reader's 1.25 CSS pixels a PDF point.
+// Zoom as the student sees it; 100% is the reader's 1.25 CSS pixels a PDF point. A file opens fitted to
+// the well's width, which can fall between these steps.
 const ZOOMS = [50, 75, 90, 100, 110, 125, 150, 200];
 let zoom = $state(100);
 let white = $state(localStorage.getItem('quotato.pageColours') === 'white');
@@ -247,8 +248,7 @@ function step(by: number) {
 }
 
 function zoomBy(dir: number) {
-  const i = ZOOMS.indexOf(zoom) + dir;
-  const z = ZOOMS[i];
+  const z = dir > 0 ? ZOOMS.find((s) => s > zoom) : ZOOMS.findLast((s) => s < zoom);
   if (z === undefined) return;
   zoom = z;
   reader?.zoom((z / 100) * 1.25);
@@ -529,6 +529,7 @@ $effect(() => {
         closeMenu();
       },
       view: (p) => (view = p),
+      scale: (s) => (zoom = Math.round((s / 1.25) * 100)),
       highlight: (id) => {
         active = id;
         tick().then(() =>
@@ -594,9 +595,9 @@ const byline = $derived(source ? [meta(source), ref?.name].filter(Boolean).join(
         <Button variant="ghost" icon="caret-down" label={strings.nextPage} disabled={view >= total} onclick={() => step(1)} />
       </div>
       <div class="zoom" role="group" aria-label={strings.zoomGroup}>
-        <Button variant="ghost" icon="minus" label={strings.zoomOut} disabled={zoom === ZOOMS[0]} onclick={() => zoomBy(-1)} />
+        <Button variant="ghost" icon="minus" label={strings.zoomOut} disabled={zoom <= (ZOOMS[0] ?? 0)} onclick={() => zoomBy(-1)} />
         <span class="cap" aria-live="polite">{zoom}%</span>
-        <Button variant="ghost" icon="plus" label={strings.zoomIn} disabled={zoom === ZOOMS.at(-1)} onclick={() => zoomBy(1)} />
+        <Button variant="ghost" icon="plus" label={strings.zoomIn} disabled={zoom >= (ZOOMS.at(-1) ?? 0)} onclick={() => zoomBy(1)} />
       </div>
     {/if}
     <span class="cap into"><Icon name="highlighter" />{strings.highlightInto}</span>

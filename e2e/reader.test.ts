@@ -538,3 +538,24 @@ test('a selection that runs past its page’s end stops there, and says so', asy
   });
   await expect(page.getByRole('status').filter({ hasText: 'Stopped at the end of p. 1' })).toBeVisible();
 });
+
+test('a file opens fitted to the reading column’s width, and never past 100%', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await openInReader(page, JOULE);
+  const fit = await frameOf(page).evaluate(() => {
+    const p = document.querySelector('.page[data-page="1"]') as HTMLElement;
+    return { page: p.getBoundingClientRect().right, frame: document.documentElement.clientWidth };
+  });
+  expect(fit.page).toBeLessThanOrEqual(fit.frame);
+  const zoom = page.getByRole('group', { name: 'Zoom' });
+  const shown = Number((await zoom.locator('.cap').textContent())?.replace('%', ''));
+  expect(shown).toBeLessThan(100);
+  // From a fitted zoom, the steps go to the next ones on the scale.
+  await zoom.getByRole('button', { name: 'Zoom in' }).click();
+  await expect(zoom.locator('.cap')).toHaveText(`${[50, 75, 90, 100].find((z) => z > shown)}%`);
+
+  await page.setViewportSize({ width: 1800, height: 900 });
+  await page.reload();
+  await readerReady(page);
+  await expect(zoom.locator('.cap')).toHaveText('100%');
+});

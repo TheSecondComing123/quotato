@@ -20,7 +20,9 @@ import * as pdfjs from 'pdfjs-dist';
 
 // The reader (R7, decision 0005): PDF.js in an opaque-origin frame. It keeps no storage; everything goes
 // to the app over one MessagePort, and the app checks it.
-let scale = 1.25;
+const DEFAULT_SCALE = 1.25; // the app's 100%
+const PAGE_GUTTER = 32; // #pages' side padding, the margin markers' room (reader.css)
+let scale = DEFAULT_SCALE;
 const appOrigin = location.origin; // the URL's origin; this document's own origin is opaque
 const pagesEl = document.getElementById('pages') as HTMLElement;
 let port: MessagePort;
@@ -99,6 +101,11 @@ async function open(data: ArrayBuffer) {
     throw e;
   }
   unlock = undefined;
+  // The first page fits the frame's width, but never past the default: a wide window keeps 100%.
+  const first = (await doc.getPage(1)).getViewport({ scale: 1 });
+  const room = document.documentElement.clientWidth - 2 * PAGE_GUTTER;
+  scale = Math.min(DEFAULT_SCALE, Math.max(DEFAULT_SCALE / 2, room / first.width));
+  send({ type: 'scale', scale });
   const labels = await doc.getPageLabels();
   const texts: string[] = [];
   const unmapped: number[] = [];

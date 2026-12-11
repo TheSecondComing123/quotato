@@ -13,6 +13,7 @@ export interface ReaderEvents {
   selection(s: Extract<FromReader, { type: 'selection' }>): void;
   clear(): void;
   view(page: number): void;
+  scale(scale: number): void;
   highlight(id: string): void;
   key(key: Extract<FromReader, { type: 'key' }>['key']): void;
   password(wrong: boolean): void;
@@ -60,6 +61,7 @@ export function startReader(host: HTMLElement, on: ReaderEvents): Promise<Reader
         else if (m.type === 'selection') on.selection(m);
         else if (m.type === 'selection-clear') on.clear();
         else if (m.type === 'view') on.view(m.page);
+        else if (m.type === 'scale') on.scale(m.scale);
         else if (m.type === 'hl-click') on.highlight(m.id);
         else if (m.type === 'key') on.key(m.key);
         else if (m.type === 'password') on.password(m.wrong);

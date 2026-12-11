@@ -62,6 +62,7 @@ export type FromReader =
     }
   | { type: 'selection-clear' } // collapsed, scrolled away or a new mousedown
   | { type: 'view'; page: number } // the page at the middle of the view, when it changes
+  | { type: 'scale'; scale: number } // the first page fitted to the frame's width on open, at most the default
   | { type: 'hl-click'; id: string }
   | { type: 'key'; key: ReaderKey }
   | { type: 'password'; wrong: boolean } // the file is locked; `wrong`: the last password didn't open it
@@ -160,6 +161,8 @@ export function parseFromReader(m: unknown): FromReader | null {
       return { type: 'selection-clear' };
     case 'view':
       return int(m.page, 1, MAX_PAGES) ? { type: 'view', page: m.page } : null;
+    case 'scale':
+      return num(m.scale, 0.1, 10) ? { type: 'scale', scale: m.scale } : null;
     case 'hl-click':
       return str(m.id, MAX_ID) && m.id ? { type: 'hl-click', id: m.id } : null;
     case 'key':

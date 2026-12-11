@@ -141,6 +141,8 @@ describe('reader messages', () => {
     ['a highlight click with no id', { type: 'hl-click', id: '' }],
     ['a highlight click with a long id', { type: 'hl-click', id: 'x'.repeat(101) }],
     ['a password ask with no flag', { type: 'password' }],
+    ['a scale of zero', { type: 'scale', scale: 0 }],
+    ['an infinite scale', { type: 'scale', scale: Number.POSITIVE_INFINITY }],
     ['a notice of another kind', { type: 'notice', kind: 'other', page: 1 }],
     ['a notice with no page', { type: 'notice', kind: 'clamped' }],
   ])('rejects a malformed message: %s', (_, m) => {
@@ -168,6 +170,7 @@ describe('reader messages', () => {
       wrong: true,
     });
     expect(parseFromReader({ type: 'unreadable', message: 'x' })).toEqual({ type: 'unreadable' });
+    expect(parseFromReader({ type: 'scale', scale: 1.06 })).toEqual({ type: 'scale', scale: 1.06 });
     for (const kind of ['clamped', 'long'])
       expect(parseFromReader({ type: 'notice', kind, page: 47 })).toEqual({ type: 'notice', kind, page: 47 });
   });
