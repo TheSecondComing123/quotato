@@ -65,6 +65,9 @@ describe('reader messages', () => {
     exact: 'world',
     prefix: 'Hello ',
     suffix: ', this is page one.',
+    rect: { x: 10, y: 20, w: 40, h: 12 },
+    point: { x: 50, y: 32 },
+    word: false,
   };
 
   it('accepts a selection that matches the stored text', () => {
@@ -130,6 +133,13 @@ describe('reader messages', () => {
     ['pages that are not strings', { type: 'pages', pages: [1], complete: true }],
     ['not an object', 'selection'],
     ['a key the app doesn’t take', { type: 'key', key: 'Tab' }],
+    ['a selection with no box', { ...sel, rect: undefined }],
+    ['a selection box that isn’t a number', { ...sel, rect: { x: '1', y: 0, w: 1, h: 1 } }],
+    ['a selection box of negative width', { ...sel, rect: { x: 0, y: 0, w: -1, h: 1 } }],
+    ['a selection point at infinity', { ...sel, point: { x: Number.POSITIVE_INFINITY, y: 0 } }],
+    ['a page past the last', { type: 'view', page: 10_001 }],
+    ['a highlight click with no id', { type: 'hl-click', id: '' }],
+    ['a highlight click with a long id', { type: 'hl-click', id: 'x'.repeat(101) }],
   ])('rejects a malformed message: %s', (_, m) => {
     expect(parseFromReader(m)).toBeNull();
   });
@@ -139,8 +149,14 @@ describe('reader messages', () => {
     expect(m).toEqual({ type: 'pages', pages: ['a', 'b'], complete: true, labels: null });
   });
 
-  it('takes Enter from the reader', () => {
-    expect(parseFromReader({ type: 'key', key: 'Enter' })).toEqual({ type: 'key', key: 'Enter' });
+  it('takes Enter, the pen keys and Escape from the reader, and the view, clicks and clears', () => {
+    for (const key of ['Enter', '1', '2', '3', 'Escape'])
+      expect(parseFromReader({ type: 'key', key })).toEqual({ type: 'key', key });
+    expect(parseFromReader({ type: 'view', page: 3, extra: 1 })).toEqual({ type: 'view', page: 3 });
+    expect(parseFromReader({ type: 'hl-click', id: 'n1' })).toEqual({ type: 'hl-click', id: 'n1' });
+    expect(parseFromReader({ type: 'selection-clear', x: 1 })).toEqual({ type: 'selection-clear' });
+    const { point: _, ...keyboard } = sel;
+    expect(parseFromReader(keyboard)).toEqual(keyboard);
   });
 });
 

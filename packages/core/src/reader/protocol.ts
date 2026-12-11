@@ -10,6 +10,7 @@ export interface Highlight {
   page: number; // 1-based physical page
   start: number; // canonical offsets
   end: number;
+  active?: boolean; // the one whose card is open: a thicker underline
 }
 
 export type ToReader =
@@ -19,7 +20,23 @@ export type ToReader =
   | { type: 'open'; pdf: ArrayBuffer }
   | { type: 'capture' } // re-send the current selection: one made before the page text was checked was dropped
   | { type: 'draw'; highlights: Highlight[] }
-  | { type: 'focus' }; // back to the reader after a capture, the selection collapsed to its end
+  | { type: 'focus' } // back to the reader after a capture, the selection collapsed to its end
+  | { type: 'goto'; page: number; id?: string } // with an id, that highlight scrolled into view and flashed once
+  | { type: 'zoom'; scale: number }
+  // Pages follow the app's theme (UI plan, Dark pages); `white` keeps every page white.
+  | { type: 'look'; dark: boolean; white: boolean };
+
+export interface Rect {
+  x: number; // CSS pixels in the frame's viewport
+  y: number;
+  w: number;
+  h: number;
+}
+
+// Keys forwarded from the frame, which has focus while reading: Enter takes the selection, 1 to 3 pick a
+// pen, Escape goes back to asking. Nothing else.
+export const READER_KEYS = ['Enter', '1', '2', '3', 'Escape'] as const;
+export type ReaderKey = (typeof READER_KEYS)[number];
 
 export type AssetKind = 'cMapUrl' | 'standardFontDataUrl' | 'wasmUrl';
 
@@ -28,8 +45,24 @@ export type FromReader =
   | { type: 'asset-req'; id: number; kind: AssetKind; filename: string }
   | { type: 'pages'; pages: string[]; complete: boolean; labels: string[] | null } // labels: PDF.js page labels
   // In reading order; more than one range when the passage crosses a column break the content order interleaves.
-  | { type: 'selection'; page: number; ranges: Range[]; exact: string; prefix: string; suffix: string }
-  | { type: 'key'; key: 'Enter' } // the frame has focus while reading; only these keys are forwarded
+  // `rect` bounds the selected text and `point` is where the mouse let go, both in the frame's viewport, so
+  // the app places its menu without reaching into the frame. A keyboard selection has no point: Enter takes it.
+  // A mouse selection is sent once the button is up.
+  | {
+      type: 'selection';
+      page: number;
+      ranges: Range[];
+      exact: string;
+      prefix: string;
+      suffix: string;
+      rect: Rect;
+      point?: { x: number; y: number };
+      word: boolean; // a double-clicked single word: often a lookup, so no menu
+    }
+  | { type: 'selection-clear' } // collapsed, scrolled away or a new mousedown
+  | { type: 'view'; page: number } // the page at the middle of the view, when it changes
+  | { type: 'hl-click'; id: string }
+  | { type: 'key'; key: ReaderKey }
   | { type: 'error'; message: string };
 
 export interface Range {
@@ -45,6 +78,19 @@ const MAX_MESSAGE = 2000;
 const SAFE_NAME = /^[A-Za-z0-9_-][A-Za-z0-9_.-]*$/;
 
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null;
+const MAX_ID = 100;
+const MAX_COORD = 1_000_000;
+const num = (v: unknown, min: number, max: number): v is number =>
+  typeof v === 'number' && Number.isFinite(v) && v >= min && v <= max;
+const rect = (v: unknown): v is Rect =>
+  isObj(v) &&
+  num(v.x, -MAX_COORD, MAX_COORD) &&
+  num(v.y, -MAX_COORD, MAX_COORD) &&
+  num(v.w, 0, MAX_COORD) &&
+  num(v.h, 0, MAX_COORD);
+const point = (v: unknown): v is { x: number; y: number } =>
+  isObj(v) && num(v.x, -MAX_COORD, MAX_COORD) && num(v.y, -MAX_COORD, MAX_COORD);
+
 const int = (v: unknown, min: number, max: number): v is number =>
   Number.isInteger(v) && (v as number) >= min && (v as number) <= max;
 const str = (v: unknown, max: number): v is string => typeof v === 'string' && v.length <= max;
@@ -89,7 +135,10 @@ export function parseFromReader(m: unknown): FromReader | null {
         ) &&
         str(m.exact, MAX_QUOTE) &&
         str(m.prefix, 32) &&
-        str(m.suffix, 32)
+        str(m.suffix, 32) &&
+        rect(m.rect) &&
+        (m.point === undefined || point(m.point)) &&
+        typeof m.word === 'boolean'
         ? {
             type: 'selection',
             page: m.page,
@@ -97,10 +146,19 @@ export function parseFromReader(m: unknown): FromReader | null {
             exact: m.exact,
             prefix: m.prefix,
             suffix: m.suffix,
+            rect: { x: m.rect.x, y: m.rect.y, w: m.rect.w, h: m.rect.h },
+            ...(m.point !== undefined && { point: { x: m.point.x, y: m.point.y } }),
+            word: m.word,
           }
         : null;
+    case 'selection-clear':
+      return { type: 'selection-clear' };
+    case 'view':
+      return int(m.page, 1, MAX_PAGES) ? { type: 'view', page: m.page } : null;
+    case 'hl-click':
+      return str(m.id, MAX_ID) && m.id ? { type: 'hl-click', id: m.id } : null;
     case 'key':
-      return m.key === 'Enter' ? { type: 'key', key: m.key } : null;
+      return (READER_KEYS as readonly unknown[]).includes(m.key) ? { type: 'key', key: m.key as ReaderKey } : null;
     case 'error':
       return str(m.message, MAX_MESSAGE) ? { type: 'error', message: m.message } : null;
     default:

@@ -8,12 +8,19 @@ import {
   type TextItemLike,
   toRaw,
 } from '@quotato/core/reader/canonical';
-import { type FromReader, type Highlight, MAX_QUOTE, type ToReader } from '@quotato/core/reader/protocol';
+import {
+  type FromReader,
+  type Highlight,
+  MAX_QUOTE,
+  READER_KEYS,
+  type ReaderKey,
+  type ToReader,
+} from '@quotato/core/reader/protocol';
 import * as pdfjs from 'pdfjs-dist';
 
 // The reader (R7, decision 0005): PDF.js in an opaque-origin frame. It keeps no storage; everything goes
 // to the app over one MessagePort, and the app checks it.
-const SCALE = 1.25;
+let scale = 1.25;
 const appOrigin = location.origin; // the URL's origin; this document's own origin is opaque
 const pagesEl = document.getElementById('pages') as HTMLElement;
 let port: MessagePort;
@@ -26,6 +33,7 @@ type Content = Awaited<ReturnType<pdfjs.PDFPageProxy['getTextContent']>>;
 interface PageState {
   n: number;
   el: HTMLElement;
+  base: pdfjs.PageViewport; // at scale 1
   viewport: pdfjs.PageViewport;
   content: Content;
   canon: CanonicalPage | null; // null: no exact offset map, so no capture or drawing on this page
@@ -78,13 +86,10 @@ async function open(data: ArrayBuffer) {
   const unmapped: number[] = [];
   for (let n = 1; n <= doc.numPages; n++) {
     const page = await doc.getPage(n);
-    const viewport = page.getViewport({ scale: SCALE });
+    const base = page.getViewport({ scale: 1 });
     const el = document.createElement('div');
     el.className = 'page';
     el.dataset.page = String(n);
-    el.style.width = `${viewport.width}px`;
-    el.style.height = `${viewport.height}px`;
-    el.style.setProperty('--total-scale-factor', String(SCALE * viewport.userUnit));
     pagesEl.append(el);
     const content = await page.getTextContent({ disableNormalization: true, includeMarkedContent: true });
     const items = content.items as TextItemLike[];
@@ -92,13 +97,47 @@ async function open(data: ArrayBuffer) {
     const raw = items.map((i) => (i.str === undefined ? '' : i.str + (i.hasEOL ? '\n' : ''))).join('');
     texts.push(canon?.text ?? raw.normalize('NFKC'));
     if (!canon) unmapped.push(n);
-    pages.push({ n, el, viewport, content, canon, order: readingOrder(items), rendered: false, gen: 0 });
+    const ps: PageState = {
+      n,
+      el,
+      base,
+      viewport: base,
+      content,
+      canon,
+      order: readingOrder(items),
+      rendered: false,
+      gen: 0,
+    };
+    size(ps);
+    pages.push(ps);
     visible.observe(el);
   }
   send({ type: 'pages', pages: texts, complete: !assetFailed, labels: await doc.getPageLabels() });
   if (unmapped.length) {
     send({ type: 'error', message: `Notes are off on page ${unmapped.join(', ')}: its text can't be mapped exactly.` });
   }
+}
+
+function size(ps: PageState) {
+  ps.viewport = ps.base.clone({ scale });
+  ps.el.style.width = `${ps.viewport.width}px`;
+  ps.el.style.height = `${ps.viewport.height}px`;
+  ps.el.style.setProperty('--total-scale-factor', String(scale * ps.viewport.userUnit));
+}
+
+// Every page at the new scale, the page in view kept where it was; observing again re-renders the visible ones.
+function zoom(to: number) {
+  const at = pageAt(innerHeight / 2);
+  const before = at && (innerHeight / 2 - at.el.getBoundingClientRect().top) / at.el.offsetHeight;
+  scale = to;
+  for (const ps of pages) {
+    unrender(ps);
+    size(ps);
+    visible.unobserve(ps.el);
+    visible.observe(ps.el);
+  }
+  if (at && before !== undefined)
+    scrollBy(0, at.el.getBoundingClientRect().top + before * at.el.offsetHeight - innerHeight / 2);
 }
 
 // Pages render only near the viewport (decision 0005: all 288 at once is too slow at 6x throttling).
@@ -140,8 +179,22 @@ async function render(ps: PageState) {
   ps.canvas = canvas;
   const textLayer = new pdfjs.TextLayer({ textContentSource: ps.content, container: textDiv, viewport });
   ps.textLayer = textLayer;
-  ps.task = page.render({ canvas, viewport, ...(dpr !== 1 && { transform: [dpr, 0, 0, dpr, 0, 0] }) });
-  ps.task.promise.catch((e: unknown) => renderFailed(ps, e));
+  // No background: the paper is the page's own, so a tint under the canvas shows through around the ink.
+  // PDF.js makes an opaque context from a canvas, so it gets one with alpha. Its renderer worker can't load
+  // in this sandbox anyway, so pages already render on this thread.
+  const ctx = canvas.getContext('2d');
+  if (!ctx) throw new Error('no canvas');
+  ps.task = page.render({
+    canvasContext: ctx,
+    canvas: null,
+    viewport,
+    background: 'rgba(0,0,0,0)',
+    ...(dpr !== 1 && { transform: [dpr, 0, 0, dpr, 0, 0] }),
+  });
+  ps.task.promise.then(
+    () => ps.gen === gen && ps.el.classList.toggle('white', mostlyPicture(canvas)),
+    (e: unknown) => renderFailed(ps, e),
+  );
   try {
     await textLayer.render();
   } catch (e) {
@@ -152,6 +205,23 @@ async function render(ps: PageState) {
   ps.divs = textLayer.textDivs;
   ps.divIndex = new Map(ps.divs.map((d, i) => [d, i]));
   draw(ps);
+}
+
+// A page more than 60% covered by opaque pixels is a picture (a scan, a photo): it stays white in dark mode
+// instead of turning into a negative, and its tints go over it (UI plan, Dark pages).
+function mostlyPicture(canvas: HTMLCanvasElement) {
+  const w = 48;
+  const h = 64;
+  const small = document.createElement('canvas');
+  small.width = w;
+  small.height = h;
+  const c = small.getContext('2d', { willReadFrequently: true });
+  if (!c || !canvas.width) return false;
+  c.drawImage(canvas, 0, 0, w, h);
+  const px = c.getImageData(0, 0, w, h).data;
+  let opaque = 0;
+  for (let i = 3; i < px.length; i += 4) if ((px[i] as number) > 200) opaque++;
+  return opaque > 0.6 * w * h;
 }
 
 // Drops every reference to the page's canvas and spans, and empties the canvas's backing store, so an
@@ -195,12 +265,16 @@ function domPoint(ps: PageState, raw: number, side: 'start' | 'end'): [Text, num
   return null;
 }
 
+let flashId: string | undefined; // a highlight to flash once it's drawn, after a goto to a page not yet rendered
+
 function draw(ps: PageState) {
   ps.el.querySelector('.hl-layer')?.remove();
+  for (const m of ps.el.querySelectorAll('.marker')) m.remove();
   if (!ps.canon || !ps.divs) return;
   const layer = document.createElement('div');
   layer.className = 'hl-layer';
   const origin = ps.el.getBoundingClientRect();
+  const marked = new Set<string>();
   for (const h of highlights) {
     if (h.page !== ps.n) continue;
     const a = domPoint(ps, toRaw(ps.canon, h.start, 'start'), 'start');
@@ -212,7 +286,7 @@ function draw(ps: PageState) {
     for (const r of range.getClientRects()) {
       if (r.width < 0.5 || r.height < 0.5) continue;
       const d = document.createElement('div');
-      d.className = 'hl';
+      d.className = h.active ? 'hl active' : 'hl';
       d.dataset.note = h.id;
       d.dataset.tone = h.tone;
       d.style.left = `${r.left - origin.left}px`;
@@ -220,10 +294,61 @@ function draw(ps: PageState) {
       d.style.width = `${r.width}px`;
       d.style.height = `${r.height}px`;
       layer.append(d);
+      // One marker a note, beside its first line; a passage across a column break has one range a column.
+      if (marked.has(h.id)) continue;
+      marked.add(h.id);
+      const m = document.createElement('span');
+      m.className = 'marker';
+      m.dataset.tone = h.tone;
+      m.textContent = h.tone === 'unsorted' ? '•' : h.tone.slice(1);
+      m.style.top = `${r.top - origin.top + (r.height - 18) / 2}px`;
+      ps.el.append(m);
     }
   }
-  ps.el.querySelector('.textLayer')?.before(layer);
+  ps.el.querySelector('canvas')?.before(layer);
+  if (flashId && layer.querySelector(`[data-note="${CSS.escape(flashId)}"]`)) flash(flashId);
 }
+
+function flash(id: string) {
+  flashId = undefined;
+  const boxes = document.querySelectorAll<HTMLElement>(`.hl[data-note="${CSS.escape(id)}"]`);
+  boxes[0]?.scrollIntoView({ block: 'center' });
+  for (const b of boxes) {
+    b.classList.remove('flash');
+    void b.offsetWidth; // restart the animation
+    b.classList.add('flash');
+  }
+}
+
+function goto(n: number, id?: string) {
+  const ps = pages[n - 1];
+  if (!ps) return;
+  if (id && document.querySelector(`.hl[data-note="${CSS.escape(id)}"]`)) return flash(id);
+  flashId = id;
+  ps.el.scrollIntoView({ block: 'start' });
+}
+
+// The page at a height in the view: the one the line crosses, or the nearest below it.
+function pageAt(y: number) {
+  return pages.find((ps) => ps.el.getBoundingClientRect().bottom > y);
+}
+
+let viewed = 0;
+let viewFrame = 0;
+addEventListener('scroll', () => {
+  if (lastSent) {
+    // The app's menu sits over the selection; it closes when the text moves. Enter brings it back.
+    lastSent = '';
+    send({ type: 'selection-clear' });
+  }
+  cancelAnimationFrame(viewFrame);
+  viewFrame = requestAnimationFrame(() => {
+    const n = pageAt(innerHeight / 2)?.n;
+    if (!n || n === viewed) return;
+    viewed = n;
+    send({ type: 'view', page: n });
+  });
+});
 
 // A selection boundary as a page and raw offset. A boundary between elements (a drag that ends past the
 // text) snaps to the nearest text node inside: forward for a start, back for an end.
@@ -264,6 +389,7 @@ let lastSent = '';
 function capture(force = false): boolean {
   const sel = getSelection();
   if (!sel || sel.rangeCount === 0 || sel.isCollapsed) {
+    if (lastSent) send({ type: 'selection-clear' });
     lastSent = '';
     return false;
   }
@@ -286,12 +412,63 @@ function capture(force = false): boolean {
   const key = `${a.n}:${JSON.stringify(s.ranges)}`;
   if (key === lastSent && !force) return true;
   lastSent = key;
-  send({ type: 'selection', page: a.n, ...s });
+  const box = r.getBoundingClientRect();
+  send({
+    type: 'selection',
+    page: a.n,
+    ...s,
+    rect: { x: box.left, y: box.top, w: box.width, h: box.height },
+    ...(pointer && { point: pointer }),
+    word: doubled && !/\s/.test(s.exact),
+  });
   return true;
 }
 
+// Where the mouse let go, for the app's menu; a keyboard selection has none. While the button is down the
+// selection is still being made, so nothing is sent until it comes up.
+let pointer: { x: number; y: number } | undefined;
+let dragging = false;
+let doubled = false; // a double-click selects a word, which is often a lookup
+document.addEventListener('mousedown', (e) => {
+  if (e.button !== 0) return;
+  pointer = undefined;
+  dragging = true;
+  doubled = false;
+  if (lastSent) {
+    lastSent = '';
+    send({ type: 'selection-clear' });
+  }
+});
+document.addEventListener('mouseup', (e) => {
+  if (!dragging) return;
+  dragging = false;
+  pointer = { x: e.clientX, y: e.clientY };
+  // The selection settles after mouseup in some engines (a double-click's word).
+  clearTimeout(selTimer);
+  selTimer = setTimeout(() => capture(), 0);
+});
+document.addEventListener('dblclick', () => {
+  doubled = true;
+  lastSent = ''; // the same word again still opens nothing, but its box and flag are new
+  clearTimeout(selTimer);
+  selTimer = setTimeout(() => capture(), 0);
+});
+document.addEventListener('keydown', () => {
+  pointer = undefined;
+});
+// A click on a highlight, not a drag, opens its card in the app.
+document.addEventListener('click', (e) => {
+  if (!getSelection()?.isCollapsed) return;
+  for (const b of document.querySelectorAll<HTMLElement>('.hl')) {
+    const r = b.getBoundingClientRect();
+    if (e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom && b.dataset.note)
+      return send({ type: 'hl-click', id: b.dataset.note });
+  }
+});
+
 let selTimer: ReturnType<typeof setTimeout> | undefined;
 document.addEventListener('selectionchange', () => {
+  if (dragging) return;
   clearTimeout(selTimer);
   selTimer = setTimeout(() => capture(), 100);
 });
@@ -306,6 +483,8 @@ const horizontal = (ps: PageState) =>
 // Keyboard capture: Shift with an arrow selects by word or line, starting at the top of the page in view,
 // and Enter hands the selection to the app's capture controls.
 document.addEventListener('keydown', (e) => {
+  if (e.key !== 'Enter' && (READER_KEYS as readonly string[]).includes(e.key) && !e.ctrlKey && !e.metaKey && !e.altKey)
+    return send({ type: 'key', key: e.key as ReaderKey });
   const sel = getSelection();
   if (!sel) return;
   if (e.key === 'Enter' && !sel.isCollapsed) {
@@ -392,6 +571,12 @@ function onMessage({ data: m }: MessageEvent<ToReader>) {
   } else if (m.type === 'draw') {
     highlights = m.highlights;
     for (const ps of pages) if (ps.divs) draw(ps);
+  } else if (m.type === 'goto') {
+    goto(m.page, m.id);
+  } else if (m.type === 'zoom') {
+    zoom(m.scale);
+  } else if (m.type === 'look') {
+    document.body.classList.toggle('dark', m.dark && !m.white);
   }
 }
 

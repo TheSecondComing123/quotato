@@ -85,10 +85,38 @@ function splice(url, name, body) {
 splice(new URL('bundle.css', dir), 'tokens', block);
 
 // The reader runs on an opaque origin and can't read the app's variables, so its highlighters are literal
-// values (ui-plan.md, Read). Pages are white paper, so they take the light family.
-const tones = ['q1', 'q2', 'q3', 'unsorted'].map(
-  (t) => `.hl[data-tone="${t}"] {\n  background: ${light[t]};\n  box-shadow: inset 0 -2px ${light[`${t}-ink`]};\n}`,
-);
+// values (ui-plan.md, Read). No blend (measured, ui-plan.md, Performance): on a text page the canvas is
+// drawn without a background over the paper, and the tint sits under it at full strength, as a real
+// highlighter's does. A page that is mostly picture (a scan) is opaque, so its tint goes over it at 45%.
+// Dark text pages take the dark family; white pages (scans, or "Always white") keep the light one. The
+// margin markers sit outside the page, on the app's background.
+const dark = Object.fromEntries(colours('dark'));
+const TINT = '73'; // 45% alpha
+const TONES = ['q1', 'q2', 'q3', 'unsorted'];
+const hl = (f, sel, alpha = '') =>
+  TONES.map(
+    (t) =>
+      `${sel(`.hl[data-tone="${t}"]`)} {\n  background: ${f[t]}${alpha};\n  box-shadow: inset 0 -2px ${f[`${t}-ink`]};\n  color: ${f[`${t}-ink`]};\n}\n` +
+      `${sel(`.hl[data-tone="${t}"].active`)} {\n  box-shadow: inset 0 -3px ${f[`${t}-ink`]};\n}`,
+  );
+const marker = (f, sel) =>
+  TONES.map(
+    (t) =>
+      `${sel(`.marker[data-tone="${t}"]`)} {\n  background: ${f[t]};\n  box-shadow: inset 0 0 0 1px ${f[`${t}-ink`]};\n  color: ${f['on-highlight']};\n}`,
+  );
+const tones = [
+  `.page {\n  background: ${light.paper};\n}`,
+  `.dark .page:not(.white) {\n  background: ${dark.paper};\n}`,
+  ...hl(light, (x) => x),
+  ...hl(light, (x) => `.page.white ${x}`, TINT),
+  ...hl(dark, (x) => `.dark .page:not(.white) ${x}`),
+  ...marker(light, (x) => x),
+  ...marker(dark, (x) => `.dark ${x}`),
+  // The text layer is over the ink, so a selection is half strength; `selection` is darker than Unsorted, so a
+  // live selection never looks like a saved highlight.
+  `.textLayer ::selection {\n  background: ${light.selection}80;\n}`,
+  `.dark .page:not(.white) .textLayer ::selection {\n  background: ${dark.selection}80;\n}`,
+];
 splice(
   new URL('../apps/reader/public/reader.css', import.meta.url),
   'tones',
