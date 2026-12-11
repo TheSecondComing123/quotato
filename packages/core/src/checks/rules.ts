@@ -99,7 +99,9 @@ type Name = { family?: string; given?: string; literal?: string };
 const nameText = (n: Name) => n.literal ?? [n.given, n.family].filter(Boolean).join(' ');
 
 // Q003: a database or platform given as the author or publisher. A platform's page about itself (JSTOR's
-// "About JSTOR" on the JSTOR site) is the exception. The fix moves it to `source`, MLA's second container.
+// "About JSTOR" on the JSTOR site) is the exception. The fix moves it to `archive`, where the forms and the
+// v1 goldens keep the database a work was found on: MLA prints it as the second container, Chicago after
+// the entry (decision 0008).
 const Q003: Check = {
   code: 'Q003',
   level: 'fix',
@@ -109,7 +111,7 @@ const Q003: Check = {
     if (typeof c['container-title'] === 'string' && isPlatform(ctx, c['container-title'])) return [];
     const out: Finding[] = [];
     const toSource = (name: string): Patch[] =>
-      present(c.source) ? [] : [{ sourceId: s.id, variable: 'source', value: name }];
+      present(c.archive) ? [] : [{ sourceId: s.id, variable: 'archive', value: name }];
     if (typeof c.publisher === 'string' && isPlatform(ctx, c.publisher)) {
       out.push({
         code: 'Q003',
@@ -194,6 +196,20 @@ function firstAuthor(c: CslItem): string {
 }
 
 export const CHECKS: Check[] = [Q001, Q002, Q003, Q009];
+
+// Plan V3: a lookup or an import never offers a platform as the author or publisher; Q003's fix is
+// applied on the way in.
+export function withoutPlatforms<T extends Omit<CslItem, 'id'>>(csl: T): T {
+  const fix = (Q003 as Extract<Check, { scope: 'source' }>)
+    .run(context({ style: 'mla-9' } as Project), { id: '', csl } as unknown as Source)
+    .flatMap((f) => f.fix ?? []);
+  const out: Record<string, unknown> = { ...csl };
+  for (const p of fix) {
+    if (p.value === undefined) delete out[p.variable];
+    else out[p.variable] = p.value;
+  }
+  return out as T;
+}
 
 export const context = (project: Pick<Project, 'style' | 'nhd'>): CheckContext => ({
   style: project.style,

@@ -81,3 +81,24 @@ it('keeps markup out and drops values that aren’t CSL', () => {
   expect(r.ok && (r.value[0]?.csl as CslItem)).toMatchObject({ type: 'book' });
   expect(r.ok && JSON.stringify(r.value[0]?.csl)).not.toContain('<script>');
 });
+
+it('an imported platform as author or publisher arrives as where the work was found', () => {
+  const r = readCslJson(
+    JSON.stringify([
+      { type: 'book', title: 'A', publisher: 'ProQuest' },
+      { type: 'article-magazine', title: 'B', author: [{ literal: 'JSTOR' }, { family: 'Lee', given: 'Ann' }] },
+      { type: 'webpage', title: 'About JSTOR', 'container-title': 'JSTOR', author: [{ literal: 'JSTOR' }] },
+    ]),
+  );
+  if (!r.ok) throw new Error(r.error.detail);
+  const [a, b, about] = r.value;
+  expect(a?.csl).toEqual({ type: 'book', title: 'A', archive: 'ProQuest' });
+  expect(a?.provenance.archive).toBe('csljson');
+  expect(b?.csl).toEqual({
+    type: 'article-magazine',
+    title: 'B',
+    author: [{ family: 'Lee', given: 'Ann' }],
+    archive: 'JSTOR',
+  });
+  expect(about?.csl.author).toEqual([{ literal: 'JSTOR' }]);
+});

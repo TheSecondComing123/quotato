@@ -35,13 +35,13 @@ test('Quick cite: fix Q003, dismiss Q001, and Q001 returns after an edit', async
   await findings.getByRole('button', { name: 'Move it to where you found it' }).click();
   await expect(findings).toHaveCount(1);
   await expect(findings).toHaveText(/Missing publisher\. It's usually on the title page\./);
-  // MLA prints the second container only with a DOI or URL, so JSTOR leaves the citation and stays in `source`.
-  await expect(li.locator('[data-mode=entry] .citation')).not.toContainText('JSTOR');
+  // Where the forms keep a database. MLA has no DOI or URL to put it beside, so it follows the date.
+  await expect(li.locator('[data-mode=entry] .citation')).toHaveText('Ishiguro. Never Let Me Go. 2005, JSTOR.');
   type W = { quotato: { session: { doc: { getMap(n: string): { toJSON(): Record<string, { csl: object }> } } } } };
   const csl = await page.evaluate(
     () => Object.values((window as unknown as W).quotato.session.doc.getMap('sources').toJSON())[0]?.csl,
   );
-  expect(csl).toMatchObject({ source: 'JSTOR' });
+  expect(csl).toMatchObject({ archive: 'JSTOR' });
   expect(csl).not.toHaveProperty('publisher');
 
   await findings.getByRole('button', { name: 'Ignore' }).click();

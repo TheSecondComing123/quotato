@@ -1,3 +1,4 @@
+import { withoutPlatforms } from '../checks/rules';
 import { err, ok, type Result } from '../errors';
 import type { CslItem, Origin } from '../model/types';
 import { sanitize } from './sanitize';
@@ -74,9 +75,10 @@ export function ingest(raw: unknown, origin: Origin): Result<Ingested> {
         ? cslRecord(raw)
         : clean(raw);
   if (!csl.ok) return csl;
+  const value = withoutPlatforms(csl.value);
   const provenance: Record<string, Origin> = {};
-  for (const key of Object.keys(csl.value)) provenance[key] = origin;
-  return ok({ csl: csl.value, provenance });
+  for (const key of Object.keys(value)) provenance[key] = origin;
+  return ok({ csl: value, provenance });
 }
 
 function cslRecord(raw: Obj): Result<Omit<CslItem, 'id'>> {

@@ -75,7 +75,7 @@ it('Q002 asks for a locator only from a source that has pages or a running time'
 });
 
 describe('fixes', () => {
-  it('Q003 moves the platform to `source` in one checkfix transaction', () => {
+  it('Q003 moves the platform to `archive` in one checkfix transaction', () => {
     const doc = project();
     const id = createSource(doc, { csl: jstorBook });
     const f = check(snapshot(doc)).find((x) => x.code === 'Q003');
@@ -87,9 +87,9 @@ describe('fixes', () => {
     expect(origins).toEqual([CHECKFIX]);
 
     const s = snapshot(doc).sources[0];
-    expect(s?.csl).toMatchObject({ source: 'JSTOR' });
+    expect(s?.csl).toMatchObject({ archive: 'JSTOR' });
     expect(s?.csl.publisher).toBeUndefined();
-    expect(s?.provenance.source).toBe('typed');
+    expect(s?.provenance.archive).toBe('typed');
     // The fix leaves the missing publisher for the student to fill in.
     expect(check(snapshot(doc))).toEqual([{ code: 'Q001', targetId: id, field: 'publisher' }]);
   });
@@ -100,7 +100,7 @@ describe('fixes', () => {
       csl: { ...jstorBook, publisher: 'Beacon Press', author: [{ literal: 'ProQuest' }, { family: 'Grossman' }] },
     });
     applyFix(doc, check(snapshot(doc)).find((x) => x.code === 'Q003')?.fix ?? []);
-    expect(snapshot(doc).sources[0]?.csl).toMatchObject({ author: [{ family: 'Grossman' }], source: 'ProQuest' });
+    expect(snapshot(doc).sources[0]?.csl).toMatchObject({ author: [{ family: 'Grossman' }], archive: 'ProQuest' });
   });
 });
 
