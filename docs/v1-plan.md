@@ -128,6 +128,10 @@ Exit: the H2 gate (≥ 99% of the 120 highlights, three engines) still passes; o
 
 Re-estimate the remaining milestones from the hours I0 to V4 really took (planned: 146 h). Write the new total into this plan. If it passes about 250 h, list the candidate cuts with their hours and give the choice to the owner: the plan never cuts scope the owner put in v1 by itself. A gate is fixed or its claim amended in writing, never passed by shrinking it (PoC D13).
 
+**Checkpoint, 2026-12-11.** I0 to V4 took 24.5 h from the plan's acceptance (8b2e966, 2026-12-10 15:26) to the real-Safari run (3dda9ce), of which 11.2 h were active by commit gaps of 90 minutes or less. Checked a second way, from the session transcripts' timestamps (any session, gaps of 10 minutes or less): 9.9 h active. Planned: 146 h. At the same rate, V5 to V10 (134 h planned) take about 23 h wall-clock, so v1 comes to about 48 h, well under 250 h: no cuts to offer. The rate leaves out what doesn't run at agent speed: the real Chromebook by hand (V8, V10), the owner's tasks and the pilot.
+
+One V4 exit condition is open: the anchoring gate under the next PDF.js minor. 6.5.438 (2026-11-01) is still the newest release, so the gate reruns when 6.6 ships; the live → stored alignment map (baed988) is what keeps capture on if 6.6 changes the text.
+
 ## V5 Notes and questions (22 h)
 
 UI step 7: the board by question and by source, drag to file plus the "Move to" menu, typed notes, copy with citation. Plus:
