@@ -44,16 +44,16 @@ export function selectorsAt(pages: string[], p: Placement, extractor: number): S
 
 // Design, Re-anchor: when the text a note was captured from isn't the text read now (a new extractor, a
 // replaced file), the stored position first; then the stored page, exactly and then with at most 15% of
-// the words edited; then ±1 and ±2 pages the same way; then the exact words anywhere in the document. The
-// design searches the whole document exactly before any fuzzy match; the stored page comes first here,
-// since an extractor change keeps the pages and a near-exact passage there beats the same words elsewhere.
-// Ties go to fewer edits, then the occurrence whose surroundings match the stored prefix and suffix, then
-// the nearest. `null`: the passage can't be found, and the note keeps its quote.
+// the words edited; then ±1 and ±2 pages, exactly and then fuzzily, all four compared together; then the
+// rest of the document the same way. The design searches the whole document exactly before any fuzzy
+// match; the stored page comes first here, since an extractor change keeps the pages and a near-exact
+// passage there beats the same words elsewhere. Ties go to fewer edits, then the occurrence whose
+// surroundings match the stored prefix and suffix, then the nearest page and offset. `null`: the passage
+// can't be found, and the note keeps its quote.
 export function reanchor(pages: string[], a: Anchor): Placement | null {
   const stored = pages[a.page - 1];
   if (stored !== undefined && a.ranges.map((r) => stored.slice(r.start, r.end)).join('\n') === a.exact)
     return { how: 'position', page: a.page, ranges: a.ranges };
-  // A passage across a column break: each range on its own, the later ones on the page the first lands on.
   let cursor = 0;
   const pieces = a.ranges.map((r) => {
     const text = a.exact.slice(cursor, cursor + r.end - r.start);
@@ -62,71 +62,102 @@ export function reanchor(pages: string[], a: Anchor): Placement | null {
   });
   const [head, ...rest] = pieces;
   if (!head || pieces.some((p) => !p.text)) return null;
-  const near = [a.page, a.page - 1, a.page + 1, a.page - 2, a.page + 2].filter((n) => n >= 1 && n <= pages.length);
-  const steps: Step[] = [
-    ...near.flatMap((page) => [
-      { page, exact: true },
-      { page, exact: false },
-    ]),
-    ...pages.map((_, i) => ({ page: i + 1, exact: true })).filter((s) => !near.includes(s.page)),
-  ];
-  const first = find(
-    pages,
-    steps,
-    head.text,
-    head.start,
-    { prefix: a.prefix, suffix: rest.length ? '' : a.suffix },
-    [],
-  );
+  const all = pages.map((_, i) => i + 1);
+  const near = all.filter((n) => n !== a.page && Math.abs(n - a.page) <= 2);
+  const far = all.filter((n) => Math.abs(n - a.page) > 2);
+  const ctx = { prefix: a.prefix, suffix: rest.length ? '' : a.suffix };
+  let first: Found | null = null;
+  for (const [tier, exact] of [
+    [[a.page], true],
+    [[a.page], false],
+    [near, true],
+    [near, false],
+    [far, true],
+    [far, false],
+  ] as const) {
+    first = best(
+      pages,
+      tier,
+      exact,
+      head.text,
+      ctx,
+      (page, h) => Math.abs(page - a.page) * 1e5 + Math.min(Math.abs(h.start - head.start), 99_999),
+    );
+    if (first) break;
+  }
   if (!first) return null;
+  // A passage across a column break: the later ranges on the same page, first close to where the first
+  // range's move puts each (the gap between them may change by 15% and a line or so), then anywhere on the
+  // page; never over a range already placed. The fuzzy search returns only its fewest-edit hits, so the
+  // window keeps an exact copy elsewhere from hiding the edited range in its place.
+  const page = first.page;
+  const t = pages[page - 1] ?? '';
   const shift = first.range.start - head.start;
   const ranges = [first.range];
   let how = first.how;
   for (const [i, p] of rest.entries()) {
-    const on = [
-      { page: first.page, exact: true },
-      { page: first.page, exact: false },
-    ];
+    const want = p.start + shift;
+    const slack = 32 + Math.ceil(Math.abs(p.start - head.start) * EDITS);
     const ctx = { prefix: '', suffix: i === rest.length - 1 ? a.suffix : '' };
-    const found = find(pages, on, p.text, p.start + shift, ctx, ranges);
+    const lo = Math.max(0, want - slack);
+    const windowed = [t.slice(lo, want + p.text.length + slack)];
+    let found: Found | null = null;
+    for (const [text, off, exact] of [
+      [windowed, lo, true],
+      [windowed, lo, false],
+      [[t], 0, true],
+      [[t], 0, false],
+    ] as const) {
+      const moved = ranges.map((r) => ({ start: r.start - off, end: r.end - off }));
+      found = best(text, [1], exact, p.text, ctx, (_, h) => Math.abs(h.start + off - want), moved);
+      if (found) {
+        found.range = { start: found.range.start + off, end: found.range.end + off };
+        break;
+      }
+    }
     if (!found) return null;
     ranges.push(found.range);
     if (found.how === 'fuzzy') how = 'fuzzy';
   }
-  return { how, page: first.page, ranges };
+  return { how, page, ranges };
 }
 
-type Step = { page: number; exact: boolean };
+type Found = { how: 'exact' | 'fuzzy'; page: number; range: Range; errors: number; distance: number };
 
-// The first step with a hit; a hit overlapping a range already placed doesn't count.
-function find(
-  pages: string[],
-  steps: Step[],
+// The best hit on any of `pages`: fewest edits, then the most stored context around it, then the least
+// distance. A hit overlapping a range already placed doesn't count.
+function best(
+  pages: readonly string[],
+  on: readonly number[],
+  exact: boolean,
   text: string,
-  near: number,
   ctx: { prefix: string; suffix: string },
-  taken: Range[],
-) {
-  for (const { page, exact } of steps) {
+  distance: (page: number, h: Range) => number,
+  taken: Range[] = [],
+): Found | null {
+  let out: (Found & { score: number }) | null = null;
+  for (const page of on) {
     const t = pages[page - 1] ?? '';
     const hits = exact ? occurrences(t, text) : search(t, text, Math.floor(text.length * EDITS));
-    let best: (Range & { score: number }) | undefined;
     for (const h of hits) {
       if (taken.some((r) => h.start < r.end && r.start < h.end)) continue;
-      // Fewer edits first, then the stored context, then the distance from the stored offset.
-      const score =
-        -('errors' in h ? (h.errors as number) : 0) * 1e9 + context(t, h, ctx) * 1e6 - Math.abs(h.start - near);
-      if (!best || score > best.score) best = { start: h.start, end: h.end, score };
+      const errors = 'errors' in h ? (h.errors as number) : 0;
+      const d = distance(page, h);
+      const score = -errors * 1e12 + context(t, h, ctx) * 1e9 - d;
+      if (!out || score > out.score)
+        out = {
+          how: exact ? 'exact' : 'fuzzy',
+          page,
+          range: { start: h.start, end: h.end },
+          errors,
+          distance: d,
+          score,
+        };
     }
-    if (best)
-      return {
-        how: exact ? ('exact' as const) : ('fuzzy' as const),
-        page,
-        range: { start: best.start, end: best.end },
-      };
   }
-  return null;
+  return out;
 }
+
 function occurrences(t: string, text: string): Range[] {
   const out: Range[] = [];
   for (let i = t.indexOf(text); i >= 0; i = t.indexOf(text, i + 1)) out.push({ start: i, end: i + text.length });

@@ -1,6 +1,7 @@
 <script lang="ts">
 import { MAX_QUESTIONS } from '@quotato/core/model/types';
 import {
+  addBlobRef,
   createNote,
   createQuestion,
   createSource,
@@ -77,6 +78,8 @@ $effect(() => {
       listNotes,
       moveNote,
       readNote,
+      readSource,
+      addBlobRef,
       summary: () => summaryOf(s),
     },
   });

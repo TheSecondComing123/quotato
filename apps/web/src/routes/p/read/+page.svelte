@@ -38,7 +38,7 @@ let printed = $state('');
 let captureEl: HTMLElement | undefined = $state();
 let changing = $state(false);
 let moved = new Map<ID, Selector[]>(); // re-anchored this open, for a tab that can't write them
-let lost = $state(0); // this file's notes that re-anchoring couldn't find
+let lost = $state<string[]>([]); // the quotes of this file's notes that re-anchoring couldn't find
 let labels: string[] | null = null; // the PDF's own page labels, when it has them // correcting a page numbering already confirmed
 let received = false; // one page-text result per open, claimed before any await
 
@@ -72,8 +72,10 @@ async function onPages(live: string[], complete: boolean, pageLabels: string[] |
     return;
   }
   // A file attached again after it was removed finds its text stored already; its reference gets it back.
+  // After an extractor change the reference names the new text, which the notes re-anchored to it need in
+  // a backup.
   const current = readSource(session.doc, sourceId)?.blobs[sha];
-  if (current && !current.pageText && session.mode === 'writer')
+  if (current && current.pageText?.extractor !== EXTRACTOR && session.mode === 'writer')
     session.write((doc) =>
       addBlobRef(doc, sourceId, { ...current, pageText: { extractor: EXTRACTOR, sha256: liveHash } }),
     );
@@ -86,15 +88,16 @@ async function onPages(live: string[], complete: boolean, pageLabels: string[] |
 // keeps where they landed. One that can't be found keeps its quote and isn't drawn.
 function relocate(live: string[]) {
   const found = new Map<ID, Selector[]>();
-  let missing = 0;
+  const missing: string[] = [];
   for (const n of listNotes(session.doc, sourceId)) {
     const ev = n.evidence;
     const pageSel = ev?.selectors.find((x) => x.type === 'PageSelector');
-    if (!ev || ev.blob !== sha || pageSel?.type !== 'PageSelector' || pageSel.extractor === EXTRACTOR) continue;
+    // Only an older extractor's notes: a tab still on an older one leaves a newer one's notes as they are.
+    if (!ev || ev.blob !== sha || pageSel?.type !== 'PageSelector' || pageSel.extractor >= EXTRACTOR) continue;
     const anchor = anchorOf(ev.selectors);
     const placed = anchor && reanchor(live, anchor);
     if (placed) found.set(n.id, selectorsAt(live, placed, EXTRACTOR));
-    else missing++;
+    else missing.push(ev.quote);
   }
   moved = found;
   lost = missing;
@@ -216,7 +219,14 @@ $effect(() => {
 <div class="read">
   {#if problem}<p role="alert">{problem}</p>{/if}
   {#if off}<p role="status">{strings.captureOff[off]}</p>{/if}
-  {#if lost}<p role="status">{strings.notesLost(lost)}</p>{/if}
+  {#if lost.length}
+    <div role="status">
+      <p>{strings.notesLost(lost.length)}</p>
+      <ul>
+        {#each lost as quote}<li>{quote.length > 140 ? `${quote.slice(0, 140)}…` : quote}</li>{/each}
+      </ul>
+    </div>
+  {/if}
 
   <section class="capture" aria-label={strings.selected} bind:this={captureEl}>
     {#if pending}

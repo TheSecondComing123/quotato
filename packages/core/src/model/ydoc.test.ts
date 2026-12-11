@@ -17,6 +17,7 @@ import {
   listQuestions,
   listSources,
   mergeCsl,
+  moveNote,
   readNote,
   readProject,
   readQuestion,
@@ -297,4 +298,28 @@ it('a page typed with a leading zero follows the numbering, and a file attached 
   expect(readSource(doc, sourceId)?.blobs[sha]?.pageOffset).toBe(10);
   confirmPages(doc, sourceId, sha, 20);
   expect(readNote(doc, id)?.evidence?.locator?.value).toBe('22');
+});
+
+it('a re-anchored note that moves page carries a page number that followed the numbering, not a typed one', () => {
+  const doc = new Y.Doc();
+  const sourceId = createSource(doc, { csl: { type: 'book', title: 'B' }, provenance: {} });
+  const sha = 'c'.repeat(64);
+  addBlobRef(doc, sourceId, { sha256: sha, mime: 'application/pdf', bytes: 10, name: 'c.pdf', pageOffset: 10 });
+  const note = (value: string) =>
+    createNote(doc, {
+      sourceId,
+      evidence: {
+        quote: 'q',
+        selectors: [{ type: 'PageSelector', page: 1, extractor: 0 }],
+        locator: { label: 'page', value },
+        blob: sha,
+      },
+    });
+  const followed = note('11');
+  const typed = note('xii');
+  for (const id of [followed, typed]) moveNote(doc, id, [{ type: 'PageSelector', page: 2, extractor: 1 }]);
+  expect(readNote(doc, followed)?.evidence?.locator?.value).toBe('12');
+  expect(readNote(doc, typed)?.evidence?.locator?.value).toBe('xii');
+  confirmPages(doc, sourceId, sha, 20);
+  expect(readNote(doc, followed)?.evidence?.locator?.value).toBe('22');
 });

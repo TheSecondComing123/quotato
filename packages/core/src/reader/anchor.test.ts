@@ -93,7 +93,8 @@ describe('v1 anchoring gate: 200 notes', () => {
     const { counts, wrong, ms } = run('perturbed');
     console.log('perturbed normalization', counts, `${Math.round(ms)} ms`);
     expect(wrong).toEqual([]);
-    expect(counts.position + counts.recovered + counts.unplaced).toBe(200);
+    // Frozen: a matcher without its search and fuzzy steps would leave 198 of these unplaced.
+    expect(counts).toEqual({ position: 2, recovered: 198, unplaced: 0, wrong: 0 });
     expect(ms).toBeLessThan(1000);
   });
 
@@ -101,6 +102,7 @@ describe('v1 anchoring gate: 200 notes', () => {
     const { counts, wrong, ms } = run('uneven');
     console.log('uneven change', counts, `${Math.round(ms)} ms`);
     expect(wrong).toEqual([]);
+    expect(counts).toEqual({ position: 127, recovered: 72, unplaced: 1, wrong: 0 });
     expect(ms).toBeLessThan(1000);
   });
 });
@@ -143,6 +145,38 @@ describe('reanchor', () => {
     ).toMatchObject({
       page: 1,
     });
+  });
+
+  it('compares nearby pages by their context, and finds a slightly changed passage far away', () => {
+    const words = 'the same sentence on three pages';
+    const p = at([`before ${words} after`, 'page two now says something else', `left ${words} right`], {
+      page: 2,
+      exact: words,
+      ranges: [{ start: 5, end: 5 + words.length }],
+      prefix: 'left ',
+      suffix: ' right',
+    });
+    expect(p).toMatchObject({ how: 'exact', page: 3 });
+    const moved = at(['one', 'two', 'three', 'a passage that movad far'], { exact: 'a passage that moved far' });
+    expect(moved).toMatchObject({ how: 'fuzzy', page: 4 });
+  });
+
+  it('places a later range where the first one’s move puts it, not on a copy of its words elsewhere', () => {
+    // Stored: "first part" at 0 and "and the second" at 30. Now a header moved both, the second has one
+    // edit, and an exact copy of it sits before them.
+    const now = `and the second. Head\n${'first part'.padEnd(30, ' ')}and the secand`;
+    const p = at([now], {
+      exact: 'first part\nand the second',
+      ranges: [
+        { start: 0, end: 10 },
+        { start: 30, end: 44 },
+      ],
+    });
+    const head = now.indexOf('first part');
+    expect(p?.ranges).toEqual([
+      { start: head, end: head + 10 },
+      { start: head + 30, end: head + 44 },
+    ]);
   });
 
   it('a range is never placed over another one, and an empty quote finds nothing', () => {

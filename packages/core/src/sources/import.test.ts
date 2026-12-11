@@ -189,3 +189,19 @@ it('a file that is none of the three, or a BibTeX file that doesn’t parse, is 
   expect(readImport('TY  - JOUR\nER  - \n')).toMatchObject({ ok: false, error: { code: 'R003' } });
   expect(readImport('[{"type":"book","title":"A"}]')).toMatchObject({ ok: true, value: [{ csl: { title: 'A' } }] });
 });
+
+it('an RIS record missing its end, or with its tags indented, still reads as its own source', () => {
+  const r = readImport(
+    'TY  - JOUR\nTI  - First\nTY  - BOOK\nTI  - Second\nER  - \n  TY  - BOOK\n  TI  - Third\n  ER  - \n',
+  );
+  if (!r.ok) throw new Error(r.error.detail);
+  expect(r.value.map((x) => x.csl.title)).toEqual(['First', 'Second', 'Third']);
+});
+
+it('a zero month or day in an RIS date is one the file doesn’t give', () => {
+  const r = readImport('TY  - JOUR\nTI  - A\nPY  - 2020\nDA  - 2020/00/00/\nER  - \n');
+  if (!r.ok) throw new Error(r.error.detail);
+  expect(r.value[0]?.csl.issued).toEqual({ 'date-parts': [[2020]] });
+  const m = readImport('TY  - JOUR\nTI  - A\nPY  - 2020\nDA  - 2020/05/00/\nER  - \n');
+  expect(m.ok && m.value[0]?.csl.issued).toEqual({ 'date-parts': [[2020, 5]] });
+});

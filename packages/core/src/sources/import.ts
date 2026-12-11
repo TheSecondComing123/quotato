@@ -82,16 +82,27 @@ function fromFile(item: unknown) {
 // One record at a time, so each keeps its own dates. The plugin takes a chapter's date from PY, the year
 // alone, over Zotero's full DA. JSTOR puts the season or months of an issue only in its C1 note ("Full
 // publication date: Fall, 1992", "Jul. - Aug., 1997").
+// A record runs from its TY line to the next one, so one missing its ER can't swallow the next; a tag
+// indented by an exporter counts as written at the line's start. Each must read as exactly one source.
 function ris(text: string): unknown[] {
   return text
-    .split(/^ER {2}-.*$/m)
-    .filter((r) => /^TY {2}- /m.test(r))
-    .map((r) => {
-      const [item] = plugins.input.chain(`${r}\nER  - \n`, as('@ris/file'));
+    .replace(/^[ \t]+(?=[A-Z][A-Z0-9] {2}-)/gm, '')
+    .split(/^(?=TY {2}- )/m)
+    .filter((r) => r.startsWith('TY  - '))
+    .map((r, i) => {
+      const items = plugins.input.chain(`${r.replace(/^ER {2}-.*$/gm, '')}\nER  - \n`, as('@ris/file'));
+      if (items.length !== 1) throw new Error(`record ${i + 1} isn't one source`);
+      // "2020/00/00/": a zero month or day is one the file doesn't give, in the plugin's date or ours.
+      const known = <T>(p: T[]) => {
+        const zero = p.findIndex((x) => Number(x) === 0);
+        return zero < 0 ? p : p.slice(0, zero);
+      };
+      const parsed = items[0];
+      const dates = parsed?.issued?.['date-parts'];
+      const item = dates ? { ...parsed, issued: { ...parsed.issued, 'date-parts': dates.map(known) } } : parsed;
       const year = item?.issued?.['date-parts']?.[0];
-      const da = /^DA {2}- (\d{4})\/(\d{2})?\/?(\d{2})?/m.exec(r)?.slice(1).filter(Boolean).map(Number);
-      if (year?.length === 1 && da && da[0] === year[0] && da.length > 1)
-        return { ...item, issued: { 'date-parts': [da] } };
+      const da = known(/^DA {2}- (\d{4})\/(\d{2})?\/?(\d{2})?/m.exec(r)?.slice(1).filter(Boolean).map(Number) ?? []);
+      if (year?.length === 1 && da[0] === year[0] && da.length > 1) return { ...item, issued: { 'date-parts': [da] } };
       const note = /^C1 {2}- Full publication date: (.+)$/m.exec(r)?.[1];
       const issued = note && published(note, item?.issued);
       return issued ? { ...item, issued } : item;

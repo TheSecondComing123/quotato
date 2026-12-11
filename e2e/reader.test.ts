@@ -296,8 +296,11 @@ test('the first page confirm suggests the PDF’s own printed label', async ({ p
 
 // The layout's test hook, as this test drives it.
 type Sel = { type: string; start?: number; end?: number; exact?: string };
+type Ref = { pageText?: { extractor: number; sha256: string } };
 type Q = {
   session: { doc: unknown; write(f: (doc: unknown) => void): void };
+  readSource(doc: unknown, id: string): { blobs: Record<string, Ref> };
+  addBlobRef(doc: unknown, id: string, ref: Ref): void;
   readNote(doc: unknown, id: string): { evidence: { selectors: Sel[] } };
   moveNote(doc: unknown, id: string, selectors: Sel[]): void;
 };
@@ -330,9 +333,14 @@ test('a note stored by an older extractor is found again, drawn over its words a
       const missing = older(gone, (x) =>
         x.type === 'TextQuoteSelector' ? { ...x, exact: 'words that are nowhere in this paper at all' } : x,
       );
+      // The file's text as extractor 0 stored it, too.
+      const url = new URL(location.href).searchParams;
+      const source = url.get('source') as string;
+      const [sha, ref] = Object.entries(q.readSource(q.session.doc, source).blobs)[0] as [string, Ref];
       q.session.write((doc) => {
         q.moveNote(doc, id, shifted);
         q.moveNote(doc, gone, missing);
+        q.addBlobRef(doc, source, { ...ref, pageText: { extractor: 0, sha256: sha } });
       });
     },
     { id: note.id, gone: gone.id },
@@ -340,9 +348,19 @@ test('a note stored by an older extractor is found again, drawn over its words a
   await saved(page);
   await page.reload();
   await readerReady(page);
-  await expect(page.getByText('Can’t find one note’s passage in this file anymore. Its quote is kept.')).toBeVisible();
+  const status = page.getByRole('status').filter({ hasText: 'Can’t find this note’s passage in this file anymore.' });
+  await expect(status).toBeVisible();
+  await expect(status.getByRole('listitem')).toHaveText([gone.quote]);
   // Drawn over its words, and stored back where capture put it.
   expect(await coverage(frameOf(page), 1, QUOTE, note.id)).toMatchObject({ cover: 1 });
   await expect.poll(() => selectorsOf(page, note.id)).toEqual(original);
+  // The file's reference names this extractor's text again, which a backup carries for those selectors.
+  const extractor = () =>
+    page.evaluate(() => {
+      const q = (window as unknown as { quotato: Q }).quotato;
+      const source = new URL(location.href).searchParams.get('source') as string;
+      return Object.values(q.readSource(q.session.doc, source).blobs)[0]?.pageText?.extractor;
+    });
+  await expect.poll(extractor).toBe(1);
   expect((await notes(page)).find((n) => n.id === gone.id)?.quote).toBe(gone.quote);
 });

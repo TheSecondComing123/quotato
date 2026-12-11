@@ -290,12 +290,25 @@ const earliestFiled = (doc: Y.Doc, note: Y.Map<unknown>, except: ID): ID | undef
     .sort(([x, a], [y, b]) => (a.filedAt !== b.filedAt ? (a.filedAt < b.filedAt ? -1 : 1) : x < y ? -1 : 1))[0]?.[0];
 
 // A note re-anchored in the text read now (design, Re-anchor): its selectors move there; its quote, the
-// words the student took, stays.
+// words the student took, stays. A page number that followed the file's confirmed numbering follows the
+// note to its new page (as confirmPages matches it); one typed otherwise stays.
 export function moveNote(doc: Y.Doc, noteId: ID, selectors: Selector[]) {
   doc.transact(() => {
     const m = record(notes(doc), noteId);
     const ev = m.get('evidence') as Note['evidence'];
-    if (ev) setLeaves(m, { evidence: { ...ev, selectors }, updatedAt: now() });
+    if (!ev) return;
+    const from = ev.selectors.find((x) => x.type === 'PageSelector');
+    const to = selectors.find((x) => x.type === 'PageSelector');
+    const offset = ev.blob ? readSource(doc, m.get('sourceId') as ID)?.blobs[ev.blob]?.pageOffset : undefined;
+    const v = ev.locator?.label === 'page' ? ev.locator.value : '';
+    const follows =
+      from?.type === 'PageSelector' &&
+      to?.type === 'PageSelector' &&
+      offset !== undefined &&
+      /^-?\d+$/.test(v) &&
+      Number(v) === from.page + offset;
+    const locator = follows ? { label: 'page' as const, value: String(to.page + offset) } : ev.locator;
+    setLeaves(m, { evidence: { ...ev, selectors, ...(locator && { locator }) }, updatedAt: now() });
   }, USER);
 }
 
