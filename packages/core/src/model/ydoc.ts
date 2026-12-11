@@ -127,6 +127,28 @@ export function removeBlobRef(doc: Y.Doc, sourceId: ID, sha256: string) {
   }, USER);
 }
 
+// Confirms how a file's printed pages relate to its physical ones. A note whose page came from the old
+// numbering follows the new one; a page the student typed differently stays.
+export function confirmPages(doc: Y.Doc, sourceId: ID, sha256: string, offset: number) {
+  doc.transact(() => {
+    const m = record(sources(doc), sourceId);
+    const blobs = m.get('blobs') as Y.Map<unknown>;
+    const ref = blobs.get(sha256) as BlobRef;
+    for (const n of notes(doc).values()) {
+      const ev = n.get('evidence') as Note['evidence'];
+      const page = ev?.selectors.find((x) => x.type === 'PageSelector');
+      if (n.get('sourceId') !== sourceId || ev?.blob !== sha256 || page?.type !== 'PageSelector') continue;
+      if (ev.locator?.label !== 'page' || ev.locator.value !== String(page.page + (ref.pageOffset ?? 0))) continue;
+      setLeaves(n, {
+        evidence: { ...ev, locator: { label: 'page', value: String(page.page + offset) } },
+        updatedAt: now(),
+      });
+    }
+    setLeaf(blobs, sha256, { ...ref, pageOffset: offset });
+    setLeaf(m, 'updatedAt', now());
+  }, USER);
+}
+
 export interface NewNote {
   sourceId: ID;
   evidence?: Note['evidence'];

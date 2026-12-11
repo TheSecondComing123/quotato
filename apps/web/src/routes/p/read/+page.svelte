@@ -1,6 +1,6 @@
 <script lang="ts">
 import type { BlobRef, Note } from '@quotato/core/model/types';
-import { addBlobRef, createNote, listNotes, readQuestion, readSource } from '@quotato/core/model/ydoc';
+import { addBlobRef, confirmPages, createNote, listNotes, readQuestion, readSource } from '@quotato/core/model/ydoc';
 import { EXTRACTOR } from '@quotato/core/reader/canonical';
 import { checkSelection, type FromReader, type Highlight, type Tone } from '@quotato/core/reader/protocol';
 import PageBar from '#lib/PageBar.svelte';
@@ -25,6 +25,7 @@ let off: keyof typeof strings.captureOff | undefined = $state();
 let problem = $state('');
 let pending: Selection | undefined = $state();
 let printed = $state('');
+let changing = $state(false); // correcting a page numbering already confirmed
 let received = false; // one page-text result per open, claimed before any await
 
 const ref = $derived(
@@ -97,10 +98,9 @@ function save() {
   if (!s || !current || !pages || off) return;
   const value = printed.trim() || String(s.page);
   session.write((doc) => {
-    // The printed page is confirmed once per file; later notes add the stored offset.
-    if (current.pageOffset === undefined && /^-?\d+$/.test(value)) {
-      addBlobRef(doc, sourceId, { ...current, pageOffset: Number(value) - s.page });
-    }
+    // The printed page is confirmed once per file, and again on a correction; later notes add the stored offset.
+    const offset = /^-?\d+$/.test(value) ? Number(value) - s.page : undefined;
+    if (offset !== undefined && offset !== current.pageOffset) confirmPages(doc, sourceId, sha, offset);
     createNote(doc, {
       sourceId,
       evidence: {
@@ -116,6 +116,7 @@ function save() {
     });
   });
   pending = undefined;
+  changing = false;
 }
 
 // Taking the project over from another tab: start over, so the text check runs as the writer.
@@ -170,11 +171,11 @@ $effect(() => {
   <section class="capture" aria-label={strings.selected}>
     {#if pending}
       <blockquote>{pending.exact}</blockquote>
-      {#if ref?.pageOffset === undefined}
+      {#if ref?.pageOffset === undefined || changing}
         <label>{strings.printedPage} <input size="6" bind:value={printed} /></label>
         <small>{strings.printedPageHelp}</small>
       {:else}
-        <p>{strings.page} {printed}</p>
+        <p>{strings.page} {printed} <button onclick={() => (changing = true)}>{strings.changePage}</button></p>
       {/if}
       <button onclick={save} disabled={session.mode !== 'writer' || !pages || !!off}>{strings.saveNote}</button>
     {/if}

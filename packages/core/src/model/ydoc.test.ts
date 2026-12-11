@@ -5,6 +5,7 @@ import { uuidv7 } from './id';
 import { noteSchema, projectSchema, questionSchema, sourceSchema } from './schema';
 import {
   addBlobRef,
+  confirmPages,
   createNote,
   createProject,
   createQuestion,
@@ -247,4 +248,29 @@ describe('merge', () => {
     expect(readSource(doc, id)?.csl).toMatchObject({ title: 'My title', publisher: 'Random House' });
     expect(readSource(doc, id)?.provenance).toMatchObject({ title: 'typed', publisher: 'crossref' });
   });
+});
+
+it('confirming the page numbering moves the pages that came from it, and only those', () => {
+  const doc = new Y.Doc();
+  const sourceId = createSource(doc, { csl: { type: 'book', title: 'B' }, provenance: {} });
+  const sha = 'a'.repeat(64);
+  addBlobRef(doc, sourceId, { sha256: sha, mime: 'application/pdf', bytes: 10, name: 'b.pdf' });
+  const note = (page: number, value: string) =>
+    createNote(doc, {
+      sourceId,
+      evidence: {
+        quote: 'q',
+        selectors: [{ type: 'PageSelector', page, extractor: 1 }],
+        locator: { label: 'page', value },
+        blob: sha,
+      },
+    });
+  const physical = note(14, '14');
+  const typed = note(15, 'xii');
+  const page = (id: string) => readNote(doc, id)?.evidence?.locator?.value;
+  confirmPages(doc, sourceId, sha, -2);
+  expect([page(physical), page(typed)]).toEqual(['12', 'xii']);
+  expect(readSource(doc, sourceId)?.blobs[sha]?.pageOffset).toBe(-2);
+  confirmPages(doc, sourceId, sha, 10);
+  expect([page(physical), page(typed)]).toEqual(['24', 'xii']);
 });

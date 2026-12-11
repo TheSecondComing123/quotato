@@ -3,6 +3,7 @@ import {
   coverage,
   frameOf,
   matchesQuote,
+  notes,
   openInReader,
   readerFrame,
   readerReady,
@@ -10,7 +11,7 @@ import {
   saveSelection,
   selectQuote,
 } from './anchor';
-import { attach, panel, rows } from './sources';
+import { attach, openSource, panel, rows } from './sources';
 
 const JOULE = 'packages/fixtures/pdfs/arxiv-2410.24217-joule-expansion-quantum-gas.pdf';
 const QUOTE =
@@ -203,4 +204,34 @@ test('a file removed and attached again gets its page text back for the backup',
   await p.getByRole('link', { name: 'Read', exact: true }).click();
   await readerReady(page);
   await expect.poll(async () => (await refs())[0]).toHaveProperty('pageText');
+});
+
+test('changing the page numbering fixes the citation of a note captured before', async ({
+  page,
+  context,
+  browserName,
+}) => {
+  // Firefox and WebKit write to the clipboard on a click without a permission (and refuse these names).
+  if (browserName === 'chromium') await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await openInReader(page, JOULE);
+  const frame = frameOf(page);
+  expect(await selectQuote(frame, 1, QUOTE)).toBe(true);
+  const first = await saveSelection(page); // the physical page, as prefilled
+  expect(first.locator).toBe('1');
+
+  expect(await selectQuote(frame, 2, PAGE_2)).toBe(true);
+  const panel = page.getByRole('region', { name: 'Selected text' });
+  await panel.getByRole('button', { name: 'Change' }).click();
+  await page.getByLabel('Printed page number').fill('12');
+  const second = await saveSelection(page);
+  expect(second.locator).toBe('12');
+  await expect.poll(async () => (await notes(page)).find((n) => n.id === first.id)?.locator).toBe('11');
+
+  await page.getByRole('link', { name: /^Sources/ }).click();
+  type W = { quotato: { lastCopy?: { text: string } } };
+  const note = (await openSource(page, 'A source')).locator(`li[data-note="${first.id}"]`);
+  await expect(note).toContainText('Page 11');
+  await note.getByRole('button').first().click();
+  await page.waitForFunction(() => (window as unknown as W).quotato.lastCopy);
+  expect(await page.evaluate(() => (window as unknown as W).quotato.lastCopy?.text)).toMatch(/\b11\)/);
 });
