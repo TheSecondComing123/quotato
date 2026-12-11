@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, type Page, test } from '@playwright/test';
 import {
   coverage,
   frameOf,
@@ -292,4 +292,57 @@ test('the first page confirm suggests the PDF’s own printed label', async ({ p
   await page.getByLabel('Printed page number').fill('60');
   expect((await saveSelection(page)).locator).toBe('60');
   await expect.poll(async () => (await notes(page)).find((n) => n.id === first.id)?.locator).toBe('59');
+});
+
+// The layout's test hook, as this test drives it.
+type Sel = { type: string; start?: number; end?: number; exact?: string };
+type Q = {
+  session: { doc: unknown; write(f: (doc: unknown) => void): void };
+  readNote(doc: unknown, id: string): { evidence: { selectors: Sel[] } };
+  moveNote(doc: unknown, id: string, selectors: Sel[]): void;
+};
+const selectorsOf = (page: Page, id: string) =>
+  page.evaluate((id) => {
+    const q = (window as unknown as { quotato: Q }).quotato;
+    return q.readNote(q.session.doc, id).evidence.selectors;
+  }, id);
+
+test('a note stored by an older extractor is found again, drawn over its words and kept there; one that can’t be found keeps its quote', async ({
+  page,
+}) => {
+  await openInReader(page, JOULE);
+  expect(await selectQuote(frameOf(page), 1, QUOTE)).toBe(true);
+  const note = await saveSelection(page);
+  expect(await selectQuote(frameOf(page), 2, PAGE_2)).toBe(true);
+  const gone = await saveSelection(page);
+  const original = await selectorsOf(page, note.id);
+  // As extractor 0 would have stored them: the first five characters off, the second words this file lacks.
+  await page.evaluate(
+    ({ id, gone }) => {
+      const q = (window as unknown as { quotato: Q }).quotato;
+      const older = (n: string, f: (x: Sel) => Sel) =>
+        q
+          .readNote(q.session.doc, n)
+          .evidence.selectors.map((x) => (x.type === 'PageSelector' ? { ...x, extractor: 0 } : f(x)));
+      const shifted = older(id, (x) =>
+        x.type === 'TextPositionSelector' ? { ...x, start: (x.start ?? 0) + 5, end: (x.end ?? 0) + 5 } : x,
+      );
+      const missing = older(gone, (x) =>
+        x.type === 'TextQuoteSelector' ? { ...x, exact: 'words that are nowhere in this paper at all' } : x,
+      );
+      q.session.write((doc) => {
+        q.moveNote(doc, id, shifted);
+        q.moveNote(doc, gone, missing);
+      });
+    },
+    { id: note.id, gone: gone.id },
+  );
+  await saved(page);
+  await page.reload();
+  await readerReady(page);
+  await expect(page.getByText('Can’t find one note’s passage in this file anymore. Its quote is kept.')).toBeVisible();
+  // Drawn over its words, and stored back where capture put it.
+  expect(await coverage(frameOf(page), 1, QUOTE, note.id)).toMatchObject({ cover: 1 });
+  await expect.poll(() => selectorsOf(page, note.id)).toEqual(original);
+  expect((await notes(page)).find((n) => n.id === gone.id)?.quote).toBe(gone.quote);
 });

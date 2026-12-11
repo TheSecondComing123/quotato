@@ -226,6 +226,8 @@ export const strings = {
   read: 'Read',
   openingFile: 'Opening the file…',
   fileMissing: "This file isn't stored in this browser.",
+  notesLost: (n: number) =>
+    `Can’t find ${n === 1 ? 'one note’s passage' : `${n} notes’ passages`} in this file anymore. ${n === 1 ? 'Its quote is' : 'Their quotes are'} kept.`,
   captureOff: {
     fonts: "Some of this file's fonts couldn't load, so new notes are off for it.",
     changed: 'This file reads differently than when it was first opened here, so new notes are off for it.',

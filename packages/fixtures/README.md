@@ -93,6 +93,13 @@ Import fixtures (plan I0.5), frozen before V3 builds import:
 
 Still to come: the NoodleTools, EBSCO, ProQuest and Gale exports (school login, owner task).
 
+## anchoring/
+
+The v1 anchoring gate (plan V4, design Re-anchor), in `packages/core/src/reader/anchor.test.ts`.
+
+- `pagetext-e1.json`: the stored page text of the six H2 PDFs under extractor v1, as the reader stores it: pinned PDF.js 6.5.438 in Node (legacy build, with its CMaps and standard fonts) and `canonicalPage` from `packages/core/src/reader/canonical.ts`.
+- `notes-v1.json`: 200 notes on that text, stored as capture stores them. 120 are the passages below, found with the H2 harness's matching rule (`e2e/anchor.ts`), each exactly once on its page. 80 are a four-to-six-word phrase whose same words occur again within two pages, stored at an occurrence that isn't the first. Method in the file's `about`.
+
 ## passages.json
 
 120 anchoring passages, 20 per fixture PDF, picked with poppler's `pdftotext` (not Quotato's pipeline). 39 cross a hyphenated line break. Method and rules are in the file's `about`.

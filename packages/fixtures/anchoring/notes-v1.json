@@ -1,0 +1,3005 @@
+{
+ "about": "Notes for the v1 anchoring gate (plan V4, design Re-anchor), as capture stores them on pagetext-e1.json: one range, 32 characters of context. passage: the 120 H2 passages (passages.json), found with the H2 harness matching rule. repeated: a four-to-six-word phrase whose same words occur again within two pages, stored at an occurrence that is not the first, so a search that takes the first hit lands on the wrong one. Frozen positions are where each note is; the gate maps them through a known text change to get the expected positions there.",
+ "notes": [
+  {
+   "id": "a001",
+   "kind": "passage",
+   "pdf": "arxiv-2410.24217-joule-expansion-quantum-gas.pdf",
+   "page": 1,
+   "ranges": [
+    {
+     "start": 973,
+     "end": 1167
+    }
+   ],
+   "exact": "In these ex-\nperiments, a gas is initially confined to a part of a thermally\ninsulated vessel and then allowed to freely expand and fill the\nentire volume without doing work on its surroundings.",
+   "prefix": "irst law of thermodynamics [3]. ",
+   "suffix": " While\nthe original experiments "
+  },
+  {
+   "id": "a002",
+   "kind": "passage",
+   "pdf": "arxiv-2410.24217-joule-expansion-quantum-gas.pdf",
+   "page": 1,
+   "ranges": [
+    {
+     "start": 4070,
+     "end": 4177
+    }
+   ],
+   "exact": "Joule expansion of a Bose gas. (a) Our setup consists of two\ncylindrical optical box traps, shown in green.",
+   "prefix": " threshold\ncondensation\nFIG. 1. ",
+   "suffix": " We prepare a quantum-\ndegenerat"
+  },
+  {
+   "id": "a003",
+   "kind": "passage",
+   "pdf": "arxiv-2410.24217-joule-expansion-quantum-gas.pdf",
+   "page": 1,
+   "ranges": [
+    {
+     "start": 3057,
+     "end": 3199
+    }
+   ],
+   "exact": "We then rapidly switch off the inner trap,\nallowing the gas to fill the outer one, and measure the temper-\nature after the gas has thermalized",
+   "prefix": " the resonance\nat 402.7 G [20]. ",
+   "suffix": " [21].\nWe start with the ideal-g"
+  },
+  {
+   "id": "a004",
+   "kind": "passage",
+   "pdf": "arxiv-2410.24217-joule-expansion-quantum-gas.pdf",
+   "page": 1,
+   "ranges": [
+    {
+     "start": 2538,
+     "end": 2610
+    }
+   ],
+   "exact": "Our setup allows studies of Joule expansion for any\ninteraction strength",
+   "prefix": " → 0 and a → ∞ (see\nalso [13]). ",
+   "suffix": ", and by tuning a via a magnetic"
+  },
+  {
+   "id": "a005",
+   "kind": "passage",
+   "pdf": "arxiv-2410.24217-joule-expansion-quantum-gas.pdf",
+   "page": 1,
+   "ranges": [
+    {
+     "start": 4321,
+     "end": 4416
+    }
+   ],
+   "exact": "The bottom row shows\nabsorption images of the clouds before, during, and after the expan-\nsion.",
+   "prefix": " expand and fill the outer one. ",
+   "suffix": " The scale bar (blue) correspond"
+  },
+  {
+   "id": "a006",
+   "kind": "passage",
+   "pdf": "arxiv-2410.24217-joule-expansion-quantum-gas.pdf",
+   "page": 1,
+   "ranges": [
+    {
+     "start": 4924,
+     "end": 5075
+    }
+   ],
+   "exact": "The dotted lines are isoenergetic\ncontours, and the green arrows show the Joule expansion for various\ninitial temperatures in the smaller volume (red).",
+   "prefix": "ical-gas limit Ek = (3/2) kBT . ",
+   "suffix": ""
+  },
+  {
+   "id": "a007",
+   "kind": "passage",
+   "pdf": "arxiv-2410.24217-joule-expansion-quantum-gas.pdf",
+   "page": 1,
+   "ranges": [
+    {
+     "start": 4673,
+     "end": 4810
+    }
+   ],
+   "exact": "The red and blue\nsolid curves are isochors for the same atom number N but differ-\nent volumes V , so different condensation temperatures.",
+   "prefix": "imensionless temperature T /T0. ",
+   "suffix": " Below the\ncondensation temperat"
+  },
+  {
+   "id": "a008",
+   "kind": "passage",
+   "pdf": "arxiv-2410.24217-joule-expansion-quantum-gas.pdf",
+   "page": 1,
+   "ranges": [
+    {
+     "start": 4178,
+     "end": 4320
+    }
+   ],
+   "exact": "We prepare a quantum-\ndegenerate gas in the inner box, and, by switching off this trap, allow\nthe gas to freely expand and fill the outer one.",
+   "prefix": "ical box traps, shown in green. ",
+   "suffix": " The bottom row shows\nabsorption"
+  },
+  {
+   "id": "a009",
+   "kind": "passage",
+   "pdf": "arxiv-2410.24217-joule-expansion-quantum-gas.pdf",
+   "page": 1,
+   "ranges": [
+    {
+     "start": 1168,
+     "end": 1261
+    }
+   ],
+   "exact": "While\nthe original experiments were celebrated for measuring no\nchange in the gas temperature",
+   "prefix": "doing work on its surroundings. ",
+   "suffix": ", it was later understood that\nt"
+  },
+  {
+   "id": "a010",
+   "kind": "passage",
+   "pdf": "arxiv-2410.24217-joule-expansion-quantum-gas.pdf",
+   "page": 1,
+   "ranges": [
+    {
+     "start": 3693,
+     "end": 3807
+    }
+   ],
+   "exact": "and the\ngreen arrows show the cooling effect of Joule expansion from\nthe smaller (red) to the larger (blue) volume",
+   "prefix": "ines are isoenergetic contours, ",
+   "suffix": ", which vanishes\nin the high-T l"
+  },
+  {
+   "id": "a011",
+   "kind": "passage",
+   "pdf": "arxiv-2410.24217-joule-expansion-quantum-gas.pdf",
+   "page": 1,
+   "ranges": [
+    {
+     "start": 2365,
+     "end": 2449
+    }
+   ],
+   "exact": "by mapping the JT isoenthalpic rarefac-\ntion onto removal of particles from the trap",
+   "prefix": " single op-\ntical box [11, 12], ",
+   "suffix": ", but this map-\nping is valid on"
+  },
+  {
+   "id": "a012",
+   "kind": "passage",
+   "pdf": "arxiv-2410.24217-joule-expansion-quantum-gas.pdf",
+   "page": 1,
+   "ranges": [
+    {
+     "start": 1882,
+     "end": 1942
+    }
+   ],
+   "exact": "in which the interac-\ntion energy can exceed the kinetic one",
+   "prefix": "tum-degenerate atomic Bose gas, ",
+   "suffix": ", and for which a purely\nquantum"
+  },
+  {
+   "id": "a013",
+   "kind": "passage",
+   "pdf": "arxiv-2410.24217-joule-expansion-quantum-gas.pdf",
+   "page": 1,
+   "ranges": [
+    {
+     "start": 812,
+     "end": 915
+    }
+   ],
+   "exact": "is a classic experiment in thermodynamics that was\ncrucial for proving the equivalence of work and heat",
+   "prefix": "pendently by Joule in\n1845 [2], ",
+   "suffix": ", and es-\ntablishing the first l"
+  },
+  {
+   "id": "a014",
+   "kind": "passage",
+   "pdf": "arxiv-2410.24217-joule-expansion-quantum-gas.pdf",
+   "page": 1,
+   "ranges": [
+    {
+     "start": 1263,
+     "end": 1359
+    }
+   ],
+   "exact": "it was later understood that\nthis expansion is isothermal only for ideal (non-interacting)\ngases",
+   "prefix": "\nchange in the gas temperature, ",
+   "suffix": ", and should lead to cooling or "
+  },
+  {
+   "id": "a015",
+   "kind": "passage",
+   "pdf": "arxiv-2410.24217-joule-expansion-quantum-gas.pdf",
+   "page": 2,
+   "ranges": [
+    {
+     "start": 2484,
+     "end": 2613
+    }
+   ],
+   "exact": "Here T is the initial temperature, Tc the con-\ndensation temperature for the initial gas density, and Tf the final tem-\nperature.",
+   "prefix": "ose gas\ndue to Joule expansion. ",
+   "suffix": " The fractional temperature chan"
+  },
+  {
+   "id": "a016",
+   "kind": "passage",
+   "pdf": "arxiv-2410.24217-joule-expansion-quantum-gas.pdf",
+   "page": 2,
+   "ranges": [
+    {
+     "start": 4147,
+     "end": 4404
+    }
+   ],
+   "exact": "In conclusion, we have revisited the classic Joule-expansion\nexperiments with a quantum Bose gas, and quantitatively re-\nvealed the richer physics that arises through an interplay of\nquantum statistics, inter-particle interactions, and quantum\ncorrelations.",
+   "prefix": "\nto the expansion depends on a.\n",
+   "suffix": " With current technology [9, 23]"
+  },
+  {
+   "id": "a017",
+   "kind": "passage",
+   "pdf": "arxiv-2410.24217-joule-expansion-quantum-gas.pdf",
+   "page": 2,
+   "ranges": [
+    {
+     "start": 2149,
+     "end": 2207
+    }
+   ],
+   "exact": "We now turn to experiments with an interacting quantum\ngas",
+   "prefix": "t would\nextend to T /Tc ≈ 0.78.\n",
+   "suffix": ", where the total energy per par"
+  },
+  {
+   "id": "a018",
+   "kind": "passage",
+   "pdf": "arxiv-2410.24217-joule-expansion-quantum-gas.pdf",
+   "page": 3,
+   "ranges": [
+    {
+     "start": 179,
+     "end": 360
+    }
+   ],
+   "exact": "Joule expansion of an interacting Bose gas. (a) The quantum-statistical cooling effect, indicated by the dashed line, is countered\nby a heating effect due to repulsive interactions.",
+   "prefix": "T\nT (nK)\nTf /T\nEk /Eint\nFIG. 3. ",
+   "suffix": " Our measurements for two values"
+  },
+  {
+   "id": "a019",
+   "kind": "passage",
+   "pdf": "arxiv-2410.24217-joule-expansion-quantum-gas.pdf",
+   "page": 5,
+   "ranges": [
+    {
+     "start": 2563,
+     "end": 2732
+    }
+   ],
+   "exact": "We measure the initial temperature T right before the inner\nbox is turned off, while the final temperature Tf is defined only\nafter the gas thermalizes in the outer box.",
+   "prefix": "integrated along one direction.\n",
+   "suffix": " In our ideal-gas ex-\nperiments,"
+  },
+  {
+   "id": "a020",
+   "kind": "passage",
+   "pdf": "arxiv-2410.24217-joule-expansion-quantum-gas.pdf",
+   "page": 5,
+   "ranges": [
+    {
+     "start": 3135,
+     "end": 3194
+    }
+   ],
+   "exact": "we measure Tf over much longer hold times in the outer trap",
+   "prefix": "a), to account for this effect,\n",
+   "suffix": ";\nnote that we ramp a to 300 a0 "
+  },
+  {
+   "id": "a021",
+   "kind": "passage",
+   "pdf": "arxiv-2412.20407-egyptian-kings-eclipse.pdf",
+   "page": 1,
+   "ranges": [
+    {
+     "start": 1410,
+     "end": 1581
+    }
+   ],
+   "exact": "The use of the crested ibis, in a locution translated as ‘dwellers of the horizon’\nis attested in a Pepi II letter to his vizier Herkhuf, then three centuries after Khufu.",
+   "prefix": "Khufu as the ‘Spirit of Khufu’. ",
+   "suffix": "\nFor supplementary material and "
+  },
+  {
+   "id": "a022",
+   "kind": "passage",
+   "pdf": "arxiv-2412.20407-egyptian-kings-eclipse.pdf",
+   "page": 3,
+   "ranges": [
+    {
+     "start": 710,
+     "end": 778
+    }
+   ],
+   "exact": "Therefore, let us compare the two Tables, in the case of king Khufu.",
+   "prefix": "le 4 by Gautschy and coworkers.\n",
+   "suffix": " Table 1 from Magli, arXiv, 2024"
+  },
+  {
+   "id": "a023",
+   "kind": "passage",
+   "pdf": "arxiv-2412.20407-egyptian-kings-eclipse.pdf",
+   "page": 5,
+   "ranges": [
+    {
+     "start": 1138,
+     "end": 1228
+    }
+   ],
+   "exact": "He likely married into the extended royal family of the fourth dynasty\nto gain the throne.",
+   "prefix": "\ninstead of two different ones. ",
+   "suffix": " His hellenized name by Manetho "
+  },
+  {
+   "id": "a024",
+   "kind": "passage",
+   "pdf": "arxiv-2412.20407-egyptian-kings-eclipse.pdf",
+   "page": 7,
+   "ranges": [
+    {
+     "start": 524,
+     "end": 595
+    }
+   ],
+   "exact": "In the web pages of each\nmember of the dynasty, we can find references.",
+   "prefix": "ntioned in https://pharaoh.se . ",
+   "suffix": "\nOnce more: Onus probandi incumb"
+  },
+  {
+   "id": "a025",
+   "kind": "passage",
+   "pdf": "arxiv-2412.20407-egyptian-kings-eclipse.pdf",
+   "page": 9,
+   "ranges": [
+    {
+     "start": 850,
+     "end": 936
+    }
+   ],
+   "exact": "According to Table 1 from Belmonte, the reign of Khufu lasted\nfrom 2577 BC to 2554 BC.",
+   "prefix": "ronology from Baines and Malek. ",
+   "suffix": " The first year was 2577 BC.\nWe "
+  },
+  {
+   "id": "a026",
+   "kind": "passage",
+   "pdf": "arxiv-2412.20407-egyptian-kings-eclipse.pdf",
+   "page": 11,
+   "ranges": [
+    {
+     "start": 32,
+     "end": 166
+    }
+   ],
+   "exact": "In Spence, 2000, Table 1 reports the following dates (“The dates in column 2 are from von Beckerath's\nchronology (lower estimates)8”).",
+   "prefix": "11\nTable 3 from Tupikova, 2022.\n",
+   "suffix": " Ref.8 is Beckerath, Chronologie"
+  },
+  {
+   "id": "a027",
+   "kind": "passage",
+   "pdf": "arxiv-2412.20407-egyptian-kings-eclipse.pdf",
+   "page": 13,
+   "ranges": [
+    {
+     "start": 1409,
+     "end": 1463
+    }
+   ],
+   "exact": "The sun god could now be worshipped under an open sky.",
+   "prefix": "e with a large alabaster altar. ",
+   "suffix": " North\nof this altar was a large"
+  },
+  {
+   "id": "a028",
+   "kind": "passage",
+   "pdf": "arxiv-2412.20407-egyptian-kings-eclipse.pdf",
+   "page": 15,
+   "ranges": [
+    {
+     "start": 1150,
+     "end": 1250
+    }
+   ],
+   "exact": "Although total eclipses are rare, near\ntotal eclipses are more common but can be almost as dramatic.",
+   "prefix": "1 May 957 BC to 22 May 948 BC). ",
+   "suffix": " The precise degree of darkness\n"
+  },
+  {
+   "id": "a029",
+   "kind": "passage",
+   "pdf": "arxiv-2412.20407-egyptian-kings-eclipse.pdf",
+   "page": 17,
+   "ranges": [
+    {
+     "start": 2850,
+     "end": 2958
+    }
+   ],
+   "exact": "I see no reason why every ancient Sun symbol\n(or even round symbol) should have to refer to a solar eclipse.",
+   "prefix": "above mentioned 'eclipse game'. ",
+   "suffix": " There may certainly be hidden e"
+  },
+  {
+   "id": "a030",
+   "kind": "passage",
+   "pdf": "arxiv-2412.20407-egyptian-kings-eclipse.pdf",
+   "page": 19,
+   "ranges": [
+    {
+     "start": 1714,
+     "end": 1822
+    }
+   ],
+   "exact": "One of the easiest elements to overcome in Jequier's theory is Shepseskaf’s\nmove away from the Giza Plateau.",
+   "prefix": "number\nof different directions. ",
+   "suffix": " His father, Menkaure was requir"
+  },
+  {
+   "id": "a031",
+   "kind": "passage",
+   "pdf": "arxiv-2412.20407-egyptian-kings-eclipse.pdf",
+   "page": 21,
+   "ranges": [
+    {
+     "start": 1919,
+     "end": 1993
+    }
+   ],
+   "exact": "The patron deity of Upper Egypt, Nekhbet, was depicted\nas a white vulture.",
+   "prefix": "et, was represented as a cobra. ",
+   "suffix": " Their separate cultural stature"
+  },
+  {
+   "id": "a032",
+   "kind": "passage",
+   "pdf": "arxiv-2412.20407-egyptian-kings-eclipse.pdf",
+   "page": 23,
+   "ranges": [
+    {
+     "start": 1619,
+     "end": 1760
+    }
+   ],
+   "exact": "Note\n11: “The last hieroglyph shown here is an approximation of the correct one which shows a squat\nobelisk on a flat base called a ben-ben.”",
+   "prefix": "pedia.org/wiki/Menkauhor_Kaiu . ",
+   "suffix": " Then, from right to left, the t"
+  },
+  {
+   "id": "a033",
+   "kind": "passage",
+   "pdf": "arxiv-2412.20407-egyptian-kings-eclipse.pdf",
+   "page": 25,
+   "ranges": [
+    {
+     "start": 1599,
+     "end": 1686
+    }
+   ],
+   "exact": "And we know very well how the name of the\ncomplex was written during the Khufu’s reign.",
+   "prefix": "e have the Wadi el-Jarf papyri. ",
+   "suffix": " It was written with the crested"
+  },
+  {
+   "id": "a034",
+   "kind": "passage",
+   "pdf": "arxiv-2412.20407-egyptian-kings-eclipse.pdf",
+   "page": 27,
+   "ranges": [
+    {
+     "start": 1483,
+     "end": 1657
+    }
+   ],
+   "exact": "In Dreyer there is a tag with an elephant (tag, not seal) with protruding tusks, standing on 3 mountain\npeaks to the right, next to it is a tree with a bushy, branched crown.",
+   "prefix": "and 22, a Magli self-citation).\n",
+   "suffix": " Three mountains, not two. We\nca"
+  },
+  {
+   "id": "a035",
+   "kind": "passage",
+   "pdf": "arxiv-2412.20407-egyptian-kings-eclipse.pdf",
+   "page": 29,
+   "ranges": [
+    {
+     "start": 1445,
+     "end": 1566
+    }
+   ],
+   "exact": "The name of the Khufu’s Pyramid is clearly shown in the Wadi al-Jarf papyrus, known as the\nDiary of Merer (Tallet, 2017).",
+   "prefix": " with the double mountain\nsing. ",
+   "suffix": "\nAssmann and Lehner\nMagli, 2024:"
+  },
+  {
+   "id": "a036",
+   "kind": "passage",
+   "pdf": "arxiv-2412.20407-egyptian-kings-eclipse.pdf",
+   "page": 31,
+   "ranges": [
+    {
+     "start": 1187,
+     "end": 1242
+    }
+   ],
+   "exact": "We find the bread\nbun in the name of a man, Akhethetep.",
+   "prefix": "and the feminine determinative. ",
+   "suffix": "\nKuentz used the sign N18 of the"
+  },
+  {
+   "id": "a037",
+   "kind": "passage",
+   "pdf": "arxiv-2412.20407-egyptian-kings-eclipse.pdf",
+   "page": 33,
+   "ranges": [
+    {
+     "start": 727,
+     "end": 853
+    }
+   ],
+   "exact": "According to the Letter of Pepi II, we can find that the crested ibis for ‘horizon’ was used even\nthree centuries after Kufhu.",
+   "prefix": "nt pyramids” (Creighton,\n2014). ",
+   "suffix": "\nAppendix - The Akhet environmen"
+  },
+  {
+   "id": "a038",
+   "kind": "passage",
+   "pdf": "arxiv-2412.20407-egyptian-kings-eclipse.pdf",
+   "page": 35,
+   "ranges": [
+    {
+     "start": 2389,
+     "end": 2473
+    }
+   ],
+   "exact": "The name of the pyramid was Khafre-Wer which means \"Khafre is\nGreat\" (Hawass, 2024).",
+   "prefix": "second-largest pyramid at Giza. ",
+   "suffix": "\nFor what is regarding the “dram"
+  },
+  {
+   "id": "a039",
+   "kind": "passage",
+   "pdf": "arxiv-2412.20407-egyptian-kings-eclipse.pdf",
+   "page": 37,
+   "ranges": [
+    {
+     "start": 1368,
+     "end": 1437
+    }
+   ],
+   "exact": "The Secret Chamber of Osiris: Lost Knowledge of the Sixteen Pyramids.",
+   "prefix": "074-0\n21. Creighton, S. (2014). ",
+   "suffix": "\nSimon and Schuster.\n22. Dee, M."
+  },
+  {
+   "id": "a040",
+   "kind": "passage",
+   "pdf": "arxiv-2412.20407-egyptian-kings-eclipse.pdf",
+   "page": 39,
+   "ranges": [
+    {
+     "start": 1490,
+     "end": 1583
+    }
+   ],
+   "exact": "Kingship, power, and legitimacy in ancient Egypt: from the Old\nKingdom to the Middle Kingdom.",
+   "prefix": "-\n72\n68. Sabbahy, L. K. (2020). ",
+   "suffix": " Cambridge University Press.\n69."
+  },
+  {
+   "id": "a041",
+   "kind": "passage",
+   "pdf": "arxiv-2501.15884-galileo-satellite-navigation.pdf",
+   "page": 1,
+   "ranges": [
+    {
+     "start": 1759,
+     "end": 1866
+    }
+   ],
+   "exact": "He immediately realized that their positions\nprovided an absolute clock that could be consulted from Earth.",
+   "prefix": "net with periods of a few days. ",
+   "suffix": " The uses of this clock\nwere a m"
+  },
+  {
+   "id": "a042",
+   "kind": "passage",
+   "pdf": "arxiv-2501.15884-galileo-satellite-navigation.pdf",
+   "page": 1,
+   "ranges": [
+    {
+     "start": 1545,
+     "end": 1758
+    }
+   ],
+   "exact": "In 1610, the fortysix-year-old Galileo Galilei (1564-1642), then a professor in Padua,\ndiscovered the four large satellites of Jupiter (Figure 1) and observed that they orbit\nthe planet with periods of a few days.",
+   "prefix": "rloo, Canada, in February 2025.\n",
+   "suffix": " He immediately realized that th"
+  },
+  {
+   "id": "a043",
+   "kind": "passage",
+   "pdf": "arxiv-2501.15884-galileo-satellite-navigation.pdf",
+   "page": 1,
+   "ranges": [
+    {
+     "start": 2233,
+     "end": 2435
+    }
+   ],
+   "exact": "Longitude, combined with latitude which could be easily calculated by measuring with a\nsextant the altitude of the Polaris star or similar references in the southern hemisphere,\nwould allow geolocation.",
+   "prefix": "d provide the ship’s longitude.\n",
+   "suffix": " These were the years of great n"
+  },
+  {
+   "id": "a044",
+   "kind": "passage",
+   "pdf": "arxiv-2501.15884-galileo-satellite-navigation.pdf",
+   "page": 1,
+   "ranges": [
+    {
+     "start": 225,
+     "end": 363
+    }
+   ],
+   "exact": "Since ancient times,\nnavigators had known how to determine latitude by using the North Star, but\nthe “problem of longitude” was different.",
+   "prefix": "how to pinpoint their location. ",
+   "suffix": " More than a century later, Gali"
+  },
+  {
+   "id": "a045",
+   "kind": "passage",
+   "pdf": "arxiv-2501.15884-galileo-satellite-navigation.pdf",
+   "page": 1,
+   "ranges": [
+    {
+     "start": 2595,
+     "end": 2700
+    }
+   ],
+   "exact": "Spain promised tens of millions of dollars at the current exchange rate to\nanyone who solved the problem.",
+   "prefix": " like this was worth\na fortune. ",
+   "suffix": " At the end of 1610, Galileo mov"
+  },
+  {
+   "id": "a046",
+   "kind": "passage",
+   "pdf": "arxiv-2501.15884-galileo-satellite-navigation.pdf",
+   "page": 1,
+   "ranges": [
+    {
+     "start": 1867,
+     "end": 1975
+    }
+   ],
+   "exact": "The uses of this clock\nwere a magnificent obsession that haunted him for over thirty years, until his death.",
+   "prefix": " could be consulted from Earth. ",
+   "suffix": "\nA navigator at sea could compar"
+  },
+  {
+   "id": "a047",
+   "kind": "passage",
+   "pdf": "arxiv-2501.15884-galileo-satellite-navigation.pdf",
+   "page": 1,
+   "ranges": [
+    {
+     "start": 2436,
+     "end": 2594
+    }
+   ],
+   "exact": "These were the years of great naval explorations: the major\nworld powers vied for the conquest of new colonies, and a discovery like this was worth\na fortune.",
+   "prefix": "phere,\nwould allow geolocation. ",
+   "suffix": " Spain promised tens of millions"
+  },
+  {
+   "id": "a048",
+   "kind": "passage",
+   "pdf": "arxiv-2501.15884-galileo-satellite-navigation.pdf",
+   "page": 2,
+   "ranges": [
+    {
+     "start": 947,
+     "end": 1029
+    }
+   ],
+   "exact": "A telescope was fixed to\na headgear at one of the holes corresponding to the eyes.",
+   "prefix": "sate for the ship’s vibrations. ",
+   "suffix": " With the other eye\nfree, the ob"
+  },
+  {
+   "id": "a049",
+   "kind": "passage",
+   "pdf": "arxiv-2501.15884-galileo-satellite-navigation.pdf",
+   "page": 2,
+   "ranges": [
+    {
+     "start": 1030,
+     "end": 1106
+    }
+   ],
+   "exact": "With the other eye\nfree, the observer could spot Jupiter’s light in the sky.",
+   "prefix": "oles corresponding to the eyes. ",
+   "suffix": " The celatone allowed\n2"
+  },
+  {
+   "id": "a050",
+   "kind": "passage",
+   "pdf": "arxiv-2501.15884-galileo-satellite-navigation.pdf",
+   "page": 3,
+   "ranges": [
+    {
+     "start": 0,
+     "end": 146
+    }
+   ],
+   "exact": "Figure 2: The “jovilabe” invented by Galileo to calculate the positions of Jupiter’s\nsatellites and the time of their eclipses as seen from Earth.",
+   "prefix": "",
+   "suffix": " It is an analog calculator\nsimi"
+  },
+  {
+   "id": "a051",
+   "kind": "passage",
+   "pdf": "arxiv-2501.15884-galileo-satellite-navigation.pdf",
+   "page": 4,
+   "ranges": [
+    {
+     "start": 1919,
+     "end": 1990
+    }
+   ],
+   "exact": "Cassini started drawing the coasts, for which he used\nGalileo’s method.",
+   "prefix": "oned\nan accurate map of France. ",
+   "suffix": " In 1682, he presented to the Pa"
+  },
+  {
+   "id": "a052",
+   "kind": "passage",
+   "pdf": "arxiv-2501.15884-galileo-satellite-navigation.pdf",
+   "page": 4,
+   "ranges": [
+    {
+     "start": 1376,
+     "end": 1555
+    }
+   ],
+   "exact": "Despite\nrewarding Galileo with a precious gold necklace, which the Inquisition forbade him to\naccept, the Dutch technical committee reached the same conclusion as the Spanish one.",
+   "prefix": "tes General of the Netherlands. ",
+   "suffix": "\nGalileo did not stop working on"
+  },
+  {
+   "id": "a053",
+   "kind": "passage",
+   "pdf": "arxiv-2501.15884-galileo-satellite-navigation.pdf",
+   "page": 4,
+   "ranges": [
+    {
+     "start": 0,
+     "end": 180
+    }
+   ],
+   "exact": "Figure 3: The “celatone” (large helmet), which was created by Galileo to observe\nJupiter and its moons from the deck of a ship, overcoming problems related to rolling\nand pitching.",
+   "prefix": "",
+   "suffix": " The original instrument, which "
+  },
+  {
+   "id": "a054",
+   "kind": "passage",
+   "pdf": "arxiv-2501.15884-galileo-satellite-navigation.pdf",
+   "page": 4,
+   "ranges": [
+    {
+     "start": 1556,
+     "end": 1633
+    }
+   ],
+   "exact": "Galileo did not stop working on perfecting his idea until 1642, when he died.",
+   "prefix": " conclusion as the Spanish one.\n",
+   "suffix": "\nGalileo’s method, however, was "
+  },
+  {
+   "id": "a055",
+   "kind": "passage",
+   "pdf": "arxiv-2501.15884-galileo-satellite-navigation.pdf",
+   "page": 4,
+   "ranges": [
+    {
+     "start": 1634,
+     "end": 1709
+    }
+   ],
+   "exact": "Galileo’s method, however, was successfully used, although not from a ship.",
+   "prefix": " idea until 1642, when he died.\n",
+   "suffix": " Giovanni\nCassini, a professor i"
+  },
+  {
+   "id": "a056",
+   "kind": "passage",
+   "pdf": "arxiv-2501.15884-galileo-satellite-navigation.pdf",
+   "page": 4,
+   "ranges": [
+    {
+     "start": 181,
+     "end": 243
+    }
+   ],
+   "exact": "The original instrument, which did not work, has not survived.",
+   "prefix": "elated to rolling\nand pitching. ",
+   "suffix": " The\nphoto shows two imaginative"
+  },
+  {
+   "id": "a057",
+   "kind": "passage",
+   "pdf": "arxiv-2501.15884-galileo-satellite-navigation.pdf",
+   "page": 5,
+   "ranges": [
+    {
+     "start": 1144,
+     "end": 1320
+    }
+   ],
+   "exact": "Of the four satellite constellations\nfor global geolocation currently in orbit (American, Russian, Chinese, and European\nrespectively), the European one is named after Galileo.",
+   "prefix": "all observers on land and sea.” ",
+   "suffix": "\nReferences\n[1] Alessandro De An"
+  },
+  {
+   "id": "a058",
+   "kind": "passage",
+   "pdf": "arxiv-2501.15884-galileo-satellite-navigation.pdf",
+   "page": 5,
+   "ranges": [
+    {
+     "start": 247,
+     "end": 305
+    }
+   ],
+   "exact": "The map shows a comparison with the previous official\nmap.",
+   "prefix": "].\ndraft of the map (Figure 4). ",
+   "suffix": " The difference is significant, "
+  },
+  {
+   "id": "a059",
+   "kind": "passage",
+   "pdf": "arxiv-2501.15884-galileo-satellite-navigation.pdf",
+   "page": 5,
+   "ranges": [
+    {
+     "start": 814,
+     "end": 1016
+    }
+   ],
+   "exact": "This fact was somewhat\nanticipated by Galileo’s disciple Vincenzo Viviani, now buried alongside his master\nin Santa Croce (Florence), who had followed Galileo in the final stages of this long\nadventure.",
+   "prefix": "icial satellites as references. ",
+   "suffix": " Viviani wrote in 1564, in his L"
+  },
+  {
+   "id": "a060",
+   "kind": "passage",
+   "pdf": "arxiv-2501.15884-galileo-satellite-navigation.pdf",
+   "page": 5,
+   "ranges": [
+    {
+     "start": 1017,
+     "end": 1143
+    }
+   ],
+   "exact": "Viviani wrote in 1564, in his Life of Galileo: “this method alone will one\nday be practiced by all observers on land and sea.”",
+   "prefix": " stages of this long\nadventure. ",
+   "suffix": " Of the four satellite constella"
+  },
+  {
+   "id": "a061",
+   "kind": "passage",
+   "pdf": "crisis-1920-10.pdf",
+   "page": 3,
+   "ranges": [
+    {
+     "start": 1394,
+     "end": 1474
+    }
+   ],
+   "exact": "In ordering a change of address, both the old and the new address must be given.",
+   "prefix": "be changed as often as desired.\n",
+   "suffix": " Two weeks'\nnotice is required.\n"
+  },
+  {
+   "id": "a062",
+   "kind": "passage",
+   "pdf": "crisis-1920-10.pdf",
+   "page": 5,
+   "ranges": [
+    {
+     "start": 3913,
+     "end": 3993
+    }
+   ],
+   "exact": "The entrance requirement for the Freshman Class is\n15 units of High Schooi work.",
+   "prefix": "substituted for Greek or Latin.\n",
+   "suffix": "\nThe Theological Department offe"
+  },
+  {
+   "id": "a063",
+   "kind": "passage",
+   "pdf": "crisis-1920-10.pdf",
+   "page": 7,
+   "ranges": [
+    {
+     "start": 725,
+     "end": 815
+    }
+   ],
+   "exact": "To think that we had\nto wait until 1920 for Woman Suf-\nfrage and then got it by two votes!",
+   "prefix": "rs of elementary\nrighteousness. ",
+   "suffix": "\nYet in this very fact lies hope"
+  },
+  {
+   "id": "a064",
+   "kind": "passage",
+   "pdf": "crisis-1920-10.pdf",
+   "page": 8,
+   "ranges": [
+    {
+     "start": 2277,
+     "end": 2368
+    }
+   ],
+   "exact": "For two\nlong years Mr. Bruce has been openly\naccused of nearly every crime in the\ncalendar.",
+   "prefix": "t of\nPublic Schools, Mr. Bruce. ",
+   "suffix": " He has been flatly insult-\ned, "
+  },
+  {
+   "id": "a065",
+   "kind": "passage",
+   "pdf": "crisis-1920-10.pdf",
+   "page": 8,
+   "ranges": [
+    {
+     "start": 2664,
+     "end": 2775
+    }
+   ],
+   "exact": "We ex-\npected, we feared, a most damning se-\nries of revelations, for how else could\nthe hysteria be explained?",
+   "prefix": "om-\nment waiting for the facts. ",
+   "suffix": " But public\nhearings have been h"
+  },
+  {
+   "id": "a066",
+   "kind": "passage",
+   "pdf": "crisis-1920-10.pdf",
+   "page": 9,
+   "ranges": [
+    {
+     "start": 1507,
+     "end": 1567
+    }
+   ],
+   "exact": "He had to pause for the\naudience guffawed in wild merriment.",
+   "prefix": " as the night.\" Then\nhe paused. ",
+   "suffix": "\nWhy?\nIf was a colored audience."
+  },
+  {
+   "id": "a067",
+   "kind": "passage",
+   "pdf": "crisis-1920-10.pdf",
+   "page": 13,
+   "ranges": [
+    {
+     "start": 2360,
+     "end": 2474
+    }
+   ],
+   "exact": "She was living on a much smaller basis\nthan the one to which she had become so\naccustomed in the last three years.",
+   "prefix": "ration, but nobody guessed why.\n",
+   "suffix": " But\nshe was very comfortable. S"
+  },
+  {
+   "id": "a068",
+   "kind": "passage",
+   "pdf": "crisis-1920-10.pdf",
+   "page": 19,
+   "ranges": [
+    {
+     "start": 3298,
+     "end": 3462
+    }
+   ],
+   "exact": "Nothing, she realized, in all\nthese years had touched her inmost being,\nhad penetrated to the core of her cold\nheart like the memories of those early, misty\nscenes.",
+   "prefix": "e dear shabbiness of\nthat home! ",
+   "suffix": "\nOne day she wrote a letter to M"
+  },
+  {
+   "id": "a069",
+   "kind": "passage",
+   "pdf": "crisis-1920-10.pdf",
+   "page": 21,
+   "ranges": [
+    {
+     "start": 1401,
+     "end": 1555
+    }
+   ],
+   "exact": "We are all familiar with the speeches that\nour white friends make in our meetings\nafter they have been glowingly introduced\nby one of our leading Negroes.",
+   "prefix": "er ceased to remind us of this.\n",
+   "suffix": " They ap-\npear before us as a ki"
+  },
+  {
+   "id": "a070",
+   "kind": "passage",
+   "pdf": "crisis-1920-10.pdf",
+   "page": 22,
+   "ranges": [
+    {
+     "start": 326,
+     "end": 391
+    }
+   ],
+   "exact": "Let us hope that this year we will\nbe freer men than ever before.",
+   "prefix": "nning of an awakening has\ncome. ",
+   "suffix": " One thing\nthat we must surely l"
+  },
+  {
+   "id": "a071",
+   "kind": "passage",
+   "pdf": "crisis-1920-10.pdf",
+   "page": 24,
+   "ranges": [
+    {
+     "start": 678,
+     "end": 828
+    }
+   ],
+   "exact": "Mr. Johnson has been one of the greatest\nsingle factors in the rapid growth of the\nAssociation in membership and in power\nduring the past three years.",
+   "prefix": "ent, The Nation\nand The Crisis.\n",
+   "suffix": " When he en-\ntered upon his work"
+  },
+  {
+   "id": "a072",
+   "kind": "passage",
+   "pdf": "crisis-1920-10.pdf",
+   "page": 28,
+   "ranges": [
+    {
+     "start": 1477,
+     "end": 1556
+    }
+   ],
+   "exact": "He\nwas found guilty of murder in the first de-\ngree and sentenced to be hanged.",
+   "prefix": "ound guilty by a court-martial. ",
+   "suffix": "\nThrough the splendid work of th"
+  },
+  {
+   "id": "a073",
+   "kind": "passage",
+   "pdf": "crisis-1920-10.pdf",
+   "page": 30,
+   "ranges": [
+    {
+     "start": 5041,
+     "end": 5196
+    }
+   ],
+   "exact": "The shifts were so ar-\nranged by the officials of the department to\nwork the girls twenty-four hours a day in-\nstead of under the old day and night shifts.",
+   "prefix": " operatives\nto report for duty. ",
+   "suffix": "\nThe girls who volunteered for t"
+  },
+  {
+   "id": "a074",
+   "kind": "passage",
+   "pdf": "crisis-1920-10.pdf",
+   "page": 32,
+   "ranges": [
+    {
+     "start": 2576,
+     "end": 2683
+    }
+   ],
+   "exact": "He was a student of The Alexander\nHigh School, of which the late venerable\nSenator Alfred B. King was head.",
+   "prefix": "orn in Monrovia, March\n6, 1875. ",
+   "suffix": " He came\nto the United States an"
+  },
+  {
+   "id": "a075",
+   "kind": "passage",
+   "pdf": "crisis-1920-10.pdf",
+   "page": 35,
+   "ranges": [
+    {
+     "start": 2576,
+     "end": 2643
+    }
+   ],
+   "exact": "The\nSouth had the largest representation, with\nAtlanta in the lead.",
+   "prefix": "achers attending summer school. ",
+   "suffix": "\nC George W. Gore, Jr., a gradua"
+  },
+  {
+   "id": "a076",
+   "kind": "passage",
+   "pdf": "crisis-1920-10.pdf",
+   "page": 37,
+   "ranges": [
+    {
+     "start": 598,
+     "end": 763
+    }
+   ],
+   "exact": "Other speakers of national import\nwill discuss the various phases of industry,\nincluding health and housing and special\ntraining both in industry and social service.",
+   "prefix": "ht about by the Metro-\npolitan. ",
+   "suffix": "\nThe Association of Negro Indust"
+  },
+  {
+   "id": "a077",
+   "kind": "passage",
+   "pdf": "crisis-1920-10.pdf",
+   "page": 39,
+   "ranges": [
+    {
+     "start": 1098,
+     "end": 1169
+    }
+   ],
+   "exact": "With\nan Introduction by R. R. Moton, Principal of Tuskegee Insti-\ntute.",
+   "prefix": "Pritchard and Mary W. Ovington. ",
+   "suffix": " Poems, stories and addresses by"
+  },
+  {
+   "id": "a078",
+   "kind": "passage",
+   "pdf": "crisis-1920-10.pdf",
+   "page": 41,
+   "ranges": [
+    {
+     "start": 501,
+     "end": 594
+    }
+   ],
+   "exact": "In view of the Presiden-\ntial election this fall, this convention is\nof paramount importance.",
+   "prefix": "ace will be among\nthe speakers. ",
+   "suffix": "\nFor Information address\nHEADQUA"
+  },
+  {
+   "id": "a079",
+   "kind": "passage",
+   "pdf": "crisis-1920-10.pdf",
+   "page": 43,
+   "ranges": [
+    {
+     "start": 706,
+     "end": 864
+    }
+   ],
+   "exact": "The Moving Picture Business has developed to such proportions that it is now classed by persons\nin position to judge as \"the third largest American industry.\"",
+   "prefix": " creeps up close to your heart.\n",
+   "suffix": " To a limited number of persons,"
+  },
+  {
+   "id": "a080",
+   "kind": "passage",
+   "pdf": "crisis-1920-10.pdf",
+   "page": 49,
+   "ranges": [
+    {
+     "start": 3087,
+     "end": 3196
+    }
+   ],
+   "exact": "The waters of\nthe lake and surrounding trout streams are fairly\nteeming with game fish of the best varieties.",
+   "prefix": "ture in all her wondrous glory. ",
+   "suffix": "\nDo you enjoy bathing, boating. "
+  },
+  {
+   "id": "a081",
+   "kind": "passage",
+   "pdf": "souls-of-black-folk-1903.pdf",
+   "page": 13,
+   "ranges": [
+    {
+     "start": 656,
+     "end": 760
+    }
+   ],
+   "exact": "First, in two\nchapters I have tried to show what Emancipation\nmeant to them, and what was its aftermath.",
+   "prefix": "sand Americans live and strive. ",
+   "suffix": " In a\nthird chapter I have point"
+  },
+  {
+   "id": "a082",
+   "kind": "passage",
+   "pdf": "souls-of-black-folk-1903.pdf",
+   "page": 30,
+   "ranges": [
+    {
+     "start": 1126,
+     "end": 1224
+    }
+   ],
+   "exact": "East and West, penetrated\nVirginia and Tennessee than fugitive slaves appeared\nwithin their lines.",
+   "prefix": "d yet no\nsooner had the armies. ",
+   "suffix": " They came at night, when the\nfl"
+  },
+  {
+   "id": "a083",
+   "kind": "passage",
+   "pdf": "souls-of-black-folk-1903.pdf",
+   "page": 36,
+   "ranges": [
+    {
+     "start": 980,
+     "end": 1035
+    }
+   ],
+   "exact": "This bill passed, but too late for action by the\nHouse.",
+   "prefix": "u to the Treasury Depart-\nment. ",
+   "suffix": " The debates wandered over the w"
+  },
+  {
+   "id": "a084",
+   "kind": "passage",
+   "pdf": "souls-of-black-folk-1903.pdf",
+   "page": 42,
+   "ranges": [
+    {
+     "start": 980,
+     "end": 1060
+    }
+   ],
+   "exact": "The bill which finally passed enlarged\nand made permanent the Freedmen's Bureau.",
+   "prefix": "heir practical re-\nenslavement. ",
+   "suffix": " It\nwas promptly vetoed by Presi"
+  },
+  {
+   "id": "a085",
+   "kind": "passage",
+   "pdf": "souls-of-black-folk-1903.pdf",
+   "page": 43,
+   "ranges": [
+    {
+     "start": 1214,
+     "end": 1409
+    }
+   ],
+   "exact": "Lee had surrendered, Lin-\ncoln was dead, and Johnson and Congress were at log-\ngerheads; the Thirteenth Amendment was adopted,\nthe Fourteenth pending, and the Fifteenth declared\nin force in 1870.",
+   "prefix": "of\nthings in the later_sixties. ",
+   "suffix": " Guerrilla raiding, the ever-pre"
+  },
+  {
+   "id": "a086",
+   "kind": "passage",
+   "pdf": "souls-of-black-folk-1903.pdf",
+   "page": 50,
+   "ranges": [
+    {
+     "start": 1282,
+     "end": 1411
+    }
+   ],
+   "exact": "It is all well enough for us of another genera-\ntion to wax wise with advice to those who bore the\nburden in the heat of the day.",
+   "prefix": "e which they could not yet\nuse. ",
+   "suffix": " It is full easy now\nto see that"
+  },
+  {
+   "id": "a087",
+   "kind": "passage",
+   "pdf": "souls-of-black-folk-1903.pdf",
+   "page": 72,
+   "ranges": [
+    {
+     "start": 159,
+     "end": 285
+    }
+   ],
+   "exact": "The present generation of\nSoutherners are not responsible for the past, and\nthey should not be blindly hated or blamed for it.",
+   "prefix": "dge the\nSouth discriminatingly. ",
+   "suffix": "\nFurthermore, to no class is the"
+  },
+  {
+   "id": "a088",
+   "kind": "passage",
+   "pdf": "souls-of-black-folk-1903.pdf",
+   "page": 78,
+   "ranges": [
+    {
+     "start": 588,
+     "end": 691
+    }
+   ],
+   "exact": "It was a dull frame\ncottage with four rooms, perched just below the brow\nof the hill, amid peach-trees.",
+   "prefix": ",\nand came out at Josie's home. ",
+   "suffix": " The father was a quiet,\nsimple "
+  },
+  {
+   "id": "a089",
+   "kind": "passage",
+   "pdf": "souls-of-black-folk-1903.pdf",
+   "page": 85,
+   "ranges": [
+    {
+     "start": 686,
+     "end": 773
+    }
+   ],
+   "exact": "They told Jim to run away; but he would not run,\nand the constable came that afternoon.",
+   "prefix": " furious fool hurled after him.\n",
+   "suffix": " It grieved\nJosie, and great awk"
+  },
+  {
+   "id": "a090",
+   "kind": "passage",
+   "pdf": "souls-of-black-folk-1903.pdf",
+   "page": 86,
+   "ranges": [
+    {
+     "start": 1180,
+     "end": 1257
+    }
+   ],
+   "exact": "In its place stood\nProgress; and Progress, I understand, is necessarily\nugly.",
+   "prefix": "y.\nMy log schoolhouse was gone. ",
+   "suffix": " The crazyToundalioiTsToiieF sti"
+  },
+  {
+   "id": "a091",
+   "kind": "passage",
+   "pdf": "souls-of-black-folk-1903.pdf",
+   "page": 100,
+   "ranges": [
+    {
+     "start": 996,
+     "end": 1171
+    }
+   ],
+   "exact": "She has religion, earnest, bigoted:\n— religion that on both sides the Veil often omits\nthe sixth, seventh, and eighth commandments,\nbut substitutes a dozen supplementary ones.",
+   "prefix": " South of to-\nday sorely needs. ",
+   "suffix": " She\nhas, as Atlanta shows, grow"
+  },
+  {
+   "id": "a092",
+   "kind": "passage",
+   "pdf": "souls-of-black-folk-1903.pdf",
+   "page": 137,
+   "ranges": [
+    {
+     "start": 356,
+     "end": 465
+    }
+   ],
+   "exact": "He bought a squarelnile or\nmore, and for a time the field-hands sang, the gins\ngroaned, and the mills buzzed.",
+   "prefix": "ties to\nwoo this coy dark soil. ",
+   "suffix": " Then came a change.\nThe agent's"
+  },
+  {
+   "id": "a093",
+   "kind": "passage",
+   "pdf": "souls-of-black-folk-1903.pdf",
+   "page": 172,
+   "ranges": [
+    {
+     "start": 1109,
+     "end": 1231
+    }
+   ],
+   "exact": "All social struggle is evidenced by the rise, first of\neconomic, then of social classes, among a homo-\ngeneous population.",
+   "prefix": " ideal, and what that ideal is.\n",
+   "suffix": " To-day the following eco-\nnomic"
+  },
+  {
+   "id": "a094",
+   "kind": "passage",
+   "pdf": "souls-of-black-folk-1903.pdf",
+   "page": 183,
+   "ranges": [
+    {
+     "start": 1342,
+     "end": 1520
+    }
+   ],
+   "exact": "To him the Southern\nproblem is simply that of making efficient working-\nmen out of this material, by giving them the requi-\nsite technical skill and the help of invested capital.",
+   "prefix": "and filled with black laborers. ",
+   "suffix": "\nThe problem, however, is by no "
+  },
+  {
+   "id": "a095",
+   "kind": "passage",
+   "pdf": "souls-of-black-folk-1903.pdf",
+   "page": 199,
+   "ranges": [
+    {
+     "start": 1126,
+     "end": 1255
+    }
+   ],
+   "exact": "They lived in the same home, shared in the family\nlife, often attended the same church, and talked\nand conversed with each other.",
+   "prefix": "elationship, between the races.\n",
+   "suffix": " But the increasing\ncivilization"
+  },
+  {
+   "id": "a096",
+   "kind": "passage",
+   "pdf": "souls-of-black-folk-1903.pdf",
+   "page": 213,
+   "ranges": [
+    {
+     "start": 632,
+     "end": 776
+    }
+   ],
+   "exact": "The faith of\nthese two leading denominations was more suited to\nthe slave church from the prominence thej' gave to\nreligious feeling and fervor.",
+   "prefix": " with nearly a million members. ",
+   "suffix": " The Negro membership\nin other d"
+  },
+  {
+   "id": "a097",
+   "kind": "passage",
+   "pdf": "souls-of-black-folk-1903.pdf",
+   "page": 225,
+   "ranges": [
+    {
+     "start": 595,
+     "end": 705
+    }
+   ],
+   "exact": "I saw the\nshadow of the Veil as it passed over my baby, I saw\nthe cold city towering above the blood-red land.",
+   "prefix": "ockery and whose liberty a lie. ",
+   "suffix": " I\nheld my face beside his littl"
+  },
+  {
+   "id": "a098",
+   "kind": "passage",
+   "pdf": "souls-of-black-folk-1903.pdf",
+   "page": 237,
+   "ranges": [
+    {
+     "start": 1488,
+     "end": 1577
+    }
+   ],
+   "exact": "He had steeled his right arm\nagainst it, and fought it with the vigor of determina-\ntion.",
+   "prefix": "n so childish\na thing. Despair? ",
+   "suffix": " But to doubt the worth of his l"
+  },
+  {
+   "id": "a099",
+   "kind": "passage",
+   "pdf": "souls-of-black-folk-1903.pdf",
+   "page": 249,
+   "ranges": [
+    {
+     "start": 122,
+     "end": 191
+    }
+   ],
+   "exact": "When he\ngame back to us he went to work with all his rugged\nstrength.",
+   "prefix": " afternoon never left it again. ",
+   "suffix": " It was a hard struggle, for thi"
+  },
+  {
+   "id": "a100",
+   "kind": "passage",
+   "pdf": "souls-of-black-folk-1903.pdf",
+   "page": 261,
+   "ranges": [
+    {
+     "start": 907,
+     "end": 1050
+    }
+   ],
+   "exact": "He\nhad been nettled all day, and now at this he rose\nwith a half-smothered oath, took his hat and cane,\nand walked straight to the schoolhouse.",
+   "prefix": "nderson waited to hear no more. ",
+   "suffix": "\nFor John, it had been a long, h"
+  },
+  {
+   "id": "a101",
+   "kind": "passage",
+   "pdf": "us-reports-347-483-brown-v-board.pdf",
+   "page": 2,
+   "ranges": [
+    {
+     "start": 1287,
+     "end": 1428
+    }
+   ],
+   "exact": "Paul E. Wilson, Assistant Attorney General of Kansas,\nargued the cause for appellees in No. 1 on the original\nargument and on the reargument.",
+   "prefix": " to Dismiss or Affirm in No. 2.\n",
+   "suffix": " With him on the\nbriefs was Haro"
+  },
+  {
+   "id": "a102",
+   "kind": "passage",
+   "pdf": "us-reports-347-483-brown-v-board.pdf",
+   "page": 2,
+   "ranges": [
+    {
+     "start": 1429,
+     "end": 1491
+    }
+   ],
+   "exact": "With him on the\nbriefs was Harold R. Fatzer, Attorney General.",
+   "prefix": "argument and on the reargument. ",
+   "suffix": "\nJohn W. Davis argued the cause "
+  },
+  {
+   "id": "a103",
+   "kind": "passage",
+   "pdf": "us-reports-347-483-brown-v-board.pdf",
+   "page": 3,
+   "ranges": [
+    {
+     "start": 761,
+     "end": 958
+    }
+   ],
+   "exact": "By special leave of Court, Assistant Attorney General\nRankin argued the cause for the United States on the\nreargument, as amicus curiae, urging reversal in Nos. 1, 2\nand 4 and affirmance in No. 10.",
+   "prefix": "pecial Deputy Attorney\nGeneral.\n",
+   "suffix": " With him on the brief\nwere Atto"
+  },
+  {
+   "id": "a104",
+   "kind": "passage",
+   "pdf": "us-reports-347-483-brown-v-board.pdf",
+   "page": 3,
+   "ranges": [
+    {
+     "start": 959,
+     "end": 1081
+    }
+   ],
+   "exact": "With him on the brief\nwere Attorney General Brownell, Philip Elman, Leon\nUlman, William J. Lamont and M. Magdelena Schoch.",
+   "prefix": "and 4 and affirmance in No. 10. ",
+   "suffix": "\nJames P. McGranery, then Attorn"
+  },
+  {
+   "id": "a105",
+   "kind": "passage",
+   "pdf": "us-reports-347-483-brown-v-board.pdf",
+   "page": 4,
+   "ranges": [
+    {
+     "start": 1553,
+     "end": 1702
+    }
+   ],
+   "exact": "In the South Carolina case, Briggs v. Elliott, the plaintiffs are Negro\nchildren of both elementary and high school age residing in Clarendon\nCounty.",
+   "prefix": "ppeal under 28 U. S. C. § 1253.\n",
+   "suffix": " They brought this action in the"
+  },
+  {
+   "id": "a106",
+   "kind": "passage",
+   "pdf": "us-reports-347-483-brown-v-board.pdf",
+   "page": 4,
+   "ranges": [
+    {
+     "start": 1030,
+     "end": 1118
+    }
+   ],
+   "exact": "Other public schools in the community, however, are oper-\nated on a nonsegregated basis.",
+   "prefix": " segregated elementary\nschools. ",
+   "suffix": " The three-judge District Court,"
+  },
+  {
+   "id": "a107",
+   "kind": "passage",
+   "pdf": "us-reports-347-483-brown-v-board.pdf",
+   "page": 4,
+   "ranges": [
+    {
+     "start": 223,
+     "end": 312
+    }
+   ],
+   "exact": "These cases come to us from the States of Kansas,\nSouth Carolina, Virginia, and Delaware.",
+   "prefix": "vered the opinion of\nthe Court.\n",
+   "suffix": " They are pre-\nmised on differen"
+  },
+  {
+   "id": "a108",
+   "kind": "passage",
+   "pdf": "us-reports-347-483-brown-v-board.pdf",
+   "page": 5,
+   "ranges": [
+    {
+     "start": 1944,
+     "end": 2089
+    }
+   ],
+   "exact": "In the Delaware -case, Gebhart v. Belton, the plaintiffs are Negro\nchildren of both elementary and high school age residing in New\nCastle County.",
+   "prefix": "ppeal\nunder 28 U. S. C. § 1253.\n",
+   "suffix": " They brought this action in the"
+  },
+  {
+   "id": "a109",
+   "kind": "passage",
+   "pdf": "us-reports-347-483-brown-v-board.pdf",
+   "page": 5,
+   "ranges": [
+    {
+     "start": 845,
+     "end": 983
+    }
+   ],
+   "exact": "In the Virginia case, Davis v. County School Board, the plaintiffs\nare Negro children of high school age residing in Prince Edward\nCounty.",
+   "prefix": "ppeal under 28 U. S. C. § 1253.\n",
+   "suffix": " They brought this action in the"
+  },
+  {
+   "id": "a110",
+   "kind": "passage",
+   "pdf": "us-reports-347-483-brown-v-board.pdf",
+   "page": 6,
+   "ranges": [
+    {
+     "start": 1306,
+     "end": 1477
+    }
+   ],
+   "exact": "The Chancellor also found that seg-\nregation itself results in an inferior education for Negro children (see\nnote 10, infra), but did not rest his decision on that ground.",
+   "prefix": "volved in travel. 87 A. 2d 862. ",
+   "suffix": " Id., at\n865. The Chancellor's d"
+  },
+  {
+   "id": "a111",
+   "kind": "passage",
+   "pdf": "us-reports-347-483-brown-v-board.pdf",
+   "page": 6,
+   "ranges": [
+    {
+     "start": 895,
+     "end": 1063
+    }
+   ],
+   "exact": "The plaintiffs contefid that segregated public schools\nare not \"equal\" and cannot be made \"equal,\" and that\nhence they are deprived of the equal protection of the\nlaws.",
+   "prefix": "periority to the Negro schools.\n",
+   "suffix": " Because of the obvious importan"
+  },
+  {
+   "id": "a112",
+   "kind": "passage",
+   "pdf": "us-reports-347-483-brown-v-board.pdf",
+   "page": 7,
+   "ranges": [
+    {
+     "start": 745,
+     "end": 899
+    }
+   ],
+   "exact": "Their opponents,\njust as certainly, were antagonistic to both the letter and\nthe spirit of the Amendments and wished them to have\nthe most limited effect.",
+   "prefix": "uralized in the United States.\" ",
+   "suffix": " What others in -Congress and\nth"
+  },
+  {
+   "id": "a113",
+   "kind": "passage",
+   "pdf": "us-reports-347-483-brown-v-board.pdf",
+   "page": 7,
+   "ranges": [
+    {
+     "start": 900,
+     "end": 1014
+    }
+   ],
+   "exact": "What others in -Congress and\nthe state legislatures had in mind cannot be determined\nwith any degree of certainty.",
+   "prefix": "o have\nthe most limited effect. ",
+   "suffix": "\nAn additional reason for the in"
+  },
+  {
+   "id": "a114",
+   "kind": "passage",
+   "pdf": "us-reports-347-483-brown-v-board.pdf",
+   "page": 8,
+   "ranges": [
+    {
+     "start": 696,
+     "end": 791
+    }
+   ],
+   "exact": "Even in the North,\nthe conditions of public education did nDt approximate\nthose existing today.",
+   "prefix": "d in the congressional debates. ",
+   "suffix": " The curriculum was usually rudi"
+  },
+  {
+   "id": "a115",
+   "kind": "passage",
+   "pdf": "us-reports-347-483-brown-v-board.pdf",
+   "page": 8,
+   "ranges": [
+    {
+     "start": 792,
+     "end": 994
+    }
+   ],
+   "exact": "The curriculum was usually rudi-\nmentary; ungraded schools were common in rural areas;\nthe school term was but three months a year in many\nstates; and compulsory school attendance was virtually\nunknown.",
+   "prefix": "proximate\nthose existing today. ",
+   "suffix": " As a consequence, it is not sur"
+  },
+  {
+   "id": "a116",
+   "kind": "passage",
+   "pdf": "us-reports-347-483-brown-v-board.pdf",
+   "page": 9,
+   "ranges": [
+    {
+     "start": 1878,
+     "end": 1990
+    }
+   ],
+   "exact": "But elsewhere in the North segregation in public\neducation has persisted in some communities until recent years.",
+   "prefix": " 1855. Mass.\nActs 1855, c. 256. ",
+   "suffix": " It\nis apparent that such segreg"
+  },
+  {
+   "id": "a117",
+   "kind": "passage",
+   "pdf": "us-reports-347-483-brown-v-board.pdf",
+   "page": 10,
+   "ranges": [
+    {
+     "start": 956,
+     "end": 1106
+    }
+   ],
+   "exact": "Our decision, therefore, can-\nnot turn on merely a comparison of these tangible factors\nin the Negro and white schools involved in each of the\n-cases.",
+   "prefix": " and\nother \"tangible\" factors.\" ",
+   "suffix": " We must look instead to the eff"
+  },
+  {
+   "id": "a118",
+   "kind": "passage",
+   "pdf": "us-reports-347-483-brown-v-board.pdf",
+   "page": 11,
+   "ranges": [
+    {
+     "start": 461,
+     "end": 571
+    }
+   ],
+   "exact": "It is required in\nthe performance of our most basic public responsibilities,\neven service in the armed forces.",
+   "prefix": "tion to our democratic society. ",
+   "suffix": " It is the very founda-\ntion of "
+  },
+  {
+   "id": "a119",
+   "kind": "passage",
+   "pdf": "us-reports-347-483-brown-v-board.pdf",
+   "page": 12,
+   "ranges": [
+    {
+     "start": 686,
+     "end": 854
+    }
+   ],
+   "exact": "The impact is greater when it has the\nsanction of the law; for the policy of separating the\nraces is usually interpreted as denoting the inferiority\nof the negro group.",
+   "prefix": "fect upon the colored\nchildren. ",
+   "suffix": " A sense of inferiority affects\n"
+  },
+  {
+   "id": "a120",
+   "kind": "passage",
+   "pdf": "us-reports-347-483-brown-v-board.pdf",
+   "page": 13,
+   "ranges": [
+    {
+     "start": 1058,
+     "end": 1150
+    }
+   ],
+   "exact": "We have now announced that such segregation is a denial\nof the equal protection of the laws.",
+   "prefix": "egregation in public education.\n",
+   "suffix": " In order that we\nmay have the f"
+  },
+  {
+   "id": "r001",
+   "kind": "repeated",
+   "pdf": "arxiv-2410.24217-joule-expansion-quantum-gas.pdf",
+   "page": 1,
+   "ranges": [
+    {
+     "start": 698,
+     "end": 718
+    }
+   ],
+   "exact": "Joule expansion of a",
+   "prefix": "nter-particle interactions.\nThe ",
+   "suffix": " gas, first performed by Gay-\nLu"
+  },
+  {
+   "id": "r002",
+   "kind": "repeated",
+   "pdf": "arxiv-2410.24217-joule-expansion-quantum-gas.pdf",
+   "page": 1,
+   "ranges": [
+    {
+     "start": 1844,
+     "end": 1880
+    }
+   ],
+   "exact": "a quantum-degenerate atomic Bose gas",
+   "prefix": "oule-expansion experiments with\n",
+   "suffix": ", in which the interac-\ntion ene"
+  },
+  {
+   "id": "r003",
+   "kind": "repeated",
+   "pdf": "arxiv-2410.24217-joule-expansion-quantum-gas.pdf",
+   "page": 1,
+   "ranges": [
+    {
+     "start": 4105,
+     "end": 4130
+    }
+   ],
+   "exact": "Our setup consists of two",
+   "prefix": "le expansion of a Bose gas. (a) ",
+   "suffix": "\ncylindrical optical box traps, "
+  },
+  {
+   "id": "r004",
+   "kind": "repeated",
+   "pdf": "arxiv-2410.24217-joule-expansion-quantum-gas.pdf",
+   "page": 1,
+   "ranges": [
+    {
+     "start": 4515,
+     "end": 4543
+    }
+   ],
+   "exact": "Ek is the kinetic energy per",
+   "prefix": "am for the ideal Bose gas. Here ",
+   "suffix": " par-\nticle, T is the temperatur"
+  },
+  {
+   "id": "r005",
+   "kind": "repeated",
+   "pdf": "arxiv-2410.24217-joule-expansion-quantum-gas.pdf",
+   "page": 1,
+   "ranges": [
+    {
+     "start": 4924,
+     "end": 4957
+    }
+   ],
+   "exact": "The dotted lines are isoenergetic",
+   "prefix": "ical-gas limit Ek = (3/2) kBT . ",
+   "suffix": "\ncontours, and the green arrows "
+  },
+  {
+   "id": "r006",
+   "kind": "repeated",
+   "pdf": "arxiv-2410.24217-joule-expansion-quantum-gas.pdf",
+   "page": 2,
+   "ranges": [
+    {
+     "start": 2834,
+     "end": 2868
+    }
+   ],
+   "exact": "solid line) that take into account",
+   "prefix": "ee with\nnumerical calculations (",
+   "suffix": " the fact that\nthe gas in our op"
+  },
+  {
+   "id": "r007",
+   "kind": "repeated",
+   "pdf": "arxiv-2410.24217-joule-expansion-quantum-gas.pdf",
+   "page": 3,
+   "ranges": [
+    {
+     "start": 396,
+     "end": 419
+    }
+   ],
+   "exact": "the scattering length a",
+   "prefix": " measurements for two values of ",
+   "suffix": " are reproduced in numerical\ncal"
+  },
+  {
+   "id": "r008",
+   "kind": "repeated",
+   "pdf": "arxiv-2410.24217-joule-expansion-quantum-gas.pdf",
+   "page": 3,
+   "ranges": [
+    {
+     "start": 506,
+     "end": 530
+    }
+   ],
+   "exact": "the same data versus the",
+   "prefix": "y the solid lines. (b) Plotting ",
+   "suffix": " ratio of the initial kinetic an"
+  },
+  {
+   "id": "r009",
+   "kind": "repeated",
+   "pdf": "arxiv-2410.24217-joule-expansion-quantum-gas.pdf",
+   "page": 3,
+   "ranges": [
+    {
+     "start": 2251,
+     "end": 2282
+    }
+   ],
+   "exact": "T. F. Schmidutz, I. Gotlibovych",
+   "prefix": "s, Nature 140, 970 (1937).\n[11] ",
+   "suffix": ", A. L. Gaunt, R. P. Smith,\nN. N"
+  },
+  {
+   "id": "r010",
+   "kind": "repeated",
+   "pdf": "arxiv-2410.24217-joule-expansion-quantum-gas.pdf",
+   "page": 3,
+   "ranges": [
+    {
+     "start": 3624,
+     "end": 3649
+    }
+   ],
+   "exact": "Gas, Phys. Rev. Lett. 107",
+   "prefix": "amics of a Two-Dimensional\nBose ",
+   "suffix": ", 130401 (2011).\n[18] M. J. H. K"
+  },
+  {
+   "id": "r011",
+   "kind": "repeated",
+   "pdf": "arxiv-2412.20407-egyptian-kings-eclipse.pdf",
+   "page": 1,
+   "ranges": [
+    {
+     "start": 3406,
+     "end": 3426
+    }
+   ],
+   "exact": "the beginning of the",
+   "prefix": "cific astronomical event marked ",
+   "suffix": " Egyptian New Year and\noriginall"
+  },
+  {
+   "id": "r012",
+   "kind": "repeated",
+   "pdf": "arxiv-2412.20407-egyptian-kings-eclipse.pdf",
+   "page": 3,
+   "ranges": [
+    {
+     "start": 602,
+     "end": 637
+    }
+   ],
+   "exact": "Hornung, Krauss and Warburton (2006",
+   "prefix": "th (1997), (3) Shaw (2000), (4) ",
+   "suffix": ")), which are the\nsame used for "
+  },
+  {
+   "id": "r013",
+   "kind": "repeated",
+   "pdf": "arxiv-2412.20407-egyptian-kings-eclipse.pdf",
+   "page": 5,
+   "ranges": [
+    {
+     "start": 1187,
+     "end": 1208
+    }
+   ],
+   "exact": "of the fourth dynasty",
+   "prefix": " into the extended royal family ",
+   "suffix": "\nto gain the throne. His helleni"
+  },
+  {
+   "id": "r014",
+   "kind": "repeated",
+   "pdf": "arxiv-2412.20407-egyptian-kings-eclipse.pdf",
+   "page": 6,
+   "ranges": [
+    {
+     "start": 2784,
+     "end": 2812
+    }
+   ],
+   "exact": "the first ruler of the fifth",
+   "prefix": "ohs between\nKhafra and Userkaf, ",
+   "suffix": " dynasty. According to Africanus"
+  },
+  {
+   "id": "r015",
+   "kind": "repeated",
+   "pdf": "arxiv-2412.20407-egyptian-kings-eclipse.pdf",
+   "page": 9,
+   "ranges": [
+    {
+     "start": 863,
+     "end": 884
+    }
+   ],
+   "exact": "Table 1 from Belmonte",
+   "prefix": " Baines and Malek. According to ",
+   "suffix": ", the reign of Khufu lasted\nfrom"
+  },
+  {
+   "id": "r016",
+   "kind": "repeated",
+   "pdf": "arxiv-2412.20407-egyptian-kings-eclipse.pdf",
+   "page": 10,
+   "ranges": [
+    {
+     "start": 858,
+     "end": 880
+    }
+   ],
+   "exact": "the orientation of the",
+   "prefix": " of agreement with the trend in ",
+   "suffix": " pyramids for\nvon Beckerath’s (l"
+  },
+  {
+   "id": "r017",
+   "kind": "repeated",
+   "pdf": "arxiv-2412.20407-egyptian-kings-eclipse.pdf",
+   "page": 13,
+   "ranges": [
+    {
+     "start": 1038,
+     "end": 1059
+    }
+   ],
+   "exact": "the sacred city of Pe",
+   "prefix": "witnessed by the inhabitants of ",
+   "suffix": ", a city North in the Delta.\nAt "
+  },
+  {
+   "id": "r018",
+   "kind": "repeated",
+   "pdf": "arxiv-2412.20407-egyptian-kings-eclipse.pdf",
+   "page": 16,
+   "ranges": [
+    {
+     "start": 3040,
+     "end": 3061
+    }
+   ],
+   "exact": "eclipse.gsfc.nasa.gov",
+   "prefix": "sion in the Newsletter.\nhttps://",
+   "suffix": "/SENL/SENL200108A.pdf\n“The idea "
+  },
+  {
+   "id": "r019",
+   "kind": "repeated",
+   "pdf": "arxiv-2412.20407-egyptian-kings-eclipse.pdf",
+   "page": 19,
+   "ranges": [
+    {
+     "start": 1800,
+     "end": 1821
+    }
+   ],
+   "exact": "from the Giza Plateau",
+   "prefix": "heory is Shepseskaf’s\nmove away ",
+   "suffix": ". His father, Menkaure was requi"
+  },
+  {
+   "id": "r020",
+   "kind": "repeated",
+   "pdf": "arxiv-2412.20407-egyptian-kings-eclipse.pdf",
+   "page": 21,
+   "ranges": [
+    {
+     "start": 3050,
+     "end": 3078
+    }
+   ],
+   "exact": "bottom course of red granite",
+   "prefix": "th fine limestone, except\nfor a ",
+   "suffix": ". With an outer slope of 70°, it"
+  },
+  {
+   "id": "r021",
+   "kind": "repeated",
+   "pdf": "arxiv-2412.20407-egyptian-kings-eclipse.pdf",
+   "page": 23,
+   "ranges": [
+    {
+     "start": 573,
+     "end": 604
+    }
+   ],
+   "exact": "Abd-Alghafour et al., 2023, and",
+   "prefix": "gave birth to her child Horus” (",
+   "suffix": " references\ntherein).\n“The royal"
+  },
+  {
+   "id": "r022",
+   "kind": "repeated",
+   "pdf": "arxiv-2412.20407-egyptian-kings-eclipse.pdf",
+   "page": 25,
+   "ranges": [
+    {
+     "start": 228,
+     "end": 260
+    }
+   ],
+   "exact": "https://arxiv.org/pdf/2411.08061",
+   "prefix": "he crested ibis.\nHere Fig.2, in ",
+   "suffix": "\nHere the link to the picture, i"
+  },
+  {
+   "id": "r023",
+   "kind": "repeated",
+   "pdf": "arxiv-2412.20407-egyptian-kings-eclipse.pdf",
+   "page": 28,
+   "ranges": [
+    {
+     "start": 769,
+     "end": 799
+    }
+   ],
+   "exact": "To the southern horizon of the",
+   "prefix": "elmonte and Magli, 2015, tell: “",
+   "suffix": " necropolis a\nhuge wadi opens in"
+  },
+  {
+   "id": "r024",
+   "kind": "repeated",
+   "pdf": "arxiv-2412.20407-egyptian-kings-eclipse.pdf",
+   "page": 33,
+   "ranges": [
+    {
+     "start": 763,
+     "end": 783
+    }
+   ],
+   "exact": "we can find that the",
+   "prefix": "rding to the Letter of Pepi II, ",
+   "suffix": " crested ibis for ‘horizon’ was "
+  },
+  {
+   "id": "r025",
+   "kind": "repeated",
+   "pdf": "arxiv-2412.20407-egyptian-kings-eclipse.pdf",
+   "page": 34,
+   "ranges": [
+    {
+     "start": 2580,
+     "end": 2605
+    }
+   ],
+   "exact": "Akhet is written with the",
+   "prefix": "in the Wadi al-Jarf papyri, the ",
+   "suffix": " “bread bun” (Tallet,\n2017) and "
+  },
+  {
+   "id": "r026",
+   "kind": "repeated",
+   "pdf": "arxiv-2412.20407-egyptian-kings-eclipse.pdf",
+   "page": 35,
+   "ranges": [
+    {
+     "start": 2526,
+     "end": 2557
+    }
+   ],
+   "exact": "is created at sunset during the",
+   "prefix": "g the “dramatic effect”, which “",
+   "suffix": " summer solstice”,\nlet us stress"
+  },
+  {
+   "id": "r027",
+   "kind": "repeated",
+   "pdf": "arxiv-2412.20407-egyptian-kings-eclipse.pdf",
+   "page": 39,
+   "ranges": [
+    {
+     "start": 867,
+     "end": 902
+    }
+   ],
+   "exact": "for Astronomical Orientation of the",
+   "prefix": "(2023). Multi-star Target Model ",
+   "suffix": " Old\nKingdom Egyptian Pyramids, "
+  },
+  {
+   "id": "r028",
+   "kind": "repeated",
+   "pdf": "arxiv-2501.15884-galileo-satellite-navigation.pdf",
+   "page": 4,
+   "ranges": [
+    {
+     "start": 103,
+     "end": 126
+    }
+   ],
+   "exact": "from the deck of a ship",
+   "prefix": "o observe\nJupiter and its moons ",
+   "suffix": ", overcoming problems related to"
+  },
+  {
+   "id": "r029",
+   "kind": "repeated",
+   "pdf": "arxiv-2501.15884-galileo-satellite-navigation.pdf",
+   "page": 5,
+   "ranges": [
+    {
+     "start": 1444,
+     "end": 1474
+    }
+   ],
+   "exact": "Alessandro De Angelis, Galileo",
+   "prefix": "idelberg 2024. Italian edition: ",
+   "suffix": " e la navigazione\nsatellitare, C"
+  },
+  {
+   "id": "r030",
+   "kind": "repeated",
+   "pdf": "arxiv-2501.15884-galileo-satellite-navigation.pdf",
+   "page": 6,
+   "ranges": [
+    {
+     "start": 131,
+     "end": 154
+    }
+   ],
+   "exact": "a cura di), Le Opere di",
+   "prefix": "909\n[3] M. Camerota e P. Ruffo (",
+   "suffix": " Galileo Galilei: Edizione\nNazio"
+  },
+  {
+   "id": "r031",
+   "kind": "repeated",
+   "pdf": "crisis-1920-10.pdf",
+   "page": 2,
+   "ranges": [
+    {
+     "start": 1294,
+     "end": 1339
+    }
+   ],
+   "exact": "lynched, disfranchised, discriminated against",
+   "prefix": "y Negro in the United States\nis ",
+   "suffix": " in spirit. No Negro is free fro"
+  },
+  {
+   "id": "r032",
+   "kind": "repeated",
+   "pdf": "crisis-1920-10.pdf",
+   "page": 3,
+   "ranges": [
+    {
+     "start": 745,
+     "end": 773
+    }
+   ],
+   "exact": "NATIONAL ASSOCIATION FOR THE",
+   "prefix": "son 282\nDEPARTMENTS\nOPINION 261\n",
+   "suffix": " ADVANCEMENT OF COLORED\nPEOPLE 2"
+  },
+  {
+   "id": "r033",
+   "kind": "repeated",
+   "pdf": "crisis-1920-10.pdf",
+   "page": 4,
+   "ranges": [
+    {
+     "start": 1470,
+     "end": 1501
+    }
+   ],
+   "exact": "four year course, giving degree",
+   "prefix": "old Economics.\nSchool of Music, ",
+   "suffix": " of Mus.B.\nSchool of Religion, t"
+  },
+  {
+   "id": "r034",
+   "kind": "repeated",
+   "pdf": "crisis-1920-10.pdf",
+   "page": 5,
+   "ranges": [
+    {
+     "start": 3757,
+     "end": 3779
+    }
+   ],
+   "exact": "The School of Arts and",
+   "prefix": " first Tear\nof the High School.\n",
+   "suffix": " Sciences offers two course*\nof "
+  },
+  {
+   "id": "r035",
+   "kind": "repeated",
+   "pdf": "crisis-1920-10.pdf",
+   "page": 6,
+   "ranges": [
+    {
+     "start": 255,
+     "end": 284
+    }
+   ],
+   "exact": "OPENED SEPTEMBER 21, 1920\nFor",
+   "prefix": "nd Christian Atmosphere.\nSCHOOL ",
+   "suffix": " particulars write the President"
+  },
+  {
+   "id": "r036",
+   "kind": "repeated",
+   "pdf": "crisis-1920-10.pdf",
+   "page": 12,
+   "ranges": [
+    {
+     "start": 2442,
+     "end": 2468
+    }
+   ],
+   "exact": "and write the constitution",
+   "prefix": "egistrar of her\nability to read ",
+   "suffix": ",\ncertainly not to his 'satisfac"
+  },
+  {
+   "id": "r037",
+   "kind": "repeated",
+   "pdf": "crisis-1920-10.pdf",
+   "page": 16,
+   "ranges": [
+    {
+     "start": 2672,
+     "end": 2699
+    }
+   ],
+   "exact": "coming back to live with me",
+   "prefix": "ked me to. You said 'aren't you\n",
+   "suffix": "—'\n\"\n\"Yes,\" he acquiesced, \"I sa"
+  },
+  {
+   "id": "r038",
+   "kind": "repeated",
+   "pdf": "crisis-1920-10.pdf",
+   "page": 22,
+   "ranges": [
+    {
+     "start": 2102,
+     "end": 2134
+    }
+   ],
+   "exact": "Labor Party of the United States",
+   "prefix": " Party says, \"We dedi-\ncate the ",
+   "suffix": "\nto the principle of complete po"
+  },
+  {
+   "id": "r039",
+   "kind": "repeated",
+   "pdf": "crisis-1920-10.pdf",
+   "page": 24,
+   "ranges": [
+    {
+     "start": 2832,
+     "end": 2852
+    }
+   ],
+   "exact": "in the United States",
+   "prefix": " by great financial in-\nterests ",
+   "suffix": ". He found\nconditions worse than"
+  },
+  {
+   "id": "r040",
+   "kind": "repeated",
+   "pdf": "crisis-1920-10.pdf",
+   "page": 28,
+   "ranges": [
+    {
+     "start": 2823,
+     "end": 2843
+    }
+   ],
+   "exact": "to save his own life",
+   "prefix": "uilty of a crime when\nhe fought ",
+   "suffix": ". No red-\nblooded person would h"
+  },
+  {
+   "id": "r041",
+   "kind": "repeated",
+   "pdf": "crisis-1920-10.pdf",
+   "page": 30,
+   "ranges": [
+    {
+     "start": 1021,
+     "end": 1044
+    }
+   ],
+   "exact": "I would compare it with",
+   "prefix": "efore the birth\nof the prophet; ",
+   "suffix": "\nRomanesque and early Italian (f"
+  },
+  {
+   "id": "r042",
+   "kind": "repeated",
+   "pdf": "crisis-1920-10.pdf",
+   "page": 37,
+   "ranges": [
+    {
+     "start": 3896,
+     "end": 3917
+    }
+   ],
+   "exact": "colored, has been ap-",
+   "prefix": "s in charge.\nG Adelaide Childs, ",
+   "suffix": "\npointed policewoman at Washingt"
+  },
+  {
+   "id": "r043",
+   "kind": "repeated",
+   "pdf": "crisis-1920-10.pdf",
+   "page": 40,
+   "ranges": [
+    {
+     "start": 2506,
+     "end": 2531
+    }
+   ],
+   "exact": "Lincoln Hospital and Home",
+   "prefix": "ly to:\nSuperintendent of Nurses\n",
+   "suffix": "\nNew York, N.Y.\nHALE INFIRMARY A"
+  },
+  {
+   "id": "r044",
+   "kind": "repeated",
+   "pdf": "crisis-1920-10.pdf",
+   "page": 42,
+   "ranges": [
+    {
+     "start": 1437,
+     "end": 1465
+    }
+   ],
+   "exact": "1920.\nTO WHOM IT MAY CONCERN",
+   "prefix": " Ave., Danville, Va.,\nMay 10th, ",
+   "suffix": ":—\nThis is to certify that my hu"
+  },
+  {
+   "id": "r045",
+   "kind": "repeated",
+   "pdf": "crisis-1920-10.pdf",
+   "page": 42,
+   "ranges": [
+    {
+     "start": 2072,
+     "end": 2094
+    }
+   ],
+   "exact": "TO WHOM IT MAY CONCERN",
+   "prefix": " Lynchburg, Va.,\nApril 3, 1920.\n",
+   "suffix": ":—\nI, Laura Jackson, of 1607 Tay"
+  },
+  {
+   "id": "r046",
+   "kind": "repeated",
+   "pdf": "crisis-1920-10.pdf",
+   "page": 42,
+   "ranges": [
+    {
+     "start": 2848,
+     "end": 2880
+    }
+   ],
+   "exact": "Southern Aid Society of Va., Inc",
+   "prefix": "Superior Policy\nissued by the\n—\n",
+   "suffix": ".\nHome Office: 527 N. Second Str"
+  },
+  {
+   "id": "r047",
+   "kind": "repeated",
+   "pdf": "crisis-1920-10.pdf",
+   "page": 49,
+   "ranges": [
+    {
+     "start": 338,
+     "end": 363
+    }
+   ],
+   "exact": "how to care for your skin",
+   "prefix": "er.\nPatti's Beauty Secret Book, ",
+   "suffix": ", and six Toilette\nPreparations "
+  },
+  {
+   "id": "r048",
+   "kind": "repeated",
+   "pdf": "souls-of-black-folk-1903.pdf",
+   "page": 19,
+   "ranges": [
+    {
+     "start": 0,
+     "end": 26
+    }
+   ],
+   "exact": "OF OUR SPIRITUAL STRIVINGS",
+   "prefix": "",
+   "suffix": " 3\ntheirs, not mine. But they sh"
+  },
+  {
+   "id": "r049",
+   "kind": "repeated",
+   "pdf": "souls-of-black-folk-1903.pdf",
+   "page": 48,
+   "ranges": [
+    {
+     "start": 662,
+     "end": 686
+    }
+   ],
+   "exact": "of the Freedmen's Bureau",
+   "prefix": "OYcrnment.\nThe greatest success ",
+   "suffix": "\nlay in the planting of the free"
+  },
+  {
+   "id": "r050",
+   "kind": "repeated",
+   "pdf": "souls-of-black-folk-1903.pdf",
+   "page": 63,
+   "ranges": [
+    {
+     "start": 322,
+     "end": 343
+    }
+   ],
+   "exact": "of revolt and revenge",
+   "prefix": "leadership but the one mo-\ntive ",
+   "suffix": ", — typified in the terrible\nMar"
+  },
+  {
+   "id": "r051",
+   "kind": "repeated",
+   "pdf": "souls-of-black-folk-1903.pdf",
+   "page": 75,
+   "ranges": [
+    {
+     "start": 350,
+     "end": 371
+    }
+   ],
+   "exact": "far as Mr. Washington",
+   "prefix": " lead the headless host.\nBut so ",
+   "suffix": " apologizes for injus-\ntice, Nor"
+  },
+  {
+   "id": "r052",
+   "kind": "repeated",
+   "pdf": "souls-of-black-folk-1903.pdf",
+   "page": 97,
+   "ranges": [
+    {
+     "start": 0,
+     "end": 24
+    }
+   ],
+   "exact": "OF THE WINGS OF ATALANTA",
+   "prefix": "",
+   "suffix": " 81\nthe hills and sky as in the "
+  },
+  {
+   "id": "r053",
+   "kind": "repeated",
+   "pdf": "souls-of-black-folk-1903.pdf",
+   "page": 109,
+   "ranges": [
+    {
+     "start": 3,
+     "end": 28
+    }
+   ],
+   "exact": "THE TRAINING OF BLACK MEN",
+   "prefix": "OF ",
+   "suffix": " 93\ntributed, and of varying eff"
+  },
+  {
+   "id": "r054",
+   "kind": "repeated",
+   "pdf": "souls-of-black-folk-1903.pdf",
+   "page": 125,
+   "ranges": [
+    {
+     "start": 0,
+     "end": 28
+    }
+   ],
+   "exact": "OF THE TRAINING OF BLACK MEN",
+   "prefix": "",
+   "suffix": " 109\nI sit with Shakespeare and "
+  },
+  {
+   "id": "r055",
+   "kind": "repeated",
+   "pdf": "souls-of-black-folk-1903.pdf",
+   "page": 155,
+   "ranges": [
+    {
+     "start": 3,
+     "end": 33
+    }
+   ],
+   "exact": "THE QUEST OF THE GOLDEN FLEECE",
+   "prefix": "OF ",
+   "suffix": " 139\npied a house with seven roo"
+  },
+  {
+   "id": "r056",
+   "kind": "repeated",
+   "pdf": "souls-of-black-folk-1903.pdf",
+   "page": 164,
+   "ranges": [
+    {
+     "start": 450,
+     "end": 471
+    }
+   ],
+   "exact": "merchant of the Black",
+   "prefix": "bsconding.\nBut on the whole the ",
+   "suffix": " Belt is\nthe most prosperous man"
+  },
+  {
+   "id": "r057",
+   "kind": "repeated",
+   "pdf": "souls-of-black-folk-1903.pdf",
+   "page": 175,
+   "ranges": [
+    {
+     "start": 353,
+     "end": 375
+    }
+   ],
+   "exact": "at the end of the year",
+   "prefix": "d certain\nfixed wages are given ",
+   "suffix": ", varying\nfrom thirty to sixty d"
+  },
+  {
+   "id": "r058",
+   "kind": "repeated",
+   "pdf": "souls-of-black-folk-1903.pdf",
+   "page": 189,
+   "ranges": [
+    {
+     "start": 0,
+     "end": 21
+    }
+   ],
+   "exact": "OF THE SONS OF MASTER",
+   "prefix": "",
+   "suffix": " AND MAN 173\nIn the attitude of "
+  },
+  {
+   "id": "r059",
+   "kind": "repeated",
+   "pdf": "souls-of-black-folk-1903.pdf",
+   "page": 199,
+   "ranges": [
+    {
+     "start": 864,
+     "end": 892
+    }
+   ],
+   "exact": "the thoughts and feelings of",
+   "prefix": "irect contact and sympathy with\n",
+   "suffix": " the other. Before and\ndirectly "
+  },
+  {
+   "id": "r060",
+   "kind": "repeated",
+   "pdf": "souls-of-black-folk-1903.pdf",
+   "page": 214,
+   "ranges": [
+    {
+     "start": 434,
+     "end": 455
+    }
+   ],
+   "exact": "inner ethical life of",
+   "prefix": "he\nchurch to the more important ",
+   "suffix": " the\npeople who compose it. The "
+  },
+  {
+   "id": "r061",
+   "kind": "repeated",
+   "pdf": "souls-of-black-folk-1903.pdf",
+   "page": 234,
+   "ranges": [
+    {
+     "start": 953,
+     "end": 975
+    }
+   ],
+   "exact": "the temptation of Hate",
+   "prefix": ". The shadowy, formless\nthing — ",
+   "suffix": ", that hovered be-\ntween him and"
+  },
+  {
+   "id": "r062",
+   "kind": "repeated",
+   "pdf": "souls-of-black-folk-1903.pdf",
+   "page": 251,
+   "ranges": [
+    {
+     "start": 0,
+     "end": 21
+    }
+   ],
+   "exact": "OF THE COMING OF JOHN",
+   "prefix": "",
+   "suffix": " 235\nthe Institute. A breath of "
+  },
+  {
+   "id": "r063",
+   "kind": "repeated",
+   "pdf": "souls-of-black-folk-1903.pdf",
+   "page": 268,
+   "ranges": [
+    {
+     "start": 1116,
+     "end": 1140
+    }
+   ],
+   "exact": "the Fisk Jubilee Singers",
+   "prefix": "m.\nSo in 1871 the pilgrimage of ",
+   "suffix": "\nbegan. North to Cincinnati they"
+  },
+  {
+   "id": "r064",
+   "kind": "repeated",
+   "pdf": "us-reports-347-483-brown-v-board.pdf",
+   "page": 1,
+   "ranges": [
+    {
+     "start": 56,
+     "end": 77
+    }
+   ],
+   "exact": "v. BOARD OF EDUCATION",
+   "prefix": "ION. 483\nSyllabus.\nBROWN ET AL. ",
+   "suffix": "\nOF TOPEKA ET AL.\nNO. 1. APPEAL "
+  },
+  {
+   "id": "r065",
+   "kind": "repeated",
+   "pdf": "us-reports-347-483-brown-v-board.pdf",
+   "page": 2,
+   "ranges": [
+    {
+     "start": 311,
+     "end": 345
+    }
+   ],
+   "exact": "argued the cause for appellants in",
+   "prefix": "e reargument.\nThurgood Marshall ",
+   "suffix": "\nNo. 2 on the original argument "
+  },
+  {
+   "id": "r066",
+   "kind": "repeated",
+   "pdf": "us-reports-347-483-brown-v-board.pdf",
+   "page": 2,
+   "ranges": [
+    {
+     "start": 1026,
+     "end": 1047
+    }
+   ],
+   "exact": "respondents in No. 10",
+   "prefix": "pellants in Nos. 1, 2 and 4 and\n",
+   "suffix": "; George M. Johnson for appellan"
+  },
+  {
+   "id": "r067",
+   "kind": "repeated",
+   "pdf": "us-reports-347-483-brown-v-board.pdf",
+   "page": 2,
+   "ranges": [
+    {
+     "start": 1605,
+     "end": 1635
+    }
+   ],
+   "exact": "on the reargument. With him on",
+   "prefix": "d for appellees in Nos. 2 and\n4 ",
+   "suffix": " the briefs in No. 2\nwere T. C. "
+  },
+  {
+   "id": "r068",
+   "kind": "repeated",
+   "pdf": "us-reports-347-483-brown-v-board.pdf",
+   "page": 3,
+   "ranges": [
+    {
+     "start": 636,
+     "end": 667
+    }
+   ],
+   "exact": "on the original\nargument and on",
+   "prefix": "cause for petitioners in No. 10 ",
+   "suffix": " the reargument. With him on the"
+  },
+  {
+   "id": "r069",
+   "kind": "repeated",
+   "pdf": "us-reports-347-483-brown-v-board.pdf",
+   "page": 3,
+   "ranges": [
+    {
+     "start": 1711,
+     "end": 1741
+    }
+   ],
+   "exact": "supporting appellants in No. 1",
+   "prefix": "eachers. Briefs of amici curiae\n",
+   "suffix": " and respondents in No. 10\nwere "
+  },
+  {
+   "id": "r070",
+   "kind": "repeated",
+   "pdf": "us-reports-347-483-brown-v-board.pdf",
+   "page": 5,
+   "ranges": [
+    {
+     "start": 989,
+     "end": 1022
+    }
+   ],
+   "exact": "brought this action in the United",
+   "prefix": "g in Prince Edward\nCounty. They ",
+   "suffix": " States District\nCourt for the E"
+  },
+  {
+   "id": "r071",
+   "kind": "repeated",
+   "pdf": "us-reports-347-483-brown-v-board.pdf",
+   "page": 5,
+   "ranges": [
+    {
+     "start": 1477,
+     "end": 1503
+    }
+   ],
+   "exact": "and ordered the defendants",
+   "prefix": " curricula, and transportation, ",
+   "suffix": "\nforthwith to -provide substanti"
+  },
+  {
+   "id": "r072",
+   "kind": "repeated",
+   "pdf": "us-reports-347-483-brown-v-board.pdf",
+   "page": 5,
+   "ranges": [
+    {
+     "start": 2001,
+     "end": 2038
+    }
+   ],
+   "exact": "are Negro\nchildren of both elementary",
+   "prefix": "bhart v. Belton, the plaintiffs ",
+   "suffix": " and high school age residing in"
+  },
+  {
+   "id": "r073",
+   "kind": "repeated",
+   "pdf": "us-reports-347-483-brown-v-board.pdf",
+   "page": 6,
+   "ranges": [
+    {
+     "start": 2,
+     "end": 36
+    }
+   ],
+   "exact": "OCTOBER TERM, 1953.\nOpinion of the",
+   "prefix": ", ",
+   "suffix": " Court. 347 U. S.\nthey had been "
+  },
+  {
+   "id": "r074",
+   "kind": "repeated",
+   "pdf": "us-reports-347-483-brown-v-board.pdf",
+   "page": 6,
+   "ranges": [
+    {
+     "start": 1027,
+     "end": 1057
+    }
+   ],
+   "exact": "of the equal protection of the",
+   "prefix": "nd that\nhence they are deprived ",
+   "suffix": "\nlaws. Because of the obvious im"
+  },
+  {
+   "id": "r075",
+   "kind": "repeated",
+   "pdf": "us-reports-347-483-brown-v-board.pdf",
+   "page": 7,
+   "ranges": [
+    {
+     "start": 722,
+     "end": 742
+    }
+   ],
+   "exact": "in the United States",
+   "prefix": "all persons born\nor naturalized ",
+   "suffix": ".\" Their opponents,\njust as cert"
+  },
+  {
+   "id": "r076",
+   "kind": "repeated",
+   "pdf": "us-reports-347-483-brown-v-board.pdf",
+   "page": 8,
+   "ranges": [
+    {
+     "start": 8,
+     "end": 40
+    }
+   ],
+   "exact": "TERM, 1953.\nOpinion of the Court",
+   "prefix": "OCTOBER ",
+   "suffix": ". 347 U. S.\nported by general ta"
+  },
+  {
+   "id": "r077",
+   "kind": "repeated",
+   "pdf": "us-reports-347-483-brown-v-board.pdf",
+   "page": 10,
+   "ranges": [
+    {
+     "start": 14,
+     "end": 45
+    }
+   ],
+   "exact": "1953.\nOpinion of the Court. 347",
+   "prefix": "OCTOBER TERM, ",
+   "suffix": " U. S.\nlevel, inequality was fou"
+  },
+  {
+   "id": "r078",
+   "kind": "repeated",
+   "pdf": "us-reports-347-483-brown-v-board.pdf",
+   "page": 10,
+   "ranges": [
+    {
+     "start": 1761,
+     "end": 1782
+    }
+   ],
+   "exact": "case, the court below",
+   "prefix": "Supp. 920, 921. In the Virginia ",
+   "suffix": " noted that\nthe equalization pro"
+  },
+  {
+   "id": "r079",
+   "kind": "repeated",
+   "pdf": "us-reports-347-483-brown-v-board.pdf",
+   "page": 13,
+   "ranges": [
+    {
+     "start": 33,
+     "end": 53
+    }
+   ],
+   "exact": "Opinion of the Court",
+   "prefix": "ROWN v. BOARD OF EDUCATION.\n483 ",
+   "suffix": ".\nguage in Ple88y v. Ferguon con"
+  },
+  {
+   "id": "r080",
+   "kind": "repeated",
+   "pdf": "us-reports-347-483-brown-v-board.pdf",
+   "page": 14,
+   "ranges": [
+    {
+     "start": 28,
+     "end": 50
+    }
+   ],
+   "exact": "of the Court. 347 U. S",
+   "prefix": "OCTOBER TERM, 1953.\nOpinion ",
+   "suffix": ".\nof the United States is again "
+  }
+ ]
+}

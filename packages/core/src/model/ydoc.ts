@@ -9,6 +9,7 @@ import {
   type Origin,
   type Project,
   type Question,
+  type Selector,
   type Source,
 } from './types';
 
@@ -287,6 +288,16 @@ const earliestFiled = (doc: Y.Doc, note: Y.Map<unknown>, except: ID): ID | undef
   Object.entries((note.get('questions') as Y.Map<unknown>).toJSON() as Note['questions'])
     .filter(([id]) => id !== except && isLive(doc, id))
     .sort(([x, a], [y, b]) => (a.filedAt !== b.filedAt ? (a.filedAt < b.filedAt ? -1 : 1) : x < y ? -1 : 1))[0]?.[0];
+
+// A note re-anchored in the text read now (design, Re-anchor): its selectors move there; its quote, the
+// words the student took, stays.
+export function moveNote(doc: Y.Doc, noteId: ID, selectors: Selector[]) {
+  doc.transact(() => {
+    const m = record(notes(doc), noteId);
+    const ev = m.get('evidence') as Note['evidence'];
+    if (ev) setLeaves(m, { evidence: { ...ev, selectors }, updatedAt: now() });
+  }, USER);
+}
 
 // The first question a note is filed under becomes its primary.
 export function fileNote(doc: Y.Doc, noteId: ID, questionId: ID) {

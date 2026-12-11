@@ -1,6 +1,15 @@
 <script lang="ts">
-import type { BlobRef, Note } from '@quotato/core/model/types';
-import { addBlobRef, confirmPages, createNote, listNotes, readQuestion, readSource } from '@quotato/core/model/ydoc';
+import type { BlobRef, ID, Note, Selector } from '@quotato/core/model/types';
+import {
+  addBlobRef,
+  confirmPages,
+  createNote,
+  listNotes,
+  moveNote,
+  readQuestion,
+  readSource,
+} from '@quotato/core/model/ydoc';
+import { anchorOf, reanchor, selectorsAt } from '@quotato/core/reader/anchor';
 import { EXTRACTOR } from '@quotato/core/reader/canonical';
 import { checkSelection, type FromReader, type Highlight, type Tone } from '@quotato/core/reader/protocol';
 import { tick } from 'svelte';
@@ -28,6 +37,8 @@ let pending: Selection | undefined = $state();
 let printed = $state('');
 let captureEl: HTMLElement | undefined = $state();
 let changing = $state(false);
+let moved = new Map<ID, Selector[]>(); // re-anchored this open, for a tab that can't write them
+let lost = $state(0); // this file's notes that re-anchoring couldn't find
 let labels: string[] | null = null; // the PDF's own page labels, when it has them // correcting a page numbering already confirmed
 let received = false; // one page-text result per open, claimed before any await
 
@@ -67,7 +78,30 @@ async function onPages(live: string[], complete: boolean, pageLabels: string[] |
       addBlobRef(doc, sourceId, { ...current, pageText: { extractor: EXTRACTOR, sha256: liveHash } }),
     );
   pages = live;
+  relocate(live);
   reader?.capture(); // a selection made while the text was being checked was dropped
+}
+
+// Notes captured under an older extractor are found again in this one's text (design, Re-anchor); a writer
+// keeps where they landed. One that can't be found keeps its quote and isn't drawn.
+function relocate(live: string[]) {
+  const found = new Map<ID, Selector[]>();
+  let missing = 0;
+  for (const n of listNotes(session.doc, sourceId)) {
+    const ev = n.evidence;
+    const pageSel = ev?.selectors.find((x) => x.type === 'PageSelector');
+    if (!ev || ev.blob !== sha || pageSel?.type !== 'PageSelector' || pageSel.extractor === EXTRACTOR) continue;
+    const anchor = anchorOf(ev.selectors);
+    const placed = anchor && reanchor(live, anchor);
+    if (placed) found.set(n.id, selectorsAt(live, placed, EXTRACTOR));
+    else missing++;
+  }
+  moved = found;
+  lost = missing;
+  if (found.size && session.mode === 'writer')
+    session.write((doc) => {
+      for (const [id, selectors] of found) moveNote(doc, id, selectors);
+    });
 }
 
 function onSelection(s: Selection) {
@@ -85,12 +119,13 @@ function onSelection(s: Selection) {
 const highlights = (notes: Note[]): Highlight[] =>
   notes.flatMap((n) => {
     const ev = n.evidence;
-    const pageSel = ev?.selectors.find((x) => x.type === 'PageSelector');
+    const selectors = moved.get(n.id) ?? ev?.selectors ?? [];
+    const pageSel = selectors.find((x) => x.type === 'PageSelector');
     if (ev?.blob !== sha || pageSel?.type !== 'PageSelector' || pageSel.extractor !== EXTRACTOR) return [];
     const colour = n.primaryQuestionId && readQuestion(session.doc, n.primaryQuestionId)?.colour;
     const tone: Tone = colour && colour <= 3 ? `q${colour as 1 | 2 | 3}` : 'unsorted';
     // One position per range: a passage across a column break has several.
-    return ev.selectors.flatMap((x) =>
+    return selectors.flatMap((x) =>
       x.type === 'TextPositionSelector' ? [{ id: n.id, tone, page: pageSel.page, start: x.start, end: x.end }] : [],
     );
   });
@@ -181,6 +216,7 @@ $effect(() => {
 <div class="read">
   {#if problem}<p role="alert">{problem}</p>{/if}
   {#if off}<p role="status">{strings.captureOff[off]}</p>{/if}
+  {#if lost}<p role="status">{strings.notesLost(lost)}</p>{/if}
 
   <section class="capture" aria-label={strings.selected} bind:this={captureEl}>
     {#if pending}
