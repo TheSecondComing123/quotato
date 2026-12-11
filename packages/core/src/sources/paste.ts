@@ -1,0 +1,132 @@
+import type { CslItem } from '../model/types';
+import { parseDate, parseName } from './ingest';
+import { sanitize } from './sanitize';
+
+// Plan V3: a pasted Works Cited or Bibliography, split into one review-queue item per entry. Each keeps
+// the text as pasted; `csl` is a first reading of MLA 9 or Chicago 17 the student checks before adding.
+export type PastedEntry = { text: string; csl: Omit<CslItem, 'id'> };
+
+const I = '\uE000'; // italics start
+const J = '\uE001'; // italics end
+const HEADING = /^(annotated )?(works cited|works consulted|bibliography|references|(primary|secondary) sources)$/i;
+
+const ENTITIES: Record<string, string> = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ' };
+const decode = (s: string) =>
+  s.replace(/&(#x?[0-9a-f]+|[a-z]+);/gi, (m, e: string) =>
+    e[0] === '#'
+      ? String.fromCodePoint(Number.parseInt(e.slice(e[1] === 'x' ? 2 : 1), e[1] === 'x' ? 16 : 10))
+      : (ENTITIES[e.toLowerCase()] ?? m),
+  );
+
+// The clipboard's HTML (one block per entry, italics kept) or, without it, its plain text (one line per
+// entry). Only italics survive from the HTML, as marks; nothing of it is ever rendered.
+export function splitBibliography(text: string, html?: string): PastedEntry[] {
+  const marked = html
+    ? decode(
+        html
+          .replace(/<(script|style)[\s\S]*?<\/\1>/gi, '')
+          .replace(/<span[^>]*font-style:\s*italic[^>]*>([^<]*)<\/span>/gi, `${I}$1${J}`)
+          .replace(/<(i|em)\b[^>]*>/gi, I)
+          .replace(/<\/(i|em)>/gi, J)
+          .replace(/<br\b[^>]*>|<\/(p|div|li|h\d)>/gi, '\n')
+          .replace(/<[^>]*>/g, ''),
+      )
+    : text;
+  return marked
+    .split(/\r?\n/)
+    .map((l) => l.replace(/\s+/g, ' ').replaceAll(`${J}${I}`, '').trim())
+    .filter((l) => l.replace(/[\uE000\uE001]/g, '') && !HEADING.test(l.replace(/[\uE000\uE001]/g, '')))
+    .map((l) => ({ text: l.replace(/[\uE000\uE001]/g, ''), csl: readEntry(sanitize(l)) }));
+}
+
+const ROLE = /,\s*(director|editor|translator|performer|creator|narrator|host|producer)s?\.?$/i;
+// A role CSL has a variable for; the rest stay authors.
+const ROLE_VARS: Record<string, string> = { director: 'director', editor: 'editor', translator: 'translator' };
+const CREDIT = /^(directed|interview(ed)?|edited|translated|posted|uploaded|performed|narrated|produced|written)\b/i;
+const VIDEO_SITES = new Set(['YouTube', 'Vimeo']);
+const URL_TOKEN = /^(https?:\/\/)?[\w-]+(\.[\w-]+)*\.[a-z]{2,}(\/\S*)?$/i;
+const DATE =
+  /\b(?:c\.\s*)?(?:(?:spring|summer|fall|autumn|winter)\s+\d{4}|\d{1,2} [A-Z][a-z]+\.? \d{4}|[A-Z][a-z]+\.? \d{1,2}, \d{4}|[A-Z][a-z]+\.? \d{4}|\d{4})\b/gi;
+
+function readEntry(line: string): Omit<CslItem, 'id'> {
+  const out: Record<string, unknown> = {};
+  let rest = line;
+
+  // Authors: up to the first sentence end that isn't an initial, when what follows is a title or the names
+  // have a comma ("Family, Given").
+  for (const m of rest.matchAll(/\.\s+/g)) {
+    const before = rest.slice(0, m.index);
+    const next = rest.slice(m.index + m[0].length);
+    const titled = /^[“"\uE000]/.test(next);
+    if (/(^|[\s,])[A-Z]$/.test(before) && !titled) continue;
+    if (/^[“"\uE000]/.test(before) || (!before.includes(',') && !titled)) break;
+    const full = /\s[A-Z]$/.test(before) ? `${before}.` : before;
+    const role = ROLE_VARS[full.match(ROLE)?.[1]?.toLowerCase() ?? ''] ?? 'author';
+    const names = full.replace(ROLE, '').replace(/,?\s*et al\.?$/i, '');
+    const parts = names.split(/,\s*and\s+|\s+and\s+|,\s*/).filter(Boolean);
+    out[role] =
+      parts.length === 1
+        ? [{ literal: parts[0] }]
+        : [parseName(`${parts[0]}, ${parts[1]}`), ...parts.slice(2).map((p) => parseName(p))];
+    rest = next;
+    break;
+  }
+
+  // Title: quoted or italic. Anything else first (Letter to …, Cartoon) is a description, not a title.
+  const quoted = rest.match(/^[“"](.+?)[.,]?[”"]\s*/);
+  const italic = rest.match(/^\uE000(.+?)\uE001\.?\s*/);
+  const t = quoted ?? italic;
+  if (t) {
+    out.title = t[1];
+    rest = rest.slice(t[0].length);
+  }
+
+  // The URL is the last word, when it looks like one; MLA leaves out the scheme.
+  const words = rest.split(' ');
+  const last = (words.at(-1) ?? '').replace(/\.$/, '');
+  if (URL_TOKEN.test(last) && (last.includes('/') || /^(https?:|www\.)/.test(last))) {
+    out.URL = /^https?:/.test(last) ? last : `https://${last}`;
+    rest = words.slice(0, -1).join(' ');
+  }
+
+  // Container: the first italic run left, or in Chicago a website's name set roman right after a quoted
+  // title, or a video site.
+  const segments = rest.split(/\.\s+/).map((s) => s.trim());
+  const run = rest.match(/\uE000(.+?)\uE001/);
+  const site = quoted && out.URL && segments[0] && !/\d/.test(segments[0]) && !CREDIT.test(segments[0]);
+  const container = run?.[1] ?? (site ? segments[0] : segments.find((s) => VIDEO_SITES.has(s)));
+  if (container) out['container-title'] = container.replace(/[.,]$/, '');
+
+  const plain = rest.replace(/[\uE000\uE001]/g, '');
+  const vol =
+    plain.match(/\bvol\.\s*(\w+)(?:,\s*no\.\s*(\w+))?/i) ??
+    (run ? rest.slice((run.index ?? 0) + run[0].length).match(/^\s*(\d+),\s*no\.\s*(\w+)/) : null);
+  if (vol) {
+    out.volume = vol[1];
+    if (vol[2]) out.issue = vol[2];
+  }
+
+  for (const m of plain.matchAll(DATE)) {
+    const d = parseDate(m[0]);
+    const year = d?.['date-parts']?.[0]?.[0];
+    if (year && year >= 1000 && year <= 2100) {
+      out.issued = d;
+      break;
+    }
+  }
+
+  out.type = guessType(out, plain);
+  return out as Omit<CslItem, 'id'>;
+}
+
+// A starting point for the review queue's kind; the student checks it.
+function guessType(f: Record<string, unknown>, rest: string) {
+  if (/\binterview\b/i.test(rest)) return 'interview';
+  if (/^letter\b/i.test(rest)) return 'personal_communication';
+  if (/^speech\b/i.test(rest)) return 'speech';
+  if (f.director || /\bdirected by\b/i.test(rest)) return 'motion_picture';
+  if (f.volume && f['container-title']) return 'article-journal';
+  if (f['container-title'] && f.URL) return 'webpage';
+  if (f['container-title']) return 'article-magazine';
+  return f.title && !f.URL ? 'book' : 'document';
+}

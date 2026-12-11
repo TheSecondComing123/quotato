@@ -1,0 +1,83 @@
+import { expect, it } from 'vitest';
+import * as Y from 'yjs';
+import chicago17 from '../../../fixtures/golden/chicago17.json';
+import mla9 from '../../../fixtures/golden/mla9.json';
+import zoterobib from '../../../fixtures/imports/zoterobib.json';
+import { createCiter } from '../cite/render';
+import { addUnlessKnown } from '../model/dedup';
+import type { CslItem } from '../model/types';
+import { createProject, listSources } from '../model/ydoc';
+import { readCslJson } from './import';
+import { sanitize } from './sanitize';
+
+// ZoteroBib's fields are Zotero's own CSL-JSON export of each item (imports/zoterobib.json); with its type,
+// that is the CSL-JSON file Zotero writes.
+const TYPES: Record<string, string> = {
+  'zoterobib-kirk': 'book',
+  'zoterobib-burns': 'chapter',
+  'zoterobib-wiesel': 'book',
+};
+const file = zoterobib.cases.map((c) => ({
+  id: `zotero-${c.id}`,
+  type: TYPES[c.id] ?? 'article-journal',
+  ...c.expected.fields,
+}));
+
+it('a CSL-JSON file imports with every field and renders the expected entry', () => {
+  const r = readCslJson(JSON.stringify(file));
+  expect(r.ok).toBe(true);
+  if (!r.ok) return;
+  const doc = new Y.Doc();
+  createProject(doc, { id: 'p', title: 'T', style: 'mla-9' });
+  for (const item of r.value) addUnlessKnown(doc, item.csl, item.provenance);
+  const sources = listSources(doc);
+  for (const [i, c] of zoterobib.cases.entries()) {
+    const s = sources[i];
+    // Text is stored as citeproc's markup (R4): Hill & Wang as Hill &amp; Wang.
+    const stored = Object.fromEntries(
+      Object.entries(c.expected.fields).map(([k, v]) => [k, typeof v === 'string' ? sanitize(v) : v]),
+    );
+    expect(s?.csl).toEqual({ ...stored, type: file[i]?.type, id: s?.id });
+    expect(Object.values(s?.provenance ?? {}).every((o) => o === 'csljson')).toBe(true);
+  }
+  // The same file again adds nothing: each item's DOI or ISBN is already here.
+  for (const item of r.value) expect(addUnlessKnown(doc, item.csl, item.provenance).existing).toBe(true);
+  expect(listSources(doc)).toHaveLength(zoterobib.cases.length);
+});
+
+// Quotato's own export.csl.json, or Zotero's: every golden input, written out and read back, cites the same.
+it.each([
+  ['mla-9', mla9.cases, 'entry'],
+  ['chicago-17-notes', chicago17.cases, 'bibliography'],
+] as const)('the %s goldens as a CSL-JSON file cite the same once imported', (style, cases, mode) => {
+  const inputs = cases.map((c) => c.input as CslItem);
+  const r = readCslJson(JSON.stringify(inputs));
+  expect(r.ok).toBe(true);
+  if (!r.ok) return;
+  const doc = new Y.Doc();
+  createProject(doc, { id: 'p', title: 'T', style });
+  const ids = r.value.map((item) => addUnlessKnown(doc, item.csl, item.provenance).id);
+  const before = createCiter(style);
+  before.setItems(inputs);
+  const after = createCiter(style);
+  after.setItems(listSources(doc).map((s) => s.csl));
+  for (const [i, c] of inputs.entries()) {
+    expect(after.render(ids[i] as string, mode)).toEqual(before.render(c.id, mode));
+  }
+});
+
+it('one item on its own reads too; a file with an item that has no type, or not JSON, is refused', () => {
+  expect(readCslJson(JSON.stringify(file[0]))).toMatchObject({ ok: true, value: [{ csl: { title: file[0]?.title } }] });
+  expect(readCslJson(JSON.stringify([file[0], { title: 'x' }]))).toMatchObject({
+    ok: false,
+    error: { code: 'R003', detail: 'item 2: record has no type' },
+  });
+  expect(readCslJson('TY  - JOUR')).toMatchObject({ ok: false, error: { code: 'R003' } });
+  expect(readCslJson('[]')).toMatchObject({ ok: false, error: { code: 'R003' } });
+});
+
+it('keeps markup out and drops values that aren’t CSL', () => {
+  const r = readCslJson(JSON.stringify({ type: 'book', title: 'A <script>x</script>', author: 'nope', issued: 5 }));
+  expect(r.ok && (r.value[0]?.csl as CslItem)).toMatchObject({ type: 'book' });
+  expect(r.ok && JSON.stringify(r.value[0]?.csl)).not.toContain('<script>');
+});

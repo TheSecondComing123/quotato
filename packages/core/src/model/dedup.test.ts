@@ -13,6 +13,10 @@ it('finds a source by DOI in any case, or by ISBN-13, and skips deleted ones', (
   const page = createSource(doc, { csl: { type: 'webpage' }, ids: { url: 'https://www.loc.gov/item/96521350' } });
   expect(findByIdentifier(doc, { kind: 'url', value: 'https://www.loc.gov/item/96521350' })).toBe(page);
   expect(findByIdentifier(doc, { kind: 'url', value: 'https://www.loc.gov/item/1' })).toBeUndefined();
+  for (const same of ['http://loc.gov/item/96521350/', 'https://WWW.LOC.GOV/item/96521350?utm_source=x&fbclid=y']) {
+    expect(findByIdentifier(doc, { kind: 'url', value: same })).toBe(page);
+  }
+  expect(findByIdentifier(doc, { kind: 'url', value: 'https://www.loc.gov/item/96521350?sp=2' })).toBeUndefined();
   tombstone(doc, 'source', book);
   expect(findByIdentifier(doc, { kind: 'isbn', value: '9780226309958' })).toBeUndefined();
 });

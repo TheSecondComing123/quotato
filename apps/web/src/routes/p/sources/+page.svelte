@@ -1,7 +1,10 @@
 <script lang="ts">
+import { addUnlessKnown } from '@quotato/core/model/dedup';
 import { emptyForm, type FormFields, saveForm, sourceToForm } from '@quotato/core/model/forms';
 import type { ID, Note, Source } from '@quotato/core/model/types';
 import { createNote, filedUnder, listNotes, listQuestions } from '@quotato/core/model/ydoc';
+import { readCslJson } from '@quotato/core/sources/import';
+import { type PastedEntry, splitBibliography } from '@quotato/core/sources/paste';
 import PageBar from '#lib/PageBar.svelte';
 import { paste } from '#lib/quickcite.svelte.ts';
 import SourceForm from '#lib/SourceForm.svelte';
@@ -33,10 +36,12 @@ let answers: ID[] = $state([]);
 type SheetState =
   | { kind: 'add' }
   | { kind: 'form'; id?: ID; form: FormFields }
-  | { kind: 'quote'; sourceId: ID; quote: string; page: string };
+  | { kind: 'quote'; sourceId: ID; quote: string; page: string }
+  | { kind: 'review'; entries: (PastedEntry & { take: boolean })[] };
 let sheet: SheetState | undefined = $state();
 let pasted = $state('');
 let pasteError = $state('');
+let importLine = $state('');
 
 const notes: Note[] = $derived(session.version >= 0 ? listNotes(session.doc) : []);
 const questions = $derived(session.version >= 0 ? listQuestions(session.doc) : []);
@@ -74,10 +79,17 @@ function reveal(id: ID, line = '') {
 
 const addQuote = (sourceId: ID) => (sheet = { kind: 'quote', sourceId, quote: '', page: '' });
 
-function add(text: string) {
-  const r = paste(session, text);
-  if (r.kind === 'none') {
-    pasteError = strings.notAnIdentifier;
+// A pasted list, or one entry that isn't an identifier, goes to the review queue (plan V3).
+function add(text: string, html?: string) {
+  importLine = '';
+  const entries = splitBibliography(text, html);
+  const r = entries.length > 1 ? undefined : paste(session, text);
+  if (!r || r.kind === 'none') {
+    if (entries.length > 1 || entries.some((e) => e.csl.title || e.csl.author)) {
+      sheet = { kind: 'review', entries: entries.map((e) => ({ ...e, take: true })) };
+      pasted = '';
+      pasteError = '';
+    } else pasteError = strings.notAnIdentifier;
     return;
   }
   reveal(r.id, r.kind === 'existing' ? strings.alreadyHave : '');
@@ -90,7 +102,37 @@ function onpaste(e: ClipboardEvent) {
   const text = e.clipboardData?.getData('text/plain');
   if (!text) return;
   e.preventDefault();
-  add(text);
+  add(text, e.clipboardData?.getData('text/html') || undefined);
+}
+
+// What the student pasted is their own words: every field read from it counts as typed.
+function addEntries(entries: { csl: PastedEntry['csl'] }[], origin: 'typed' | 'csljson') {
+  let added = 0;
+  let first: ID | undefined;
+  session.write((doc) => {
+    for (const e of entries) {
+      const r = addUnlessKnown(doc, e.csl, Object.fromEntries(Object.keys(e.csl).map((k) => [k, origin])));
+      first ??= r.id;
+      if (!r.existing) added++;
+    }
+  });
+  importLine = strings.imported(added, entries.length - added);
+  sheet = undefined;
+  if (first) reveal(first, importLine);
+}
+
+async function importFile(e: Event & { currentTarget: HTMLInputElement }) {
+  const input = e.currentTarget;
+  const file = input.files?.[0];
+  input.value = '';
+  importLine = '';
+  if (!file) return;
+  const r = file.size > 5 * 2 ** 20 ? undefined : readCslJson(await file.text());
+  if (!r?.ok) {
+    importLine = strings.importFailed;
+    return;
+  }
+  addEntries(r.value, 'csljson');
 }
 
 function saveSource(f: FormFields) {
@@ -133,6 +175,11 @@ const toggle = (q: ID) => (answers = answers.includes(q) ? answers.filter((x) =>
   >
     <Field label={strings.pasteHere} hideLabel icon="magnifying-glass" placeholder={strings.pasteHere} bind:value={pasted} {onpaste} disabled={!writer} />
     {#if pasteError}<p class="q-hint" role="alert">{pasteError}</p>{/if}
+    <label class={['q-btn q-btn--ghost q-btn--sm q-btn--flush q-upload', !writer && 'is-disabled']}>
+      <Icon name="upload-simple" />{strings.importFile}
+      <input type="file" accept=".json,application/json" aria-label={strings.importFile} disabled={!writer} onchange={importFile} />
+    </label>
+    {#if importLine}<p class="q-hint" role="status">{importLine}</p>{/if}
     <Button variant="ghost" flush disabled={!writer} onclick={() => (sheet = { kind: 'form', form: emptyForm('book') })}>
       {strings.fillByHand}
     </Button>
@@ -228,13 +275,31 @@ const toggle = (q: ID) => (answers = answers.includes(q) ? answers.filter((x) =>
 
 <Sheet
   bind:open={() => sheet !== undefined, (open) => !open && (sheet = undefined)}
-  title={sheet?.kind === 'form' ? (sheet.id ? strings.editDetails : strings.fillByHand) : sheet?.kind === 'quote' ? strings.addQuote : strings.addSource}
+  title={sheet?.kind === 'form' ? (sheet.id ? strings.editDetails : strings.fillByHand) : sheet?.kind === 'quote' ? strings.addQuote : sheet?.kind === 'review' ? strings.reviewTitle : strings.addSource}
 >
   {#if sheet?.kind === 'add'}
     {@render pasteForm()}
   {:else if sheet?.kind === 'form'}
     {#if !writer}<p class="q-hint" role="status">{strings.sheetReadOnly}</p>{/if}
     <SourceForm initial={sheet.form} disabled={!writer} onsave={saveSource} oncancel={() => (sheet = undefined)} />
+  {:else if sheet?.kind === 'review'}
+    {@const chosen = sheet.entries.filter((e) => e.take)}
+    <p class="q-hint">{strings.reviewLede(sheet.entries.length)}</p>
+    <ul class="review">
+      {#each sheet.entries as e, i (i)}
+        {@const read = { csl: { ...e.csl, id: '' } } as Source}
+        <li>
+          <label>
+            <input type="checkbox" bind:checked={e.take} />
+            <span>{e.text}</span>
+          </label>
+          <span class="q-row__meta">{strings.weRead} {heading(read)} · {meta(read)}</span>
+        </li>
+      {/each}
+    </ul>
+    <Button variant="primary" disabled={!writer || !chosen.length} onclick={() => addEntries($state.snapshot(chosen), 'typed')}>
+      {strings.addChosen(chosen.length)}
+    </Button>
   {:else if sheet?.kind === 'quote'}
     {#if !writer}<p class="q-hint" role="status">{strings.sheetReadOnly}</p>{/if}
     <form class="q-form" onsubmit={saveQuote}>
@@ -252,6 +317,9 @@ const toggle = (q: ID) => (answers = answers.includes(q) ? answers.filter((x) =>
   .empty { display: grid; gap: var(--space-4); }
   .paste { display: grid; gap: var(--space-2); width: 100%; max-width: 480px; justify-items: start; }
   .paste > :global(div) { width: 100%; }
+  .review { display: grid; gap: var(--space-3); margin: 0; padding: 0; list-style: none; max-height: 60vh; overflow: auto; }
+  .review li { display: grid; gap: var(--space-1); }
+  .review label { display: flex; gap: var(--space-2); align-items: baseline; }
   .toolbar { display: flex; align-items: center; gap: var(--space-3); flex-wrap: wrap; }
   .count { margin: 0 0 0 auto; }
   .layout { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: var(--space-6); align-items: start; }

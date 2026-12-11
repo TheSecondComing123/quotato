@@ -155,6 +155,16 @@ export const strings = {
   // The Sources screen (ui-plan.md, Sources).
   addSource: 'Add source',
   fillByHand: 'Fill in by hand',
+  importFile: 'Import a CSL-JSON file',
+  importFailed:
+    'That file didn’t import. Quotato reads CSL-JSON, from Zotero, ZoteroBib or another Quotato project, up to 5 MB.',
+  imported: (added: number, had: number) =>
+    `Added ${added} ${added === 1 ? 'source' : 'sources'}.${had ? ` You already had ${had}.` : ''}`,
+  reviewTitle: 'Check your list',
+  reviewLede: (n: number) =>
+    `${n === 1 ? 'One entry' : `${n} entries`} from what you pasted. Check what we read, untick any you don’t want, then add them. You can fix details after.`,
+  weRead: 'We read:',
+  addChosen: (n: number) => `Add ${n} ${n === 1 ? 'source' : 'sources'}`,
   editDetails: 'Edit details',
   cantEditKind: 'This kind of source can’t be edited here yet.',
   sourcesEmpty: 'No sources yet. Paste a DOI, ISBN or web address to add your first.',
