@@ -289,6 +289,8 @@ A white page in a dark app is the brightest thing on screen, and Read is where s
 
 The PoC draws `.hl` boxes with `mix-blend-mode: multiply`. Test this on a Chromebook-class machine (4× CPU throttle at minimum, a real Chromebook if one is around): 200 highlights over 30 pages, scrolled at full speed. Measure it in both themes: dark pages add a canvas filter and use `screen` instead of `multiply`. If scrolling drops below 50 fps, drop the blend for a tint drawn under the text layer at 45% opacity, keeping the underline at full strength. If the filter alone costs frames, invert once into an offscreen canvas per page render instead.
 
+Measured 2026-12-11 (`e2e/scroll.test.ts`, headless Chromium with software compositing at 4× throttling on a MacBook, not a real Chromebook): the five drawings interleaved over 6 rounds, mean fps with a 95% interval. No highlights 51.6 ± 5.7; light with `multiply` 46.8 ± 7.5; light, 45% tint, no blend 49.5 ± 6.2; dark with the filter and `screen` 42.8 ± 8.6 (two rounds at 32 and 34); dark with the filter and no blend 48.3 ± 6.7. The noise between rounds is as large as the differences, so none is significant, but both blends average under 50 and no blend stays within 3 fps of no highlights. So both themes drop the blend for the 45% tint with the underline at full strength. The filter costs about 1 fps (dark versus light without a blend), so it stays a CSS filter.
+
 ## Sources that aren't PDFs
 
 Most student sources are web pages, and some are videos. v1 can't show either inside Quotato. Most sites refuse to be framed, fetching them hits CORS, and embedding a video player would send data to the video host, which breaks "only the lookup goes online". So quotes from these sources are pasted in. Board: "Add a quote · v2".
