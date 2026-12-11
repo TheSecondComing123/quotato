@@ -24,9 +24,23 @@ const PUBLISHER: Need = { fields: ['publisher'], unless: PRE_1900_PLACE };
 // Pages, or the DOI / URL that locates an online article instead (MLA core element 9, location).
 const LOCATION = need('page', 'DOI', 'URL');
 
+// An image, map or artifact needs somewhere to find it: the holding archive, a URL or the site it's on
+// (checks/q001-v1.json); the finding names the archive.
+const FOUND_AT = need('archive', 'URL', 'container-title');
+
 type Table = Record<string, { needs: Need[]; cites: string }>;
 
+// Plan I0.4: the same needs in MLA 9 and Chicago 17 for the v1 kinds (checks/q001-v1.json).
+const V1: Table = {
+  graphic: { needs: [TITLE, FOUND_AT], cites: 'golden mla-cameron-photograph-museum, chi-lunch-counter-artifact' },
+  map: { needs: [TITLE, FOUND_AT], cites: 'golden chi-argentina-map' },
+  speech: { needs: [need('author'), need('issued')], cites: 'golden chi-johnson-speech-video' },
+  // A film's genre ("Music video") is no stand-in for its title (q001v1-31).
+  motion_picture: { needs: [need('title'), need('issued')], cites: 'golden mla-red-menace-film (Kumar p. 9)' },
+};
+
 const MLA: Table = {
+  ...V1,
   book: {
     needs: [TITLE, PUBLISHER, need('issued')],
     cites: 'golden mla-ball-book (Kumar, Works Cited p. 9), mla-spencer-multivolume (Mao p. 12)',
@@ -53,13 +67,13 @@ const MLA: Table = {
   },
   post: { needs: [TITLE, need('container-title'), need('URL')], cites: 'derived: as a web page' },
   'post-weblog': { needs: [TITLE, need('container-title'), need('URL')], cites: 'derived: as a web page' },
-  motion_picture: { needs: [TITLE, need('issued')], cites: 'golden mla-red-menace-film (Kumar p. 9)' },
   interview: { needs: [need('author'), need('issued')], cites: 'derived: core elements; the title is optional' },
   personal_communication: { needs: [need('author'), need('issued')], cites: 'derived: as an interview' },
 };
 
 // NHD's Annotated Bibliography Booklet (golden/chicago17.json), printed pages.
 const CHICAGO: Table = {
+  ...V1,
   book: {
     needs: [TITLE, PUBLISHER, need('publisher-place'), need('issued')],
     cites: 'golden chi-kershaw-book-one-author (p. 20), chi-klingaman-book-two-authors (p. 21)',

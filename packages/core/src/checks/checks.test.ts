@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import * as Y from 'yjs';
+import q001v1 from '../../../fixtures/checks/q001-v1.json';
+import type { CslItem } from '../model/types';
 import { createNote, createProject, createSource, setCsl } from '../model/ydoc';
 import { applyFix, CHECKFIX, dismiss, type Snapshot, snapshot } from './engine';
 import { check } from './rules';
@@ -94,4 +96,32 @@ it('Q009 matches a URL across scheme, www, case in the host and a trailing slash
   const b = createSource(doc, { csl: { type: 'webpage', title: 'Make-up', URL: 'WWW.SI.EDU/spotlight/make-up' } });
   createSource(doc, { csl: { type: 'webpage', title: 'Hygiene', URL: 'www.si.edu/spotlight/hygiene' } });
   expect(check(snapshot(doc)).filter((f) => f.code === 'Q009')).toEqual([{ code: 'Q009', targetId: b, related: a }]);
+});
+
+// Plan V3 exit: Q001 on the I0.4 cases for the v1 kinds. Chicago 18's cases wait for the style (V6).
+describe('Q001 for the v1 kinds (I0.4)', () => {
+  const STYLE = { mla9: 'mla-9', chicago17: 'chicago-17-notes' } as const;
+  const cases = q001v1.cases.filter((c) => c.style in STYLE);
+  it.each(cases.map((c) => [c.id, c] as const))('%s', (_, c) => {
+    const snap: Snapshot = {
+      project: { style: STYLE[c.style as keyof typeof STYLE] } as Snapshot['project'],
+      sources: [
+        {
+          id: c.id,
+          order: c.id,
+          csl: { ...c.csl, id: c.id } as CslItem,
+          provenance: {},
+          ids: {},
+          blobs: {},
+          annotation: '',
+          createdAt: '',
+          updatedAt: '',
+        },
+      ],
+      notes: [],
+      dismissed: {},
+    };
+    const q001 = check(snap).filter((f) => f.code === 'Q001');
+    expect(q001.map((f) => `Q001:${f.field}`)).toEqual(c.expected);
+  });
 });
