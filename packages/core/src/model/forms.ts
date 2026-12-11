@@ -165,9 +165,11 @@ export function sourceToForm(s: Pick<Source, 'csl' | 'ids'>): FormFields {
   return f;
 }
 
-// Creates the source, or overwrites the fields the form owns as typed. A field the student left as it was
-// keeps where it came from. A typed source has no lookup state, so a failed one stops offering the form.
-export function saveForm(doc: Y.Doc, f: FormFields, sourceId?: ID): ID {
+// Creates the source, or saves an edit. An edit writes, as typed, only the fields whose form value changed from
+// `opened` (what the form showed when it opened): the form can't show every field exactly (a name particle,
+// a date range, a book's DOI), so rewriting the rest would lose them. A failed lookup has nothing worth keeping
+// and takes every field. A typed source has no lookup state, so a failed one stops offering the form.
+export function saveForm(doc: Y.Doc, f: FormFields, sourceId?: ID, opened?: FormFields): ID {
   const csl = formToCsl(f);
   // The DOI as detected, not as escaped for CSL, so a paste of the same DOI still finds this source.
   const doi = csl.DOI ? detect(f.doi)?.value : undefined;
@@ -182,11 +184,23 @@ export function saveForm(doc: Y.Doc, f: FormFields, sourceId?: ID): ID {
       return;
     }
     const was = readSource(doc, sourceId);
-    for (const [k, v] of Object.entries(csl)) {
-      if (was?.provenance[k] && JSON.stringify(was.csl[k]) === JSON.stringify(v)) continue;
-      setCsl(doc, sourceId, k, v, 'typed');
+    if (!opened || !was || was.lookup === 'failed') {
+      for (const [k, v] of Object.entries(csl)) setCsl(doc, sourceId, k, v, 'typed');
+      setSourceFields(doc, sourceId, { ids, lookup: undefined });
+      return;
     }
-    setSourceFields(doc, sourceId, { ids, lookup: undefined });
+    const before = formToCsl(opened);
+    for (const k of new Set([...Object.keys(before), ...Object.keys(csl)]) as Set<keyof typeof csl>)
+      if (JSON.stringify(before[k]) !== JSON.stringify(csl[k])) setCsl(doc, sourceId, k, csl[k], 'typed');
+    const next = {
+      ...was.ids,
+      ...(f.doi !== opened.doi && { doi: ids.doi }),
+      ...(f.isbn !== opened.isbn && { isbn: ids.isbn }),
+    };
+    setSourceFields(doc, sourceId, {
+      ids: Object.fromEntries(Object.entries(next).filter(([, v]) => v !== undefined)),
+      lookup: undefined,
+    });
   }, USER);
   return id;
 }

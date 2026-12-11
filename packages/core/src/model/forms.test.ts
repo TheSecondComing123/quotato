@@ -194,21 +194,28 @@ describe('saveForm', () => {
     expect(s?.ids).toEqual({ doi: '10.1353/nope.1' });
   });
 
-  it('an edit marks only the fields it changed as typed; the rest keep their origin', () => {
+  it('an edit writes only what changed from the opened form; the rest keep their value and origin', () => {
     const doc = new Y.Doc();
+    const author = [{ given: 'Vincent', family: 'Gogh', 'non-dropping-particle': 'van' }];
+    const issued = { 'date-parts': [[2020], [2021]], circa: true };
     const id = createSource(doc, {
-      csl: { type: 'book', title: 'Teh Souls', publisher: 'McClurg', issued: { 'date-parts': [[1903]] } },
-      provenance: { type: 'openlibrary', title: 'openlibrary', publisher: 'openlibrary', issued: 'openlibrary' },
+      csl: { type: 'book', title: 'Teh Letters', author, issued, publisher: 'P', DOI: '10.1/vg' },
+      provenance: {
+        type: 'crossref',
+        title: 'crossref',
+        author: 'crossref',
+        issued: 'crossref',
+        publisher: 'crossref',
+        DOI: 'crossref',
+      },
+      ids: { doi: '10.1/vg' },
     });
-    saveForm(doc, { ...sourceToForm(readSource(doc, id) as never), title: 'The Souls' }, id);
+    const opened = sourceToForm(readSource(doc, id) as never);
+    saveForm(doc, { ...opened, title: 'The Letters' }, id, opened);
     const s = readSource(doc, id);
-    expect(s?.csl).toMatchObject({ title: 'The Souls', publisher: 'McClurg', issued: { 'date-parts': [[1903]] } });
-    expect(s?.provenance).toEqual({
-      type: 'openlibrary',
-      title: 'typed',
-      publisher: 'openlibrary',
-      issued: 'openlibrary',
-    });
+    expect(s?.csl).toMatchObject({ title: 'The Letters', author, issued, publisher: 'P', DOI: '10.1/vg' });
+    expect(s?.provenance).toMatchObject({ title: 'typed', author: 'crossref', issued: 'crossref', DOI: 'crossref' });
+    expect(s?.ids).toEqual({ doi: '10.1/vg' });
   });
 
   it('switching kind clears the old kind’s fields and keeps fields no form owns', () => {
