@@ -113,16 +113,23 @@ export function setSourceFields(
 export function addBlobRef(doc: Y.Doc, sourceId: ID, ref: BlobRef) {
   doc.transact(() => {
     const m = record(sources(doc), sourceId);
-    setLeaf(m.get('blobs') as Y.Map<unknown>, ref.sha256, ref);
+    // A file attached again gets back the page numbering confirmed before it was removed.
+    const kept = (m.get('removedOffsets') as Record<string, number> | undefined)?.[ref.sha256];
+    setLeaf(m.get('blobs') as Y.Map<unknown>, ref.sha256, kept === undefined ? ref : { pageOffset: kept, ...ref });
     setLeaf(m, 'updatedAt', now());
   }, USER);
 }
 
-// The bytes stay in the browser's store, so attaching the same file again brings its highlights back.
+// The bytes stay in the browser's store, and the confirmed page numbering on the source, so attaching the
+// same file again brings its highlights and pages back.
 export function removeBlobRef(doc: Y.Doc, sourceId: ID, sha256: string) {
   doc.transact(() => {
     const m = record(sources(doc), sourceId);
-    (m.get('blobs') as Y.Map<unknown>).delete(sha256);
+    const blobs = m.get('blobs') as Y.Map<unknown>;
+    const offset = (blobs.get(sha256) as BlobRef | undefined)?.pageOffset;
+    if (offset !== undefined)
+      setLeaf(m, 'removedOffsets', { ...(m.get('removedOffsets') as object | undefined), [sha256]: offset });
+    blobs.delete(sha256);
     setLeaf(m, 'updatedAt', now());
   }, USER);
 }
@@ -138,7 +145,9 @@ export function confirmPages(doc: Y.Doc, sourceId: ID, sha256: string, offset: n
       const ev = n.get('evidence') as Note['evidence'];
       const page = ev?.selectors.find((x) => x.type === 'PageSelector');
       if (n.get('sourceId') !== sourceId || ev?.blob !== sha256 || page?.type !== 'PageSelector') continue;
-      if (ev.locator?.label !== 'page' || ev.locator.value !== String(page.page + (ref.pageOffset ?? 0))) continue;
+      // "012" typed on a confirm followed the numbering as much as "12" did.
+      const v = ev.locator?.label === 'page' ? ev.locator.value : '';
+      if (!/^-?\d+$/.test(v) || Number(v) !== page.page + (ref.pageOffset ?? 0)) continue;
       setLeaves(n, {
         evidence: { ...ev, locator: { label: 'page', value: String(page.page + offset) } },
         updatedAt: now(),

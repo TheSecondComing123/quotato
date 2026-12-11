@@ -245,7 +245,10 @@ test('a note captured with the keyboard alone, and focus back in the reader for 
   await page.keyboard.press('Shift+ArrowDown');
   await page.keyboard.press('Shift+ArrowRight');
   const panel = page.getByRole('region', { name: 'Selected text' });
-  await expect(panel.locator('blockquote')).toBeVisible();
+  const draft = (await panel.locator('blockquote').textContent()) ?? '';
+  expect(draft).toMatch(/^Joule expansion/); // the first line on screen, not the margin stamp
+  // Extended and taken at once: Enter carries the selection as it is now, not the draft before it.
+  await page.keyboard.press('Shift+ArrowRight');
   await page.keyboard.press('Enter'); // to the capture controls: the page field, asked once
   await expect(page.getByLabel('Printed page number')).toBeFocused();
   const before = (await notes(page)).length;
@@ -253,15 +256,19 @@ test('a note captured with the keyboard alone, and focus back in the reader for 
   await expect.poll(async () => (await notes(page)).length).toBe(before + 1);
   const [first] = (await notes(page)).slice(-1);
   expect(first?.page).toBe(1);
-  expect(first?.quote.length).toBeGreaterThan(10);
+  expect(first?.quote.startsWith(draft.trim())).toBe(true);
+  expect(first?.quote.length).toBeGreaterThan(draft.trim().length);
   expect(await inReader()).toBe(true);
 
-  // The next selection starts where the last one ended. The reader collapses the saved one on the app's
-  // message, which keys pressed in the same instant can overtake; a person can't type that fast.
-  await expect.poll(() => frameOf(page).evaluate(() => getSelection()?.isCollapsed)).toBe(true);
+  // The reader collapses the saved selection on the app's message, which keys pressed in the same instant
+  // can overtake; a person can't type that fast. Scrolled on, the next selection starts on screen, not at
+  // the last one's end.
+  const frame = frameOf(page);
+  await expect.poll(() => frame.evaluate(() => getSelection()?.isCollapsed)).toBe(true);
+  await frame.evaluate(() => scrollBy(0, 400));
   await page.keyboard.press('Shift+ArrowRight');
   await page.keyboard.press('Shift+ArrowRight');
-  await expect(panel.locator('blockquote')).toBeVisible();
+  expect(await frame.evaluate(() => scrollY)).toBeGreaterThanOrEqual(400); // no jump back to the old end
   await page.keyboard.press('Enter');
   await expect(panel.getByRole('button', { name: 'Save note' })).toBeFocused();
   await page.keyboard.press('Enter');
@@ -269,4 +276,11 @@ test('a note captured with the keyboard alone, and focus back in the reader for 
   const [second] = (await notes(page)).slice(-1);
   expect(second?.quote).not.toBe(first?.quote);
   expect(await inReader()).toBe(true);
+});
+
+test('the first page confirm suggests the PDF’s own printed label', async ({ page }) => {
+  await openInReader(page, 'packages/fixtures/pdfs/page-labels-from-47.pdf');
+  expect(await selectQuote(frameOf(page), 2, 'The second page carries on the same chapter')).toBe(true);
+  await expect(page.getByLabel('Printed page number')).toHaveValue('48');
+  expect((await saveSelection(page)).locator).toBe('48');
 });

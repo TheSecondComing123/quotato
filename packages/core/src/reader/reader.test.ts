@@ -44,14 +44,15 @@ describe('extractor v1b', () => {
   it('trims whitespace from a selection and gives 32 characters of context', () => {
     const p = canonicalPage([{ str: `${'x'.repeat(40)} hello world `, hasEOL: true }, { str: 'y'.repeat(40) }]);
     if (!p) throw new Error('no map');
-    const s = selection(p, 40, 53);
+    const pt = (raw: number) => ({ k: itemAt(p, raw).k, raw });
+    const s = selection(p, pt(40), pt(53));
     expect(s).toEqual({
       ranges: [{ start: 41, end: 52 }],
       exact: 'hello world',
       prefix: `${'x'.repeat(31)} `,
       suffix: ` \n${'y'.repeat(30)}`,
     });
-    expect(selection(p, 52, 54)).toBeNull();
+    expect(selection(p, pt(52), pt(54))).toBeNull();
   });
 });
 
@@ -77,6 +78,28 @@ describe('reader messages', () => {
     ['context differs', { ...sel, prefix: 'Hi ' }],
     ['page out of range', { ...sel, page: 3 }],
     ['end past the page', { ...sel, ranges: [{ start: 25, end: 40 }], exact: 'one.' }],
+    [
+      'a range repeated',
+      {
+        ...sel,
+        ranges: [
+          { start: 6, end: 11 },
+          { start: 6, end: 11 },
+        ],
+        exact: 'world\nworld',
+      },
+    ],
+    [
+      'ranges overlapping',
+      {
+        ...sel,
+        ranges: [
+          { start: 6, end: 11 },
+          { start: 8, end: 11 },
+        ],
+        exact: 'world\nrld',
+      },
+    ],
     [
       'ranges joined other than by line ends',
       {
@@ -153,7 +176,7 @@ describe('two columns (VD8)', () => {
   });
 
   it('a drag across the column break takes the passage in reading order, either way round', () => {
-    const at = (k: number, off: number) => (p.base[k] as number) + off;
+    const at = (k: number, off: number) => ({ k, raw: (p.base[k] as number) + off });
     // From "first" in L2 to "follows" in R2: L2 (from "first"), L3, R1, R2 (to "follows").
     const s = selection(p, at(2, 'reads '.length), at(3, 'follows'.length), order);
     expect(s?.exact).toBe('first and\nends here.\nThe right one\nfollows');
@@ -164,6 +187,16 @@ describe('two columns (VD8)', () => {
       'The right one',
       'follows',
     ]);
+    // An end at an item's very end, where the next item starts: no line end between, as PDF.js gives
+    // interleaved columns. It stays in its own item.
+    const flush = items.map((it) => ({ ...it, hasEOL: false }));
+    const q = canonicalPage(flush);
+    if (!q) throw new Error('no map');
+    const end = { k: 1, raw: (q.base[1] as number) + 'The right one'.length };
+    expect(q.base[2]).toBe(end.raw); // R1's end is L2's start
+    expect(selection(q, { k: 4, raw: q.base[4] as number }, end, readingOrder(flush))?.exact).toBe(
+      'ends here.\nThe right one',
+    );
     // Content order drops the left column's last line and the right column's first.
     expect(selection(p, at(2, 'reads '.length), at(3, 'follows'.length))?.exact).toBe('first and\nfollows');
   });

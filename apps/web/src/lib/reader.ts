@@ -9,7 +9,7 @@ const ASSET_DIRS = {
 } as const;
 
 export interface ReaderEvents {
-  pages(pages: string[], complete: boolean): void;
+  pages(pages: string[], complete: boolean, labels: string[] | null): void;
   selection(s: Extract<FromReader, { type: 'selection' }>): void;
   key(key: Extract<FromReader, { type: 'key' }>['key']): void;
   error(message: string): void;
@@ -45,7 +45,7 @@ export function startReader(host: HTMLElement, on: ReaderEvents): Promise<Reader
         const m = parseFromReader(data);
         if (!m) return on.error('The reader sent something the app does not accept.');
         if (m.type === 'ready') ready();
-        else if (m.type === 'pages') on.pages(m.pages, m.complete);
+        else if (m.type === 'pages') on.pages(m.pages, m.complete, m.labels);
         else if (m.type === 'selection') on.selection(m);
         else if (m.type === 'key') on.key(m.key);
         else if (m.type === 'error') on.error(m.message);

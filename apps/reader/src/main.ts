@@ -95,7 +95,7 @@ async function open(data: ArrayBuffer) {
     pages.push({ n, el, viewport, content, canon, order: readingOrder(items), rendered: false, gen: 0 });
     visible.observe(el);
   }
-  send({ type: 'pages', pages: texts, complete: !assetFailed });
+  send({ type: 'pages', pages: texts, complete: !assetFailed, labels: await doc.getPageLabels() });
   if (unmapped.length) {
     send({ type: 'error', message: `Notes are off on page ${unmapped.join(', ')}: its text can't be mapped exactly.` });
   }
@@ -227,7 +227,7 @@ function draw(ps: PageState) {
 
 // A selection boundary as a page and raw offset. A boundary between elements (a drag that ends past the
 // text) snaps to the nearest text node inside: forward for a start, back for an end.
-function rawPoint(node: Node, offset: number, side: 'start' | 'end'): { n: number; raw: number } | null {
+function rawPoint(node: Node, offset: number, side: 'start' | 'end'): { n: number; k: number; raw: number } | null {
   let t: Text | null = null;
   let off = offset;
   if (node instanceof Text) t = node;
@@ -253,7 +253,7 @@ function rawPoint(node: Node, offset: number, side: 'start' | 'end'): { n: numbe
   const ps = pages[Number(span?.closest<HTMLElement>('.page')?.dataset.page) - 1];
   const k = span && ps?.divIndex?.get(span);
   if (!ps?.canon || k === undefined || k === null) return null;
-  return { n: ps.n, raw: (ps.canon.base[k] as number) + off };
+  return { n: ps.n, k, raw: (ps.canon.base[k] as number) + off };
 }
 
 // A selection is sent once: `selectionchange` can fire again for an unchanged selection (Firefox under
@@ -274,10 +274,9 @@ function capture(force = false) {
   let b = rawPoint(r.endContainer, r.endOffset, 'end');
   // Clamped to one page: a selection that runs on ends at its first page's end, in reading order.
   const last = ps.order.at(-1) ?? 0;
-  if (!b || b.n !== a.n) b = { n: a.n, raw: ps.canon.base[last + 1] ?? ps.canon.raw.length };
-  if (b.raw === a.raw) return;
+  if (!b || b.n !== a.n) b = { n: a.n, k: last, raw: ps.canon.base[last + 1] ?? ps.canon.raw.length };
   // The browser's range follows content order; only its two ends count, taken in reading order.
-  const s = selection(ps.canon, a.raw, b.raw, ps.order);
+  const s = selection(ps.canon, a, b, ps.order);
   if (!s) return;
   if (s.exact.length > MAX_QUOTE) {
     send({ type: 'error', message: 'That selection is too long for one note.' });
@@ -309,6 +308,9 @@ document.addEventListener('keydown', (e) => {
   if (!sel) return;
   if (e.key === 'Enter' && !sel.isCollapsed) {
     e.preventDefault();
+    // The selection as it is now goes first: the port keeps order, so the app opens the controls on it.
+    clearTimeout(selTimer);
+    capture();
     send({ type: 'key', key: 'Enter' });
     return;
   }
@@ -316,16 +318,19 @@ document.addEventListener('keydown', (e) => {
   const down = e.key === 'ArrowDown';
   if (!e.shiftKey || !(word || down || e.key === 'ArrowUp')) return;
   e.preventDefault();
-  // A caret off screen (Firefox keeps one wherever it last was) doesn't count; the last capture's end does.
-  const caretPage = sel.anchorNode?.parentElement?.closest('.page')?.getBoundingClientRect();
-  if (!caretPage || caretPage.bottom <= 0 || caretPage.top >= innerHeight) {
-    // The first line on screen, not the first item in content order (often a margin stamp).
+  // A caret off screen (Firefox keeps one wherever it last was, or the reader scrolled on) doesn't count; one
+  // in view, such as the last capture's end, does. A selection being made carries on wherever it is.
+  const caret = sel.rangeCount && pagesEl.contains(sel.anchorNode) ? sel.getRangeAt(0).cloneRange() : undefined;
+  caret?.collapse(false);
+  const at = caret && (caret.getClientRects()[0] ?? sel.focusNode?.parentElement?.getBoundingClientRect());
+  if (!at || (sel.isCollapsed && (at.bottom <= 0 || at.top >= innerHeight))) {
+    // The first line wholly on screen, not the first item in content order (often a margin stamp).
     const top = pages.find((ps) => ps.divs && ps.el.getBoundingClientRect().bottom > 0);
     const line = ({ r }: { r: DOMRect }) => Math.round(r.top / 4) * 1e5 + r.left;
     const first =
       top &&
       horizontal(top)
-        .filter(({ r }) => r.bottom > 0)
+        .filter(({ r }) => r.top >= 0)
         .sort((a, b) => line(a) - line(b))[0];
     if (!first) return;
     sel.collapse(first.t, 0);

@@ -143,6 +143,7 @@ export const sourceSchema = {
     },
     role: { enum: ['primary', 'secondary'] },
     blobs: { type: 'object', additionalProperties: blobRefSchema },
+    removedOffsets: { type: 'object', additionalProperties: { type: 'integer' } },
     annotation: { type: 'string' },
     lookup: { enum: ['pending', 'done', 'failed'] },
     deletedAt: iso,

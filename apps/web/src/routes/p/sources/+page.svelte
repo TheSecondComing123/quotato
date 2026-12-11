@@ -2,7 +2,7 @@
 import { addUnlessKnown } from '@quotato/core/model/dedup';
 import { emptyForm, type FormFields, saveForm, sourceToForm } from '@quotato/core/model/forms';
 import type { ID, Note, Source } from '@quotato/core/model/types';
-import { createNote, filedUnder, listNotes, listQuestions } from '@quotato/core/model/ydoc';
+import { createNote, filedUnder, listNotes, listQuestions, readSource } from '@quotato/core/model/ydoc';
 import { detect } from '@quotato/core/sources/detect';
 import { readCslJson } from '@quotato/core/sources/import';
 import { type PastedEntry, splitBibliography } from '@quotato/core/sources/paste';
@@ -78,10 +78,12 @@ function reveal(id: ID, line = '') {
   select(id, line);
 }
 
-// The page cursor for a print book: a new quote starts on the page of the last one typed from that source.
+// The page cursor for a print book: a new quote starts on the page of the last one typed from that book.
 const lastPage = (sourceId: ID) =>
-  listNotes(session.doc, sourceId).findLast((n) => !n.evidence?.blob && n.evidence?.locator?.label === 'page')?.evidence
-    ?.locator?.value ?? '';
+  readSource(session.doc, sourceId)?.csl.type !== 'book'
+    ? ''
+    : (listNotes(session.doc, sourceId).findLast((n) => !n.evidence?.blob && n.evidence?.locator?.label === 'page')
+        ?.evidence?.locator?.value ?? '');
 const addQuote = (sourceId: ID) => (sheet = { kind: 'quote', sourceId, quote: '', page: lastPage(sourceId) });
 
 // A pasted list, or one entry that isn't an identifier, goes to the review queue (plan V3).

@@ -220,13 +220,19 @@ async function redrawn(page: Page, id: string) {
     (id) => [...document.querySelectorAll(`.hl[data-note="${id}"]`)].map((e) => e.getBoundingClientRect().toJSON()),
     id,
   );
-  const inside = (m: (typeof words)[0]) =>
-    words.some((w) => {
-      const [x, y] = [(m.left + m.right) / 2, (m.top + m.bottom) / 2];
-      return x >= w.left - 1 && x <= w.right + 1 && y >= w.top - 1 && y <= w.bottom + 1;
-    });
   expect(marks.length).toBeGreaterThan(0);
-  expect(marks.filter((m) => !inside(m))).toEqual([]);
+  // The painted area outside the passage's words, on a 1 px grid with a 1 px allowance at word edges.
+  const inWords = (x: number, y: number) =>
+    words.some((w) => x >= w.left - 1 && x <= w.right + 1 && y >= w.top - 1 && y <= w.bottom + 1);
+  let painted = 0;
+  let outside = 0;
+  for (const m of marks)
+    for (let x = m.left + 0.5; x < m.right; x++)
+      for (let y = m.top + 0.5; y < m.bottom; y++) {
+        painted++;
+        if (!inWords(x, y)) outside++;
+      }
+  expect(outside / painted).toBeLessThanOrEqual(0.02);
 }
 
 test('a drag across a column break the content order interleaves takes the passage in reading order, and redraws over it after reload and restore', async ({

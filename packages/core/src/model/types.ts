@@ -42,6 +42,7 @@ export interface Source {
   collectionId?: ID;
   original?: { author: unknown[]; title?: string; issued?: unknown };
   blobs: Record<string, BlobRef>; // sha256 -> BlobRef
+  removedOffsets?: Record<string, number>; // sha256 -> pageOffset of a file removed after its pages were confirmed
   sourcing?: { who?: string; goodFor?: string; limits?: string };
   annotation: string;
   lookup?: 'pending' | 'done' | 'failed';

@@ -143,21 +143,24 @@ function trimmed(p: CanonicalPage, rawStart: number, rawEnd: number) {
   return start < end ? { start, end } : null;
 }
 
-// The selection between two raw points, taken in reading order rather than content order: the items
-// between them in `order`, each run of them that are neighbours in content order one canonical range.
-// The quote is the ranges' text joined by line ends.
-export function selection(p: CanonicalPage, a: number, b: number, order?: number[]) {
+// A point in the text: the item it's in, and its raw offset. The item comes with it, not from the offset:
+// an item's end and the next item's start share an offset when no line end sits between them.
+export interface Point {
+  k: number;
+  raw: number;
+}
+
+// The selection between two points, taken in reading order rather than content order: the items between
+// them in `order`, each run of them that are neighbours in content order one canonical range. The quote is
+// the ranges' text joined by line ends.
+export function selection(p: CanonicalPage, a: Point, b: Point, order?: number[]) {
   const ord = order ?? p.base.map((_, i) => i);
   const pos: number[] = [];
   ord.forEach((k, i) => {
     pos[k] = i;
   });
-  const ka = itemAt(p, a).k;
-  const kb = itemAt(p, b).k;
-  const forward = ka === kb ? a <= b : (pos[ka] as number) < (pos[kb] as number);
-  const [s, e] = forward ? [a, b] : [b, a];
-  const ks = forward ? ka : kb;
-  const ke = forward ? kb : ka;
+  const forward = a.k === b.k ? a.raw <= b.raw : (pos[a.k] as number) < (pos[b.k] as number);
+  const [{ k: ks, raw: s }, { k: ke, raw: e }] = forward ? [a, b] : [b, a];
   const raw: [number, number][] = [];
   for (let i = pos[ks] as number; i <= (pos[ke] as number); i++) {
     const k = ord[i] as number;

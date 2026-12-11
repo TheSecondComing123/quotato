@@ -27,7 +27,8 @@ let problem = $state('');
 let pending: Selection | undefined = $state();
 let printed = $state('');
 let captureEl: HTMLElement | undefined = $state();
-let changing = $state(false); // correcting a page numbering already confirmed
+let changing = $state(false);
+let labels: string[] | null = null; // the PDF's own page labels, when it has them // correcting a page numbering already confirmed
 let received = false; // one page-text result per open, claimed before any await
 
 const ref = $derived(
@@ -39,7 +40,8 @@ const hashOf = (p: string[]) => sha256(new TextEncoder().encode(JSON.stringify(p
 // On every open the live text is hashed against the stored text (decision 0004). No match, no capture:
 // the PoC has no alignment map.
 // A read-only tab still checks the text, so saved highlights draw; `off` only stops new notes.
-async function onPages(live: string[], complete: boolean) {
+async function onPages(live: string[], complete: boolean, pageLabels: string[] | null) {
+  labels = pageLabels;
   if (received) return;
   received = true;
   if (!complete) {
@@ -75,7 +77,9 @@ function onSelection(s: Selection) {
   // The same selection delivered again keeps the draft, and any printed page already typed.
   if (pending && pending.page === s.page && JSON.stringify(pending.ranges) === JSON.stringify(s.ranges)) return;
   pending = s;
-  printed = String(s.page + (ref?.pageOffset ?? 0));
+  // Until the numbering is confirmed, the suggestion is the PDF's printed label for the page, if it's a number.
+  const label = labels?.[s.page - 1] ?? '';
+  printed = ref?.pageOffset === undefined && /^\d+$/.test(label) ? label : String(s.page + (ref?.pageOffset ?? 0));
 }
 
 const highlights = (notes: Note[]): Highlight[] =>
@@ -113,7 +117,8 @@ function save() {
           ...s.ranges.map((r) => ({ type: 'TextPositionSelector' as const, start: r.start, end: r.end })),
           { type: 'TextQuoteSelector', exact: s.exact, prefix: s.prefix, suffix: s.suffix },
         ],
-        locator: { label: 'page', value },
+        // A number is stored as one ("012" as "12"), so a later change of numbering finds it.
+        locator: { label: 'page', value: offset === undefined ? value : String(Number(value)) },
         blob: sha,
       },
     });
@@ -152,7 +157,7 @@ $effect(() => {
     }
     const fail = (e: unknown) => (problem = e instanceof Error ? e.message : String(e));
     const r = await startReader(el, {
-      pages: (live, complete) => void onPages(live, complete).catch(fail),
+      pages: (live, complete, labels) => void onPages(live, complete, labels).catch(fail),
       selection: onSelection,
       // Enter in the reader opens the capture controls: the page field when it's asked, else Save.
       key: () =>

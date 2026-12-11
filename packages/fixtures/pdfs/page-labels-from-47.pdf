@@ -1,0 +1,61 @@
+%PDF-1.4
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R /PageLabels << /Nums [0 << /S /D /St 47 >>] >> >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [5 0 R 7 0 R 9 0 R] /Count 3 >>
+endobj
+3 0 obj
+<< >>
+endobj
+4 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>
+endobj
+5 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 4 0 R >> >> /Contents 6 0 R >>
+endobj
+6 0 obj
+<< /Length 153 >>
+stream
+BT /F1 12 Tf 72 700 Td (A chapter opens on a printed page that is not) Tj ET
+BT /F1 12 Tf 72 682 Td (the first page of the file, as in most books.) Tj ET
+endstream
+endobj
+7 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 4 0 R >> >> /Contents 8 0 R >>
+endobj
+8 0 obj
+<< /Length 144 >>
+stream
+BT /F1 12 Tf 72 700 Td (The second page carries on the same chapter) Tj ET
+BT /F1 12 Tf 72 682 Td (and its printed number is forty-eight.) Tj ET
+endstream
+endobj
+9 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 4 0 R >> >> /Contents 10 0 R >>
+endobj
+10 0 obj
+<< /Length 147 >>
+stream
+BT /F1 12 Tf 72 700 Td (The third page ends the chapter, printed as) Tj ET
+BT /F1 12 Tf 72 682 Td (page forty-nine of the book it came from.) Tj ET
+endstream
+endobj
+xref
+0 11
+0000000000 65535 f 
+0000000009 00000 n 
+0000000105 00000 n 
+0000000174 00000 n 
+0000000195 00000 n 
+0000000292 00000 n 
+0000000418 00000 n 
+0000000622 00000 n 
+0000000748 00000 n 
+0000000943 00000 n 
+0000001070 00000 n 
+trailer
+<< /Size 11 /Root 1 0 R >>
+startxref
+1269
+%%EOF

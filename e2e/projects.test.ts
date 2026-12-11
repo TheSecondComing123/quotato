@@ -430,4 +430,13 @@ test('a quote typed from a print book starts on the page of the last one', async
   await addQuote(page, 'First words', '112');
   await panel(page).getByRole('button', { name: 'Add a quote' }).click();
   await expect(page.getByRole('dialog').getByLabel('Page of the quote')).toHaveValue('112');
+  await page.getByRole('dialog').getByRole('button', { name: 'Cancel' }).click();
+
+  // Only a book: another kind of source opens its next quote with no page.
+  await panel(page).getByRole('button', { name: 'Edit details' }).click();
+  await page.locator('form.source-form').getByLabel('Kind', { exact: true }).selectOption('article-journal');
+  await page.locator('form.source-form').getByRole('button', { name: 'Save source' }).click();
+  await openSource(page, 'A print book');
+  await panel(page).getByRole('button', { name: 'Add a quote' }).click();
+  await expect(page.getByRole('dialog').getByLabel('Page of the quote')).toHaveValue('');
 });

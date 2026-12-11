@@ -21,6 +21,7 @@ import {
   readProject,
   readQuestion,
   readSource,
+  removeBlobRef,
   renameQuestion,
   setCsl,
   setPrimaryQuestion,
@@ -273,4 +274,27 @@ it('confirming the page numbering moves the pages that came from it, and only th
   expect(readSource(doc, sourceId)?.blobs[sha]?.pageOffset).toBe(-2);
   confirmPages(doc, sourceId, sha, 10);
   expect([page(physical), page(typed)]).toEqual(['24', 'xii']);
+});
+
+it('a page typed with a leading zero follows the numbering, and a file attached again keeps it', () => {
+  const doc = new Y.Doc();
+  const sourceId = createSource(doc, { csl: { type: 'book', title: 'B' }, provenance: {} });
+  const sha = 'b'.repeat(64);
+  const ref = { sha256: sha, mime: 'application/pdf', bytes: 10, name: 'b.pdf' };
+  addBlobRef(doc, sourceId, ref);
+  const id = createNote(doc, {
+    sourceId,
+    evidence: {
+      quote: 'q',
+      selectors: [{ type: 'PageSelector', page: 2, extractor: 1 }],
+      locator: { label: 'page', value: '012' },
+      blob: sha,
+    },
+  });
+  confirmPages(doc, sourceId, sha, 10);
+  removeBlobRef(doc, sourceId, sha);
+  addBlobRef(doc, sourceId, ref);
+  expect(readSource(doc, sourceId)?.blobs[sha]?.pageOffset).toBe(10);
+  confirmPages(doc, sourceId, sha, 20);
+  expect(readNote(doc, id)?.evidence?.locator?.value).toBe('22');
 });

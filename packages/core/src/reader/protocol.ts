@@ -26,7 +26,7 @@ export type AssetKind = 'cMapUrl' | 'standardFontDataUrl' | 'wasmUrl';
 export type FromReader =
   | { type: 'ready' }
   | { type: 'asset-req'; id: number; kind: AssetKind; filename: string }
-  | { type: 'pages'; pages: string[]; complete: boolean }
+  | { type: 'pages'; pages: string[]; complete: boolean; labels: string[] | null } // labels: PDF.js page labels
   // In reading order; more than one range when the passage crosses a column break the content order interleaves.
   | { type: 'selection'; page: number; ranges: Range[]; exact: string; prefix: string; suffix: string }
   | { type: 'key'; key: 'Enter' } // the frame has focus while reading; only these keys are forwarded
@@ -67,8 +67,10 @@ export function parseFromReader(m: unknown): FromReader | null {
         m.pages.length >= 1 &&
         m.pages.length <= MAX_PAGES &&
         m.pages.every((p) => str(p, MAX_PAGE_TEXT)) &&
-        typeof m.complete === 'boolean'
-        ? { type: 'pages', pages: m.pages as string[], complete: m.complete }
+        typeof m.complete === 'boolean' &&
+        (m.labels === null ||
+          (Array.isArray(m.labels) && m.labels.length === m.pages.length && m.labels.every((l) => str(l, 100))))
+        ? { type: 'pages', pages: m.pages as string[], complete: m.complete, labels: m.labels as string[] | null }
         : null;
     case 'selection':
       return int(m.page, 1, MAX_PAGES) &&
@@ -106,6 +108,9 @@ export function checkSelection(s: Extract<FromReader, { type: 'selection' }>, pa
   const first = s.ranges[0];
   const last = s.ranges.at(-1);
   if (t === undefined || !first || !last || s.ranges.some((r) => r.end > t.length)) return false;
+  // Each character at most once: the ranges, in text order, never overlap.
+  const sorted = [...s.ranges].sort((a, b) => a.start - b.start);
+  if (sorted.some((r, i) => i > 0 && r.start < (sorted[i - 1] as Range).end)) return false;
   return (
     s.ranges.map((r) => t.slice(r.start, r.end)).join('\n') === s.exact &&
     t.slice(Math.max(0, first.start - 32), first.start) === s.prefix &&

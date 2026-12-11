@@ -9,3 +9,4 @@
 | `pdfs/souls-of-black-folk-1903.pdf` | W. E. B. Du Bois, *The Souls of Black Folk* (Chicago: A. C. McClurg, 1903), Cornell University Library copy, [archive.org/details/cu31924024920492](https://archive.org/details/cu31924024920492) | Public domain (published 1903) | book length, OCR, hyphenated line breaks |
 | `pdfs/crisis-1920-10.pdf` | *The Crisis* 20, no. 6 (October 1920), NAACP, [archive.org/details/crisis00dubo](https://archive.org/details/crisis00dubo) | Public domain (published 1920) | magazine, multi-column, OCR |
 | `pdfs/two-columns-interleaved.pdf` | Written for Quotato's tests (text and file), 2026-12-10 | Same as the project | two columns interleaved in content order |
+| `pdfs/page-labels-from-47.pdf` | Written for Quotato's tests (text and file), 2026-12-10 | Same as the project | page labels that differ from physical pages |
