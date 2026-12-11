@@ -241,9 +241,9 @@ export const strings = {
   // The Sources screen (ui-plan.md, Sources).
   addSource: 'Add source',
   fillByHand: 'Fill in by hand',
-  importFile: 'Import a CSL-JSON file',
+  importFile: 'Import a file',
   importFailed:
-    'That file didn’t import. Quotato reads CSL-JSON, from Zotero, ZoteroBib or another Quotato project, up to 5 MB.',
+    'That file didn’t import. Quotato reads RIS, BibTeX and CSL-JSON files (from JSTOR, a database, Zotero, ZoteroBib or another Quotato project), up to 5 MB.',
   imported: (added: number, had: number) =>
     `Added ${added} ${added === 1 ? 'source' : 'sources'}.${had ? ` You already had ${had}.` : ''}`,
   reviewTitle: 'Check your list',

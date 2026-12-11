@@ -2,12 +2,24 @@ import { expect, it } from 'vitest';
 import * as Y from 'yjs';
 import chicago17 from '../../../fixtures/golden/chicago17.json';
 import mla9 from '../../../fixtures/golden/mla9.json';
+import f3 from '../../../fixtures/imports/crossref-10.1177_0003122410368929.bib?raw';
+import f2 from '../../../fixtures/imports/crossref-10.1177_0003122410368929.ris?raw';
+import f1 from '../../../fixtures/imports/crossref-10.1353_cj.2011.0009.bib?raw';
+import f0 from '../../../fixtures/imports/crossref-10.1353_cj.2011.0009.ris?raw';
+import f5 from '../../../fixtures/imports/crossref-10.1353_sor.2004.0067.bib?raw';
+import f4 from '../../../fixtures/imports/crossref-10.1353_sor.2004.0067.ris?raw';
+import files from '../../../fixtures/imports/files.json';
+import f8 from '../../../fixtures/imports/jstor-3528774.ris?raw';
+import f6 from '../../../fixtures/imports/jstor-27551031.ris?raw';
+import f7 from '../../../fixtures/imports/jstor-41403188.ris?raw';
+import f10 from '../../../fixtures/imports/zoterobib.bib?raw';
 import zoterobib from '../../../fixtures/imports/zoterobib.json';
+import f9 from '../../../fixtures/imports/zoterobib.ris?raw';
 import { createCiter } from '../cite/render';
 import { addUnlessKnown } from '../model/dedup';
 import type { CslItem } from '../model/types';
 import { createProject, listSources } from '../model/ydoc';
-import { readCslJson } from './import';
+import { readCslJson, readImport } from './import';
 import { sanitize } from './sanitize';
 
 // ZoteroBib's fields are Zotero's own CSL-JSON export of each item (imports/zoterobib.json); with its type,
@@ -109,4 +121,71 @@ it('an imported platform as author or publisher arrives as where the work was fo
   expect(onYouTube?.csl).not.toHaveProperty('publisher');
   expect(video?.csl).toEqual({ type: 'motion_picture', title: 'V', archive: 'YouTube' });
   expect(hosted?.csl).toEqual({ type: 'article-journal', title: 'J', 'container-title': 'JSTOR', archive: 'ProQuest' });
+});
+
+const texts: Record<string, string> = {
+  'crossref-10.1353_cj.2011.0009.ris': f0,
+  'crossref-10.1353_cj.2011.0009.bib': f1,
+  'crossref-10.1177_0003122410368929.ris': f2,
+  'crossref-10.1177_0003122410368929.bib': f3,
+  'crossref-10.1353_sor.2004.0067.ris': f4,
+  'crossref-10.1353_sor.2004.0067.bib': f5,
+  'jstor-27551031.ris': f6,
+  'jstor-41403188.ris': f7,
+  'jstor-3528774.ris': f8,
+  'zoterobib.ris': f9,
+  'zoterobib.bib': f10,
+};
+const stored = (fields: Record<string, unknown>) =>
+  Object.fromEntries(
+    Object.entries(fields)
+      .filter(([k]) => k !== 'page') // pinned by the entry instead (files.json)
+      // CSL-JSON's ISSN is one string; RIS writes several as "a, b".
+      .map(([k, v]) => [k, Array.isArray(v) && k === 'ISSN' ? v.join(', ') : typeof v === 'string' ? sanitize(v) : v]),
+  );
+
+it.each(files.cases)('the $format file $id imports with its fields and renders the expected entry', (c) => {
+  const r = readImport(texts[c.file] as string);
+  if (!r.ok) throw new Error(r.error.detail);
+  expect(r.value).toHaveLength(1);
+  const [item] = r.value;
+  expect(Object.values(item?.provenance ?? {}).every((o) => o === c.format)).toBe(true);
+  expect(item?.csl).toMatchObject(stored(c.expected.fields));
+  const [style, mode, entry] =
+    'chicago17' in c.expected
+      ? (['chicago-17-notes', 'bibliography', c.expected.chicago17] as const)
+      : (['mla-9', 'entry', c.expected.mla9] as const);
+  if (entry === null) return;
+  const citer = createCiter(style);
+  citer.setItems([{ ...(item?.csl as CslItem), id: 'x' }]);
+  expect(citer.render('x', mode)).toMatchObject({ ok: true, value: { html: entry } });
+});
+
+it.each(['zoterobib.ris', 'zoterobib.bib'])('Zotero’s %s imports every item with ZoteroBib’s fields', (name) => {
+  const r = readImport(texts[name] as string);
+  if (!r.ok) throw new Error(r.error.detail);
+  expect(r.value).toHaveLength(zoterobib.cases.length);
+  for (const [i, c] of zoterobib.cases.entries()) {
+    const fields: Record<string, unknown> = stored(c.expected.fields);
+    // BibTeX has a month field and no day: the file says June 2010, not June 15.
+    const parts = (fields.issued as { 'date-parts'?: number[][] } | undefined)?.['date-parts'];
+    if (name.endsWith('.bib') && parts) fields.issued = { 'date-parts': parts.map((p) => p.slice(0, 2)) };
+    expect(r.value[i]?.csl).toMatchObject(fields);
+    // The same item from Zotero's CSL-JSON is already here: a second import adds nothing.
+    const doc = new Y.Doc();
+    createProject(doc, { id: 'p', title: 'T', style: 'mla-9' });
+    const known = readCslJson(JSON.stringify([{ type: 'book', ...c.expected.fields }]));
+    if (!known.ok) throw new Error(known.error.detail);
+    addUnlessKnown(doc, known.value[0]?.csl as CslItem, {});
+    const again = r.value[i];
+    if (again && (again.csl.DOI || again.csl.ISBN))
+      expect(addUnlessKnown(doc, again.csl, again.provenance).existing).toBe(true);
+  }
+});
+
+it('a file that is none of the three, or a BibTeX file that doesn’t parse, is refused', () => {
+  expect(readImport('Works Cited\nSmith, Ann. A Book. 2001.')).toMatchObject({ ok: false, error: { code: 'R003' } });
+  expect(readImport('@article{a, title={T}')).toMatchObject({ ok: false, error: { code: 'R003' } });
+  expect(readImport('TY  - JOUR\nER  - \n')).toMatchObject({ ok: false, error: { code: 'R003' } });
+  expect(readImport('[{"type":"book","title":"A"}]')).toMatchObject({ ok: true, value: [{ csl: { title: 'A' } }] });
 });

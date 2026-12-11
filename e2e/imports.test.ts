@@ -85,17 +85,24 @@ test('a CSL-JSON file imports, and the same file again adds nothing', async ({ p
   };
   await page.goto(projectUrl);
   await page.getByRole('button', { name: 'Add source' }).click();
-  await page.getByRole('dialog').getByLabel('Import a CSL-JSON file').setInputFiles(file);
+  await page.getByRole('dialog').getByLabel('Import a file').setInputFiles(file);
   await expect(titles(page)).toHaveCount(6);
   await expect(page.getByText('Added 6 sources.')).toBeVisible();
   await page.getByRole('button', { name: 'Add source' }).click();
-  await page.getByRole('dialog').getByLabel('Import a CSL-JSON file').setInputFiles(file);
+  await page.getByRole('dialog').getByLabel('Import a file').setInputFiles(file);
   await expect(page.getByText('Added 0 sources. You already had 6.')).toBeVisible();
   await expect(titles(page)).toHaveCount(6);
+  // Zotero's RIS and BibTeX exports of the same six are the same sources.
+  for (const name of ['zoterobib.ris', 'zoterobib.bib']) {
+    await page.getByRole('button', { name: 'Add source' }).click();
+    await page.getByRole('dialog').getByLabel('Import a file').setInputFiles(`packages/fixtures/imports/${name}`);
+    await expect(page.getByText('Added 0 sources. You already had 6.')).toBeVisible();
+    await expect(titles(page)).toHaveCount(6);
+  }
   await page.getByRole('button', { name: 'Add source' }).click();
   await page
     .getByRole('dialog')
-    .getByLabel('Import a CSL-JSON file')
-    .setInputFiles({ name: 'a.ris', mimeType: 'application/json', buffer: Buffer.from('TY  - JOUR') });
+    .getByLabel('Import a file')
+    .setInputFiles({ name: 'a.ris', mimeType: 'text/plain', buffer: Buffer.from('TY  - JOUR\nER  - \n') });
   await expect(page.getByRole('dialog').getByText('That file didn’t import.')).toBeVisible();
 });

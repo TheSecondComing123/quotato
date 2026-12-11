@@ -102,12 +102,21 @@ importers:
       '@citation-js/core':
         specifier: 0.9.0
         version: 0.9.0
+      '@citation-js/plugin-bibtex':
+        specifier: 0.9.0
+        version: 0.9.0(@citation-js/core@0.9.0)
       '@citation-js/plugin-doi':
         specifier: 0.9.0
         version: 0.9.0(@citation-js/core@0.9.0)
       '@citation-js/plugin-isbn':
         specifier: 0.5.0
         version: 0.5.0(@citation-js/core@0.9.0)
+      '@citation-js/plugin-ris':
+        specifier: 0.9.0
+        version: 0.9.0(@citation-js/core@0.9.0)
+      approx-string-match:
+        specifier: 2.0.3
+        version: 2.0.3
       citeproc:
         specifier: 2.5.0
         version: 2.5.0
@@ -197,6 +206,12 @@ packages:
     resolution: {integrity: sha512-brSPsjs2fOVzSnARLKu0qncn6suWjHVQtrqSUrnqyaRH95r/Ad4wPF5EsoWr+Dx8HzkCGb/ogmoAzfCsqlTwTQ==}
     engines: {node: '>=6'}
 
+  '@citation-js/plugin-bibtex@0.9.0':
+    resolution: {integrity: sha512-9n8EVP/kq+v7VuoWVI+p8SRE3KikQYd2c78NSRq9btC4b3XzuBA3qFI3uF6xyxbNLPtY7+Y4BQDayta2yrl1zQ==}
+    engines: {node: '>=22.12.0'}
+    peerDependencies:
+      '@citation-js/core': ^0.9.0
+
   '@citation-js/plugin-doi@0.9.0':
     resolution: {integrity: sha512-X82nWiv9G6BTQN0oo1lpzaVa1MKKr8nkJNvcNrWBz0unRJ303CoDf8KHvzKjHjd6gJFe/XiM9em+eAHYyneBjQ==}
     engines: {node: '>=22.12.0'}
@@ -208,6 +223,12 @@ packages:
     engines: {node: '>=22.12.0'}
     peerDependencies:
       '@citation-js/core': '>=0.9.0'
+
+  '@citation-js/plugin-ris@0.9.0':
+    resolution: {integrity: sha512-cqnZtV5C260xFYnwzu5fnrH/RDOUPuCLH9JOtkIgwUZvGtSbsBJ3sDrBtSXoH1h3/r2Aa1lCiWanVqv6jDRegQ==}
+    engines: {node: '>=22.12.0'}
+    peerDependencies:
+      '@citation-js/core': ^0.9.0
 
   '@csstools/css-calc@3.4.4':
     resolution: {integrity: sha512-Jwo1Z8DUsZ8xVOLBdLMfhjJFvWD6pqaUTlBNQZ+qIB2i9g7yG8kd/UBJj2c9J9Twr+u87cjy9BjkmfvMbyOk3Q==}
@@ -531,6 +552,9 @@ packages:
   ajv@8.20.0:
     resolution: {integrity: sha512-Thbli+OlOj+iMPYFBVBfJ3OmCAnaSyNn4M1vz9T6Gka5Jt9ba/HIR56joy65tY6kx/FCF5VXNB819Y7/GUrBGA==}
 
+  approx-string-match@2.0.3:
+    resolution: {integrity: sha512-3rFkZhDYMbluZcqIRYAklW616hdz01ahW7WXic0L3cO4VF08FKdP+SINGimASccFsG733W+1gMH60CZNJWLOiA==}
+
   argparse@3.0.4:
     resolution: {integrity: sha512-fwWK3Zq22l4XJJjx5mcBHGikIk+hJqO+32dPm0Jur7+rtG5x1scOjSfdT9ZKeWHPpsya/l0HHK4tDImBkTrtvA==}
 
@@ -768,6 +792,9 @@ packages:
 
   mdn-data@2.27.1:
     resolution: {integrity: sha512-9Yubnt3e8A0OKwxYSXyhLymGW4sCufcLG6VdiDdUGVkPhpqLxlvP5vl1983gQjJl3tqbrM731mjaZaP68AgosQ==}
+
+  moo@0.5.3:
+    resolution: {integrity: sha512-m2fmM2dDm7GZQsY7KK2cme8agi+AAljILjQnof7p1ZMDe6dQ4bdnSMx0cPppudoeNv5hEFQirN6u+O4fDE0IWA==}
 
   mri@1.2.0:
     resolution: {integrity: sha512-tzzskb3bG8LvYGFF/mDTpq3jpI6Q9wc3LEmBaghu+DdCssd1FakN7Bc0hVNmEyGq1bq3RgfkCb3cmQLpNPOroA==}
@@ -1094,12 +1121,25 @@ snapshots:
 
   '@citation-js/name@0.4.2': {}
 
+  '@citation-js/plugin-bibtex@0.9.0(@citation-js/core@0.9.0)':
+    dependencies:
+      '@citation-js/core': 0.9.0
+      '@citation-js/date': 0.5.1
+      '@citation-js/name': 0.4.2
+      moo: 0.5.3
+
   '@citation-js/plugin-doi@0.9.0(@citation-js/core@0.9.0)':
     dependencies:
       '@citation-js/core': 0.9.0
       '@citation-js/date': 0.5.1
 
   '@citation-js/plugin-isbn@0.5.0(@citation-js/core@0.9.0)':
+    dependencies:
+      '@citation-js/core': 0.9.0
+      '@citation-js/date': 0.5.1
+      '@citation-js/name': 0.4.2
+
+  '@citation-js/plugin-ris@0.9.0(@citation-js/core@0.9.0)':
     dependencies:
       '@citation-js/core': 0.9.0
       '@citation-js/date': 0.5.1
@@ -1334,6 +1374,8 @@ snapshots:
       json-schema-traverse: 1.0.0
       require-from-string: 2.0.2
 
+  approx-string-match@2.0.3: {}
+
   argparse@3.0.4: {}
 
   aria-query@5.3.1: {}
@@ -1514,6 +1556,8 @@ snapshots:
       '@jridgewell/sourcemap-codec': 1.6.0
 
   mdn-data@2.27.1: {}
+
+  moo@0.5.3: {}
 
   mri@1.2.0: {}
 

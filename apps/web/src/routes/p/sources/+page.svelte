@@ -1,10 +1,9 @@
 <script lang="ts">
 import { addUnlessKnown } from '@quotato/core/model/dedup';
 import { emptyForm, type FormFields, saveForm, sourceToForm } from '@quotato/core/model/forms';
-import type { ID, Note, Source } from '@quotato/core/model/types';
+import type { ID, Note, Origin, Source } from '@quotato/core/model/types';
 import { createNote, filedUnder, listNotes, listQuestions, readSource } from '@quotato/core/model/ydoc';
 import { detect } from '@quotato/core/sources/detect';
-import { readCslJson } from '@quotato/core/sources/import';
 import { type PastedEntry, splitBibliography } from '@quotato/core/sources/paste';
 import PageBar from '#lib/PageBar.svelte';
 import { paste } from '#lib/quickcite.svelte.ts';
@@ -115,13 +114,18 @@ function onpaste(e: ClipboardEvent) {
   add(text, e.clipboardData?.getData('text/html') || undefined);
 }
 
-// What the student pasted is their own words: every field read from it counts as typed.
-function addEntries(entries: { csl: PastedEntry['csl'] }[], origin: 'typed' | 'csljson') {
+// What the student pasted is their own words: every field read from it counts as typed. A file's fields
+// come from the file.
+function addEntries(entries: { csl: PastedEntry['csl']; provenance?: Record<string, Origin> }[]) {
   let added = 0;
   let first: ID | undefined;
   session.write((doc) => {
     for (const e of entries) {
-      const r = addUnlessKnown(doc, e.csl, Object.fromEntries(Object.keys(e.csl).map((k) => [k, origin])));
+      const r = addUnlessKnown(
+        doc,
+        e.csl,
+        e.provenance ?? Object.fromEntries(Object.keys(e.csl).map((k) => [k, 'typed'])),
+      );
       first ??= r.id;
       if (!r.existing) added++;
     }
@@ -137,12 +141,14 @@ async function importFile(e: Event & { currentTarget: HTMLInputElement }) {
   input.value = '';
   importLine = '';
   if (!file) return;
-  const r = file.size > 5 * 2 ** 20 ? undefined : readCslJson(await file.text());
+  // The RIS and BibTeX readers load only when a file is picked.
+  const r =
+    file.size > 5 * 2 ** 20 ? undefined : (await import('@quotato/core/sources/import')).readImport(await file.text());
   if (!r?.ok) {
     importLine = strings.importFailed;
     return;
   }
-  addEntries(r.value, 'csljson');
+  addEntries(r.value);
 }
 
 function saveSource(f: FormFields) {
@@ -187,7 +193,7 @@ const toggle = (q: ID) => (answers = answers.includes(q) ? answers.filter((x) =>
     {#if pasteError}<p class="q-hint" role="alert">{pasteError}</p>{/if}
     <label class={['q-btn q-btn--ghost q-btn--sm q-btn--flush q-upload', !writer && 'is-disabled']}>
       <Icon name="upload-simple" />{strings.importFile}
-      <input type="file" accept=".json,application/json" aria-label={strings.importFile} disabled={!writer} onchange={importFile} />
+      <input type="file" accept=".json,.ris,.bib,.txt,application/json,application/x-research-info-systems,application/x-bibtex" aria-label={strings.importFile} disabled={!writer} onchange={importFile} />
     </label>
     {#if importLine}<p class="q-hint" role="status">{importLine}</p>{/if}
     <Button variant="ghost" flush disabled={!writer} onclick={() => (sheet = { kind: 'form', form: emptyForm('book') })}>
@@ -316,7 +322,7 @@ const toggle = (q: ID) => (answers = answers.includes(q) ? answers.filter((x) =>
         </li>
       {/each}
     </ul>
-    <Button variant="primary" disabled={!writer || !chosen.length} onclick={() => addEntries($state.snapshot(chosen), 'typed')}>
+    <Button variant="primary" disabled={!writer || !chosen.length} onclick={() => addEntries($state.snapshot(chosen))}>
       {strings.addChosen(chosen.length)}
     </Button>
   {:else if sheet?.kind === 'quote'}

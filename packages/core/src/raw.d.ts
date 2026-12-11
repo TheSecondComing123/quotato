@@ -1,0 +1,5 @@
+// Vite's ?raw import: a fixture file's text, for the tests.
+declare module '*?raw' {
+  const text: string;
+  export default text;
+}
