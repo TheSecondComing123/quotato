@@ -186,7 +186,8 @@ function keys(s: Source): string[] {
   }
   for (const u of [s.ids.url, c.URL]) {
     if (typeof u !== 'string' || !u.trim()) continue;
-    out.push(DOI_URL.test(u.trim()) ? `doi:${doiKey(u)}` : `url:${urlKey(u)}`);
+    // a resolver link's fragment and trailing slash don't change the DOI, as they don't change a page
+    out.push(DOI_URL.test(u.trim()) ? `doi:${doiKey(u.replace(/#.*$/, '').replace(/\/+$/, ''))}` : `url:${urlKey(u)}`);
   }
   const title = typeof c.title === 'string' ? words(c.title) : '';
   if (title) out.push(`title:${title}|${firstAuthor(c)}`);
@@ -212,7 +213,7 @@ function firstAuthor(c: CslItem): string {
 
 // Q004: a quote that is someone else's words inside the source, with no speaker recorded, so its copy would
 // credit the source's author (design, Indirect quotes). Inside means an opening quotation mark before it on its
-// page with no closing mark between, and a closing mark after it (fixture q004.json).
+// page with no closing mark between, and the next closing mark at or after its end (fixture q004.json).
 const Q004: Check = {
   code: 'Q004',
   level: 'fix',
@@ -244,7 +245,8 @@ function quoted(t: string, start: number, end: number): boolean {
   let before: 'open' | 'close' | undefined;
   for (let i = 0; i < start; i++) before = mark(t, i) ?? before;
   if (before !== 'open') return false;
-  for (let i = end; i < t.length; i++) if (mark(t, i) === 'close') return true;
+  // a closing mark inside the passage ends the quotation before the passage does
+  for (let i = start; i < t.length; i++) if (mark(t, i) === 'close') return i >= end;
   return false;
 }
 
@@ -258,16 +260,22 @@ const Q005: Check = {
   run(_, s) {
     const t = s.csl.title;
     if (s.provenance.title !== 'typed' || typeof t !== 'string') return [];
-    if (t.split(/[\s-]+/).filter((w) => /\p{L}/u.test(w)).length < 2) return [];
-    const reason = t === t.toUpperCase() ? 'caps' : t === t.toLowerCase() ? 'lower' : undefined;
+    const reason = wrongCase(t);
     if (!reason) return [];
+    // A short title in the same case goes with it, as the form recases one cut from the title.
+    const short = s.csl['title-short'];
     return [
       {
         code: 'Q005',
         targetId: s.id,
         field: 'title',
         reason,
-        fix: [{ sourceId: s.id, variable: 'title', value: titleCase(t) }],
+        fix: [
+          { sourceId: s.id, variable: 'title', value: titleCase(t) },
+          ...(typeof short === 'string' && wrongCase(short)
+            ? [{ sourceId: s.id, variable: 'title-short', value: titleCase(short) }]
+            : []),
+        ],
       },
     ];
   },
@@ -278,14 +286,27 @@ const Q005: Check = {
 const MINOR = new Set(
   'a an and as at but by for from in into nor of off on onto or per so the to up via with yet'.split(' '),
 );
-const WORD = /\p{L}[\p{L}\p{N}'’]*/gu;
+// A stored title is CSL markup: its text escaped (&amp;) and maybe a tag (<i>). Only the words are read or recased.
+const MARKUP = /<[^>]*>|&#?\w+;/g;
+const TOKEN = /<[^>]*>|&#?\w+;|[\p{L}\p{N}][\p{L}\p{N}'’]*/gu;
+const isMarkup = (w: string) => w[0] === '<' || w[0] === '&';
+
+function wrongCase(title: string): 'caps' | 'lower' | undefined {
+  const text = title.replace(MARKUP, ' ');
+  if (text.split(/[\s-]+/).filter((w) => /\p{L}/u.test(w)).length < 2) return undefined;
+  return text === text.toUpperCase() ? 'caps' : text === text.toLowerCase() ? 'lower' : undefined;
+}
 
 export function titleCase(title: string): string {
-  const lower = title.toLowerCase();
-  const all = [...lower.matchAll(WORD)];
-  return lower.replace(WORD, (w: string, at: number) => {
-    const edge = at === all[0]?.index || at === all.at(-1)?.index || /(?:[:?!—]\s*|-)$/.test(lower.slice(0, at));
-    return MINOR.has(w) && !edge ? w : (w[0] as string).toUpperCase() + w.slice(1);
+  const words = [...title.matchAll(TOKEN)].filter((m) => !isMarkup(m[0]));
+  return title.replace(TOKEN, (w: string, at: number) => {
+    if (isMarkup(w)) return w;
+    const lower = w.toLowerCase();
+    const edge =
+      at === words[0]?.index ||
+      at === words.at(-1)?.index ||
+      /(?:[:?!—]\s*|-)$/.test(title.slice(0, at).replace(MARKUP, ''));
+    return MINOR.has(lower) && !edge ? lower : (lower[0] as string).toUpperCase() + lower.slice(1);
   });
 }
 
@@ -333,9 +354,26 @@ const Q007: Check = {
 };
 
 // Q008: a publisher's link with a DOI in it, and no DOI given: both styles want the DOI. The fix adds it, and
-// the styles print it in place of the link. ponytail: a DOI with a second slash can't be told from the path
-// after it (oxfordre's links), so that one is flagged with no fix.
+// the styles print it in place of the link. The link is read decoded (a DOI's slash may come as %2F). A DOI
+// with a second slash can't be told from the path after it (oxfordre's links), nor one ending in a file's
+// extension from the file (Springer's .pdf links), so those are flagged with no fix.
 const DOI_IN = /\b10\.\d{4,9}\/[^\s?#&]+/;
+
+function doiIn(url: string): string | undefined {
+  let decoded = url;
+  try {
+    decoded = decodeURIComponent(url);
+  } catch {}
+  let doi = DOI_IN.exec(decoded)?.[0];
+  // Trailing punctuation is the sentence's or the path's, and a closing bracket only when it has no opening one.
+  while (doi) {
+    const next = doi.replace(/[/.,;]+$/, '');
+    const unopened = next.endsWith(')') && next.split('(').length < next.split(')').length;
+    if (next === doi && !unopened) return doi;
+    doi = unopened ? next.slice(0, -1) : next;
+  }
+  return undefined;
+}
 
 const Q008: Check = {
   code: 'Q008',
@@ -344,9 +382,9 @@ const Q008: Check = {
   run(_, s) {
     const u = s.csl.URL;
     if (typeof u !== 'string' || present(s.csl.DOI) || s.ids.doi || DOI_URL.test(u.trim())) return [];
-    const found = DOI_IN.exec(u)?.[0].replace(/[/.,;)]+$/, '');
+    const found = doiIn(u.trim());
     if (!found) return [];
-    const plain = found.split('/').length === 2;
+    const plain = found.split('/').length === 2 && !/\.(?:pdf|html?|epub|xml)$/i.test(found);
     return [
       {
         code: 'Q008',
@@ -358,13 +396,18 @@ const Q008: Check = {
   },
 };
 
-// Q010: in an NHD project, a source not marked primary or secondary. An item takes its collection's role.
+// Q010: in an NHD project, a source not marked primary or secondary. An item takes its collection's role while
+// the collection is live; once it's deleted the item is listed on its own (inBibliography) and needs its own.
 const Q010: Check = {
   code: 'Q010',
   level: 'fix',
-  scope: 'source',
-  run(ctx, s) {
-    return ctx.isNhd && !s.role && !s.collectionId ? [{ code: 'Q010', targetId: s.id }] : [];
+  scope: 'project',
+  run(ctx, snap) {
+    if (!ctx.isNhd) return [];
+    const live = new Set(snap.sources.map((s) => s.id));
+    return snap.sources
+      .filter((s) => !s.role && !(s.collectionId && live.has(s.collectionId)))
+      .map((s) => ({ code: 'Q010', targetId: s.id }));
   },
 };
 

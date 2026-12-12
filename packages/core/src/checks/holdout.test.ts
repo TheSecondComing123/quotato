@@ -87,6 +87,8 @@ const tally = (code: string, hit: boolean, what: string) => {
   }
 };
 let clean = 0;
+// The exit's own count: the real holdout alone, every code (plan V7).
+const real = { clean: 0, flagged: 0 };
 const falseFlags: string[] = [];
 const extras: string[] = [];
 const realRecall: Tally = { tp: 0, fn: 0, misses: [] };
@@ -249,7 +251,11 @@ it('H5: recall per code on the fixtures, false flags on the holdout and quiet ca
       ];
       if (labels.length === 0) {
         clean++;
-        if (mine.length) falseFlags.push(`${name}#${i}: ${mine.join(', ')}`);
+        real.clean++;
+        if (mine.length) {
+          real.flagged++;
+          falseFlags.push(`${name}#${i}: ${mine.join(', ')}`);
+        }
         return;
       }
       for (const l of labels) {
@@ -275,6 +281,7 @@ it('H5: recall per code on the fixtures, false flags on the holdout and quiet ca
     '',
     `false flags: ${falseFlags.length} of ${clean} clean entries = ${pct(falseFlags.length / clean)} (Wilson 95% ${pct(flo)}–${pct(fhi)}), gate ≤ 5.0%`,
     ...falseFlags.map((f) => `  ${f}`),
+    `real holdout alone: ${real.flagged} of ${real.clean} = ${pct(real.flagged / real.clean)}, gate ≤ 5.0%`,
     `extra findings on flagged fixture cases (not gated): ${extras.length}`,
     ...extras.map((f) => `  ${f}`),
     `real holdout, labelled mistakes (not gated): ${realRecall.tp} of ${realRecall.tp + realRecall.fn} found${realRecall.misses.length ? `; missed ${realRecall.misses.join(', ')}` : ''}`,
@@ -301,6 +308,8 @@ it('H5: recall per code on the fixtures, false flags on the holdout and quiet ca
     expect(tp / (tp + fn), code).toBeGreaterThanOrEqual(0.9);
   }
   expect(falseFlags.length / clean).toBeLessThanOrEqual(0.05);
+  expect(real.clean).toBe(147);
+  expect(real.flagged / real.clean).toBeLessThanOrEqual(0.05);
 });
 
 it('wilson matches a known interval', () => {

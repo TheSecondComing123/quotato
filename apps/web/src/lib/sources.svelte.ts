@@ -50,7 +50,10 @@ export function sourceList(get: () => ProjectSession) {
   let copiedKey = $state('');
   // Findings come back from the worker a moment after an edit. Only the set made from the current version
   // shows, so a Fix made from older values can't overwrite a newer edit.
-  let checked: { version: number; findings: Finding[] } = $state({ version: -1, findings: [] });
+  let checked: { version: number; run: number; findings: Finding[] } = $state({ version: -1, run: 0, findings: [] });
+  // Asking for the full check runs the checks again on the same version: a file's page text stored since, or a
+  // worker that died, is picked up.
+  let runs = $state(0);
 
   const style: StyleId = $derived(
     session.version >= 0 && session.mode !== 'loading' ? readProject(session.doc).style : 'mla-9',
@@ -66,6 +69,7 @@ export function sourceList(get: () => ProjectSession) {
   $effect(() => {
     if (session.version < 0 || session.mode === 'loading') return;
     const version = session.version;
+    const run = runs;
     let stale = false;
     const snap = snapshot(session.doc);
     // page text that can't be read leaves Q004 quiet, not every check
@@ -73,7 +77,7 @@ export function sourceList(get: () => ProjectSession) {
       .catch(() => ({}))
       .then((pages) => runChecks({ ...snap, pages }))
       .then((f) => {
-        if (!stale) checked = { version, findings: f ?? [] };
+        if (!stale) checked = { version, run, findings: f ?? [] };
       });
     return () => {
       stale = true;
@@ -178,6 +182,12 @@ export function sourceList(get: () => ProjectSession) {
     },
     get suggestions() {
       return suggestions;
+    },
+    get checking() {
+      return checked.version !== session.version || checked.run !== runs;
+    },
+    recheck() {
+      runs++;
     },
     get copiedKey() {
       return copiedKey;

@@ -79,13 +79,19 @@ const questionsOf = (id: ID) => {
 const findingsOf = (id: ID) => list.findings.filter((f) => f.targetId === id);
 // Suggestions show once the student asks for the full check, or exports (plan V7); nothing waits on them.
 let asked = $state(false);
+const ask = () => {
+  asked = true;
+  list.recheck();
+};
 // The panel, by source: its findings and its notes', what the options ask of it, copies that have changed since,
-// and suggestions once asked. An item in a collection isn't listed, but a note of it may need a fix or have been copied.
+// and suggestions once asked. An item in a collection isn't listed, but it's still checked and exported, and a
+// note of it may need a fix or have been copied; a source still being looked up has nothing to check yet.
 const toFix = $derived(
   list.sources
     .map((s) => {
       const on = listed.includes(s);
-      const mine = on ? findingsOf(s.id) : [];
+      const checked = s.lookup !== 'pending' && s.lookup !== 'failed';
+      const mine = checked ? findingsOf(s.id) : [];
       return {
         s,
         findings: mine.filter((f) => f.code !== 'Q010'),
@@ -93,7 +99,7 @@ const toFix = $derived(
           const findings = findingsOf(n.id);
           return findings.length ? [{ n, findings }] : [];
         }),
-        suggestions: on && asked ? list.suggestions.filter((f) => f.targetId === s.id) : [],
+        suggestions: checked && asked ? list.suggestions.filter((f) => f.targetId === s.id) : [],
         annotation: on && options.annotated && !s.annotation.trim(),
         // Q010 asks an NHD project for the role; this row has the buttons for it
         role: on && !s.role && (options.split || mine.some((f) => f.code === 'Q010')),
@@ -212,7 +218,7 @@ const TYPES: Record<Format, string> = {
   ris: 'application/x-research-info-systems',
 };
 async function exportAs(format: Format, entries: Entry[]) {
-  asked = true;
+  ask();
   // what's exported is the list as it is at the click, whatever changes while the module loads
   const title = listTitle(list.style, options.annotated);
   const sections = outgoing(entries);
@@ -339,9 +345,9 @@ async function exportAs(format: Format, entries: Entry[]) {
     <aside class="q-panel" aria-labelledby="to-fix">
       <div class="q-panel__head">
         <h2 class="q-panel__title" id="to-fix">{strings.toFix(count)}</h2>
-        {#if !asked}<Button size="sm" onclick={() => (asked = true)}>{strings.checkBibliography}</Button>{/if}
+        {#if !asked}<Button size="sm" onclick={ask}>{strings.checkBibliography}</Button>{/if}
       </div>
-      {#if asked}<p class="q-caption">{strings.suggestions(suggested)}</p>{/if}
+      {#if asked}<p class="q-caption" role="status">{list.checking ? strings.checking : strings.suggestions(suggested)}</p>{/if}
       {#each toFix as t (t.s.id)}
         <section class="group" aria-label={heading(t.s)}>
           <h3 class="q-caption">{heading(t.s)}</h3>

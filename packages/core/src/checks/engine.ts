@@ -1,6 +1,15 @@
 import type * as Y from 'yjs';
 import type { ID, Note, Project, Source, StyleId } from '../model/types';
-import { listNotes, listSources, readProject, setCsl, USER, withCollections } from '../model/ydoc';
+import {
+  listNotes,
+  listSources,
+  readProject,
+  readSource,
+  setCsl,
+  setSourceFields,
+  USER,
+  withCollections,
+} from '../model/ydoc';
 import type { Need } from './fields';
 
 // Design doc, checks engine. Checks are pure functions over a read-only snapshot; they return findings
@@ -79,10 +88,15 @@ export function dismiss(doc: Y.Doc, snap: Snapshot, f: Finding) {
   if (fingerprint) doc.transact(() => dismissed(doc).set(key(f), { fingerprint }), USER);
 }
 
-// A fix is what the student asked for, so its fields become `typed`; origin `checkfix` keeps it undoable.
+// A fix is what the student asked for, so its fields become `typed`; origin `checkfix` keeps it undoable. A DOI
+// and its dedup key move together, as the form moves them (forms.ts), so a paste of it finds this source.
 export function applyFix(doc: Y.Doc, patch: Patch[]) {
   doc.transact(() => {
-    for (const p of patch) setCsl(doc, p.sourceId, p.variable, p.value, 'typed');
+    for (const p of patch) {
+      setCsl(doc, p.sourceId, p.variable, p.value, 'typed');
+      const ids = p.variable === 'DOI' ? readSource(doc, p.sourceId)?.ids : undefined;
+      if (ids) setSourceFields(doc, p.sourceId, { ids: { ...ids, doi: p.value as string } });
+    }
   }, CHECKFIX);
 }
 

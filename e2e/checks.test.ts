@@ -141,6 +141,7 @@ test('a passage the source quotes asks who said it, in Sources and the check pan
 type Hook = {
   session: { write(fn: (doc: { getMap(n: string): { set(k: string, v: unknown): void } }) => void): void };
   createSource(doc: unknown, init: object): string;
+  setSourceFields(doc: unknown, id: string, fields: object): void;
 };
 
 async function bibliography(page: Page, setup: string) {
@@ -239,4 +240,19 @@ test('an NHD project asks each source for primary or secondary, once, with the b
 
   await page.getByRole('link', { name: /^Sources/ }).click();
   await expect(panel(page).locator('[data-finding=Q010]')).toHaveCount(0);
+});
+
+test('a source inside a collection, left out of the list, still gets its suggestions', async ({ page }) => {
+  await bibliography(
+    page,
+    `const maps = h.createSource(doc, { csl: { type: 'collection', title: 'Liberia Maps', archive: 'Library of Congress' } });
+    const item = h.createSource(doc, { csl: { type: 'map', title: 'THE REPUBLIC OF LIBERIA', issued: { 'date-parts': [[1830]] } },
+      provenance: { title: 'typed' } });
+    h.setSourceFields(doc, item, { collectionId: maps });`,
+  );
+  const aside = page.getByRole('complementary');
+  await expect(page.locator('[data-entry]')).toHaveCount(1);
+  await aside.getByRole('button', { name: 'Check my bibliography' }).click();
+  const group = aside.getByRole('region', { name: /REPUBLIC OF LIBERIA/ });
+  await expect(group.locator('[data-finding=Q005]')).toHaveText(/This title is in all capitals\./);
 });

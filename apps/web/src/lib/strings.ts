@@ -54,6 +54,7 @@ export const strings = {
   hasFindings: 'Something to fix: see the panel',
   toFix: (n: number) => (n ? `${n} left to fix` : 'Nothing to fix'),
   checkBibliography: 'Check my bibliography',
+  checking: 'Checking…',
   suggestions: (n: number) => (n === 1 ? '1 suggestion' : `${n || 'No'} suggestions`),
   printEmpty: 'Nothing to print yet.',
   pickFile: 'Pick a file to read from Sources.',
