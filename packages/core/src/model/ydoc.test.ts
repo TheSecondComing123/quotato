@@ -339,6 +339,26 @@ describe('the board', () => {
     expect(ladder(doc)[0]).toMatchObject({ claim: 'Michigan acted first', reasons: ['goiter belt'] });
   });
 
+  it('a filing from before keeps its place until the note is next placed', () => {
+    const doc = new Y.Doc();
+    const src = createSource(doc, { csl: book });
+    const [n1, n2] = [1, 2].map(() => createNote(doc, { sourceId: src })) as [string, string];
+    const q = createQuestion(doc, 'q');
+    // Keyed in the filing, n2 first: the opposite of their ids.
+    for (const [n, k] of [
+      [n1, 'a2'],
+      [n2, 'a1'],
+    ] as const) {
+      fileNote(doc, n, q);
+      doc.getMap('orders').delete(`${n} ${q}`);
+      const filed = doc.getMap<Y.Map<unknown>>('notes').get(n)?.get('questions') as Y.Map<unknown>;
+      filed.set(q, { filedAt: (filed.get(q) as { filedAt: string }).filedAt, order: k });
+    }
+    expect(column(doc, q).map((n) => n.id)).toEqual([n2, n1]);
+    placeNote(doc, n1, q, q, 0);
+    expect(column(doc, q).map((n) => n.id)).toEqual([n1, n2]);
+  });
+
   it('placing a note among filings with no key never undoes another device’s unfile', () => {
     const { a, b, sync } = pair();
     const src = createSource(a, { csl: book });

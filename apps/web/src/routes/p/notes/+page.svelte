@@ -25,6 +25,7 @@ import Chip from '#lib/ui/Chip.svelte';
 import Menu from '#lib/ui/Menu.svelte';
 import Seg from '#lib/ui/Seg.svelte';
 import Sheet from '#lib/ui/Sheet.svelte';
+import { goto } from '$app/navigation';
 import { page } from '$app/state';
 
 // Notes (ui-plan.md, Notes): a board with Unsorted first, then a column per question, or a column per source.
@@ -60,8 +61,17 @@ const questions = $derived(session.version >= 0 ? listQuestions(session.doc) : [
 // The column the sidebar picked comes into view, once for each pick; grouped by source, the board goes back to
 // questions first.
 let shownCol = '';
+// By source shows no question, so the pick leaves the URL.
+function regroup(to: typeof group) {
+  group = to;
+  if (to === 'question' || !page.url.searchParams.has('q')) return;
+  const url = new URL(page.url.href);
+  url.searchParams.delete('q');
+  goto(url, { replace: true, reset: false });
+}
 $effect(() => {
   const q = page.url.searchParams.get('q');
+  if (!q) shownCol = ''; // the pick is over, so the same one again is a new pick
   if (!q || !board || q === shownCol) return;
   if (group !== 'question') {
     group = 'question';
@@ -197,7 +207,7 @@ function saveNote(e: SubmitEvent) {
   <div class="actions">
     <Seg
       label={strings.groupBy}
-      bind:value={group}
+      bind:value={() => group, regroup}
       options={[
         { value: 'question', label: strings.byQuestion },
         { value: 'source', label: strings.bySource },
@@ -291,7 +301,10 @@ function saveNote(e: SubmitEvent) {
                         {
                           label: strings.moveDown,
                           disabled: !writer || i === col.notes.length - 1,
-                          onselect: () => placeBefore(n.id, col.key, col, col.notes[i + 2]?.id),
+                          onselect: () => {
+                            if (i === SHOWN - 1 && !open) expanded = [...expanded, col.key]; // still in view
+                            placeBefore(n.id, col.key, col, col.notes[i + 2]?.id);
+                          },
                         },
                       ]
                     : []),

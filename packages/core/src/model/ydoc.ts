@@ -394,10 +394,11 @@ export const filedUnder = (doc: Y.Doc, note: Note): ID[] => Object.keys(note.que
 // A column of the board: the notes filed under a question in its order, or Unsorted's (no live question) in theirs.
 // Both sort by (key, id) (VD6).
 // A note's place in a question's column, apart from its filing: a key written into the filing would rewrite it,
-// and undo another device's unfile of it. Unsorted keeps its key on the note.
+// and undo another device's unfile of it. A filing from before keeps its key there until the note is next placed.
+// Unsorted keeps its key on the note.
 const orders = (doc: Y.Doc) => doc.getMap<string>('orders');
 const keyIn = (doc: Y.Doc, questionId: ID | null) => (n: Note) =>
-  questionId ? (orders(doc).get(`${n.id} ${questionId}`) ?? n.id) : n.order;
+  questionId ? (orders(doc).get(`${n.id} ${questionId}`) ?? (n.questions[questionId]?.order || n.id)) : n.order;
 
 export function column(doc: Y.Doc, questionId: ID | null): Note[] {
   const keyOf = keyIn(doc, questionId);

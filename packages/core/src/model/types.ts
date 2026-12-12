@@ -84,7 +84,8 @@ export interface Note {
   // Someone quoted inside the source, and the stub of where they said it; the original is cited only through the
   // source (design, Indirect quotes), so the stub lives on the note, not as a source of its own.
   speaker?: { name: string; original?: { author: unknown[]; title?: string; issued?: unknown } };
-  questions: Record<ID, { filedAt: ISO }>; // {} = Unsorted; the order in a column is kept apart (ydoc.ts, orders)
+  // {} = Unsorted. The order in a column is kept apart (ydoc.ts, orders); `order` is a filing's from before.
+  questions: Record<ID, { filedAt: ISO; order?: string }>;
   primaryQuestionId?: ID; // the question whose colour the note shows; always one it's filed under
   deletedAt?: ISO;
   createdAt: ISO;

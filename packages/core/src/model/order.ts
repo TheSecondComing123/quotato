@@ -5,6 +5,16 @@ import { generateKeyBetween, generateNKeysBetween } from 'fractional-indexing';
 // always sort first.
 const keyless = (k: string) => !/^[A-Za-z]/.test(k);
 
+// What placeAt can read: a key it made, or none (an id).
+export function validKey(k: string) {
+  try {
+    if (!keyless(k)) generateKeyBetween(k, null);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 // Halvings toward a random side of the gap, so two devices placing into one gap rarely make the same key; equal keys
 // still sort by id.
 const JITTER = 4;

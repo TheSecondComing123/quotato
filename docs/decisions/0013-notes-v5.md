@@ -13,7 +13,7 @@ Both are in the v1 plan's "Dependencies to approve" table for V5, pinned exactly
 
 A key goes between its neighbours after 4 random halvings toward one side of the gap, so two devices placing a note in the same gap rarely make the same key (under 150 of 1,000 pairs in the test). Lists sort by (key, id), so equal keys still give one order everywhere. A record with no key reads its id as the key; placing among keyless records gives them all keys first. A UUIDv7 id starts with a digit, so keyless records sort before keyed ones.
 
-A note's key in a question's column lives in `doc.getMap('orders')` under `"<note> <question>"`, not in the filing. A key written into the filing rewrites the whole filing, and in Yjs that write beats another device's unfile of it, so the note came back. Unsorted's key stays on the note.
+A note's key in a question's column lives in `doc.getMap('orders')` under `"<note> <question>"`, not in the filing. A key written into the filing rewrites the whole filing, and in Yjs that write beats another device's unfile of it, so the note came back. A filing made before keeps its own key until the note is next placed. Unsorted's key stays on the note. A backup refuses a key `placeAt` can't read, since one would make every later move in its column throw.
 
 ## Computed on read
 

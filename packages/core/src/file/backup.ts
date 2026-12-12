@@ -2,6 +2,7 @@ import { strToU8, type Zippable, zipSync } from 'fflate';
 import * as Y from 'yjs';
 import { err, ok, type Result } from '../errors';
 import { validateNote, validateProject, validateQuestion, validateSource } from '../model/gen/validate.js';
+import { validKey } from '../model/order';
 import type { BlobRef, Source } from '../model/types';
 import { listNotes, listSources, readNote, readProject, readSource } from '../model/ydoc';
 import { sanitize } from '../sources/sanitize';
@@ -134,9 +135,12 @@ function checkDoc(doc: Y.Doc, manifest: Manifest): Result<Map<string, BlobRef[]>
     if (!shaped(filed, {}, [])) return bad(`note ${id}`);
     if (m.get('id') !== id || !sources.has(m.get('sourceId') as string)) return bad(`note ${id}: ids`);
     if (![...filed.keys()].every((q) => questions.has(q))) return bad(`note ${id}: questions`);
+    const keys = [m.get('order'), ...[...filed.values()].map((f) => (f as { order?: unknown } | null)?.order)];
+    if (!keys.every((k) => typeof k !== 'string' || validKey(k))) return bad(`note ${id}: order`);
   }
+  // Order keys placeAt will read: one it can't makes every later move in that column throw.
   for (const [k, v] of doc.getMap<unknown>('orders').entries()) {
-    if (typeof v !== 'string') return bad(`order ${k}`);
+    if (typeof v !== 'string' || !validKey(v)) return bad(`order ${k}`);
   }
   for (const [k, v] of doc.getMap<unknown>('dismissed').entries()) {
     if (typeof (v as { fingerprint?: unknown } | null)?.fingerprint !== 'string') return bad(`dismissed ${k}`);
@@ -311,8 +315,9 @@ export async function summarize(doc: Y.Doc, files: Files) {
     sv: [...snap.sv.entries()].sort(byClient),
     ds: [...snap.ds.clients.entries()].sort(byClient).map(([c, items]) => [c, items.map((i) => [i.clock, i.len])]),
     records: Object.fromEntries(
-      ['meta', 'sources', 'notes', 'questions', 'dismissed'].map((n) => [n, doc.getMap(n).toJSON()]),
+      ['meta', 'sources', 'notes', 'questions', 'dismissed', 'orders'].map((n) => [n, doc.getMap(n).toJSON()]),
     ),
+    ladder: doc.getArray('ladder').toJSON(),
     blobs: Object.fromEntries(await Promise.all([...files.blobs].map(async ([s, d]) => [s, await sha256(d)]))),
     pagetext: Object.fromEntries(
       await Promise.all(

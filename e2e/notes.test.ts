@@ -182,15 +182,33 @@ test('a note moves up and down its column from its menu, without a drag', async 
   await expect(page.getByRole('menuitem', { name: 'Move up' })).toBeDisabled();
 });
 
-test('picking a question in the sidebar while grouped by source goes back to questions', async ({ page }) => {
+test('picking a question in the sidebar while grouped by source goes back to questions, the same one again too', async ({
+  page,
+}) => {
   await board(page, ['Alpha quote.']);
-  await page.getByRole('group', { name: 'Group by' }).getByRole('button', { name: 'By source' }).click();
-  await page
-    .getByRole('navigation')
-    .getByRole('link', { name: new RegExp(`^${Q2.replace('?', '\\?')}`) })
-    .click();
-  await expect(column(page, `Q2: ${Q2}`)).toBeVisible();
-  await expect(
-    page.getByRole('group', { name: 'Group by' }).getByRole('button', { name: 'By question' }),
-  ).toHaveAttribute('aria-pressed', 'true');
+  const groupBy = page.getByRole('group', { name: 'Group by' });
+  const pick = () =>
+    page
+      .getByRole('navigation')
+      .getByRole('link', { name: new RegExp(`^${Q2.replace('?', '\\?')}`) })
+      .click();
+  for (let i = 0; i < 2; i++) {
+    await groupBy.getByRole('button', { name: 'By source' }).click();
+    await expect(column(page, `Q2: ${Q2}`)).toHaveCount(0);
+    await pick();
+    await expect(column(page, `Q2: ${Q2}`)).toBeVisible();
+    await expect(groupBy.getByRole('button', { name: 'By question' })).toHaveAttribute('aria-pressed', 'true');
+  }
+});
+
+test('Move down on the last card shown keeps it in view, with focus on its menu', async ({ page }) => {
+  const quotes = ['One.', 'Two.', 'Three.', 'Four.', 'Five.', 'Six.', 'Seven.'];
+  await board(page, [], quotes);
+  await expect(cards(page, `Q1: ${Q1}`)).toHaveCount(6);
+  const actions = card(page, 'Six.').getByRole('button', { name: 'Note actions' });
+  await actions.focus(); // from the keyboard: Safari doesn't focus a clicked button
+  await page.keyboard.press('Enter');
+  await page.getByRole('menuitem', { name: 'Move down' }).click();
+  await expect(cards(page, `Q1: ${Q1}`)).toHaveText([/One/, /Two/, /Three/, /Four/, /Five/, /Seven/, /Six/]);
+  await expect(actions).toBeFocused();
 });

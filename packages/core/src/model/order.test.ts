@@ -1,7 +1,7 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { uuidv7 } from './id';
-import { placeAt } from './order';
+import { placeAt, validKey } from './order';
 
 const sorted = (keys: string[]) => [...keys].sort();
 
@@ -30,6 +30,11 @@ describe('placeAt', () => {
 
   it('an index past the end is the end, whichever way the jitter goes', () => {
     for (const r of [0, 0.99]) expect(placeAt(['a0', 'a1'], 99, () => r).key > 'a1').toBe(true);
+  });
+
+  it('reads only keys it made, or none', () => {
+    expect(['a0', 'a0V', 'Zz', uuidv7(), ''].every(validKey)).toBe(true);
+    expect(['zz', 'a00', 'a', 'A00000000000000000000000000'].some(validKey)).toBe(false);
   });
 
   it('passes over a neighbour equal to the one before it', () => {

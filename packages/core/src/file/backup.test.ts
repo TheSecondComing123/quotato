@@ -8,13 +8,16 @@ import { emptyForm, saveForm } from '../model/forms';
 import { uuidv7 } from '../model/id';
 import {
   addBlobRef,
+  column,
   createNote,
   createProject,
   createQuestion,
   createSource,
   deleteQuestion,
   fileNote,
+  listSources,
   MIN_CLIENT_VERSION,
+  placeNote,
   SCHEMA_VERSION,
   setCsl,
   tombstone,
@@ -32,6 +35,7 @@ import {
 } from './backup';
 import { badge, STALE_EDITS, STALE_MS } from './badge';
 
+const notesOf = (doc: Y.Doc, id: string) => doc.getMap<Y.Map<unknown>>('notes').get(id) as Y.Map<unknown>;
 const blob = (b: Uint8Array) => new Blob([b as Uint8Array<ArrayBuffer>]);
 const pdf = strToU8('%PDF-1.7 a small file\n%%EOF');
 const pages = ['First page & more', 'Second page'];
@@ -158,6 +162,21 @@ describe('round trip (H4)', () => {
     Y.applyUpdateV2(doc, update(other));
     const r = await exportBackup(update(doc), files, '2026-12-11T00:00:00Z');
     expect(r.ok ? 'ok' : `${r.error.code} ${r.error.detail}`).toBe('ok');
+  });
+
+  it('a column’s order comes back as it was put', async () => {
+    const { doc, files } = await project();
+    const q = createQuestion(doc, 'Order');
+    const ns = [1, 2, 3].map(() => createNote(doc, { sourceId: listSources(doc)[0]?.id as string }));
+    for (const n of ns) fileNote(doc, n, q);
+    placeNote(doc, ns[2] as string, q, q, 0);
+    const r = await exportBackup(update(doc), files, '2026-12-11T00:00:00Z');
+    if (!r.ok) throw new Error(r.error.code);
+    const back = await importBackup(blob(r.value.zip));
+    if (!back.ok) throw new Error(back.error.code);
+    expect(column(back.value.doc, q).map((n) => n.id)).toEqual([ns[2], ns[0], ns[1]]);
+    // and the export's read-back compares the keys themselves
+    expect(Object.keys((await summarize(doc, files)).records.orders as object)).toHaveLength(4);
   });
 
   it('a file this device no longer has is left out and comes back as missing', async () => {
@@ -291,6 +310,21 @@ describe('hostile files are rejected (R13)', () => {
 
     const otherId = bare();
     await rejects(pack(otherId, {}, { projectId: uuidv7() }), 'F012');
+
+    // Order keys placeAt can't read: in the order map, a legacy filing and Unsorted.
+    for (const set of [
+      (doc: Y.Doc, n: string, q: string) => doc.getMap('orders').set(`${n} ${q}`, 'zz'),
+      (doc: Y.Doc, n: string, q: string) =>
+        notesOf(doc, n).set('questions', new Y.Map([[q, { filedAt: 'x', order: 'a00' }]])),
+      (doc: Y.Doc, n: string) => notesOf(doc, n).set('order', 'zz'),
+    ]) {
+      const doc = bare();
+      const n = createNote(doc, { sourceId: createSource(doc, { csl: { type: 'book' } }) });
+      const q = createQuestion(doc, 'q');
+      fileNote(doc, n, q);
+      set(doc, n, q);
+      await rejects(pack(doc), 'F012');
+    }
 
     const unknownQuestion = bare();
     const note = createNote(unknownQuestion, { sourceId: createSource(unknownQuestion, { csl: { type: 'book' } }) });
