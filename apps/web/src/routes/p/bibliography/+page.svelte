@@ -77,29 +77,55 @@ const questionsOf = (id: ID) => {
   return questions.filter((q) => filed.has(q.id));
 };
 const findingsOf = (id: ID) => list.findings.filter((f) => f.targetId === id);
-// The panel, by source: its findings, what the options ask of it, and copies that have changed since. An item in a
-// collection isn't listed, but a note of it may have been copied.
+// Suggestions show once the student asks for the full check, or exports (plan V7); nothing waits on them.
+let asked = $state(false);
+// The panel, by source: its findings and its notes', what the options ask of it, copies that have changed since,
+// and suggestions once asked. An item in a collection isn't listed, but a note of it may need a fix or have been copied.
 const toFix = $derived(
   list.sources
     .map((s) => {
       const on = listed.includes(s);
+      const mine = on ? findingsOf(s.id) : [];
       return {
         s,
-        findings: on ? findingsOf(s.id) : [],
+        findings: mine.filter((f) => f.code !== 'Q010'),
+        notes: listNotes(session.doc, s.id).flatMap((n) => {
+          const findings = findingsOf(n.id);
+          return findings.length ? [{ n, findings }] : [];
+        }),
+        suggestions: on && asked ? list.suggestions.filter((f) => f.targetId === s.id) : [],
         annotation: on && options.annotated && !s.annotation.trim(),
-        role: on && options.split && !s.role,
+        // Q010 asks an NHD project for the role; this row has the buttons for it
+        role: on && !s.role && (options.split || mine.some((f) => f.code === 'Q010')),
         empty: unrendered.includes(s),
         stale: list.stale[s.id] ?? [],
       };
     })
-    .filter((t) => t.findings.length || t.annotation || t.role || t.empty || t.stale.length),
+    .filter(
+      (t) =>
+        t.findings.length ||
+        t.notes.length ||
+        t.suggestions.length ||
+        t.annotation ||
+        t.role ||
+        t.empty ||
+        t.stale.length,
+    ),
 );
 const count = $derived(
   toFix.reduce(
-    (n, t) => n + t.findings.length + Number(t.annotation) + Number(t.role) + Number(t.empty) + t.stale.length,
+    (n, t) =>
+      n +
+      t.findings.length +
+      t.notes.reduce((m, x) => m + x.findings.length, 0) +
+      Number(t.annotation) +
+      Number(t.role) +
+      Number(t.empty) +
+      t.stale.length,
     0,
   ),
 );
+const suggested = $derived(toFix.reduce((n, t) => n + t.suggestions.length, 0));
 
 const setOption = (key: 'annotated' | 'split', on: boolean) =>
   session.write((doc) => setBibliographyOptions(doc, { ...options, [key]: on }));
@@ -186,6 +212,7 @@ const TYPES: Record<Format, string> = {
   ris: 'application/x-research-info-systems',
 };
 async function exportAs(format: Format, entries: Entry[]) {
+  asked = true;
   // what's exported is the list as it is at the click, whatever changes while the module loads
   const title = listTitle(list.style, options.annotated);
   const sections = outgoing(entries);
@@ -310,13 +337,22 @@ async function exportAs(format: Format, entries: Entry[]) {
     </article>
 
     <aside class="q-panel" aria-labelledby="to-fix">
-      <div class="q-panel__head"><h2 class="q-panel__title" id="to-fix">{strings.toFix(count)}</h2></div>
+      <div class="q-panel__head">
+        <h2 class="q-panel__title" id="to-fix">{strings.toFix(count)}</h2>
+        {#if !asked}<Button size="sm" onclick={() => (asked = true)}>{strings.checkBibliography}</Button>{/if}
+      </div>
+      {#if asked}<p class="q-caption">{strings.suggestions(suggested)}</p>{/if}
       {#each toFix as t (t.s.id)}
         <section class="group" aria-label={heading(t.s)}>
           <h3 class="q-caption">{heading(t.s)}</h3>
           {#if t.empty}<p class="todo">{strings.printsNothing}</p>{/if}
           <StaleCopies stale={t.stale} recopy={list.recopy} />
           <Findings {session} findings={t.findings} />
+          {#each t.notes as x (x.n.id)}
+            <p class="quote">“{x.n.evidence?.quote}”</p>
+            <Findings {session} findings={x.findings} />
+          {/each}
+          <Findings {session} findings={t.suggestions} />
           {#if t.role}
             <div class="todo">
               {strings.noRole}
@@ -371,4 +407,5 @@ async function exportAs(format: Format, entries: Entry[]) {
   .add { padding-left: var(--space-8); }
   .todo { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); font: var(--text-small); color: var(--ink-1); }
   .todo__actions { display: flex; gap: var(--space-1); }
+  .quote { margin: 0; font: var(--text-quote-compact); color: var(--ink-1); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
 </style>

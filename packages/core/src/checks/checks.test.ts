@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import * as Y from 'yjs';
 import q001v1 from '../../../fixtures/checks/q001-v1.json';
+import { createCiter } from '../cite/render';
 import type { CslItem } from '../model/types';
-import { createNote, createProject, createSource, setCsl } from '../model/ydoc';
+import { createNote, createProject, createSource, setCsl, setSourceFields } from '../model/ydoc';
 import { applyFix, CHECKFIX, dismiss, type Snapshot, snapshot } from './engine';
-import { check } from './rules';
+import { check, titleCase } from './rules';
 
 function project(style: 'mla-9' | 'chicago-17-notes' = 'mla-9') {
   const doc = new Y.Doc();
@@ -173,5 +174,102 @@ describe('Q001 for the v1 kinds (I0.4)', () => {
     };
     const q001 = check(snap).filter((f) => f.code === 'Q001');
     expect(q001.map((f) => `Q001:${f.field}`)).toEqual(c.expected);
+  });
+});
+
+describe('V7 checks', () => {
+  it('Q005’s fix gives title case back', () => {
+    expect(titleCase("THE BEDFORD BOYS: ONE AMERICAN TOWN'S ULTIMATE D-DAY SACRIFICE")).toBe(
+      "The Bedford Boys: One American Town's Ultimate D-Day Sacrifice",
+    );
+    expect(titleCase('never let me go')).toBe('Never Let Me Go');
+    expect(titleCase('FOOT-BINDING')).toBe('Foot-Binding');
+    expect(titleCase('a room of one’s own: an essay in')).toBe('A Room of One’s Own: An Essay In');
+  });
+
+  it('Q005 flags only a typed title', () => {
+    const doc = project();
+    const typed = createSource(doc, {
+      csl: { type: 'book', title: 'NEVER LET ME GO' },
+      provenance: { title: 'typed' },
+    });
+    createSource(doc, { csl: { type: 'book', title: 'NEVER LET ME GO' }, provenance: { title: 'crossref' } });
+    expect(check(snapshot(doc)).filter((f) => f.code === 'Q005')).toMatchObject([{ targetId: typed, reason: 'caps' }]);
+  });
+
+  it('Q008’s fix makes both styles print the DOI in place of the link', () => {
+    const doc = project();
+    const id = createSource(doc, {
+      csl: {
+        type: 'article-journal',
+        author: [{ family: 'Bradfield', given: 'Owen M.' }],
+        title: 'Hearing Parents’ Voices',
+        'container-title': 'Journal of Bioethical Inquiry',
+        issued: { 'date-parts': [[2022]] },
+        URL: 'https://link.springer.com/article/10.1007/s11673-021-10154-8',
+      },
+    });
+    const f = check(snapshot(doc)).find((x) => x.code === 'Q008');
+    expect(f).toMatchObject({ detail: '10.1007/s11673-021-10154-8' });
+    applyFix(doc, f?.fix ?? []);
+    const csl = snapshot(doc).sources[0]?.csl as CslItem;
+    for (const style of ['mla-9', 'chicago-17-notes'] as const) {
+      const citer = createCiter(style);
+      citer.setItems([csl]);
+      const out = citer.render(id, 'bibliography');
+      expect(out.ok && out.value.text).toContain('doi.org/10.1007/s11673-021-10154-8');
+      expect(out.ok && out.value.text).not.toContain('springer');
+    }
+  });
+
+  it('Q008 offers no fix for a DOI it can’t tell from the path after it', () => {
+    const doc = project();
+    createSource(doc, {
+      csl: {
+        type: 'entry-encyclopedia',
+        title: 'T',
+        URL: 'https://oxfordre.com/view/10.1093/acrefore/9780190201098.001.0001/acrefore-9780190201098-e-78',
+      },
+    });
+    const f = check(snapshot(doc)).find((x) => x.code === 'Q008');
+    expect(f).toBeDefined();
+    expect(f?.fix).toBeUndefined();
+  });
+
+  it('Q004 reads curly marks, and stays quiet without the page’s text', () => {
+    const doc = project();
+    const sourceId = createSource(doc, { csl: jstorBook });
+    const page = 'He wrote, “words of another man,” and went on.';
+    const start = page.indexOf('words');
+    const noteId = createNote(doc, {
+      sourceId,
+      evidence: {
+        quote: 'words of another man',
+        blob: 'sha',
+        selectors: [
+          { type: 'PageSelector', page: 3, extractor: 1 },
+          { type: 'TextPositionSelector', start, end: start + 'words of another man'.length },
+        ],
+      },
+    });
+    const q004 = (pages?: Record<string, string>) =>
+      check({ ...snapshot(doc), ...(pages && { pages }) }).filter((f) => f.code === 'Q004');
+    expect(q004({ 'sha:1:3': page })).toMatchObject([{ targetId: noteId }]);
+    expect(q004()).toEqual([]);
+    expect(q004({ 'sha:1:3': page.replace('“', '') })).toEqual([]);
+  });
+
+  it('Q010 asks an NHD project for each role, not a collection’s items', () => {
+    const doc = project('chicago-17-notes');
+    doc.getMap('meta').set('nhd', { requiredTerms: [] });
+    const maps = createSource(doc, { csl: { type: 'collection', title: 'Maps' } });
+    setSourceFields(doc, createSource(doc, { csl: { type: 'map', title: 'Liberia' } }), { collectionId: maps });
+    const q010 = () =>
+      check(snapshot(doc))
+        .filter((f) => f.code === 'Q010')
+        .map((f) => f.targetId);
+    expect(q010()).toEqual([maps]);
+    setSourceFields(doc, maps, { role: 'primary' });
+    expect(q010()).toEqual([]);
   });
 });

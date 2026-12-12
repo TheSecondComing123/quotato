@@ -53,6 +53,8 @@ export const strings = {
   questionsNotCopied: 'Questions it answers, not copied',
   hasFindings: 'Something to fix: see the panel',
   toFix: (n: number) => (n ? `${n} left to fix` : 'Nothing to fix'),
+  checkBibliography: 'Check my bibliography',
+  suggestions: (n: number) => (n === 1 ? '1 suggestion' : `${n || 'No'} suggestions`),
   printEmpty: 'Nothing to print yet.',
   pickFile: 'Pick a file to read from Sources.',
   noProjectId: 'That link is missing its project.',
@@ -490,9 +492,29 @@ export const strings = {
   quotaExceeded:
     "Your browser is out of storage space for Quotato, so the last change wasn't saved. Free up space, then try again.",
   // Findings (M4): the concept doc's student wording; no codes, no "error".
-  finding: (f: { code: string; field?: string; detail?: string }): string => {
+  finding: (f: { code: string; field?: string; detail?: string; reason?: string }): string => {
     if (f.code === 'Q002') return 'Add the page this quote is on.';
     if (f.code === 'Q009') return 'You added this source twice.';
+    if (f.code === 'Q004') return 'The source is quoting someone here. Add who said it, so your citation shows that.';
+    if (f.code === 'Q005') {
+      return f.reason === 'caps'
+        ? 'This title is in all capitals. Titles get a capital on each main word.'
+        : 'This title is all lowercase. Titles get a capital on each main word.';
+    }
+    if (f.code === 'Q006') {
+      if (f.reason === 'by') return 'Leave “By” out of the author’s name.';
+      if (f.reason === 'caps') return 'This name is in all capitals. Type it the way a person writes their name.';
+      if (f.reason === 'site')
+        return 'That’s the website’s name, not who wrote it. If no person is named, leave the author empty.';
+      return `“${f.detail}” is the site’s account, not a person. If no person is named, leave the author empty.`;
+    }
+    if (f.code === 'Q007') return 'This page has no date. Add when it was posted, or the day you looked at it.';
+    if (f.code === 'Q008') {
+      return f.detail
+        ? `This link has a DOI in it, ${f.detail}. Styles want the DOI.`
+        : 'This link has a DOI in it. Styles want the DOI: find it on the article’s page.';
+    }
+    if (f.code === 'Q010') return 'Mark this source primary or secondary.';
     if (f.code === 'Q003') {
       return `${f.detail} is where you found it, not who ${f.field === 'author' ? 'wrote' : 'published'} it.`;
     }
@@ -509,6 +531,7 @@ export const strings = {
     };
     return missing[f.field ?? ''] ?? `Missing ${f.field}.`;
   },
-  findingFix: 'Move it to where you found it',
+  findingFix: (code: string) =>
+    code === 'Q005' ? 'Change to title case' : code === 'Q008' ? 'Use the DOI' : 'Move it to where you found it',
   findingDismiss: 'Ignore',
 } as const;

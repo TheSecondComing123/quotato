@@ -3,7 +3,7 @@ import { isbn13 } from '../sources/detect';
 import { type Check, type CheckContext, type Finding, type Patch, run, type Snapshot } from './engine';
 import { required } from './fields';
 
-// The PoC's four checks (PRD R10). Student wording is in the app's strings.ts.
+// The first ten checks (PRD R10, plan V7). Student wording is in the app's strings.ts.
 
 const present = (v: unknown) =>
   v !== undefined && v !== null && (typeof v !== 'string' || v.trim() !== '') && (!Array.isArray(v) || v.length > 0);
@@ -173,7 +173,7 @@ const Q009: Check = {
   },
 };
 
-const DOI_URL = /^(?:https?:\/\/)?(?:dx\.)?doi\.org\//i;
+const DOI_URL = /^(?:https?:\/\/)?(?:dx\.|www\.)?doi\.org\//i;
 
 function keys(s: Source): string[] {
   const c = s.csl;
@@ -210,7 +210,167 @@ function firstAuthor(c: CslItem): string {
   return a ? words(a.family ?? a.literal ?? '') : '';
 }
 
-export const CHECKS: Check[] = [Q001, Q002, Q003, Q009];
+// Q004: a quote that is someone else's words inside the source, with no speaker recorded, so its copy would
+// credit the source's author (design, Indirect quotes). Inside means an opening quotation mark before it on its
+// page with no closing mark between, and a closing mark after it (fixture q004.json).
+const Q004: Check = {
+  code: 'Q004',
+  level: 'fix',
+  scope: 'note',
+  run(ctx, n) {
+    const e = n.evidence;
+    if (!e?.blob || n.speaker) return [];
+    const page = e.selectors.find((x) => x.type === 'PageSelector');
+    const ranges = e.selectors.flatMap((x) => (x.type === 'TextPositionSelector' ? [x] : []));
+    const first = ranges[0];
+    const last = ranges.at(-1);
+    if (page?.type !== 'PageSelector' || !first || !last) return [];
+    const text = ctx.pages[`${e.blob}:${page.extractor}:${page.page}`];
+    return text !== undefined && quoted(text, first.start, last.end) ? [{ code: 'Q004', targetId: n.id }] : [];
+  },
+};
+
+// The text layer's straight marks open after a space, a line end, a bracket or a dash, and close anywhere else.
+// Single marks are left out: they're apostrophes as often as quotation marks.
+function mark(t: string, i: number): 'open' | 'close' | undefined {
+  const c = t[i];
+  if (c === '“' || c === '„') return 'open';
+  if (c === '”') return 'close';
+  if (c !== '"') return undefined;
+  return i === 0 || /[\s([{—–]/.test(t[i - 1] as string) ? 'open' : 'close';
+}
+
+function quoted(t: string, start: number, end: number): boolean {
+  let before: 'open' | 'close' | undefined;
+  for (let i = 0; i < start; i++) before = mark(t, i) ?? before;
+  if (before !== 'open') return false;
+  for (let i = end; i < t.length; i++) if (mark(t, i) === 'close') return true;
+  return false;
+}
+
+// Q005: a typed title in capitals or all lowercase. MLA and Chicago set titles in title case themselves, so only
+// what title case can't recover is flagged; a one-word title may be an acronym or meant that way. The fix is a
+// conversion the student confirms (VD7). ponytail: MLA and Chicago only; APA (V9) flags title case instead.
+const Q005: Check = {
+  code: 'Q005',
+  level: 'suggest',
+  scope: 'source',
+  run(_, s) {
+    const t = s.csl.title;
+    if (s.provenance.title !== 'typed' || typeof t !== 'string') return [];
+    if (t.split(/[\s-]+/).filter((w) => /\p{L}/u.test(w)).length < 2) return [];
+    const reason = t === t.toUpperCase() ? 'caps' : t === t.toLowerCase() ? 'lower' : undefined;
+    if (!reason) return [];
+    return [
+      {
+        code: 'Q005',
+        targetId: s.id,
+        field: 'title',
+        reason,
+        fix: [{ sourceId: s.id, variable: 'title', value: titleCase(t) }],
+      },
+    ];
+  },
+};
+
+// MLA and Chicago keep articles, coordinating conjunctions and prepositions lowercase unless they start or end
+// the title or follow a colon or a hyphen.
+const MINOR = new Set(
+  'a an and as at but by for from in into nor of off on onto or per so the to up via with yet'.split(' '),
+);
+const WORD = /\p{L}[\p{L}\p{N}'’]*/gu;
+
+export function titleCase(title: string): string {
+  const lower = title.toLowerCase();
+  const all = [...lower.matchAll(WORD)];
+  return lower.replace(WORD, (w: string, at: number) => {
+    const edge = at === all[0]?.index || at === all.at(-1)?.index || /(?:[:?!—]\s*|-)$/.test(lower.slice(0, at));
+    return MINOR.has(w) && !edge ? w : (w[0] as string).toUpperCase() + w.slice(1);
+  });
+}
+
+// Q006: an author that doesn't look like one: a byline's "By", a person's name in capitals (initials aside), a
+// web source crediting the website itself, or a site's account name. The first such author is flagged.
+const WEB = new Set(['webpage', 'post', 'post-weblog']);
+const ACCOUNTS = new Set(['admin', 'administrator', 'editor', 'editors', 'staff', 'webmaster']);
+const shouted = (part?: string) => !!part && /\p{Lu}{2}/u.test(part) && part === part.toUpperCase();
+
+const Q006: Check = {
+  code: 'Q006',
+  level: 'suggest',
+  scope: 'source',
+  run(_, s) {
+    const c = s.csl;
+    const site = WEB.has(c.type) && typeof c['container-title'] === 'string' ? words(c['container-title']) : undefined;
+    for (const a of Array.isArray(c.author) ? (c.author as Name[]) : []) {
+      const name = nameText(a);
+      const reason = /^by\s/i.test(name)
+        ? 'by'
+        : shouted(a.family) || shouted(a.given)
+          ? 'caps'
+          : words(name) === site
+            ? 'site'
+            : ACCOUNTS.has(words(name))
+              ? 'account'
+              : undefined;
+      if (reason) return [{ code: 'Q006', targetId: s.id, field: 'author', detail: name, reason }];
+    }
+    return [];
+  },
+};
+
+// Q007: a web source with no date at all: neither when it was posted nor when the student looked at it.
+const Q007: Check = {
+  code: 'Q007',
+  level: 'suggest',
+  scope: 'source',
+  run(_, s) {
+    const c = s.csl;
+    return WEB.has(c.type) && !present(c.issued) && !present(c.accessed)
+      ? [{ code: 'Q007', targetId: s.id, field: 'issued' }]
+      : [];
+  },
+};
+
+// Q008: a publisher's link with a DOI in it, and no DOI given: both styles want the DOI. The fix adds it, and
+// the styles print it in place of the link. ponytail: a DOI with a second slash can't be told from the path
+// after it (oxfordre's links), so that one is flagged with no fix.
+const DOI_IN = /\b10\.\d{4,9}\/[^\s?#&]+/;
+
+const Q008: Check = {
+  code: 'Q008',
+  level: 'suggest',
+  scope: 'source',
+  run(_, s) {
+    const u = s.csl.URL;
+    if (typeof u !== 'string' || present(s.csl.DOI) || s.ids.doi || DOI_URL.test(u.trim())) return [];
+    const found = DOI_IN.exec(u)?.[0].replace(/[/.,;)]+$/, '');
+    if (!found) return [];
+    const plain = found.split('/').length === 2;
+    return [
+      {
+        code: 'Q008',
+        targetId: s.id,
+        field: 'URL',
+        ...(plain && { detail: found, fix: [{ sourceId: s.id, variable: 'DOI', value: found }] }),
+      },
+    ];
+  },
+};
+
+// Q010: in an NHD project, a source not marked primary or secondary. An item takes its collection's role.
+const Q010: Check = {
+  code: 'Q010',
+  level: 'fix',
+  scope: 'source',
+  run(ctx, s) {
+    return ctx.isNhd && !s.role && !s.collectionId ? [{ code: 'Q010', targetId: s.id }] : [];
+  },
+};
+
+export const CHECKS: Check[] = [Q001, Q002, Q003, Q004, Q005, Q006, Q007, Q008, Q009, Q010];
+// Suggest-level findings stay hidden until the student asks for the full check (plan V7).
+export const SUGGEST = new Set(CHECKS.filter((c) => c.level === 'suggest').map((c) => c.code));
 
 // Plan V3: a lookup or an import never offers a platform as the author or publisher; Q003's fix is
 // applied on the way in.
@@ -226,11 +386,12 @@ export function withoutPlatforms<T extends Omit<CslItem, 'id'>>(csl: T): T {
   return out as T;
 }
 
-export const context = (project: Pick<Project, 'style' | 'nhd'>): CheckContext => ({
+export const context = (project: Pick<Project, 'style' | 'nhd'>, pages: Record<string, string> = {}): CheckContext => ({
   style: project.style,
   required: (type) => required(type, project.style),
   knownPlatforms: new Set(PLATFORMS.map(words)),
   isNhd: !!project.nhd,
+  pages,
 });
 
-export const check = (snap: Snapshot): Finding[] => run(snap, CHECKS, context(snap.project));
+export const check = (snap: Snapshot): Finding[] => run(snap, CHECKS, context(snap.project, snap.pages));

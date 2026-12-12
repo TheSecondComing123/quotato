@@ -1,4 +1,5 @@
-import { type Finding, snapshot } from '@quotato/core/checks/engine';
+import { type Finding, type Snapshot, snapshot } from '@quotato/core/checks/engine';
+import { SUGGEST } from '@quotato/core/checks/rules';
 import { noteCopy } from '@quotato/core/cite/note';
 import type { ID, Source, StyleId } from '@quotato/core/model/types';
 import {
@@ -14,7 +15,28 @@ import { runChecks } from './checks.ts';
 import { type Locator, MODES, type Mode, type Rendered, render, setItems } from './cite.ts';
 import { copyCitation } from './copy.ts';
 import { retryPending } from './quickcite.svelte.ts';
+import { getPageText } from './storage/files.ts';
 import type { ProjectSession } from './storage/project.svelte.ts';
+
+// Q004 reads the text of each page a note was captured from. It lives outside the doc and never changes once
+// written, so each file's is read once; one the reader hasn't stored yet is asked for again on the next run.
+const texts = new Map<string, string[]>();
+async function notedPages(projectId: ID, snap: Snapshot): Promise<Record<string, string>> {
+  const out: Record<string, string> = {};
+  for (const n of snap.notes) {
+    const blob = n.evidence?.blob;
+    const at = n.evidence?.selectors.find((x) => x.type === 'PageSelector');
+    if (!blob || at?.type !== 'PageSelector') continue;
+    const file = `${projectId}:${blob}:${at.extractor}`;
+    if (!texts.has(file)) {
+      const pages = await getPageText(projectId, blob, at.extractor);
+      if (pages) texts.set(file, pages);
+    }
+    const text = texts.get(file)?.[at.page - 1];
+    if (text !== undefined) out[`${blob}:${at.extractor}:${at.page}`] = text;
+  }
+  return out;
+}
 
 // A session's sources with their rendered citations, findings and copy state. Quick cite and the Sources
 // screen share it; call it while a component initialises, since it registers that component's effects.
@@ -36,15 +58,23 @@ export function sourceList(get: () => ProjectSession) {
   const sources: Source[] = $derived(session.version >= 0 ? listSources(session.doc) : []);
   const copies = $derived(session.version >= 0 && session.mode !== 'loading' ? listCopies(session.doc, style) : []);
   const noted = $derived(new Set(copies.filter((c) => c.mode.startsWith('note')).map((c) => c.sourceId)));
-  const findings = $derived(checked.version === session.version ? checked.findings : []);
+  const current = $derived(checked.version === session.version ? checked.findings : []);
+  // Suggestions wait until the student asks for the full check (plan V7); everywhere else sees what to fix.
+  const findings = $derived(current.filter((f) => !SUGGEST.has(f.code)));
+  const suggestions = $derived(current.filter((f) => SUGGEST.has(f.code)));
 
   $effect(() => {
     if (session.version < 0 || session.mode === 'loading') return;
     const version = session.version;
     let stale = false;
-    runChecks(snapshot(session.doc)).then((f) => {
-      if (!stale) checked = { version, findings: f ?? [] };
-    });
+    const snap = snapshot(session.doc);
+    // page text that can't be read leaves Q004 quiet, not every check
+    notedPages(session.projectId, snap)
+      .catch(() => ({}))
+      .then((pages) => runChecks({ ...snap, pages }))
+      .then((f) => {
+        if (!stale) checked = { version, findings: f ?? [] };
+      });
     return () => {
       stale = true;
     };
@@ -145,6 +175,9 @@ export function sourceList(get: () => ProjectSession) {
     },
     get findings() {
       return findings;
+    },
+    get suggestions() {
+      return suggestions;
     },
     get copiedKey() {
       return copiedKey;

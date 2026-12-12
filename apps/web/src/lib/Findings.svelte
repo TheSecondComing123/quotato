@@ -18,7 +18,7 @@ const ignore = (f: Found) => session.write((doc) => dismiss(doc, snapshot(doc), 
       <li data-finding={f.code}>
         <Finding title={strings.finding(f)}>
           {#snippet actions()}
-            {#if f.fix}<Button size="sm" disabled={!writer} onclick={() => fix(f)}>{strings.findingFix}</Button>{/if}
+            {#if f.fix}<Button size="sm" disabled={!writer} onclick={() => fix(f)}>{strings.findingFix(f.code)}</Button>{/if}
             <Button size="sm" variant="ghost" disabled={!writer} onclick={() => ignore(f)}>{strings.findingDismiss}</Button>
           {/snippet}
         </Finding>

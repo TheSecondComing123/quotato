@@ -14,6 +14,9 @@ export interface Snapshot {
   sources: Source[];
   notes: Note[];
   dismissed: Record<string, { fingerprint: string }>;
+  // Q004: the text of each page a note was captured from, keyed `blob:extractor:page`. Page text lives outside
+  // the doc (storage/files.ts), so the app adds it; a snapshot without it leaves Q004 quiet.
+  pages?: Record<string, string>;
 }
 
 // One CSL variable per patch; undefined removes it. Applied as one transaction (applyFix).
@@ -29,6 +32,7 @@ export interface Finding {
   field?: string;
   detail?: string; // the value at fault, as written (Q003's platform name)
   related?: ID; // Q009: the source this one repeats
+  reason?: string; // which of a check's rules fired, when its words differ (Q005, Q006)
   fix?: Patch[];
 }
 
@@ -39,6 +43,7 @@ export interface CheckContext {
   required(type: string): Need[];
   knownPlatforms: Set<string>;
   isNhd: boolean;
+  pages: Record<string, string>;
 }
 
 export type Check =
