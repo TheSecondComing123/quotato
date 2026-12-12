@@ -26,9 +26,13 @@ async function newProject(page: Page, title: string) {
   await expect(page.getByText('Saved', { exact: true })).toBeVisible();
 }
 
-// By its sheet: a sheet that just closed is still fading out, and Playwright counts it as visible.
+// An open sheet: one that just closed is still fading out, Playwright counts it as visible, and the main column's
+// and the sidebar's sheets share a name. close() drops [open] at once.
 const field = (page: Page, sheet: string) =>
-  page.getByRole('dialog', { name: sheet }).getByRole('textbox', { name: 'Question' });
+  page
+    .locator('dialog[open]')
+    .filter({ has: page.getByRole('heading', { name: sheet }) })
+    .getByRole('textbox', { name: 'Question' });
 const sidebar = (page: Page) => page.getByRole('navigation');
 const go = (page: Page, link: RegExp) => sidebar(page).getByRole('link', { name: link }).click();
 
