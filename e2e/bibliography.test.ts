@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { expect, type Page, test } from '@playwright/test';
-import { openSource, setStyle } from './sources';
+import { backUp, openSource, setStyle } from './sources';
 
 // V6 Bibliography (ui-plan.md, Bibliography): the list as it prints, copied whole with its title; NHD's annotated
 // and split options; the check panel; collections; a refused clipboard. In all three engines.
@@ -435,10 +435,7 @@ for (const style of ['MLA 9', 'Chicago 17 notes'] as const) {
     await expect(page.getByText('Saved', { exact: true })).toBeVisible();
     const summary = () =>
       page.evaluate(() => (window as unknown as { quotato: { summary(): Promise<unknown> } }).quotato.summary());
-    const [download] = await Promise.all([
-      page.waitForEvent('download'),
-      page.getByRole('button', { name: 'Back up' }).click(),
-    ]);
+    const [download] = await Promise.all([page.waitForEvent('download'), backUp(page)]);
     const file = (await download.path()) as string;
     const before = await summary();
     // what's compared holds V6's data: the stub, the remembered copy, the options and the annotation

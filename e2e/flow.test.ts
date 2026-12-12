@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { type BrowserContext, expect, type Page, test } from '@playwright/test';
 import { coverage, frameOf, matchesQuote, notes, readerReady, saved, saveSelection, selectQuote } from './anchor';
 import { replay } from './replay';
-import { addByHand, addByPaste, attach, openSource, panel, rows, select } from './sources';
+import { addByHand, addByPaste, attach, backUp, openSource, panel, rows, select } from './sources';
 
 // The PRD's done-when flow (plan M6 step 1), end to end in one test.
 
@@ -125,10 +125,7 @@ test('the done-when flow: cite, project, 20 highlights, copies, back up, restore
   for (const id of three) copies.push(await copied(page, page.locator(`li[data-note="${id}"] button`).first()));
 
   // 5. Back up, and restore in a new, empty browser context through Open a backup.
-  const [download] = await Promise.all([
-    page.waitForEvent('download'),
-    page.getByRole('button', { name: 'Back up' }).click(),
-  ]);
+  const [download] = await Promise.all([page.waitForEvent('download'), backUp(page)]);
   const file = await download.path();
   await expect(page.locator('[data-badge="backed-up"]')).toBeVisible();
   const before = await page.evaluate(() => (window as unknown as W).quotato.summary());

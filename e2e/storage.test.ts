@@ -2,7 +2,7 @@ import { closeSync, ftruncateSync, mkdtempSync, openSync, writeSync } from 'node
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { expect, type Page, test } from '@playwright/test';
-import { addByHand, openSource, titles } from './sources';
+import { addByHand, backUp, openSource, titles } from './sources';
 
 type Hook = {
   session: {
@@ -188,10 +188,7 @@ test('a file that would push the backup past 300 MB is refused, and the project 
     .setInputFiles({ name: 'small.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.7 small') });
   await expect(panel.getByRole('alert')).toHaveCount(0);
   await expect(panel.getByText('small.pdf')).toBeVisible();
-  const [download] = await Promise.all([
-    page.waitForEvent('download'),
-    page.getByRole('button', { name: 'Back up' }).click(),
-  ]);
+  const [download] = await Promise.all([page.waitForEvent('download'), backUp(page)]);
   expect(download.suggestedFilename()).toMatch(/\.quotato$/);
 });
 

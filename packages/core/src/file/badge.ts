@@ -1,5 +1,7 @@
 // R14: how safe a project is on this device. A backup counts while it's under 50 edits and 24 hours old;
-// a quota error outranks it (the device stopped saving), and denied persistence is At risk until one exists.
+// a quota error outranks it (the device stopped saving), and denied persistence is At risk until one exists, as is
+// storage the browser deletes on its own schedule (`evictable`: Safari, until the app is added to the Dock or Home
+// Screen, deletes a site's data after 7 days without a visit, whatever persist() answers).
 export type Badge = 'device-only' | 'backed-up' | 'at-risk';
 
 export const STALE_EDITS = 50;
@@ -15,8 +17,9 @@ export function badge(s: {
   quotaError: boolean;
   backup?: Backup | undefined;
   now: number;
+  evictable?: boolean;
 }): Badge {
   if (s.quotaError) return 'at-risk';
   if (s.backup && s.backup.edits < STALE_EDITS && s.now - s.backup.at < STALE_MS) return 'backed-up';
-  return s.persisted === false ? 'at-risk' : 'device-only';
+  return s.persisted === false || s.evictable ? 'at-risk' : 'device-only';
 }

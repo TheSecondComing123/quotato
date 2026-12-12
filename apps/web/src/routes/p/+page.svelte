@@ -219,7 +219,7 @@ let heading: HTMLElement | undefined = $state();
             {#if 'href' in n}
               <a class="q-btn q-btn--secondary q-btn--sm" href={n.href}>{n.action}</a>
             {:else}
-              <Button size="sm" disabled={backing.busy} onclick={n.run}>{backing.busy ? strings.backingUp : n.action}</Button>
+              <Button size="sm" disabled={backing.busy} onclick={n.run}>{backing.busy ? strings.checkingBackup : n.action}</Button>
             {/if}
           </div>
         {/if}

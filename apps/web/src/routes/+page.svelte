@@ -3,6 +3,7 @@ import { emptyForm, type FormFields, isFormKind, saveForm, sourceToForm } from '
 import { uuidv7 } from '@quotato/core/model/id';
 import type { ID, Source, StyleId } from '@quotato/core/model/types';
 import { listSources, setProjectStyle, tombstone } from '@quotato/core/model/ydoc';
+import { badgeIcon, badgeWords, levelOf } from '#lib/BackupBadge.svelte';
 import { openBackup } from '#lib/backup.ts';
 import Findings from '#lib/Findings.svelte';
 import { listProjects, newProject, type ProjectSummary, QUICK_CITE_KEY } from '#lib/projects.ts';
@@ -14,9 +15,10 @@ import StaleCopies from '#lib/StaleCopies.svelte';
 import { askBeforeLeaving } from '#lib/session.ts';
 import { kindOf } from '#lib/sourceRow.ts';
 import { sourceList } from '#lib/sources.svelte.ts';
-import { ProjectSession } from '#lib/storage/project.svelte.ts';
+import { ProjectSession, readPersisted } from '#lib/storage/project.svelte.ts';
 import { quota, watchQuota } from '#lib/storage/quota.svelte.ts';
 import { strings } from '#lib/strings.ts';
+import Badge from '#lib/ui/Badge.svelte';
 import Button from '#lib/ui/Button.svelte';
 import Field from '#lib/ui/Field.svelte';
 import Icon from '#lib/ui/Icon.svelte';
@@ -64,8 +66,10 @@ $effect(() => {
 });
 
 let projects: ProjectSummary[] | undefined = $state();
+const now = Date.now();
 $effect(() => {
   listProjects().then((p) => (projects = p));
+  readPersisted();
 });
 
 // Paste --------------------------------------------------------------------------------------------
@@ -337,6 +341,14 @@ const day = (ms: number) => new Date(ms).toLocaleDateString('en-US', { month: 's
                 <span class="q-row__main">
                   <span class="q-row__title">{p.title}</span>
                   <span class="q-row__meta">{p.unreadable ? day(p.opened) : strings.projectMeta(p.sources, p.notes, day(p.opened))}</span>
+                  {#if !p.unreadable}
+                    {@const level = levelOf(p.id, now)}
+                    <span data-badge={level}>
+                      <Badge tone={level === 'backed-up' ? 'verified' : level === 'at-risk' ? 'caution' : undefined} icon={badgeIcon(level)}>
+                        {badgeWords(level, p.id)}
+                      </Badge>
+                    </span>
+                  {/if}
                 </span>
               </a>
             </li>
@@ -405,7 +417,7 @@ const day = (ms: number) => new Date(ms).toLocaleDateString('en-US', { month: 's
   .heading { margin: 0; font: var(--text-headline); }
   .projects { list-style: none; margin: 0; padding: var(--space-1); width: 100%; }
   .projects .q-row { color: var(--ink-1); text-decoration: none; }
-  .projects .q-row__main { display: grid; }
+  .projects .q-row__main { display: grid; justify-items: start; gap: var(--space-1); }
   .keep { display: flex; gap: var(--space-2); margin-top: var(--space-3); }
   .keep :global(.q-icon) { flex: none; margin-top: 2px; color: var(--ink-3); }
 </style>

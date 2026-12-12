@@ -11,7 +11,7 @@ import {
   saveSelection,
   selectQuote,
 } from './anchor';
-import { addByHand, attach, panel, titles } from './sources';
+import { addByHand, attach, backUp, panel, titles } from './sources';
 
 type Passage = { pdf: string; page: number; quote: string };
 const { passages } = JSON.parse(readFileSync('packages/fixtures/passages.json', 'utf8')) as { passages: Passage[] };
@@ -46,14 +46,11 @@ test('a backup restores exactly in an empty browser, highlights over the same wo
   await page.getByRole('button', { name: 'Edit details' }).click();
   await page.locator('form.source-form').getByLabel('Title').fill('A source, edited');
   await page.getByRole('button', { name: 'Save source' }).click();
-  await page.getByRole('button', { name: 'Delete' }).first().click();
+  await page.getByRole('button', { name: 'Delete', exact: true }).first().click();
   await expect(page.getByText('Saved', { exact: true })).toBeVisible();
   const deleted = made.shift();
 
-  const [download] = await Promise.all([
-    page.waitForEvent('download'),
-    page.getByRole('button', { name: 'Back up' }).click(),
-  ]);
+  const [download] = await Promise.all([page.waitForEvent('download'), backUp(page)]);
   expect(download.suggestedFilename()).toBe('Reading.quotato');
   const file = await download.path();
   await expect(page.locator('[data-badge="backed-up"]')).toBeVisible();
@@ -163,10 +160,7 @@ test('a restore whose database can’t be written rolls back and says so', async
   await form.getByLabel('Title').fill('A source');
   await form.getByRole('button', { name: 'Save source' }).click();
   await attach(page, `packages/fixtures/pdfs/${JOULE}`);
-  const [download] = await Promise.all([
-    page.waitForEvent('download'),
-    page.getByRole('button', { name: 'Back up' }).click(),
-  ]);
+  const [download] = await Promise.all([page.waitForEvent('download'), backUp(page)]);
   const file = await download.path();
 
   const fresh = await browser.newContext();
@@ -281,10 +275,7 @@ test('a drag across a column break the content order interleaves takes the passa
 
   await page.getByRole('link', { name: /^Sources/ }).click();
   await expect(page.getByText('Saved', { exact: true })).toBeVisible();
-  const [download] = await Promise.all([
-    page.waitForEvent('download'),
-    page.getByRole('button', { name: 'Back up' }).click(),
-  ]);
+  const [download] = await Promise.all([page.waitForEvent('download'), backUp(page)]);
   const fresh = await browser.newContext();
   const b = await fresh.newPage();
   await b.goto('/');

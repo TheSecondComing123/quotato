@@ -162,7 +162,9 @@
 .q-mark { width: 20px; height: 20px; flex: none; display: grid; place-items: center; border-radius: var(--radius-xs); background: var(--primary); color: var(--on-primary); font: var(--text-locator); }
 
 /* Backup badge: icon and words, never colour alone (ui-plan.md, Backup badge) --- */
-.q-backup { display: grid; grid-template-columns: 16px 1fr; gap: var(--space-1) var(--space-2); align-items: start; padding: var(--space-3); border-radius: var(--radius-sm); background: var(--surface); box-shadow: var(--ring); }
+.q-backup { all: unset; box-sizing: border-box; display: grid; grid-template-columns: 16px 1fr; gap: var(--space-2); align-items: start; width: 100%; padding: var(--space-2) var(--space-3); border-radius: var(--radius-sm); background: var(--surface); box-shadow: var(--ring); cursor: default; }
+.q-backup:hover { background: var(--row-hover); }
+.q-backup:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 /* A new version is ready (lib/update): above everything, clear of the sidebar's backup badge. */
 .q-update { position: fixed; inset-inline-end: var(--space-4); inset-block-end: var(--space-4); z-index: 2; display: flex; align-items: center; gap: var(--space-3); padding: var(--space-2) var(--space-2) var(--space-2) var(--space-4); border-radius: var(--radius-md); background: var(--surface); box-shadow: var(--popover); }
 .q-update p { margin: 0; font: var(--text-body); color: var(--ink-1); }
@@ -170,7 +172,8 @@
 .q-backup[data-badge="at-risk"] > .q-icon { color: var(--caution); }
 .q-backup[data-badge="backed-up"] > .q-icon { color: var(--verified); }
 .q-backup__text { margin: 0; font: var(--text-caption); color: var(--ink-2); text-wrap: pretty; }
-.q-backup > .q-btn { grid-column: 2; justify-self: start; margin-top: var(--space-1); }
+.q-backup__why { margin: 0; font: var(--text-small); color: var(--ink-1); text-wrap: pretty; }
+.q-backup__actions { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-top: var(--space-3); }
 
 /* Empty state: a mark, one sentence, and the action if there is one ---- */
 .q-empty { display: grid; justify-items: start; gap: var(--space-3); max-width: var(--measure); padding: var(--space-4) 0; }

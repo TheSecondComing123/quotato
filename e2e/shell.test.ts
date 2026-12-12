@@ -1,6 +1,7 @@
 import { expect, type Page, test } from '@playwright/test';
 import { openInReader, readerReady } from './anchor';
 import { replay } from './replay';
+import { backUp } from './sources';
 
 // V0 exit (v1 plan): every route's empty state, routes that survive a reload on a plain static host, a note
 // filed under a question surviving reload and restore, and the R9 banner. In all three engines.
@@ -161,6 +162,38 @@ test('Home: Next up takes a new project from its questions to its first source, 
     [a, b],
   );
   await expect(next.getByRole('link', { name: 'Read' })).toHaveAttribute('href', new RegExp(`file=${b}$`));
+});
+
+// V8: the badge's popover says what its state means and has Back up now and Open a backup; Start shows the same state.
+test('the backup badge: what it means, Back up now, Open a backup, and the same state on Start', async ({
+  page,
+  browserName,
+}) => {
+  await newProject(page, 'Badge');
+  const first = page.url();
+  const badge = page.locator('button[data-badge]');
+  const pop = page.getByRole('dialog', { name: 'Backup' });
+  // Headless browsers deny persist(); WebKit's user agent is also Safari, not added to the Dock (core/file/badge).
+  await expect(badge).toHaveText('This browser may delete it');
+  await badge.click();
+  await expect(pop).toContainText(browserName === 'webkit' ? 'Add Quotato to the Dock' : 'may clear Quotato’s data');
+
+  const [download] = await Promise.all([
+    page.waitForEvent('download'),
+    pop.getByRole('button', { name: 'Back up now' }).click(),
+  ]);
+  await expect(badge).toHaveAttribute('data-badge', 'backed-up');
+  await expect(badge).toContainText('Backed up ·');
+
+  // A backup of a project that's here opens as a copy, and the app goes to it.
+  await pop.locator('input[type=file]').setInputFiles((await download.path()) as string);
+  await expect(page.getByRole('alert')).toContainText('“Badge” was already here, so the backup opened as a copy.');
+  await expect(page).not.toHaveURL(first);
+
+  await page.goto('/');
+  const rows = page.getByRole('link', { name: /Badge/ });
+  await expect(rows).toHaveCount(2);
+  await expect(rows.filter({ hasText: 'Backed up ·' })).toHaveCount(1);
 });
 
 // V8: a project the browser's storage won't open says so and points to Open a backup, instead of loading forever.
@@ -339,10 +372,7 @@ test('a note filed under a question survives reload and backup restore', async (
   await page.reload();
   await filed(page);
 
-  const [download] = await Promise.all([
-    page.waitForEvent('download'),
-    page.getByRole('button', { name: 'Back up' }).click(),
-  ]);
+  const [download] = await Promise.all([page.waitForEvent('download'), backUp(page)]);
   const file = await download.path();
   const fresh = await browser.newContext();
   const b = await fresh.newPage();

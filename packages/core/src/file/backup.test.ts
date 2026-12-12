@@ -518,6 +518,10 @@ describe('badge (R14)', () => {
     expect(badge({ persisted: false, quotaError: false, now })).toBe('at-risk');
     expect(badge({ persisted: undefined, quotaError: false, now })).toBe('device-only');
   });
+  it('storage the browser deletes on its own (Safari not installed) is At risk until a backup, persisted or not', () => {
+    expect(badge({ persisted: true, quotaError: false, now, evictable: true })).toBe('at-risk');
+    expect(badge({ persisted: true, quotaError: false, backup: fresh, now, evictable: true })).toBe('backed-up');
+  });
   it('a quota error is At risk even right after a backup', () => {
     expect(badge({ persisted: true, quotaError: true, backup: fresh, now })).toBe('at-risk');
   });

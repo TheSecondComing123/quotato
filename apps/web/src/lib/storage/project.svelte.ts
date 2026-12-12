@@ -83,6 +83,11 @@ export function askPersist() {
     localStorage.setItem('quotato:persist', String(granted));
   });
 }
+// Safari, not added to the Dock or Home Screen (core/file/badge).
+export const evictable = () =>
+  /^((?!chrome|chromium|crios|fxios|edg|android).)*safari/i.test(navigator.userAgent) &&
+  !(navigator as Navigator & { standalone?: boolean }).standalone &&
+  !matchMedia('(display-mode: standalone)').matches;
 export function readPersisted() {
   navigator.storage?.persisted?.().then((p) => {
     if (!decided) storage.persisted = p;

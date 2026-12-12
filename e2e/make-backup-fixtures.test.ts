@@ -2,7 +2,7 @@ import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { expect, type Page, test } from '@playwright/test';
 import { frameOf, readerReady, saved, saveSelection, selectQuote } from './anchor';
 import { replay } from './replay';
-import { addByHand, attach, openSource, panel, setStyle } from './sources';
+import { addByHand, attach, backUp, openSource, panel, setStyle } from './sources';
 
 // Makes the PoC-era backups in packages/fixtures/backups (v1 plan I0.7). Not a test: run it once on purpose with
 // MAKE_FIXTURES=1, then re-freeze. Every later backup format change is tested against what it wrote.
@@ -63,10 +63,7 @@ async function make(page: Page, name: string, style: 'mla-9' | 'chicago-17-notes
   await joule.locator('li[data-note]').first().getByRole('button', { name: 'Delete' }).click();
   await expect(page.getByText('Saved', { exact: true })).toBeVisible();
 
-  const [download] = await Promise.all([
-    page.waitForEvent('download'),
-    page.getByRole('button', { name: 'Back up' }).click(),
-  ]);
+  const [download] = await Promise.all([page.waitForEvent('download'), backUp(page)]);
   await expect(page.locator('[data-badge="backed-up"]')).toBeVisible();
   mkdirSync(out, { recursive: true });
   copyFileSync(await download.path(), `${out}/${style}.quotato`);

@@ -106,10 +106,22 @@ export const strings = {
   filesLeftOut: (n: number) =>
     `${n} ${n === 1 ? 'file isn’t' : 'files aren’t'} on this device, so the backup doesn’t include ${n === 1 ? 'it' : 'them'}.`,
   badge: {
-    'device-only': 'Only on this device. Back up to keep a copy somewhere else.',
-    'backed-up': (at: string) => `Backed up at ${at}.`,
-    'at-risk': 'At risk: this browser may clear Quotato’s data. Back up to keep a copy.',
+    'device-only': 'Only on this device',
+    'backed-up': (on: string) => `Backed up · ${on}`,
+    'at-risk': 'This browser may delete it',
   },
+  backupStatus: 'Backup',
+  badgeWhy: {
+    'device-only': 'Your work is saved in this browser only. A backup file is a copy you can open anywhere.',
+    'backed-up': (at: string) =>
+      `Your backup from ${at} was checked before it downloaded. After a day or 50 edits, back up again.`,
+    'at-risk': 'This browser may clear Quotato’s data to make room. Back up so you have a copy.',
+    quota: 'This browser is out of space, so new changes may not save. Back up now.',
+    safari:
+      'Safari deletes a site’s data after 7 days without a visit. Add Quotato to the Dock (File › Add to Dock), or to the Home Screen on an iPad, and back up.',
+  },
+  checkingBackup: 'Checking your backup…',
+  backupCheckFailed: (code: string) => `This backup didn’t pass its check (${code}). Nothing was downloaded.`,
   backupFailed: (code: string, why: string) => `That didn’t work (${code}): ${why}`,
   backupErrors: {
     F001: 'this isn’t a Quotato backup.',
