@@ -137,13 +137,34 @@ export function removeBlobRef(doc: Y.Doc, sourceId: ID, sha256: string) {
   }, USER);
 }
 
-// A file put in place of one that won't open takes its notes, which are found again in its text when it opens.
-export function replaceBlobRef(doc: Y.Doc, sourceId: ID, from: string, to: string) {
+// The printed page a note takes for a physical one until the student types another: the confirmed numbering, else
+// the PDF's own label (`labels`, by physical page), else the number.
+const printed = (ref: BlobRef | undefined, labels: string[] | null) => (p: number) =>
+  ref?.pageOffset !== undefined ? String(p + ref.pageOffset) : labels?.[p - 1]?.trim() || String(p);
+// "012" typed on a confirm followed the numbering as much as "12" did.
+const sameNumber = (a: string, b: string) =>
+  a === b || (/^-?\d+$/.test(a) && /^-?\d+$/.test(b) && Number(a) === Number(b));
+const pageOf = (ev: Note['evidence']) => {
+  const x = ev?.selectors.find((s) => s.type === 'PageSelector');
+  return x?.type === 'PageSelector' ? x.page : undefined;
+};
+const pageValue = (ev: Note['evidence']) => (ev?.locator?.label === 'page' ? ev.locator.value : '');
+
+// A file put in place of one that won't open takes its notes once it has opened (`labels` are its own), and they're
+// found again in its text. A page that followed the old file's numbering (its offset, or the physical number: the
+// old labels can't be read) follows the new one's; a page the student typed stays.
+export function replaceBlobRef(doc: Y.Doc, sourceId: ID, from: string, to: string, labels: string[] | null = null) {
   doc.transact(() => {
+    const blobs = record(sources(doc), sourceId).get('blobs') as Y.Map<unknown>;
+    const before = printed(blobs.get(from) as BlobRef | undefined, null);
+    const after = printed(blobs.get(to) as BlobRef | undefined, labels);
     for (const n of notes(doc).values()) {
       const ev = n.get('evidence') as Note['evidence'];
-      if (n.get('sourceId') === sourceId && ev?.blob === from)
-        setLeaves(n, { evidence: { ...ev, blob: to }, updatedAt: now() });
+      if (n.get('sourceId') !== sourceId || !ev || ev.blob !== from) continue;
+      const page = pageOf(ev);
+      const follows = page !== undefined && sameNumber(pageValue(ev), before(page));
+      const locator = follows ? { label: 'page' as const, value: after(page) } : ev.locator;
+      setLeaves(n, { evidence: { ...ev, blob: to, ...(locator && { locator }) }, updatedAt: now() });
     }
     removeBlobRef(doc, sourceId, from);
   }, USER);
@@ -158,18 +179,14 @@ export function confirmPages(doc: Y.Doc, sourceId: ID, sha256: string, offset: n
     const m = record(sources(doc), sourceId);
     const blobs = m.get('blobs') as Y.Map<unknown>;
     const ref = blobs.get(sha256) as BlobRef;
-    const old = (p: number) =>
-      ref.pageOffset !== undefined ? String(p + ref.pageOffset) : labels?.[p - 1]?.trim() || String(p);
-    const number = (v: string) => (/^-?\d+$/.test(v) ? Number(v) : Number.NaN);
+    const old = printed(ref, labels);
     for (const n of notes(doc).values()) {
       const ev = n.get('evidence') as Note['evidence'];
-      const page = ev?.selectors.find((x) => x.type === 'PageSelector');
-      if (n.get('sourceId') !== sourceId || ev?.blob !== sha256 || page?.type !== 'PageSelector') continue;
-      // "012" typed on a confirm followed the numbering as much as "12" did.
-      const v = ev.locator?.label === 'page' ? ev.locator.value : '';
-      if (number(v) !== number(old(page.page))) continue;
+      const page = pageOf(ev);
+      if (n.get('sourceId') !== sourceId || !ev || ev.blob !== sha256 || page === undefined) continue;
+      if (!sameNumber(pageValue(ev), old(page))) continue;
       setLeaves(n, {
-        evidence: { ...ev, locator: { label: 'page', value: String(page.page + offset) } },
+        evidence: { ...ev, locator: { label: 'page', value: String(page + offset) } },
         updatedAt: now(),
       });
     }
@@ -418,24 +435,18 @@ export function placeNote(doc: Y.Doc, noteId: ID, from: ID | null, to: ID | null
 }
 
 // A note re-anchored in the text read now (design, Re-anchor): its selectors move there; its quote, the
-// words the student took, stays. A page number that followed the file's confirmed numbering follows the
-// note to its new page (as confirmPages matches it); one typed otherwise stays.
-export function moveNote(doc: Y.Doc, noteId: ID, selectors: Selector[]) {
+// words the student took, stays. A page that followed the file's numbering (`labels` as in confirmPages) follows
+// the note to its new page; one typed otherwise stays.
+export function moveNote(doc: Y.Doc, noteId: ID, selectors: Selector[], labels: string[] | null = null) {
   doc.transact(() => {
     const m = record(notes(doc), noteId);
     const ev = m.get('evidence') as Note['evidence'];
     if (!ev) return;
-    const from = ev.selectors.find((x) => x.type === 'PageSelector');
+    const from = pageOf(ev);
     const to = selectors.find((x) => x.type === 'PageSelector');
-    const offset = ev.blob ? readSource(doc, m.get('sourceId') as ID)?.blobs[ev.blob]?.pageOffset : undefined;
-    const v = ev.locator?.label === 'page' ? ev.locator.value : '';
-    const follows =
-      from?.type === 'PageSelector' &&
-      to?.type === 'PageSelector' &&
-      offset !== undefined &&
-      /^-?\d+$/.test(v) &&
-      Number(v) === from.page + offset;
-    const locator = follows ? { label: 'page' as const, value: String(to.page + offset) } : ev.locator;
+    const at = printed(ev.blob ? readSource(doc, m.get('sourceId') as ID)?.blobs[ev.blob] : undefined, labels);
+    const follows = from !== undefined && to?.type === 'PageSelector' && sameNumber(pageValue(ev), at(from));
+    const locator = follows ? { label: 'page' as const, value: at(to.page) } : ev.locator;
     setLeaves(m, { evidence: { ...ev, selectors, ...(locator && { locator }) }, updatedAt: now() });
   }, USER);
 }

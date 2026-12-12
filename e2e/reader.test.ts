@@ -363,6 +363,7 @@ type Q = {
   readSource(doc: unknown, id: string): { blobs: Record<string, Ref> };
   addBlobRef(doc: unknown, id: string, ref: Ref): void;
   readNote(doc: unknown, id: string): { evidence: { selectors: Sel[] } };
+  listNotes(doc: unknown, sourceId: string): { evidence: { selectors: Sel[] } }[];
   moveNote(doc: unknown, id: string, selectors: Sel[]): void;
 };
 const selectorsOf = (page: Page, id: string) =>
@@ -546,8 +547,30 @@ test('a replacement for a file that won’t open takes its highlights, found aga
       }),
   );
   const broken = new URL(page.url()).searchParams.get('file');
+  const brokenUrl = page.url();
   await page.reload();
   const card = page.getByRole('alert').filter({ hasText: 'This file won’t open' });
+  // A candidate that won't open either changes nothing: the note stays with the file it came from.
+  await card.getByLabel('Replace file').setInputFiles({
+    name: 'other.pdf',
+    mimeType: 'application/pdf',
+    buffer: Buffer.from('%PDF-1.7\nalso not really'),
+  });
+  await page.waitForURL((u) => u.searchParams.get('replaces') === broken);
+  await expect(card).toBeVisible();
+  const kept = await page.evaluate(
+    ({ id, broken }) => {
+      const q = (window as unknown as { quotato: Q }).quotato;
+      const source = new URL(location.href).searchParams.get('source') as string;
+      return [
+        (q.readNote(q.session.doc, id).evidence as { blob?: string }).blob,
+        broken in q.readSource(q.session.doc, source).blobs,
+      ];
+    },
+    { id: note.id, broken },
+  );
+  expect(kept).toEqual([broken, true]);
+  await page.goto(brokenUrl);
   // Another copy of the same paper: other bytes, the same text.
   const copy = Buffer.concat([readFileSync(JOULE), Buffer.from('\n% another copy\n')]);
   await card.getByLabel('Replace file').setInputFiles({ name: 'joule.pdf', mimeType: 'application/pdf', buffer: copy });
@@ -602,9 +625,9 @@ test('words that differ from the stored ones are neither captured nor drawn over
   expect(await readerReady(page)).toEqual({ pages: 6 });
   await expect(page.getByRole('region', { name: '1 highlight couldn’t be placed' })).toBeVisible();
   await expect(frameOf(page).locator(`.hl[data-note="${note.id}"]`)).toHaveCount(0);
-  expect(await selectQuote(frameOf(page), 2, PAGE_2)).toBe(true);
+  // A passage before the changed word, then one across it on the same page, with nothing scrolled between.
+  expect(await selectQuote(frameOf(page), 1, 'In these experiments, a gas is initially confined')).toBe(true);
   const menu = await openMenu(page);
-  // Across the changed word: refused, and the menu for the passage before it goes.
   expect(await selectQuote(frameOf(page), 1, QUOTE)).toBe(true);
   await expect(menu).toHaveCount(0);
   await page.locator('iframe.reader-frame').focus();
@@ -624,6 +647,13 @@ test('a scanned page says its text can’t be selected, and takes a typed quote 
   await expect
     .poll(async () => (await notes(page)).map((n) => [n.quote, n.locator]))
     .toEqual([['A grey square.', '2']]);
+  // Its page is kept apart from its printed number, so a confirmed numbering moves the number.
+  const selectors = await page.evaluate(() => {
+    const q = (window as unknown as { quotato: Q }).quotato;
+    const source = new URL(location.href).searchParams.get('source') as string;
+    return q.listNotes(q.session.doc, source).map((n) => n.evidence.selectors);
+  });
+  expect(selectors).toEqual([[{ type: 'PageSelector', page: 2, extractor: expect.any(Number) }]]);
   // A picture stays white in dark mode.
   await expect(frameOf(page).locator('.page[data-page="2"].white')).toHaveCount(1);
 });
@@ -708,20 +738,40 @@ test('a page wider than the reading column fits it, below 50% when it must', asy
   expect(fit.right).toBeLessThanOrEqual(fit.frame);
 });
 
-test('going to a page short enough to leave the next one at the middle shows the page asked for', async ({ page }) => {
-  await page.setViewportSize({ width: 1280, height: 1400 });
-  await openInReader(page, JOULE);
+// Out to the last step, once the frame has drawn it: the button turns off before the pages resize. At 50% a page
+// of this file is shorter than half the 1,400 px view.
+async function zoomOutFully(page: Page) {
   const zoom = page.getByRole('group', { name: 'Zoom' });
   while (await zoom.getByRole('button', { name: 'Zoom out' }).isEnabled())
     await zoom.getByRole('button', { name: 'Zoom out' }).click();
-  const short = await frameOf(page).evaluate(
-    () => (document.querySelector('.page[data-page="2"]') as HTMLElement).offsetHeight < innerHeight / 2,
-  );
-  expect(short).toBe(true);
+  await expect
+    .poll(() =>
+      frameOf(page).evaluate(
+        () => (document.querySelector('.page[data-page="2"]') as HTMLElement).offsetHeight < innerHeight / 2,
+      ),
+    )
+    .toBe(true);
+}
+
+test('going to a page short enough to leave the next one at the middle shows the page asked for', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 1400 });
+  await openInReader(page, JOULE);
+  await zoomOutFully(page);
   await page.getByLabel('Go to page').fill('pdf 2');
   await page.getByLabel('Go to page').press('Enter');
   await expect(frameOf(page).locator('.page[data-page="2"]')).toBeInViewport();
   await page.getByLabel('Go to page').blur(); // while it's being typed in, the box keeps what was typed
   await page.waitForTimeout(500);
   await expect(page.getByLabel('Go to page')).toHaveValue('2');
+});
+
+test('a jump that has nowhere to scroll still shows the page asked for', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 1400 });
+  await openInReader(page, JOULE);
+  await zoomOutFully(page);
+  // At the end of the file, the last page is already as high as it can go.
+  await frameOf(page).evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
+  await expect(page.getByLabel('Go to page')).toHaveValue('5');
+  await page.getByRole('button', { name: 'Next page' }).click();
+  await expect(page.getByLabel('Go to page')).toHaveValue('6');
 });

@@ -72,7 +72,9 @@ let noticeTimer: ReturnType<typeof setTimeout> | undefined;
 let typing = $state<number>(); // the scanned page a typed quote was started on
 let typedQuote = $state('');
 let labels: string[] | null = $state(null); // the PDF's own page labels, when it has them
-let received = false; // one page-text result per open, claimed before any await
+let received = false; // one complete page-text result per open, claimed before any await
+// A file chosen in place of one that won't open takes its notes once it opens; one that doesn't open changes nothing.
+let replaces = page.url.searchParams.get('replaces') ?? undefined;
 let total = $state(0);
 
 let view = $state(1); // the physical page in the middle of the view
@@ -119,12 +121,18 @@ async function onPages(live: string[], missing: 'fonts' | 'text' | null, pageLab
   labels = pageLabels;
   total = live.length;
   extracted = live;
+  const from = replaces;
+  replaces = undefined;
+  if (from && session.mode === 'writer' && readSource(session.doc, sourceId)?.blobs[from])
+    session.write((doc) => replaceBlobRef(doc, sourceId, from, sha, pageLabels));
   if (received) return;
-  received = true;
+  // A page that failed to read and reads on Try again sends the whole text again.
   if (missing) {
     off = missing;
     return;
   }
+  received = true;
+  if (off === 'text') off = undefined;
   const stored = await getPageText(projectId, sha, EXTRACTOR);
   if (!stored) {
     if (session.mode !== 'writer') {
@@ -167,7 +175,8 @@ function relocate(text: string[]) {
     // A tab still on an older extractor leaves a newer one's notes as they are.
     if (!ev || ev.blob !== sha || pageSel?.type !== 'PageSelector' || pageSel.extractor > EXTRACTOR) continue;
     const anchor = anchorOf(ev.selectors);
-    const placed = anchor && reanchor(text, anchor);
+    if (!anchor) continue; // typed from a scanned page: a page and no text
+    const placed = reanchor(text, anchor);
     if (!placed || (aligned && placed.ranges.some((r) => !aligned?.toLive(placed.page, r))))
       missing.push({ id: n.id, quote: ev.quote, page: ev.locator?.label === 'page' ? ev.locator.value : undefined });
     else if (placed.how !== 'position' || pageSel.extractor < EXTRACTOR)
@@ -177,7 +186,7 @@ function relocate(text: string[]) {
   lost = missing;
   if (found.size && session.mode === 'writer')
     session.write((doc) => {
-      for (const [id, selectors] of found) moveNote(doc, id, selectors);
+      for (const [id, selectors] of found) moveNote(doc, id, selectors, labels);
     });
 }
 
@@ -349,7 +358,7 @@ const selectorsOf = (s: Selection): Selector[] => [
 // A lost note takes the passage the student selected for it; its quote stays as they saved it.
 function refind(id: ID, s: Selection) {
   if (!canSave) return;
-  session.write((doc) => moveNote(doc, id, selectorsOf(s)));
+  session.write((doc) => moveNote(doc, id, selectorsOf(s), labels));
   lost = lost.filter((l) => l.id !== id);
   refinding = undefined;
   pending = undefined;
@@ -375,9 +384,14 @@ function saveTyped(e: SubmitEvent) {
   e.preventDefault();
   const quote = typedQuote.trim();
   if (!quote || session.mode !== 'writer') return;
-  const value = printedOf(typing ?? view);
+  const p = typing ?? view;
+  // Its page alone, so the page number follows a confirmed numbering as a highlight's does.
+  const selectors: Selector[] = [{ type: 'PageSelector', page: p, extractor: EXTRACTOR }];
   session.write((doc) =>
-    createNote(doc, { sourceId, evidence: { quote, selectors: [], locator: { label: 'page', value }, blob: sha } }),
+    createNote(doc, {
+      sourceId,
+      evidence: { quote, selectors, locator: { label: 'page', value: printedOf(p) }, blob: sha },
+    }),
   );
   typing = undefined;
   typedQuote = '';
@@ -393,7 +407,7 @@ function unlock(e: SubmitEvent) {
   passwordField = '';
 }
 
-// The damaged file goes; the new one is read in its place. Notes and the source stay as they are.
+// The new file is read in place of the damaged one, which goes once it has opened. Notes and the source stay.
 async function replace(e: Event & { currentTarget: HTMLInputElement }) {
   const file = e.currentTarget.files?.[0];
   if (!file || session.mode !== 'writer') return;
@@ -404,9 +418,9 @@ async function replace(e: Event & { currentTarget: HTMLInputElement }) {
     return;
   }
   const added = await attachBlob(session, sourceId, file);
-  if (added.sha256 !== sha) session.write((doc) => replaceBlobRef(doc, sourceId, sha, added.sha256));
   // The page reads its file once, so a new one is a new page.
-  location.assign(`/p/read/?id=${projectId}&source=${sourceId}&file=${added.sha256}`);
+  const then = added.sha256 === sha ? '' : `&replaces=${sha}`;
+  location.assign(`/p/read/?id=${projectId}&source=${sourceId}&file=${added.sha256}${then}`);
 }
 
 function save(s: Selection, questionId: ID | undefined, fromPen = false) {

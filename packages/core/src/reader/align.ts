@@ -12,8 +12,18 @@ export const MAX_EDITS = 0.15;
 // Past this many edits on one page the search's memory (about edits² cells) grows too large to run in the tab.
 export const EDIT_BUDGET = 2000;
 
-// What two passages must share to be the same quote: the extractors differ in spacing and line breaks, not words.
-const words = (s: string) => s.normalize('NFKC').replace(/[\s\u00AD]+/g, '');
+// What two passages must share to be the same quote: the extractors differ in how words are spaced (a line break,
+// two spaces), not where one word ends ("now here" is not "nowhere").
+const words = (s: string) =>
+  s
+    .normalize('NFKC')
+    .replace(/\u00AD/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+// A passage's edge inside a word on one side must be inside one on the other ("safe" is not the end of "unsafe").
+const letter = (c: string | undefined) => !!c && /[\p{L}\p{N}]/u.test(c);
+const sameEdges = (a: string, s: number, e: number, b: string, s2: number, e2: number) =>
+  letter(a[s - 1]) === letter(b[s2 - 1]) && letter(a[e]) === letter(b[e2]);
 
 // Each page's live characters matched to stored ones by a shortest edit script (Myers), or null when a page differs
 // by more than MAX_EDITS (or EDIT_BUDGET) or the page counts differ. A range maps only onto the same words: one
@@ -39,8 +49,10 @@ export function align(live: string[], stored: string[]): Alignment | null {
     const start = b.start[r.start] as number;
     const end = b.end[r.end] as number;
     const [from, to] = f === 'toStored' ? [live, stored] : [stored, live];
+    const x = from[page - 1] as string;
+    const y = to[page - 1] as string;
     const same =
-      words((from[page - 1] as string).slice(r.start, r.end)) === words((to[page - 1] as string).slice(start, end));
+      words(x.slice(r.start, r.end)) === words(y.slice(start, end)) && sameEdges(x, r.start, r.end, y, start, end);
     return start < end && same ? { start, end } : null;
   };
   return { toStored: via('toStored'), toLive: via('toLive') };

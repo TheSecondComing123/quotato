@@ -29,6 +29,7 @@ import {
   readSource,
   removeBlobRef,
   renameQuestion,
+  replaceBlobRef,
   setCsl,
   setPrimaryQuestion,
   setSpeaker,
@@ -481,6 +482,37 @@ it('a re-anchored note that moves page carries a page number that followed the n
   expect(readNote(doc, typed)?.evidence?.locator?.value).toBe('xii');
   confirmPages(doc, sourceId, sha, 20);
   expect(readNote(doc, followed)?.evidence?.locator?.value).toBe('22');
+});
+
+it('a replacement file takes the notes: a page from the old numbering follows the new file, and a typed one stays', () => {
+  const doc = new Y.Doc();
+  const sourceId = createSource(doc, { csl: { type: 'book', title: 'B' }, provenance: {} });
+  const [old, fresh] = ['e'.repeat(64), 'f'.repeat(64)];
+  addBlobRef(doc, sourceId, { sha256: old, mime: 'application/pdf', bytes: 10, name: 'e.pdf', pageOffset: 100 });
+  addBlobRef(doc, sourceId, { sha256: fresh, mime: 'application/pdf', bytes: 10, name: 'e.pdf' });
+  const note = (blob: string, page: number, value: string) =>
+    createNote(doc, {
+      sourceId,
+      evidence: {
+        quote: 'q',
+        selectors: [{ type: 'PageSelector', page, extractor: 1 }],
+        locator: { label: 'page', value },
+        blob,
+      },
+    });
+  const followed = note(old, 1, '101');
+  const typed = note(old, 1, 'iv');
+  const page = (id: string) => readNote(doc, id)?.evidence?.locator?.value;
+  replaceBlobRef(doc, sourceId, old, fresh);
+  expect([page(followed), page(typed)]).toEqual(['1', 'iv']);
+  expect(readNote(doc, followed)?.evidence?.blob).toBe(fresh);
+  expect(readSource(doc, sourceId)?.blobs[old]).toBeUndefined();
+  // Found on the next page of the new file, then that file's numbering confirmed.
+  moveNote(doc, followed, [{ type: 'PageSelector', page: 2, extractor: 1 }]);
+  // A quote typed from a scanned page has its page and no text to find.
+  const scan = note(fresh, 3, '3');
+  confirmPages(doc, sourceId, fresh, 100);
+  expect([page(followed), page(typed), page(scan)]).toEqual(['102', 'iv', '103']);
 });
 
 it('a first confirm moves the notes that took the suggested numbering', () => {

@@ -38,6 +38,22 @@ describe('align', () => {
     expect(b?.toStored(1, at(live[0] as string, 'the report said'))).toEqual(at(kept[0] as string, 'the report said'));
   });
 
+  it('keeps word breaks: a space gained or lost, or a word that grew, maps to none', () => {
+    const at = (t: string, w: string) => ({ start: t.indexOf(w), end: t.indexOf(w) + w.length });
+    const live = ['the plan was nowhere near done, said the long report on the matter at hand'];
+    const kept = ['the plan was now here near done, said the long report on the matter at hand'];
+    const a = align(live, kept);
+    expect(a?.toStored(1, at(live[0] as string, 'nowhere'))).toBeNull();
+    expect(a?.toLive(1, at(kept[0] as string, 'now here'))).toBeNull();
+    const b = align(
+      ['the water was unsafe to drink, the report said, and the town'],
+      ['the water was safe to drink, the report said, and the town'],
+    );
+    const safe = at(['the water was safe to drink, the report said, and the town'][0] as string, 'safe');
+    expect(b?.toLive(1, safe)).toBeNull(); // not the end of "unsafe"
+    expect(b?.toStored(1, { start: 16, end: 20 })).toBeNull(); // "safe" inside "unsafe" is not the stored word
+  });
+
   it('gives up on a page changed past 15%, or a different number of pages', () => {
     expect(align(['completely different words here'], ['nothing at all in common, really'])).toBeNull();
     expect(align(['a', 'b'], ['a'])).toBeNull();

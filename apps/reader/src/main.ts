@@ -50,6 +50,11 @@ interface PageState {
   textLayer?: pdfjs.TextLayer;
 }
 const pages: PageState[] = [];
+// Each page's text as sent, and the pages whose text didn't load: when the last of those reads on Try again, the
+// whole text goes again, so capture can come back.
+const texts: string[] = [];
+const unread = new Set<number>();
+let labels: string[] | null = null;
 
 const send = (m: FromReader) => port.postMessage(m);
 
@@ -102,16 +107,21 @@ async function open(data: ArrayBuffer) {
     throw e;
   }
   unlock = undefined;
-  // The first page fits the frame's width, but never past the default: a wide window keeps 100%.
-  const first = (await doc.getPage(1)).getViewport({ scale: 1 });
+  // The first page fits the frame's width, but never past the default: a wide window keeps 100%. A first page that
+  // won't load leaves the rest, sized by the next one that does.
+  let first: pdfjs.PageViewport | undefined;
+  for (let n = 1; !first && n <= doc.numPages; n++)
+    first = await doc.getPage(n).then(
+      (p) => p.getViewport({ scale: 1 }),
+      () => undefined,
+    );
+  if (!first) return send({ type: 'unreadable' });
   const room = document.documentElement.clientWidth - 2 * PAGE_GUTTER;
   // A page too wide even at 20% (a poster) scrolls sideways.
   scale = Math.min(DEFAULT_SCALE, Math.max(DEFAULT_SCALE / 5, room / first.width));
   send({ type: 'scale', scale });
-  const labels = await doc.getPageLabels();
-  const texts: string[] = [];
+  labels = await doc.getPageLabels();
   const unmapped: number[] = [];
-  let unread = false;
   for (let n = 1; n <= doc.numPages; n++) {
     const el = document.createElement('div');
     el.className = 'page';
@@ -134,20 +144,25 @@ async function open(data: ArrayBuffer) {
     size(ps);
     pages.push(ps);
     // One page that won't read leaves the rest readable; its text is missing, so capture is off.
-    await prepare(ps).catch(() => {
-      unread = true;
-    });
-    const items = ps.content.items as TextItemLike[];
-    const raw = items.map((i) => (i.str === undefined ? '' : i.str + (i.hasEOL ? '\n' : ''))).join('');
-    texts.push(ps.canon?.text ?? raw.normalize('NFKC'));
+    await prepare(ps).catch(() => unread.add(n));
+    texts.push(textOf(ps));
     if (ps.prepared && !ps.canon) unmapped.push(n);
     visible.observe(el);
   }
-  send({ type: 'pages', pages: texts, missing: assetFailed ? 'fonts' : unread ? 'text' : null, labels });
+  sendPages();
   if (unmapped.length) {
     send({ type: 'error', message: `Notes are off on page ${unmapped.join(', ')}: its text can't be mapped exactly.` });
   }
 }
+
+function textOf(ps: PageState) {
+  const items = ps.content.items as TextItemLike[];
+  const raw = items.map((i) => (i.str === undefined ? '' : i.str + (i.hasEOL ? '\n' : ''))).join('');
+  return ps.canon?.text ?? raw.normalize('NFKC');
+}
+
+const sendPages = () =>
+  send({ type: 'pages', pages: texts, missing: assetFailed ? 'fonts' : unread.size ? 'text' : null, labels });
 
 async function prepare(ps: PageState) {
   if (!doc) return;
@@ -225,7 +240,11 @@ async function render(ps: PageState) {
   ps.rendered = true;
   const gen = ++ps.gen;
   ps.el.querySelector('.failed')?.replaceWith(placeholder(ps.el));
-  if (!ps.prepared) await prepare(ps);
+  if (!ps.prepared) {
+    await prepare(ps);
+    texts[ps.n - 1] = textOf(ps);
+    if (unread.delete(ps.n) && !unread.size) sendPages();
+  }
   const page = await doc.getPage(ps.n);
   if (ps.gen !== gen) return;
   const { viewport } = ps;
@@ -387,13 +406,20 @@ function flash(id: string) {
   }
 }
 
+// The page asked for is the one in view at once: a jump that doesn't scroll (both pages fit, or the highlight is
+// already in view) sends no scroll event.
 function goto(n: number, id?: string) {
   const ps = pages[n - 1];
   if (!ps) return;
-  if (id && document.querySelector(`.hl[data-note="${CSS.escape(id)}"]`)) return flash(id);
-  flashId = id;
-  ps.el.scrollIntoView({ block: 'start' });
   jumped = n;
+  if (id && document.querySelector(`.hl[data-note="${CSS.escape(id)}"]`)) flash(id);
+  else {
+    flashId = id;
+    ps.el.scrollIntoView({ block: 'start' });
+  }
+  if (n === viewed) return;
+  viewed = n;
+  send({ type: 'view', page: n });
 }
 
 // The page at a height in the view: the one the line crosses, or the nearest below it.

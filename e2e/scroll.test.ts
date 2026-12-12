@@ -15,7 +15,9 @@ const STEP = 60; // px a frame: 3,600 px a second at 60 fps, about three and a h
 
 // Each sets its own layer order and blend, so a change to the reader's stylesheet doesn't relabel a variant. The
 // first four drew the tints over the ink, as the PoC did; the last is the reader's drawing since then.
-const OVER = '.page .hl-layer { z-index: 2; }';
+// Over the ink with the marks in the canvas's stacking context, so a blend mixes with the ink: a z-index on the layer
+// would isolate them.
+const OVER = '.page .hl-layer { z-index: auto; } .page .hl { z-index: 2; }';
 const DARK = '.page canvas { filter: invert(0.89) hue-rotate(180deg); }';
 const VARIANTS: Record<string, string> = {
   'no highlights': '.hl { display: none; }',
@@ -102,6 +104,7 @@ test('scrolling 200 highlights over 30 pages at 4x throttling', { tag: '@timing'
           const drawn = document.querySelectorAll('.hl').length;
           const hl = document.querySelector('.hl');
           const mode = hl && getComputedStyle(hl).display !== 'none' ? getComputedStyle(hl).mixBlendMode : 'none';
+          const isolated = !!hl?.parentElement && getComputedStyle(hl.parentElement).zIndex !== 'auto';
           const end = top(first + pages);
           const gaps: number[] = [];
           await new Promise<void>((done) => {
@@ -116,12 +119,13 @@ test('scrolling 200 highlights over 30 pages at 4x throttling', { tag: '@timing'
             requestAnimationFrame(frame);
           });
           gaps.shift();
-          return { fps: (gaps.length * 1000) / gaps.reduce((a, b) => a + b, 0), drawn, mode };
+          return { fps: (gaps.length * 1000) / gaps.reduce((a, b) => a + b, 0), drawn, mode, isolated };
         },
         { css: VARIANTS[name] as string, first: FIRST, pages: PAGES, step: STEP },
       );
       // The variant drew what it's named for.
       expect(r.mode).toBe(/mix-blend-mode: (\w+)/.exec(VARIANTS[name] as string)?.[1] ?? 'none');
+      if (r.mode === 'multiply' || r.mode === 'screen') expect(r.isolated).toBe(false);
       fps[name]?.push(r.fps);
       drawn = Math.max(drawn, r.drawn);
     }
