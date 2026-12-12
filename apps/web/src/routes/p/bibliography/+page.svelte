@@ -5,7 +5,6 @@ import {
   bibliographyOptions,
   editAnnotation,
   filedUnder,
-  inBibliography,
   listNotes,
   listQuestions,
   readProject,
@@ -18,6 +17,7 @@ import { tick, untrack } from 'svelte';
 import { fileName, saveFile } from '#lib/backup.ts';
 import { type Entry, list as listEntries, setItems } from '#lib/cite.ts';
 import Findings from '#lib/Findings.svelte';
+import { fixCount, fixItems, listedOf } from '#lib/fixes.ts';
 import PageBar from '#lib/PageBar.svelte';
 import { purify } from '#lib/purify.ts';
 import SafeCitationHtml from '#lib/SafeCitationHtml.svelte';
@@ -42,8 +42,7 @@ const ready = $derived(session.version >= 0 && session.mode !== 'loading');
 const options = $derived(
   session.version >= 0 && ready ? bibliographyOptions(readProject(session.doc)) : { annotated: false, split: false },
 );
-// A source still being looked up has no citation yet; it joins the list when it has one.
-const listed = $derived(inBibliography(list.sources.filter((s) => s.lookup !== 'pending' && s.lookup !== 'failed')));
+const listed = $derived(listedOf(list.sources));
 
 // The list in the style's order. citeproc sees every source (disambiguation), the list only what it prints.
 // Entries are used only for the request they were rendered for: the style and the sections' groups.
@@ -83,54 +82,8 @@ const ask = () => {
   asked = true;
   list.recheck();
 };
-// The panel, by source: its findings and its notes', what the options ask of it, copies that have changed since,
-// and suggestions once asked. An item in a collection isn't listed, but it's still checked and exported, and a
-// note of it may need a fix or have been copied; a source still being looked up has nothing to check yet.
-const toFix = $derived(
-  list.sources
-    .map((s) => {
-      const on = listed.includes(s);
-      const checked = s.lookup !== 'pending' && s.lookup !== 'failed';
-      const mine = checked ? findingsOf(s.id) : [];
-      return {
-        s,
-        findings: mine.filter((f) => f.code !== 'Q010'),
-        notes: listNotes(session.doc, s.id).flatMap((n) => {
-          const findings = findingsOf(n.id);
-          return findings.length ? [{ n, findings }] : [];
-        }),
-        suggestions: checked && asked ? list.suggestions.filter((f) => f.targetId === s.id) : [],
-        annotation: on && options.annotated && !s.annotation.trim(),
-        // Q010 asks an NHD project for the role; this row has the buttons for it
-        role: on && !s.role && (options.split || mine.some((f) => f.code === 'Q010')),
-        empty: unrendered.includes(s),
-        stale: list.stale[s.id] ?? [],
-      };
-    })
-    .filter(
-      (t) =>
-        t.findings.length ||
-        t.notes.length ||
-        t.suggestions.length ||
-        t.annotation ||
-        t.role ||
-        t.empty ||
-        t.stale.length,
-    ),
-);
-const count = $derived(
-  toFix.reduce(
-    (n, t) =>
-      n +
-      t.findings.length +
-      t.notes.reduce((m, x) => m + x.findings.length, 0) +
-      Number(t.annotation) +
-      Number(t.role) +
-      Number(t.empty) +
-      t.stale.length,
-    0,
-  ),
-);
+const toFix = $derived(fixItems(session.doc, list, { listed, options, unrendered, asked }));
+const count = $derived(fixCount(toFix));
 const suggested = $derived(toFix.reduce((n, t) => n + t.suggestions.length, 0));
 
 const setOption = (key: 'annotated' | 'split', on: boolean) =>

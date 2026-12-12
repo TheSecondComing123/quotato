@@ -13,6 +13,7 @@ import {
   moveNote,
   readNote,
   readSource,
+  setBibliographyOptions,
   setPrimaryQuestion,
   setSourceFields,
   setSpeaker,
@@ -84,6 +85,7 @@ $effect(() => {
       readNote,
       readSource,
       addBlobRef,
+      setBibliographyOptions,
       setSourceFields,
       setSpeaker,
       tombstone,
@@ -236,6 +238,15 @@ const here = (route: string, q?: string) =>
     {#if quota.exceeded}<p role="alert">{strings.quotaExceeded}</p>{/if}
     {#if !session || session.mode === 'loading'}
       <p class="loading">{strings.loading}</p>
+    {:else if session.mode === 'failed'}
+      <!-- Start always has Open a backup (R15); a file picker can't open itself after a navigation. -->
+      <div class="banner" role="alert">
+        <Finding title={strings.couldNotOpen}>
+          {#snippet actions()}
+            <a class="q-btn q-btn--primary q-btn--sm" href="/">{strings.openBackup}</a>
+          {/snippet}
+        </Finding>
+      </div>
     {:else}
       {#if session.mode === 'reader'}
         <!-- R9: one writer per project; this tab shows the last saved state and can take over. -->

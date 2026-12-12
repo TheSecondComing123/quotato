@@ -22,6 +22,7 @@ import Field from '#lib/ui/Field.svelte';
 import Icon from '#lib/ui/Icon.svelte';
 import Seg from '#lib/ui/Seg.svelte';
 import Sheet from '#lib/ui/Sheet.svelte';
+import { hold } from '#lib/update.svelte.ts';
 import { goto } from '$app/navigation';
 
 // Start (ui-plan.md, First run): Quick cite, then your projects, New project and Open a backup.
@@ -169,7 +170,7 @@ async function open(e: Event & { currentTarget: HTMLInputElement }) {
   if (!file) return;
   opening = true;
   opened = [];
-  const r = await openBackup(file);
+  const r = await hold(openBackup(file));
   opening = false;
   if (!r.ok) {
     opened = [strings.backupFailed(r.error.code, strings.backupErrors[r.error.code] ?? '')];

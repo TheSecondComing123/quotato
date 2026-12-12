@@ -7,14 +7,22 @@ import { self } from '$app/service-worker';
 const CACHE = `quotato-${version}`;
 const OURS = (key: string) => key.startsWith('quotato-'); // static/sw-kill.js deletes the same
 
+const url = (path: string) => new URL(path, self.registration.scope).href;
 self.addEventListener('install', (e) => {
-  const urls = [...immutable, ...assets, ...prerendered].map((a) => new URL(a.path, self.registration.scope).href);
-  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(urls)));
+  // Pages and static files keep their URLs from release to release: fetched past the HTTP cache, so a fresh copy of
+  // the last release can't be cached as this one.
+  const fresh = [...assets, ...prerendered].map((a) => new Request(url(a.path), { cache: 'reload' }));
+  e.waitUntil(caches.open(CACHE).then((c) => c.addAll([...immutable.map((a) => url(a.path)), ...fresh])));
 });
 
+// The last release's cache stays until the next one: a tab still on it, holding a write the browser refused
+// (lib/update.svelte.ts), can still load its own scripts.
 self.addEventListener('activate', (e) => {
   e.waitUntil(
-    caches.keys().then((keys) => Promise.all(keys.filter((k) => OURS(k) && k !== CACHE).map((k) => caches.delete(k)))),
+    caches.keys().then((keys) => {
+      const older = keys.filter((k) => OURS(k) && k !== CACHE);
+      return Promise.all(older.slice(0, -1).map((k) => caches.delete(k)));
+    }),
   );
 });
 
@@ -22,8 +30,13 @@ self.addEventListener('fetch', (e) => {
   if (e.request.method !== 'GET' || new URL(e.request.url).origin !== location.origin) return;
   // A page's query names the project: /p/?id=… is the cached /p/. A host's `Vary: Origin` would miss a module
   // script's request, which has an Origin the precache's didn't; each cache is one version, so Vary can't matter.
-  const cached = caches.match(e.request, { cacheName: CACHE, ignoreSearch: true, ignoreVary: true });
-  e.respondWith(cached.then((r) => r ?? fetch(e.request)));
+  const options = { ignoreSearch: true, ignoreVary: true };
+  e.respondWith(
+    (async () =>
+      (await caches.match(e.request, { ...options, cacheName: CACHE })) ??
+      (await caches.match(e.request, options)) ??
+      fetch(e.request))(),
+  );
 });
 
 self.addEventListener('message', (e) => {

@@ -5,6 +5,8 @@ import { strings } from '#lib/strings.ts';
 
 // One backup at a time, asked for here or from Home's Next up; its outcome shows under the badge.
 export const backing = $state({ busy: false, message: '' });
+// A backup goes stale after 24 h even on an idle page; the badge keeps this current, Home reads it too.
+export const clock = $state({ now: Date.now() });
 
 export async function backUpNow(session: ProjectSession) {
   backing.busy = true;
@@ -24,13 +26,10 @@ import Button from '#lib/ui/Button.svelte';
 import Icon from '#lib/ui/Icon.svelte';
 
 let { session }: { session: ProjectSession } = $props();
-let now = $state(Date.now());
-
 $effect(() => {
   readPersisted();
-  // A backup goes stale after 24 h even on an idle page.
-  const tick = setInterval(() => (now = Date.now()), 60_000);
-  const focus = () => (now = Date.now());
+  const tick = setInterval(() => (clock.now = Date.now()), 60_000);
+  const focus = () => (clock.now = Date.now());
   addEventListener('focus', focus);
   return () => {
     clearInterval(tick);
@@ -41,11 +40,11 @@ $effect(() => {
 // Re-read after every edit, every minute and every backup.
 const backup = $derived.by(() => {
   session.version;
-  now;
+  clock.now;
   backing.busy;
   return readBackup(session.projectId);
 });
-const level = $derived(badge({ persisted: storage.persisted, quotaError: quota.exceeded, backup, now }));
+const level = $derived(badge({ persisted: storage.persisted, quotaError: quota.exceeded, backup, now: clock.now }));
 </script>
 
 <div class="q-backup" data-badge={level} role="status">

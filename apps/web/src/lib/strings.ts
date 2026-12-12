@@ -95,6 +95,7 @@ export const strings = {
   yourProjects: 'Your projects',
   noProjects: 'No projects yet.',
   openBackup: 'Open a backup',
+  couldNotOpen: 'This project couldn’t be opened from this browser’s storage. Open a backup of it from the start page.',
   backUp: 'Back up',
   backingUp: 'Backing up…',
   opening: 'Opening the backup…',

@@ -2,14 +2,16 @@
 import { badge } from '@quotato/core/file/badge';
 import { MAX_QUESTIONS, type Question } from '@quotato/core/model/types';
 import {
+  bibliographyOptions,
   createQuestion,
   deleteQuestion,
   filedUnder,
   listNotes,
   listQuestions,
-  listSources,
+  readProject,
 } from '@quotato/core/model/ydoc';
-import { backing, backUpNow } from '#lib/BackupBadge.svelte';
+import { backing, backUpNow, clock } from '#lib/BackupBadge.svelte';
+import { fixItems, listedOf } from '#lib/fixes.ts';
 import { handoff } from '#lib/handoff.ts';
 import PageBar from '#lib/PageBar.svelte';
 import QuestionSheet from '#lib/QuestionSheet.svelte';
@@ -67,13 +69,22 @@ const next = $derived.by((): Next[] => {
   if (session.version < 0 || session.mode === 'loading') return [];
   const out: Next[] = [];
   const sources = list.sources;
-  const withNotes = new Set(notes.map((n) => n.sourceId));
   const unsorted = notes.filter((n) => filedUnder(session.doc, n).length === 0).length;
-  const fixes = new Set(list.findings.map((f) => f.targetId)).size;
-  const unread = sources.find((s) => Object.keys(s.blobs).length && !withNotes.has(s.id));
+  // Bibliography's Fix panel, but for entries that print nothing: finding those takes rendering the list.
+  const options = bibliographyOptions(readProject(session.doc));
+  const fixes = fixItems(session.doc, list, { listed: listedOf(sources), options }).filter(
+    (t) => t.findings.length || t.notes.length || t.annotation || t.role || t.stale.length,
+  ).length;
+  // A file is unread until a note is taken from it.
+  const read = new Set(notes.flatMap((n) => (n.evidence?.blob ? [`${n.sourceId} ${n.evidence.blob}`] : [])));
+  const unread = sources.flatMap((s) =>
+    Object.keys(s.blobs)
+      .filter((sha) => !read.has(`${s.id} ${sha}`))
+      .map((sha) => ({ s, sha })),
+  )[0];
   backing.busy; // the backup record is in localStorage: read again once a backup ends
   const backup = readBackup(session.projectId);
-  const level = badge({ persisted: storage.persisted, quotaError: quota.exceeded, backup, now: Date.now() });
+  const level = badge({ persisted: storage.persisted, quotaError: quota.exceeded, backup, now: clock.now });
   if (writer && !skipped && questions.length === 0) out.push({ kind: 'questions' });
   if (writer && !sources.length) out.push({ kind: 'first' });
   const bare = sources.filter((s) => !Object.keys(s.blobs).length).length;
@@ -105,9 +116,9 @@ const next = $derived.by((): Next[] => {
     out.push({
       kind: 'item',
       icon: 'file-pdf',
-      text: strings.unread(sourceHeading(unread)),
+      text: strings.unread(sourceHeading(unread.s)),
       action: strings.read,
-      href: href('/p/read/', `&source=${unread.id}&file=${Object.keys(unread.blobs)[0]}`),
+      href: href('/p/read/', `&source=${unread.s.id}&file=${unread.sha}`),
     });
   if (writer && level !== 'backed-up')
     out.push({
@@ -136,7 +147,7 @@ function saveQuestions(e: SubmitEvent) {
 // written citation goes to review.
 function addFirst(text: string, html?: string) {
   if (!text.trim()) return;
-  handoff.paste = { text, ...(html && { html }) };
+  handoff.paste = { projectId: session.projectId, text, ...(html && { html }) };
   goto(href('/p/sources/'));
 }
 const pickedCount = $derived(questions.find((q) => q.id === picked?.id)?.count ?? 0);

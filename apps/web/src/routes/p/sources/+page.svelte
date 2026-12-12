@@ -121,12 +121,13 @@ function add(text: string, html?: string) {
   sheet = undefined;
 }
 
-// Home's "Add your first source" box, added here as a paste once this tab can write.
+// Home's "Add your first source" box, added here as a paste once this tab can write. A paste for another project,
+// from a navigation that didn't land, is dropped.
 $effect(() => {
   if (!writer || !handoff.paste) return;
-  const { text, html } = handoff.paste;
+  const { projectId, text, html } = handoff.paste;
   delete handoff.paste;
-  add(text, html);
+  if (projectId === session.projectId) add(text, html);
 });
 
 function onpaste(e: ClipboardEvent) {

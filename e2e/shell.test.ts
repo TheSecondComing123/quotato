@@ -18,6 +18,8 @@ type Hook = {
   fileNote(doc: Doc, note: string, question: string): void;
   setSourceFields(doc: Doc, id: string, fields: object): void;
   listSources(doc: Doc): { id: string }[];
+  addBlobRef(doc: Doc, source: string, ref: object): void;
+  setBibliographyOptions(doc: Doc, options: object): void;
 };
 
 async function newProject(page: Page, title: string) {
@@ -111,6 +113,48 @@ test('Home: Next up takes a new project from its questions to its first source, 
   ]);
   expect(download.suggestedFilename()).toBe('Next.quotato');
   await expect(next.getByText('This project is only in this browser')).toHaveCount(0);
+
+  // A file is unread until a note comes from it, whatever the source's other files have.
+  const [a, b] = ['a'.repeat(64), 'b'.repeat(64)];
+  await page.evaluate(
+    ([a, b]) => {
+      const h = (window as unknown as { quotato: Hook }).quotato;
+      h.session.write((doc) => {
+        const [s] = h.listSources(doc);
+        if (!s) throw new Error('no source');
+        for (const sha of [a, b])
+          h.addBlobRef(doc, s.id, { sha256: sha, mime: 'application/pdf', bytes: 1, name: 'x.pdf' });
+        h.createNote(doc, { sourceId: s.id, evidence: { quote: 'From a', selectors: [], blob: a } });
+      });
+    },
+    [a, b],
+  );
+  await expect(next.getByRole('link', { name: 'Read' })).toHaveAttribute('href', new RegExp(`file=${b}$`));
+  // What Bibliography asks for counts too: an annotated list wants each entry's annotation.
+  await page.evaluate(() => {
+    const h = (window as unknown as { quotato: Hook }).quotato;
+    h.session.write((doc) => h.setBibliographyOptions(doc, { annotated: true }));
+  });
+  await expect(next.getByText('1 citation needs a fix')).toBeVisible();
+});
+
+// V8: a project the browser's storage won't open says so and points to Open a backup, instead of loading forever.
+test('a project storage refuses to open shows how to get it back', async ({ page, context }) => {
+  await newProject(page, 'Refused');
+  const url = page.url();
+  const b = await context.newPage();
+  await b.addInitScript(() => {
+    const open = indexedDB.open.bind(indexedDB);
+    indexedDB.open = (name: string, version?: number) => {
+      if (name.startsWith('quotato:0')) throw new DOMException('refused', 'UnknownError');
+      return open(name, version);
+    };
+  });
+  await page.close();
+  await b.goto(url);
+  await expect(b.getByRole('alert')).toContainText('This project couldn’t be opened from this browser’s storage.');
+  await b.getByRole('link', { name: 'Open a backup' }).click();
+  await expect(b.getByRole('button', { name: 'Open a backup' })).toBeVisible();
 });
 
 test('questions: add, rename and delete through the sheet and the ⋯ menu, by keyboard', async ({ page }) => {

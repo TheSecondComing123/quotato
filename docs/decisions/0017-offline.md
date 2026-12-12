@@ -4,11 +4,11 @@ Status: accepted
 
 ## The worker
 
-`src/service-worker/` caches every page, script and static file under `quotato-<version>` when it installs (the reader, the PDF.js worker, cmaps, standard fonts, wasm and fonts: about 7 MB). It answers the app's own GET requests from that cache, ignoring the query (`/p/?id=…` is the cached `/p/`) and `Vary` (a host's `Vary: Origin` would miss a module script's request; each cache is one version). Anything else, the lookups and `/meta` above all, goes to the network as before and is never cached. The reader can open offline because it is an inline document (decision 0016).
+`src/service-worker/` caches every page, script and static file under `quotato-<version>` when it installs (the reader, the PDF.js worker, cmaps, standard fonts, wasm and fonts: about 7 MB). It answers the app's own GET requests from that cache, ignoring the query (`/p/?id=…` is the cached `/p/`) and `Vary` (a host's `Vary: Origin` would miss a module script's request; each cache is one version). Anything else, the lookups and `/meta` above all, goes to the network as before and is never cached. Pages and static files keep their URLs between releases, so they're precached past the HTTP cache (`cache: 'reload'`). The last release's cache stays until the next one, and a miss falls back to it: a tab left on that release still loads its own scripts (its reader, opened for the first time, can fail its hash; it shows Reload). The reader can open offline because it is an inline document (decision 0016).
 
 ## Updates
 
-The app registers the worker itself (`lib/update.svelte.ts`, `updateViaCache: 'none'`; Kit's own registration is off). A first install is quiet. A later version waits; every tab it would replace shows "A new version of Quotato is ready." with Reload. Reload in any tab activates it, and then each tab reloads once its saves are in. A tab holding a write the browser refused keeps showing Reload instead, so the reload can't lose it.
+The app registers the worker itself (`lib/update.svelte.ts`, `updateViaCache: 'none'`; Kit's own registration is off). A first install is quiet. A later version waits; every tab it would replace shows "A new version of Quotato is ready." with Reload. Reload in any tab activates it, and then each tab reloads once its saves are in. A tab holding a write the browser refused keeps showing Reload instead, so the reload can't lose it. A backup being restored on Start holds the reload too (`hold`).
 
 ## The host
 

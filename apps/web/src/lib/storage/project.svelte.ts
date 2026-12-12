@@ -7,7 +7,7 @@ import { quotaCheck } from './quota.svelte.ts';
 
 // R9 / D5: one writer per project. The Web Lock holder attaches y-indexeddb; any other tab loads a
 // one-shot snapshot, never writes, and can take the lock over.
-export type Mode = 'loading' | 'writer' | 'reader';
+export type Mode = 'loading' | 'writer' | 'reader' | 'failed'; // failed: the browser's storage refused to open it
 
 export const dbName = (projectId: string) => `quotato:${projectId}`;
 
@@ -114,12 +114,16 @@ export class ProjectSession {
 
   async open() {
     openSessions.add(this);
-    if (await this.acquire(false)) await this.attach();
-    else {
-      await readSnapshot(this.projectId, this.doc);
-      if (this.closed) return;
-      this.watch();
-      this.mode = 'reader';
+    try {
+      if (await this.acquire(false)) await this.attach();
+      else {
+        await readSnapshot(this.projectId, this.doc);
+        if (this.closed) return;
+        this.watch();
+        this.mode = 'reader';
+      }
+    } catch {
+      if (!this.closed) this.mode = 'failed';
     }
   }
 
@@ -185,7 +189,8 @@ export class ProjectSession {
   private async attach() {
     if (this.closed) return;
     this.provider = new IndexeddbPersistence(dbName(this.projectId), this.doc);
-    await this.provider.whenSynced;
+    // A database that won't open rejects `_db`; `whenSynced` would wait forever.
+    await Promise.all([this.provider._db, this.provider.whenSynced]);
     if (this.closed) return;
     // Tracked from the first write: every later update builds on it, so a refused one has to show.
     this.trackSaves(this.provider);

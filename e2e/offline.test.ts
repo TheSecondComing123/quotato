@@ -86,7 +86,11 @@ const checkForUpdate = (page: Page) =>
   });
 const READY = 'A new version of Quotato is ready.';
 
-test('a new version waits for Reload in any tab; then each tab reloads, except one holding a refused write', async ({
+type Tab = { quotato: { session: { unsaved: boolean; track(work: () => Promise<void>): Promise<void> } } };
+type Marked = Tab & { stayed?: boolean; release?: () => void };
+const stayed = (p: Page) => p.evaluate(() => (window as unknown as Marked).stayed);
+
+test('a new version waits for Reload in any tab; then each tab reloads once its saves are in, except one holding a refused write', async ({
   page,
   context,
 }, info) => {
@@ -100,23 +104,38 @@ test('a new version waits for Reload in any tab; then each tab reloads, except o
   await expect(page.getByText('Saved', { exact: true })).toBeVisible();
   const start = await context.newPage();
   await start.goto(`${site.origin}/`);
+  const held = await context.newPage(); // the same project, read-only here, with a write the browser refused
+  await held.goto(page.url());
+  await expect(held.getByRole('button', { name: 'Use it here' })).toBeVisible();
 
   appendFileSync(site.worker, '\n// the next release');
   await checkForUpdate(start);
-  await expect(start.getByText(READY)).toBeVisible();
-  await expect(page.getByText(READY)).toBeVisible();
+  for (const p of [start, page, held]) await expect(p.getByText(READY)).toBeVisible();
 
+  // The project tab has a save in flight: it reloads only once that lands.
   await page.evaluate(() => {
-    const w = window as unknown as { quotato: { session: { unsaved: boolean } }; stayed: boolean };
-    w.quotato.session.unsaved = true;
+    const w = window as unknown as Marked;
     w.stayed = true;
+    w.quotato.session.track(() => new Promise<void>((r) => (w.release = r)));
+  });
+  await held.evaluate(() => {
+    const w = window as unknown as Marked;
+    w.stayed = true;
+    w.quotato.session.unsaved = true;
   });
   const reloaded = start.waitForEvent('load');
   await start.getByRole('button', { name: 'Reload' }).click();
   await reloaded;
   await expect(start.getByText(READY)).toHaveCount(0);
-  await expect(page.getByText(READY)).toBeVisible();
-  expect(await page.evaluate(() => (window as unknown as { stayed?: boolean }).stayed)).toBe(true);
+  await page.waitForTimeout(1000);
+  expect(await stayed(page)).toBe(true);
+
+  const saved = page.waitForEvent('load');
+  await page.evaluate(() => (window as unknown as Marked).release?.());
+  await saved;
+  await expect(page.getByText(READY)).toHaveCount(0);
+  await expect(held.getByText(READY)).toBeVisible();
+  expect(await stayed(held)).toBe(true);
 });
 
 test('the kill switch deletes Quotato’s caches and leaves the app on the network, without a reload loop', async ({
