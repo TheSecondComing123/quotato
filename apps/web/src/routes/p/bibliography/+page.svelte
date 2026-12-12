@@ -337,7 +337,7 @@ async function exportAs(format: Format, entries: Entry[]) {
       {#each unrendered as s (s.id)}
         <div class="entry missing" data-entry={s.id}>
           <p class="cite"><span class="flag"><Icon name="info" /></span>{heading(s)}: {strings.printsNothing}</p>
-          <Findings {session} findings={findingsOf(s.id)} />
+          <Findings {session} findings={findingsOf(s.id)} checking={list.checking} />
         </div>
       {/each}
     </article>
@@ -358,13 +358,13 @@ async function exportAs(format: Format, entries: Entry[]) {
           <h3>{heading(t.s)}</h3>
           {#if t.empty}<p class="todo">{strings.printsNothing}</p>{/if}
           <StaleCopies stale={t.stale} recopy={list.recopy} />
-          <Findings {session} findings={t.findings} />
+          <Findings {session} findings={t.findings} checking={list.checking} />
           {#each t.notes as x (x.n.id)}
             <p class="quote">“{x.n.evidence?.quote}”</p>
-            <Findings {session} findings={x.findings} />
+            <Findings {session} findings={x.findings} checking={list.checking} />
           {/each}
           {#if t.suggestions.length}<h4 class="q-caption">{strings.suggestionsHeading}</h4>{/if}
-          <Findings {session} findings={t.suggestions} />
+          <Findings {session} findings={t.suggestions} checking={list.checking} />
           {#if t.role}
             <div class="todo">
               {strings.noRole}

@@ -48,8 +48,9 @@ export function sourceList(get: () => ProjectSession) {
   // Copies whose citation now renders differently (a new source disambiguates it, a field was edited).
   let stale: Record<ID, { copy: Copy; now: string }[]> = $state.raw({});
   let copiedKey = $state('');
-  // Findings come back from the worker a moment after an edit. Only the set made from the current version
-  // shows, so a Fix made from older values can't overwrite a newer edit.
+  // Findings come back from the worker a moment after an edit. Until then the last set stays up, so the page
+  // doesn't jump, and `checking` is true: Findings turns its buttons off, so a Fix made from older values
+  // can't overwrite a newer edit.
   // `failed`: the worker died, so the run has no answer, which isn't the same as no findings.
   let checked: { version: number; run: number; findings: Finding[]; failed: boolean } = $state({
     version: -1,
@@ -67,7 +68,7 @@ export function sourceList(get: () => ProjectSession) {
   const sources: Source[] = $derived(session.version >= 0 ? listSources(session.doc) : []);
   const copies = $derived(session.version >= 0 && session.mode !== 'loading' ? listCopies(session.doc, style) : []);
   const noted = $derived(new Set(copies.filter((c) => c.mode.startsWith('note')).map((c) => c.sourceId)));
-  const current = $derived(checked.version === session.version ? checked.findings : []);
+  const current = $derived(checked.findings);
   // Suggestions wait until the student asks for the full check (plan V7); everywhere else sees what to fix.
   const findings = $derived(current.filter((f) => !SUGGEST.has(f.code)));
   const suggestions = $derived(current.filter((f) => SUGGEST.has(f.code)));
@@ -191,6 +192,9 @@ export function sourceList(get: () => ProjectSession) {
     },
     get checking() {
       return checked.version !== session.version || checked.run !== runs;
+    },
+    get checkedOnce() {
+      return checked.version >= 0;
     },
     get checkFailed() {
       return checked.version === session.version && checked.run === runs && checked.failed;

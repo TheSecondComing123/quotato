@@ -6,8 +6,9 @@ import Button from './ui/Button.svelte';
 import Finding from './ui/Finding.svelte';
 
 // R10: a source's or a note's findings, inline. Icon and words, never colour alone (PRD accessibility).
-let { session, findings }: { session: ProjectSession; findings: Found[] } = $props();
-const writer = $derived(session.mode === 'writer');
+// `checking`: these came from an older version and a newer check is on its way.
+let { session, findings, checking }: { session: ProjectSession; findings: Found[]; checking: boolean } = $props();
+const writer = $derived(session.mode === 'writer' && !checking);
 const fix = (f: Found) => session.write((doc) => applyFix(doc, f.fix ?? []));
 const ignore = (f: Found) => session.write((doc) => dismiss(doc, snapshot(doc), f));
 </script>

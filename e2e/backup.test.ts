@@ -43,14 +43,9 @@ test('a backup restores exactly in an empty browser, highlights over the same wo
   // An edited field and a deleted note, through the UI.
   const projectUrl = `/p/sources/?id=${new URL(page.url()).searchParams.get('id')}`;
   await page.goto(projectUrl);
-  // The citation and the checks come back after the panel shows and push Details down; a click sent
-  // between the two lands where the button was.
-  await expect(panel(page).locator('.q-cite').first()).not.toBeEmpty();
-  await expect(panel(page).getByText('Missing date.')).toBeVisible();
   await page.getByRole('button', { name: 'Edit details' }).click();
   await page.locator('form.source-form').getByLabel('Title').fill('A source, edited');
   await page.getByRole('button', { name: 'Save source' }).click();
-  await expect(panel(page).getByText('Missing date.')).toBeVisible(); // checked again after the edit
   await page.getByRole('button', { name: 'Delete' }).first().click();
   await expect(page.getByText('Saved', { exact: true })).toBeVisible();
   const deleted = made.shift();

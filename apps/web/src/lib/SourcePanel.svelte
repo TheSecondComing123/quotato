@@ -51,6 +51,9 @@ let page = $state('');
 let noRoom = $state('');
 const writer = $derived(session.mode === 'writer');
 const done = $derived(source.lookup !== 'pending' && source.lookup !== 'failed');
+// The citation and the first check land a moment after the panel opens. Until both have, the body keeps its
+// place but stays hidden, so nothing moves under the pointer.
+const ready = $derived(!done || (list.checkedOnce && source.id in list.rendered));
 // Plan V3: an item names its collection, and a collection lists its items.
 const parent = $derived(list.sources.find((s) => s.id === source.collectionId && s.csl.type === 'collection'));
 const items = $derived(
@@ -100,7 +103,7 @@ const byQuestion = $derived.by(() => {
 });
 </script>
 
-<aside class="q-details" aria-label={strings.details} data-source={source.id}>
+<aside class={['q-details', !ready && 'loading']} aria-label={strings.details} data-source={source.id}>
   <header class="q-details__head">
     <h2 class="q-details__title">{heading(source)}</h2>
     <p class="q-row__meta">{meta(source)}</p>
@@ -151,7 +154,7 @@ const byQuestion = $derived.by(() => {
       <StaleCopies stale={list.stale[source.id] ?? []} recopy={list.recopy} />
     </section>
 
-    <Findings {session} findings={findingsOf(source.id)} />
+    <Findings {session} findings={findingsOf(source.id)} checking={list.checking} />
 
     <section class="q-details__section">
       <h3>{strings.details}</h3>
@@ -254,7 +257,7 @@ const byQuestion = $derived.by(() => {
               {strings.deleteNote}
             </Button>
           </div>
-          <Findings {session} findings={findingsOf(n.id)} />
+          <Findings {session} findings={findingsOf(n.id)} checking={list.checking} />
         </li>
       {:else}
         <li class="q-details__hint">{strings.noNotes}</li>
@@ -270,5 +273,6 @@ const byQuestion = $derived.by(() => {
   .split { justify-content: space-between; }
   .locator { display: grid; grid-template-columns: 120px auto; justify-content: start; gap: var(--space-1) var(--space-3); align-items: center; }
   .locator label:first-child { grid-column: 1 / -1; }
+  .loading > :not(.q-details__head) { visibility: hidden; }
   .files, .notes { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-2); }
 </style>

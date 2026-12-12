@@ -290,7 +290,7 @@ const day = (ms: number) => new Date(ms).toLocaleDateString('en-US', { month: 's
               <p class="q-cite cite-text" data-mode={main}>
                 {#if list.rendered[s.id]?.[main]}<SafeCitationHtml html={list.rendered[s.id]![main]!.html} />{/if}
               </p>
-              <Findings {session} findings={list.findings.filter((f) => f.targetId === s.id).slice(0, 2)} />
+              <Findings {session} findings={list.findings.filter((f) => f.targetId === s.id).slice(0, 2)} checking={list.checking} />
               <StaleCopies stale={list.stale[s.id] ?? []} recopy={list.recopy} />
               <div class="acts">
                 <Button variant="primary" icon={copied(s.id, main) ? 'check' : 'copy'} data-copy={main} onclick={() => list.copy(s.id, main)}>
