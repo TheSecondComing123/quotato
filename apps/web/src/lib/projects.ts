@@ -4,12 +4,20 @@ import { createProject, createSource } from '@quotato/core/model/ydoc';
 import * as Y from 'yjs';
 import { writeDoc } from './backup.ts';
 import { askPersist, readSummary } from './storage/project.svelte.ts';
+import { strings } from './strings.ts';
 
 const PREFIX = 'quotato:';
 export const QUICK_CITE_KEY = 'quotato:quick-cite';
 const openedKey = (id: string) => `quotato:opened:${id}`;
 
-export type ProjectSummary = { id: string; title: string; sources: number; notes: number; opened: number };
+export type ProjectSummary = {
+  id: string;
+  title: string;
+  sources: number;
+  notes: number;
+  opened: number;
+  unreadable?: true;
+};
 
 // Best effort: a full localStorage costs the list its order, never the project.
 export function markOpened(id: string) {
@@ -32,7 +40,13 @@ export async function listProjects(): Promise<ProjectSummary[]> {
   const all = await Promise.all(
     ids.map(async (id) => ({
       id,
-      ...(await readSummary(id)),
+      // One the browser won't read still shows: opening it offers Open a backup.
+      ...(await readSummary(id).catch(() => ({
+        title: strings.unreadableProject,
+        sources: 0,
+        notes: 0,
+        unreadable: true as const,
+      }))),
       opened: Number(localStorage.getItem(openedKey(id))) || made(id),
     })),
   );

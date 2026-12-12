@@ -27,14 +27,23 @@ export async function register() {
     w?.addEventListener('statechange', () => w.state === 'installed' && check());
   });
   navigator.serviceWorker.addEventListener('controllerchange', async () => {
-    await Promise.allSettled([...held, ...[...openSessions].map((s) => s.settled())]);
+    await settle();
     waiting = null;
     if ([...openSessions].some((s) => s.unsaved)) update.ready = true;
     else location.reload();
   });
 }
 
-export function reload() {
+// Work that starts while this waits, a restore begun meanwhile, is waited for too.
+async function settle() {
+  do await Promise.allSettled([...held, ...[...openSessions].map((s) => s.settled())]);
+  while (held.size || [...openSessions].some((s) => s.saving));
+}
+
+export async function reload() {
   if (waiting) waiting.postMessage('update');
-  else location.reload();
+  else {
+    await settle();
+    location.reload();
+  }
 }

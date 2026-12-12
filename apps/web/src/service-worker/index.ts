@@ -12,7 +12,9 @@ self.addEventListener('install', (e) => {
   // Pages and static files keep their URLs from release to release: fetched past the HTTP cache, so a fresh copy of
   // the last release can't be cached as this one.
   const fresh = [...assets, ...prerendered].map((a) => new Request(url(a.path), { cache: 'reload' }));
-  e.waitUntil(caches.open(CACHE).then((c) => c.addAll([...immutable.map((a) => url(a.path)), ...fresh])));
+  // A failed install leaves no half cache for the next activation to keep in place of this one's.
+  const fill = caches.open(CACHE).then((c) => c.addAll([...immutable.map((a) => url(a.path)), ...fresh]));
+  e.waitUntil(fill.catch((err) => caches.delete(CACHE).then(() => Promise.reject(err))));
 });
 
 // The last release's cache stays until the next one: a tab still on it, holding a write the browser refused
@@ -31,10 +33,12 @@ self.addEventListener('fetch', (e) => {
   // A page's query names the project: /p/?id=… is the cached /p/. A host's `Vary: Origin` would miss a module
   // script's request, which has an Origin the precache's didn't; each cache is one version, so Vary can't matter.
   const options = { ignoreSearch: true, ignoreVary: true };
+  // Only a hashed build file falls back to the last release's cache: its name is its content.
+  const built = e.request.url.startsWith(url('_app/immutable/'));
   e.respondWith(
     (async () =>
       (await caches.match(e.request, { ...options, cacheName: CACHE })) ??
-      (await caches.match(e.request, options)) ??
+      (built ? await caches.match(e.request, options) : undefined) ??
       fetch(e.request))(),
   );
 });

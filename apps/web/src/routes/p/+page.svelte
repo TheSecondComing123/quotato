@@ -60,6 +60,14 @@ const questions = $derived.by(() => {
   });
 });
 
+// Bibliography's Fix panel, but for entries that print nothing: finding those takes rendering the list.
+const fixes = $derived.by(() => {
+  if (session.version < 0 || session.mode === 'loading') return 0;
+  const options = bibliographyOptions(readProject(session.doc));
+  return fixItems(session.doc, list, { listed: listedOf(list.sources), options }).filter(
+    (t) => t.findings.length || t.notes.length || t.annotation || t.role || t.stale.length,
+  ).length;
+});
 type Next =
   | { kind: 'questions' }
   | { kind: 'first' }
@@ -70,11 +78,6 @@ const next = $derived.by((): Next[] => {
   const out: Next[] = [];
   const sources = list.sources;
   const unsorted = notes.filter((n) => filedUnder(session.doc, n).length === 0).length;
-  // Bibliography's Fix panel, but for entries that print nothing: finding those takes rendering the list.
-  const options = bibliographyOptions(readProject(session.doc));
-  const fixes = fixItems(session.doc, list, { listed: listedOf(sources), options }).filter(
-    (t) => t.findings.length || t.notes.length || t.annotation || t.role || t.stale.length,
-  ).length;
   // A file is unread until a note is taken from it.
   const read = new Set(notes.flatMap((n) => (n.evidence?.blob ? [`${n.sourceId} ${n.evidence.blob}`] : [])));
   const unread = sources.flatMap((s) =>
@@ -145,10 +148,15 @@ function saveQuestions(e: SubmitEvent) {
 
 // The Sources screen reads what was pasted, as if it had been pasted there: an identifier is looked up, a
 // written citation goes to review.
-function addFirst(text: string, html?: string) {
+// Sources takes the paste when it mounts; a navigation that didn't land leaves none for a later visit.
+async function addFirst(text: string, html?: string) {
   if (!text.trim()) return;
   handoff.paste = { projectId: session.projectId, text, ...(html && { html }) };
-  goto(href('/p/sources/'));
+  try {
+    await goto(href('/p/sources/'));
+  } finally {
+    delete handoff.paste;
+  }
 }
 const pickedCount = $derived(questions.find((q) => q.id === picked?.id)?.count ?? 0);
 

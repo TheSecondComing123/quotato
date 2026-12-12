@@ -142,7 +142,7 @@ async function createProject(e: SubmitEvent) {
   const sources = s.move ? listSources(session.doc) : [];
   let id: string;
   try {
-    id = await newProject(s.title.trim() || strings.untitledProject, { sources, style: s.style });
+    id = await hold(newProject(s.title.trim() || strings.untitledProject, { sources, style: s.style }));
   } catch {
     s.busy = false;
     s.error = strings.projectNotStored;
@@ -336,7 +336,7 @@ const day = (ms: number) => new Date(ms).toLocaleDateString('en-US', { month: 's
                 <span class="q-mark" aria-hidden="true">{p.title.trim().charAt(0).toUpperCase()}</span>
                 <span class="q-row__main">
                   <span class="q-row__title">{p.title}</span>
-                  <span class="q-row__meta">{strings.projectMeta(p.sources, p.notes, day(p.opened))}</span>
+                  <span class="q-row__meta">{p.unreadable ? day(p.opened) : strings.projectMeta(p.sources, p.notes, day(p.opened))}</span>
                 </span>
               </a>
             </li>

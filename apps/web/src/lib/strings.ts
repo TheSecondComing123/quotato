@@ -483,6 +483,7 @@ export const strings = {
   projectPlaceholder: 'e.g. Iodized salt, 1924',
   createProject: 'Create project',
   save: 'Save',
+  unreadableProject: 'A project this browser can’t read',
   projectNotStored: 'The browser refused to store the new project, so your citations are still here. Try again?',
   projectMeta: (sources: number, notes: number, opened: string) =>
     `${sources} ${sources === 1 ? 'source' : 'sources'} · ${notes} ${notes === 1 ? 'note' : 'notes'} · ${opened}`,

@@ -133,7 +133,11 @@ export class ProjectSession {
     await this.acquire(true);
     this.doc.destroy();
     this.doc = new Y.Doc();
-    await this.attach();
+    try {
+      await this.attach();
+    } catch {
+      if (!this.closed) this.mode = 'failed';
+    }
   }
 
   // Every edit goes through here; a tab without the lock refuses instead of writing.

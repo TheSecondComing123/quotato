@@ -28,6 +28,7 @@ import Icon from '#lib/ui/Icon.svelte';
 let { session }: { session: ProjectSession } = $props();
 $effect(() => {
   readPersisted();
+  clock.now = Date.now();
   const tick = setInterval(() => (clock.now = Date.now()), 60_000);
   const focus = () => (clock.now = Date.now());
   addEventListener('focus', focus);
