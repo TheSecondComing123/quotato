@@ -198,6 +198,8 @@ export const strings = {
     interviewer: 'Terry Gross',
     duration: '4:25',
   } as Record<string, string>,
+  formWork: 'The source',
+  formFound: 'Where to find it',
   partOf: 'Part of a collection',
   notInCollection: 'Not in a collection',
   inCollection: (name: string) => `In ${name}`,

@@ -417,7 +417,10 @@ a.q-btn { text-decoration: none; }
   margin: 0 calc(-1 * var(--space-6)) calc(-1 * var(--space-6)); padding: var(--space-3) var(--space-6) var(--space-6);
   background: var(--surface); border-top: 1px solid var(--separator);
 }
-.q-form > .q-btn { justify-self: start; }
+.q-form__section { display: grid; gap: var(--space-4); }
+.q-form__section + .q-form__section { padding-top: var(--space-6); border-top: 1px solid var(--separator); }
+.q-form__section h3 { margin: 0; font: var(--text-headline); color: var(--ink-1); }
+:is(.q-form, .q-form__section) > .q-btn { justify-self: start; }
 
 /* Next up: one sentence, one button ---------------------------------- */
 .q-next { display: flex; align-items: center; gap: var(--space-3); min-height: 56px; padding: var(--space-3) var(--space-4); }
