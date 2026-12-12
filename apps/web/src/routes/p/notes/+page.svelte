@@ -1,58 +1,394 @@
 <script lang="ts">
 import { readingText } from '@quotato/core/cite/note';
-import { filedUnder, listNotes, listSources, readQuestion } from '@quotato/core/model/ydoc';
+import type { ID, Note, Question, Source } from '@quotato/core/model/types';
+import {
+  column,
+  createNote,
+  filedUnder,
+  fileNote,
+  listNotes,
+  listQuestions,
+  listSources,
+  placeNote,
+  readQuestion,
+  setPrimaryQuestion,
+  tombstone,
+  unfileNote,
+} from '@quotato/core/model/ydoc';
 import PageBar from '#lib/PageBar.svelte';
 import { useSession } from '#lib/session.ts';
+import { heading } from '#lib/sourceRow.ts';
+import { sourceList } from '#lib/sources.svelte.ts';
 import { strings } from '#lib/strings.ts';
+import Button from '#lib/ui/Button.svelte';
 import Chip from '#lib/ui/Chip.svelte';
-import Empty from '#lib/ui/Empty.svelte';
+import Menu from '#lib/ui/Menu.svelte';
+import Seg from '#lib/ui/Seg.svelte';
+import Sheet from '#lib/ui/Sheet.svelte';
 import { page } from '$app/state';
 
-// A plain list until the board is built (ui-plan.md, Build order 7). ?q= is a question id or "unsorted".
+// Notes (ui-plan.md, Notes): a board with Unsorted first, then a column per question, or a column per source.
+// A card moves by drag or by its menu, which does the same with a click. ?q= is the column the sidebar picked.
 const session = useSession();
-const q = $derived(page.url.searchParams.get('q'));
-const question = $derived(q && q !== 'unsorted' && session.version >= 0 ? readQuestion(session.doc, q) : undefined);
+const list = sourceList(() => session);
+const writer = $derived(session.mode === 'writer');
+const UNSORTED = 'unsorted';
+const SHOWN = 6;
 
-const notes = $derived.by(() => {
-  if (session.version < 0) return [];
+let group = $state<'question' | 'source'>('question');
+let expanded = $state<string[]>([]);
+
+type Col = { key: string; question?: Question; source?: Source; notes: Note[] };
+const board = $derived.by(() => {
+  if (session.version < 0) return undefined;
   const doc = session.doc;
-  const titles = new Map(listSources(doc).map((s) => [s.id, String(s.csl.title ?? strings.untitledSource)]));
-  return listNotes(doc)
-    .filter((n) => titles.has(n.sourceId))
-    .map((n) => ({ ...n, source: titles.get(n.sourceId), filed: filedUnder(doc, n) }));
+  const sources = new Map(listSources(doc).map((s) => [s.id, s]));
+  // As the sidebar counts them: a deleted source's notes are left out.
+  const live = (n: Note) => sources.has(n.sourceId);
+  const cols: Col[] =
+    group === 'question'
+      ? [
+          { key: UNSORTED, notes: column(doc, null).filter(live) },
+          ...listQuestions(doc).map((q) => ({ key: q.id, question: q, notes: column(doc, q.id).filter(live) })),
+        ]
+      : [...sources.values()].map((s) => ({ key: s.id, source: s, notes: listNotes(doc, s.id) }));
+  const all = listNotes(doc).filter(live);
+  return { cols, sources, total: all.length, from: new Set(all.map((n) => n.sourceId)).size };
 });
-const shown = $derived(
-  q === null ? notes : notes.filter((n) => (q === 'unsorted' ? n.filed.length === 0 : n.filed.includes(q))),
-);
+const questions = $derived(session.version >= 0 ? listQuestions(session.doc) : []);
+
+// The column the sidebar picked comes into view, once for each pick.
+let shownCol = '';
+$effect(() => {
+  const q = page.url.searchParams.get('q');
+  if (!q || !board || q === shownCol) return;
+  shownCol = q;
+  document.querySelector(`[data-col="${CSS.escape(q)}"]`)?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+});
+
+type Name = { family?: string; literal?: string };
+// "Hale 2019, p. 47": the first author's family name (else the paper or site it ran in, else the title), the year,
+// and where in the source.
+function cite(n: Note) {
+  const s = board?.sources.get(n.sourceId);
+  const c = s?.csl as
+    | { author?: Name[]; editor?: Name[]; 'container-title'?: string; issued?: { 'date-parts'?: number[][] } }
+    | undefined;
+  const p = c?.author?.[0] ?? c?.editor?.[0];
+  const name = p?.family ?? p?.literal ?? c?.['container-title'] ?? (s ? heading(s) : strings.untitledSource);
+  const by = [name, c?.issued?.['date-parts']?.[0]?.[0]].filter(Boolean).join(' ');
+  const l = n.evidence?.locator;
+  const at = l && (l.label === 'page' ? `p. ${l.value}` : `${l.label} ${l.value}`);
+  const full = [by, at].filter(Boolean).join(', ');
+  return n.speaker ? strings.quotedIn(n.speaker.name, full) : full;
+}
+
+const tone = (n: Note) => {
+  const c = n.primaryQuestionId && readQuestion(session.doc, n.primaryQuestionId)?.colour;
+  return c && c <= 3 ? `q-hl--q${c}` : '';
+};
+
+const questionOf = (key: string) => (key === UNSORTED ? null : key);
+
+// Into a question, or out of every question into Unsorted. On the board it leaves the column it came from; grouped
+// by source there's none, so it ends up under that question alone.
+function moveTo(n: Note, from: Col, to: ID | null) {
+  session.write((doc) => {
+    if (group === 'question') return placeNote(doc, n.id, questionOf(from.key), to, Number.POSITIVE_INFINITY);
+    if (to) {
+      fileNote(doc, n.id, to);
+      setPrimaryQuestion(doc, n.id, to);
+    }
+    for (const q of filedUnder(doc, n)) if (q !== to) unfileNote(doc, n.id, q);
+  });
+}
+
+const here = (n: Note, from: Col, to: ID | null) =>
+  group === 'question'
+    ? questionOf(from.key) === to
+    : to
+      ? filedUnder(session.doc, n).length === 1 && n.primaryQuestionId === to
+      : !filedUnder(session.doc, n).length;
+
+// Drag: the drop goes before the first card whose middle is below the pointer.
+let dragging = $state<{ id: ID; from: string }>();
+let drop = $state<{ col: string; index: number }>();
+const canDrag = $derived(writer && group === 'question');
+
+function over(e: DragEvent & { currentTarget: HTMLElement }, col: Col) {
+  if (!dragging || !canDrag) return;
+  e.preventDefault();
+  const cards = [...e.currentTarget.querySelectorAll<HTMLElement>('article[data-note]')].filter(
+    (c) => c.dataset.note !== dragging?.id,
+  );
+  const index = cards.filter((c) => {
+    const r = c.getBoundingClientRect();
+    return r.top + r.height / 2 < e.clientY;
+  }).length;
+  if (drop?.col !== col.key || drop.index !== index) drop = { col: col.key, index };
+}
+
+function dropped(e: DragEvent, col: Col) {
+  e.preventDefault();
+  const d = dragging;
+  const at = drop;
+  dragging = drop = undefined;
+  if (!d || at?.col !== col.key) return;
+  session.write((doc) => placeNote(doc, d.id, questionOf(d.from), questionOf(col.key), at.index));
+}
+
+// New note: a typed quote with an optional page, or the student's own paraphrase; from a column, filed there.
+let sheet = $state<{
+  sourceId: ID;
+  quote: string;
+  page: string;
+  thinking: string;
+  who: string;
+  where: string;
+  question?: ID | undefined;
+}>();
+const newNote = (question?: ID) =>
+  (sheet = {
+    sourceId: [...(board?.sources.keys() ?? [])][0] ?? '',
+    quote: '',
+    page: '',
+    thinking: '',
+    who: '',
+    where: '',
+    question,
+  });
+
+function saveNote(e: SubmitEvent) {
+  e.preventDefault();
+  if (!sheet || !writer) return;
+  const { sourceId, question } = sheet;
+  const [quote, page, thinking, who, where] = [sheet.quote, sheet.page, sheet.thinking, sheet.who, sheet.where].map(
+    (v) => v.trim(),
+  );
+  if (!sourceId || (!quote && !thinking)) return;
+  session.write((doc) => {
+    const id = createNote(doc, {
+      sourceId,
+      ...(quote && {
+        evidence: { quote, selectors: [], ...(page && { locator: { label: 'page' as const, value: page } }) },
+      }),
+      ...(thinking && {
+        thinking: { kind: quote ? ('idea' as const) : ('paraphrase' as const), text: thinking, blind: false },
+      }),
+      ...(quote &&
+        who && { speaker: { name: who, ...(where && { original: { author: [{ literal: who }], title: where } }) } }),
+    });
+    if (question) fileNote(doc, id, question);
+  });
+  sheet = undefined;
+}
 </script>
 
-<PageBar title={q === 'unsorted' ? strings.unsorted : (question?.text ?? strings.notes)} />
+<PageBar title={strings.notes}>
+  <div class="actions">
+    <Seg
+      label={strings.groupBy}
+      bind:value={group}
+      options={[
+        { value: 'question', label: strings.byQuestion },
+        { value: 'source', label: strings.bySource },
+      ]}
+    />
+    <Button variant="primary" icon="plus" disabled={!writer || !board?.sources.size} onclick={() => newNote()}>
+      {strings.newNote}
+    </Button>
+  </div>
+</PageBar>
 
-{#if shown.length === 0}
-  <Empty icon="note" text={notes.length === 0 ? strings.notesEmpty : strings.notesEmptyHere} />
-{:else}
-  <ul class="notes">
-    {#each shown as n (n.id)}
-      <li class="q-card q-note" data-note={n.id}>
-        {#if n.evidence}<blockquote class="q-note__quote q-note__quote--compact">{readingText(n.evidence.quote)}</blockquote>{/if}
-        {#if n.thinking?.text}<p class="q-note__thought">{n.thinking.text}</p>{/if}
-        <div class="q-note__source">
-          <b>{n.source}</b>
-          {#if n.evidence?.locator}<span>{strings.page} {n.evidence.locator.value}</span>{/if}
-        </div>
-        <div class="q-note__meta">
-          {#each n.filed as id (id)}
-            {@const filed = readQuestion(session.doc, id)}
-            <Chip colour={filed?.colour}>Q{filed?.colour}</Chip>
-          {:else}
-            <Chip>{strings.unsorted}</Chip>
-          {/each}
-        </div>
-      </li>
+{#if board}
+  <p class="line">{strings.notesLine(board.total, board.from)}</p>
+  <div class="cols">
+    {#each board.cols as col (col.key)}
+      {@const open = expanded.includes(col.key)}
+      {@const shown = open ? col.notes : col.notes.slice(0, SHOWN)}
+      {@const rest = shown.filter((n) => n.id !== dragging?.id)}
+      <section
+        class={['col', col.key === UNSORTED && 'col--unsorted', drop?.col === col.key && 'is-over']}
+        data-col={col.key}
+        aria-label={col.question
+          ? `Q${col.question.colour}: ${col.question.text}`
+          : col.source
+            ? heading(col.source)
+            : strings.unsorted}
+        ondragover={(e) => over(e, col)}
+        ondragleave={(e) => {
+          if (drop?.col === col.key && !e.currentTarget.contains(e.relatedTarget as Node)) drop = undefined;
+        }}
+        ondrop={(e) => dropped(e, col)}
+      >
+        <header class="head">
+          <div class="qline">
+            {#if col.question}
+              <Chip colour={col.question.colour}>Q{col.question.colour}</Chip>
+            {:else if !col.source}
+              <Chip>{strings.unsorted}</Chip>
+            {/if}
+            <span class="cap count">{strings.noteCount(col.notes.length)}</span>
+          </div>
+          {#if col.question}
+            <h2>{col.question.text}</h2>
+          {:else if col.source}
+            <h2>{heading(col.source)}</h2>
+          {:else if col.notes.length}
+            <p class="cap">{strings.unsortedLine}</p>
+          {/if}
+        </header>
+
+        {#each shown as n (n.id)}
+          {@const at = rest.indexOf(n)}
+          {#if drop?.col === col.key && at === drop.index}<div class="drop" aria-hidden="true"></div>{/if}
+          <article
+            class={['card', dragging?.id === n.id && 'is-dragging']}
+            data-note={n.id}
+            draggable={canDrag}
+            ondragstart={(e) => {
+              e.dataTransfer?.setData('text/plain', n.evidence?.quote ?? n.thinking?.text ?? '');
+              if (e.dataTransfer) e.dataTransfer.effectAllowed = 'move';
+              dragging = { id: n.id, from: col.key };
+            }}
+            ondragend={() => (dragging = drop = undefined)}
+          >
+            {#if n.evidence}
+              <blockquote>“<span class={['q-hl', tone(n)]}>{readingText(n.evidence.quote)}</span>”</blockquote>
+            {:else}
+              <span class="cap">{strings.paraphrase}</span>
+            {/if}
+            {#if n.thinking?.text}<p class="think">{n.thinking.text}</p>{/if}
+            <div class="foot">
+              <span class="cap grow">{cite(n)}</span>
+              <Menu
+                label={strings.noteActions}
+                align="end"
+                items={[
+                  ...[undefined, ...questions].map((q) => ({
+                    label: strings.moveTo(q ? `Q${q.colour}: ${q.text}` : strings.unsorted),
+                    disabled: !writer || here(n, col, q?.id ?? null),
+                    onselect: () => moveTo(n, col, q?.id ?? null),
+                  })),
+                  'separator' as const,
+                  {
+                    label: strings.copyWithCitation,
+                    icon: 'copy' as const,
+                    disabled: !n.evidence,
+                    onselect: () => list.copyNote(n.sourceId, n.id, n.evidence?.quote ?? '', n.evidence?.locator),
+                  },
+                  {
+                    label: strings.deleteNote,
+                    icon: 'trash' as const,
+                    disabled: !writer,
+                    onselect: () => session.write((doc) => tombstone(doc, 'note', n.id)),
+                  },
+                ]}
+              >
+                {#snippet trigger(props)}
+                  <Button {...props} size="sm" variant="ghost" icon="dots-three" label={strings.noteActions} />
+                {/snippet}
+              </Menu>
+            </div>
+          </article>
+        {/each}
+        {#if drop?.col === col.key && drop.index === rest.length}<div class="drop" aria-hidden="true"></div>{/if}
+
+        {#if !col.notes.length && col.key === UNSORTED}
+          <div class="empty">
+            <p class="cap">{strings.unsortedEmpty}</p>
+            <a class="q-btn q-btn--secondary q-btn--sm" href={`/p/sources/?id=${session.projectId}`}>{strings.openToRead}</a>
+          </div>
+        {:else if !col.notes.length && col.question}
+          <p class="cap empty">{strings.questionEmpty}</p>
+        {/if}
+
+        {#if col.notes.length > SHOWN || col.question}
+          <div class="colfoot">
+            {#if col.notes.length > SHOWN}
+              <Button
+                size="sm"
+                variant="ghost"
+                onclick={() => (expanded = open ? expanded.filter((k) => k !== col.key) : [...expanded, col.key])}
+              >
+                {open ? strings.fewerNotes : strings.moreNotes(col.notes.length - SHOWN)}
+              </Button>
+            {/if}
+            {#if col.question}
+              {@const q = col.question}
+              <Button size="sm" variant="ghost" icon="plus" disabled={!writer || !board.sources.size} onclick={() => newNote(q.id)}>
+                {strings.addANote}
+              </Button>
+            {/if}
+          </div>
+        {/if}
+      </section>
     {/each}
-  </ul>
+  </div>
 {/if}
 
+<Sheet bind:open={() => sheet !== undefined, (open) => !open && (sheet = undefined)} title={strings.newNote}>
+  {#if sheet}
+    {#if !writer}<p class="q-hint" role="status">{strings.sheetReadOnly}</p>{/if}
+    <form class="q-form" onsubmit={saveNote}>
+      <label
+        >{strings.source}
+        <select bind:value={sheet.sourceId} required>
+          {#each board?.sources.values() ?? [] as s (s.id)}<option value={s.id}>{heading(s)}</option>{/each}
+        </select>
+      </label>
+      <label>{strings.quote}<textarea rows="4" bind:value={sheet.quote}></textarea></label>
+      <div class="q-form__row">
+        <label>{strings.quotePage}<input inputmode="numeric" bind:value={sheet.page} /></label>
+        <label>{strings.saidBy}<input bind:value={sheet.who} /></label>
+      </div>
+      {#if sheet.who.trim()}<label>{strings.saidWhere}<input bind:value={sheet.where} /></label>{/if}
+      <label>{strings.yourThinking}<textarea rows="3" bind:value={sheet.thinking}></textarea></label>
+      <div class="q-form__actions">
+        <Button variant="ghost" onclick={() => (sheet = undefined)}>{strings.cancel}</Button>
+        <Button variant="primary" type="submit" disabled={!writer || (!sheet.quote.trim() && !sheet.thinking.trim())}>
+          {strings.addNote}
+        </Button>
+      </div>
+    </form>
+  {/if}
+</Sheet>
+
 <style>
-  .notes { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-3); max-width: 720px; }
+  .actions { display: flex; align-items: center; gap: var(--space-3); }
+  .line { margin: 0 0 var(--space-5); font: var(--text-body); color: var(--ink-2); }
+  .cols {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(260px, 1fr);
+    gap: var(--space-4);
+    align-items: start;
+    overflow-x: auto;
+    padding-bottom: var(--space-4);
+  }
+  .col { display: flex; flex-direction: column; gap: var(--space-2); min-width: 0; min-height: 120px; padding: var(--space-3) var(--space-2) var(--space-2); border-radius: var(--radius-md); }
+  .col--unsorted { background: var(--surface-sunken); }
+  .head { display: grid; gap: var(--space-1); padding: 0 var(--space-1) var(--space-1); }
+  .head h2 { margin: 0; font: var(--text-headline); color: var(--ink-1); text-wrap: balance; }
+  .head p { margin: 0; }
+  .qline { display: flex; align-items: center; gap: var(--space-2); }
+  .count { margin-left: auto; }
+  .card {
+    display: grid;
+    gap: var(--space-2);
+    padding: var(--space-3);
+    background: var(--surface);
+    border-radius: var(--radius-md);
+    box-shadow: var(--ring);
+  }
+  .card[draggable="true"] { cursor: grab; }
+  .card.is-dragging { opacity: 0.4; }
+  .card blockquote { margin: 0; font: var(--text-quote-compact); color: var(--ink-1); text-wrap: pretty; }
+  .think { margin: 0; font: var(--text-body); color: var(--ink-1); text-wrap: pretty; }
+  .foot { display: flex; align-items: center; gap: var(--space-2); }
+  .grow { flex: 1; min-width: 0; }
+  .cap { font: var(--text-caption); color: var(--ink-2); }
+  .drop { height: 56px; border-radius: var(--radius-md); box-shadow: inset 0 0 0 2px var(--focus); background: var(--control-hover); }
+  .empty { display: grid; gap: var(--space-2); justify-items: start; margin: 0; padding: 0 var(--space-1); }
+  .colfoot { display: flex; justify-content: space-between; gap: var(--space-2); }
 </style>

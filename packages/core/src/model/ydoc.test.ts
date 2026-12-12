@@ -300,7 +300,7 @@ describe('the board', () => {
     expect(ids(null)).toEqual([]);
     placeNote(doc, n3, q1, q1, 0);
     expect(ids(q1)).toEqual([n3, n1, n2]);
-    placeNote(doc, n1, q1, q2, 0);
+    placeNote(doc, n1, q1, q2, 99); // past the end: the end
     expect([ids(q1), ids(q2)]).toEqual([[n3, n2], [n1]]);
     fileNote(doc, n2, q2);
     placeNote(doc, n2, q1, null, 1);

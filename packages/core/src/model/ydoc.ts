@@ -406,7 +406,7 @@ export function column(doc: Y.Doc, questionId: ID | null): Note[] {
 function order(doc: Y.Doc, noteId: ID, questionId: ID | null, index?: number) {
   const rest = column(doc, questionId).filter((n) => n.id !== noteId);
   const keyOf = (n: Note) => (questionId ? (n.questions[questionId]?.order as string) : n.order);
-  const { key, rekeyed } = placeAt(rest.map(keyOf), index ?? rest.length);
+  const { key, rekeyed } = placeAt(rest.map(keyOf), Math.min(index ?? rest.length, rest.length));
   const write = (id: ID, k: string) => {
     const m = record(notes(doc), id);
     if (!questionId) return setLeaf(m, 'order', k);

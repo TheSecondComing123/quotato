@@ -38,7 +38,7 @@ test('every project route shows its empty state', async ({ page }) => {
   await expect(page.getByText('Write the questions your paper answers.')).toBeVisible();
   for (const [link, words] of [
     ['Sources', 'No sources yet.'],
-    ['Notes', 'No notes yet. Highlight a quote while reading'],
+    ['Notes', 'Highlights you make while reading land here.'],
     ['Bibliography', 'No sources yet. Add one and its citation shows up here.'],
   ] as const) {
     await go(page, new RegExp(`^${link}`));
@@ -182,7 +182,7 @@ test('a note filed under a question survives reload and backup restore', async (
   await page.getByRole('main').getByRole('button', { name: 'Add a question' }).click();
   await field(page, 'Add a question').fill(QUESTION);
   await page.getByRole('button', { name: 'Save question' }).click();
-  // Filing has no screen until Read and Notes are rebuilt: through the model, as they will.
+  // Through the model, as Read and Notes file a note.
   await page.evaluate(() => {
     const h = (window as unknown as { quotato: Hook }).quotato;
     h.session.write((doc) => {
@@ -195,10 +195,12 @@ test('a note filed under a question survives reload and backup restore', async (
 
   const filed = async (p: Page) => {
     await go(p, /^Why did salt get iodized\?/);
-    await expect(p.getByRole('heading', { level: 1 })).toHaveText(QUESTION);
-    await expect(p.locator('li[data-note]')).toHaveText([/Goiter was common\./]);
-    await go(p, /^Unsorted/);
-    await expect(p.getByText('No notes here yet.')).toBeVisible();
+    await expect(p.getByRole('region', { name: `Q1: ${QUESTION}` }).locator('article[data-note]')).toHaveText([
+      /Goiter was common\./,
+    ]);
+    await expect(p.getByRole('region', { name: 'Unsorted' })).toContainText(
+      'Highlights you make while reading land here.',
+    );
   };
   await filed(page);
   await page.reload();
