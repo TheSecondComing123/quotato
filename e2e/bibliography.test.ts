@@ -1,0 +1,155 @@
+import { expect, type Page, test } from '@playwright/test';
+
+// V6 Bibliography (ui-plan.md, Bibliography): the list as it prints, copied whole with its title; NHD's annotated
+// and split options; the check panel; collections; a refused clipboard. In all three engines.
+
+type Doc = unknown;
+type Hook = {
+  session: { write(fn: (doc: Doc) => void): void };
+  createSource(doc: Doc, init: object): string;
+  createNote(doc: Doc, init: object): string;
+  createQuestion(doc: Doc, text: string): string;
+  fileNote(doc: Doc, note: string, question: string): void;
+  setSourceFields(doc: Doc, id: string, fields: object): void;
+  lastCopy?: { html: string; text: string };
+};
+type W = { quotato: Hook };
+
+// A project with Okafor's article and Hale's book, a Hale note filed under a question, and `more` run in the write.
+async function project(page: Page, more = '') {
+  await page.goto('/');
+  await page.getByRole('button', { name: 'New project' }).click();
+  await page.getByLabel('Project title').fill('Iodized salt');
+  await page.getByRole('button', { name: 'Create project' }).click();
+  await expect(page).toHaveURL(/\/p\/\?id=/);
+  await expect(page.getByText('Saved', { exact: true })).toBeVisible(); // the tab is the writer
+  await page.evaluate((more) => {
+    const h = (window as unknown as W).quotato;
+    h.session.write((doc) => {
+      h.createSource(doc, {
+        csl: { type: 'article-journal', title: 'Goiter and the State', author: [{ family: 'Okafor' }] },
+      });
+      const hale = h.createSource(doc, {
+        csl: { type: 'book', title: 'The Salt Box', author: [{ family: 'Hale' }], issued: { 'date-parts': [[2019]] } },
+      });
+      const q = h.createQuestion(doc, 'Why did Michigan act first?');
+      h.fileNote(doc, h.createNote(doc, { sourceId: hale, evidence: { quote: 'Salt.', selectors: [] } }), q);
+      // biome-ignore lint/security/noGlobalEval: the test's own setup string
+      if (more) eval(more);
+    });
+  }, more);
+  await expect(page.getByText('Saved', { exact: true })).toBeVisible();
+  await page
+    .getByRole('navigation')
+    .getByRole('link', { name: /^Bibliography/ })
+    .click();
+  await expect(page).toHaveURL(/\/p\/bibliography\//);
+}
+
+const entries = (page: Page) => page.locator('[data-entry]');
+
+async function copy(page: Page) {
+  await page.evaluate(() => {
+    delete (window as unknown as W).quotato.lastCopy;
+  });
+  await page.getByRole('button', { name: /^Copy (works cited|bibliography)$/ }).click();
+  await page.waitForFunction(() => (window as unknown as W).quotato.lastCopy);
+  return page.evaluate(() => (window as unknown as W).quotato.lastCopy as { html: string; text: string });
+}
+
+test.beforeEach(async ({ context, browserName }) => {
+  if (browserName === 'chromium') await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+});
+
+test('the list prints in the style’s order and copies whole, with its title and a hanging indent', async ({ page }) => {
+  await project(page);
+  await expect(entries(page)).toHaveText([/Hale\. The Salt Box\. 2019\./, /Okafor\. Goiter and the State\./]);
+  const mla = await copy(page);
+  expect(mla.text).toMatch(/^Works Cited\n\nHale\. The Salt Box\. 2019\.\n\nOkafor\. Goiter and the State\./);
+  expect(mla.html).toContain(
+    '<meta charset="utf-8"><p style="text-align:center">Works Cited</p><p style="margin:0 0 0 0.5in;text-indent:-0.5in">Hale. <i>The Salt Box</i>. 2019.</p>',
+  );
+  expect(mla.text).not.toContain('Not copied');
+
+  await page.getByRole('group', { name: 'Style' }).getByRole('button', { name: 'Chicago 17 notes' }).click();
+  await expect(page.getByRole('heading', { level: 2, name: 'Bibliography', exact: true })).toBeVisible();
+  expect((await copy(page)).text).toMatch(/^Bibliography\n\nHale\. The Salt Box\. 2019\./);
+});
+
+test('annotated and split copy the annotations under their sections; the prompts and question chips stay behind', async ({
+  page,
+}) => {
+  await project(page);
+  const panel = page.getByRole('complementary');
+  const left = panel.getByRole('heading', { level: 2 });
+  await expect(entries(page)).toHaveCount(2);
+  await expect(left).toHaveText(/^\d+ left to fix$/);
+  const findings = Number((await left.textContent())?.split(' ')[0]);
+  await page.getByLabel('Annotated (NHD)').check();
+  await page.getByLabel('Split primary and secondary').check();
+  await expect(left).toHaveText(`${findings + 4} left to fix`); // each source's role and annotation
+  await panel.getByRole('region', { name: 'The Salt Box' }).getByRole('button', { name: 'Primary' }).click();
+  await panel.getByRole('region', { name: 'Goiter and the State' }).getByRole('button', { name: 'Secondary' }).click();
+  await entries(page).filter({ hasText: 'Hale' }).getByRole('button', { name: 'Add an annotation' }).click();
+  const box = page.getByRole('textbox', { name: 'Annotation' });
+  await expect(box).toHaveAttribute('placeholder', /How did you use this source/);
+  await box.fill('Hale dates the first iodized salt to\n1924.');
+  await page.getByRole('button', { name: 'Save' }).click();
+  await expect(entries(page).filter({ hasText: 'Hale' })).toContainText('Hale dates the first iodized salt to 1924.');
+  await expect(entries(page).filter({ hasText: 'Hale' }).getByLabel('Questions it answers, not copied')).toContainText(
+    'Q1',
+  );
+  await expect(left).toHaveText(`${findings + 1} left to fix`); // Okafor's annotation
+
+  const out = await copy(page);
+  expect(out.text).toMatch(
+    /^Annotated Bibliography\n\nPrimary Sources\n\nHale\. The Salt Box\. 2019\.\nHale dates the first iodized salt to 1924\.\n\nSecondary Sources\n\nOkafor\./,
+  );
+  expect(out.html).toContain('<p style="margin:0 0 0 0.5in">Hale dates the first iodized salt to 1924.</p>');
+  expect(out.text).not.toMatch(/Q1|How did you use|Not copied/);
+});
+
+test('a collection stands in the list for the items in it', async ({ page }) => {
+  await project(
+    page,
+    `const box = h.createSource(doc, { csl: { type: 'collection', title: 'Kellogg Papers', archive: 'Bentley Library' } });
+     const item = h.createSource(doc, { csl: { type: 'document', title: 'Letter to the Board' } });
+     h.setSourceFields(doc, item, { collectionId: box });`,
+  );
+  await expect(entries(page)).toHaveCount(3);
+  await expect(entries(page).filter({ hasText: 'Kellogg Papers' })).toHaveCount(1);
+  await expect(entries(page).filter({ hasText: 'Letter to the Board' })).toHaveCount(0);
+});
+
+test('a refused clipboard says so and selects the list to copy by hand', async ({ page }) => {
+  await project(page);
+  await expect(entries(page)).toHaveCount(2);
+  await page.evaluate(() => {
+    navigator.clipboard.write = () => Promise.reject(new DOMException('no', 'NotAllowedError'));
+  });
+  await page.getByRole('button', { name: 'Copy works cited' }).click();
+  await expect(page.getByRole('alert')).toHaveText(
+    'Your browser blocked copying. Select the text and copy it yourself.',
+  );
+  expect(await page.evaluate(() => getSelection()?.toString())).toMatch(/Works Cited[\s\S]*Hale[\s\S]*Okafor/);
+});
+
+test('an empty project points to Add source; a read-only tab can’t change the list', async ({ page, context }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: 'New project' }).click();
+  await page.getByLabel('Project title').fill('Empty');
+  await page.getByRole('button', { name: 'Create project' }).click();
+  await page
+    .getByRole('navigation')
+    .getByRole('link', { name: /^Bibliography/ })
+    .click();
+  await expect(page.getByText('Your bibliography fills in as you add sources.')).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Add source' })).toBeVisible();
+
+  await project(page);
+  const other = await context.newPage();
+  await other.goto(page.url());
+  await expect(other.locator('[data-entry]')).toHaveCount(2);
+  await expect(other.getByLabel('Annotated (NHD)')).toBeDisabled();
+  await expect(other.getByRole('group', { name: 'Style' }).getByRole('button').first()).toBeDisabled();
+});

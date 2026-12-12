@@ -18,6 +18,7 @@ export interface Project {
   style: StyleId;
   locale: 'en-US';
   nhd?: { category?: 'paper' | 'exhibit' | 'documentary' | 'website' | 'performance'; requiredTerms: string[] };
+  bibliography?: { annotated: boolean; split: boolean }; // absent: both on for an NHD project, off otherwise
   createdAt: ISO;
 }
 

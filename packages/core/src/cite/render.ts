@@ -10,6 +10,7 @@ import { dropPublisherAuthor, shortenPress, stripUrlScheme } from './postprocess
 export type Mode = 'entry' | 'intext' | 'bibliography' | 'noteFull' | 'noteShort';
 export type Locator = { label: string; value: string };
 export type Rendered = { html: string; text: string };
+export type Entry = Rendered & { id: string };
 
 const styles: Record<StyleId, unknown> = { 'mla-9': mla, 'chicago-17-notes': chicago };
 
@@ -84,18 +85,48 @@ export function createCiter(style: StyleId) {
       } catch (e) {
         return err('C002', String(e));
       }
-      if (style === 'mla-9' && mode === 'entry') {
-        const { publisher, URL } = item;
-        if (typeof publisher === 'string') {
-          html = shortenPress(html, escapeHtml(publisher));
-          text = shortenPress(text, publisher);
-        }
-        if (typeof URL === 'string') {
-          html = stripUrlScheme(html, escapeHtml(URL));
-          text = stripUrlScheme(text, URL);
-        }
+      return ok(mode === 'entry' ? finish(item, html, text) : { html, text });
+    },
+
+    // The entries for `ids` in the style's order, as a bibliography prints them.
+    list(ids: string[]): Result<Entry[]> {
+      if (!ids.length) return ok([]);
+      try {
+        const include = ids.map((value) => ({ field: 'id', value }));
+        const run = (format: 'quotato' | 'text') => {
+          engine.setOutputFormat(format);
+          const bib = engine.makeBibliography({ include });
+          if (!bib) return [];
+          return bib[1].map((e, i) => ({
+            id: bib[0].entry_ids[i]?.[0] as string,
+            out: e
+              .replace(/^\s*<div class="csl-entry">|<\/div>\s*$/g, '')
+              .trim()
+              .replace(/\u202f(?=[:;?!])/g, ' '),
+          }));
+        };
+        const text = new Map(run('text').map((e) => [e.id, e.out]));
+        return ok(
+          run('quotato').map(({ id, out }) => ({ id, ...finish(items.get(id) as CslItem, out, text.get(id) ?? '') })),
+        );
+      } catch (e) {
+        return err('C002', String(e));
       }
-      return ok({ html, text });
     },
   };
+
+  // MLA's entry rules citeproc can't express (postprocess.ts).
+  function finish(item: CslItem, html: string, text: string): Rendered {
+    if (style !== 'mla-9') return { html, text };
+    const { publisher, URL } = item;
+    if (typeof publisher === 'string') {
+      html = shortenPress(html, escapeHtml(publisher));
+      text = shortenPress(text, publisher);
+    }
+    if (typeof URL === 'string') {
+      html = stripUrlScheme(html, escapeHtml(URL));
+      text = stripUrlScheme(text, URL);
+    }
+    return { html, text };
+  }
 }

@@ -3,7 +3,10 @@ declare module 'citeproc' {
   interface Engine {
     setOutputFormat(format: string): void;
     updateItems(ids: string[]): void;
-    makeBibliography(section?: { select: { field: string; value: string }[] }): [unknown, string[]] | false;
+    makeBibliography(section?: {
+      select?: { field: string; value: string }[];
+      include?: { field: string; value: string }[];
+    }): [{ entry_ids: string[][] }, string[]] | false;
     makeCitationCluster(cites: { id: string; position: number; locator?: string; label?: string }[]): string;
   }
   const CSL: {

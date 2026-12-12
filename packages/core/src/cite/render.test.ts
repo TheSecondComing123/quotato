@@ -56,3 +56,32 @@ test('an edited item renders its new fields in every mode', () => {
     expect(r.ok && r.value.text, mode).toMatch(/^New\b.*\bNew\b/);
   }
 });
+
+test('a list is the entries render gives, in the style’s order', () => {
+  const items = [
+    { ...book('z', 'Land of Hope', 1989), publisher: 'University of Chicago Press' },
+    {
+      id: 'a',
+      type: 'book',
+      author: [{ family: 'Abbott', given: 'Edith' }],
+      title: 'Women in Industry',
+      issued: { 'date-parts': [[1910]] },
+    },
+  ];
+  for (const [style, mode] of [
+    ['mla-9', 'entry'],
+    ['chicago-17-notes', 'bibliography'],
+  ] as const) {
+    const c = createCiter(style);
+    c.setItems(items);
+    const list = c.list(['z', 'a']);
+    if (!list.ok) throw new Error(list.error.code);
+    expect(list.value.map((e) => e.id)).toEqual(['a', 'z']);
+    for (const e of list.value)
+      expect(c.render(e.id, mode)).toEqual({ ok: true, value: { html: e.html, text: e.text } });
+  }
+  const mla = createCiter('mla-9');
+  mla.setItems(items);
+  expect(mla.list(['z'])).toMatchObject({ ok: true, value: [{ text: expect.stringContaining('U of Chicago P') }] });
+  expect(mla.list([])).toEqual({ ok: true, value: [] });
+});

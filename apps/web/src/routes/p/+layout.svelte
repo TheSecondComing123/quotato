@@ -14,6 +14,7 @@ import {
   readNote,
   readSource,
   setPrimaryQuestion,
+  setSourceFields,
   tombstone,
   unfileNote,
 } from '@quotato/core/model/ydoc';
@@ -81,6 +82,7 @@ $effect(() => {
       readNote,
       readSource,
       addBlobRef,
+      setSourceFields,
       tombstone,
       summary: () => summaryOf(s),
     },

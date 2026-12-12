@@ -6,6 +6,7 @@ import { uuidv7 } from './id';
 import { noteSchema, projectSchema, questionSchema, sourceSchema } from './schema';
 import {
   addBlobRef,
+  bibliographyOptions,
   climb,
   column,
   confirmPages,
@@ -16,6 +17,7 @@ import {
   deleteQuestion,
   filedUnder,
   fileNote,
+  inBibliography,
   ladder,
   listNotes,
   listQuestions,
@@ -30,8 +32,11 @@ import {
   removeBlobRef,
   renameQuestion,
   replaceBlobRef,
+  setAnnotation,
+  setBibliographyOptions,
   setCsl,
   setPrimaryQuestion,
+  setSourceFields,
   setSpeaker,
   tombstone,
   unfileNote,
@@ -396,6 +401,41 @@ describe('the board', () => {
     expect(shown(a)).toEqual([[note], undefined]);
     deleteQuestion(a, ids[0] as string);
     expect(shown(a)).toEqual([[], later]);
+  });
+});
+
+describe('bibliography', () => {
+  it('lists a collection, not the items in it, and starts an NHD project annotated and split', () => {
+    const doc = new Y.Doc();
+    createProject(doc, { id: uuidv7(), title: 'P', style: 'mla-9' });
+    const box = createSource(doc, { csl: { type: 'collection', title: 'Papers' } });
+    const item = createSource(doc, { csl: book });
+    setSourceFields(doc, item, { collectionId: box });
+    const loose = createSource(doc, { csl: book });
+    expect(inBibliography(listSources(doc)).map((s) => s.id)).toEqual([box, loose]);
+    expect(bibliographyOptions(readProject(doc))).toEqual({ annotated: false, split: false });
+    expect(bibliographyOptions({ ...readProject(doc), nhd: { requiredTerms: [] } })).toEqual({
+      annotated: true,
+      split: true,
+    });
+    setBibliographyOptions(doc, { annotated: true, split: false });
+    expect(bibliographyOptions({ ...readProject(doc), nhd: { requiredTerms: [] } })).toEqual({
+      annotated: true,
+      split: false,
+    });
+  });
+
+  it('an annotation edited on two devices keeps both edits', () => {
+    const { a, b, sync } = pair();
+    const id = createSource(a, { csl: book });
+    setAnnotation(a, id, 'Hale dates the salt to 1924.');
+    sync();
+    setAnnotation(a, id, 'Ruth Hale dates the salt to 1924.');
+    setAnnotation(b, id, 'Hale dates the iodized salt to 1924.');
+    sync();
+    for (const doc of [a, b]) expect(readSource(doc, id)?.annotation).toBe('Ruth Hale dates the iodized salt to 1924.');
+    setAnnotation(a, id, '');
+    expect(readSource(a, id)?.annotation).toBe('');
   });
 });
 

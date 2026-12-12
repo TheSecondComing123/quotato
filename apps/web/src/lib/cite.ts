@@ -5,18 +5,20 @@ import { rpc } from './workers/rpc.ts';
 export type Mode = 'entry' | 'intext' | 'bibliography' | 'noteFull' | 'noteShort';
 export type Locator = { label: string; value: string };
 export type Rendered = { html: string; text: string };
+export type Entry = Rendered & { id: string };
 type Req =
   | { type: 'setItems'; style: StyleId; items: CslItem[] }
-  | { type: 'render'; style: StyleId; itemId: string; mode: Mode; locator?: Locator };
+  | { type: 'render'; style: StyleId; itemId: string; mode: Mode; locator?: Locator }
+  | { type: 'list'; style: StyleId; ids: string[] };
 
 export const MODES: Record<StyleId, Mode[]> = {
   'mla-9': ['entry', 'intext'],
   'chicago-17-notes': ['noteFull', 'noteShort', 'bibliography'],
 };
 
-let call: ((req: Req) => Promise<Result<Rendered>>) | undefined;
+let call: ((req: Req) => Promise<Result<Rendered | Entry[]>>) | undefined;
 const cite = () =>
-  (call ??= rpc<Req, Result<Rendered>>(
+  (call ??= rpc<Req, Result<Rendered | Entry[]>>(
     new Worker(new URL('./workers/cite.worker.ts', import.meta.url), { type: 'module' }),
     () => err('C002', 'cite worker failed to load'),
     () => {
@@ -32,5 +34,12 @@ export async function render(style: StyleId, itemId: string, mode: Mode, locator
     locator ? { type: 'render', style, itemId, mode, locator } : { type: 'render', style, itemId, mode },
   );
   if (!r.ok) throw new Error(r.error.code);
-  return r.value;
+  return r.value as Rendered;
+}
+
+// The entries for `ids` in the style's order, after a setItems that registered them.
+export async function list(style: StyleId, ids: string[]): Promise<Entry[]> {
+  const r = await cite()({ type: 'list', style, ids });
+  if (!r.ok) throw new Error(r.error.code);
+  return r.value as Entry[];
 }

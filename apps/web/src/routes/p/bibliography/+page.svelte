@@ -1,14 +1,268 @@
 <script lang="ts">
-import { listSources } from '@quotato/core/model/ydoc';
+import { arrange, listCopy, listTitle } from '@quotato/core/cite/list';
+import type { ID, Source, StyleId } from '@quotato/core/model/types';
+import {
+  bibliographyOptions,
+  filedUnder,
+  inBibliography,
+  listNotes,
+  listQuestions,
+  readProject,
+  setAnnotation,
+  setBibliographyOptions,
+  setProjectStyle,
+  setSourceFields,
+  withCollections,
+} from '@quotato/core/model/ydoc';
+import { type Entry, list as listEntries, setItems } from '#lib/cite.ts';
+import Findings from '#lib/Findings.svelte';
 import PageBar from '#lib/PageBar.svelte';
+import { purify } from '#lib/purify.ts';
+import SafeCitationHtml from '#lib/SafeCitationHtml.svelte';
 import { useSession } from '#lib/session.ts';
+import { heading } from '#lib/sourceRow.ts';
+import { sourceList } from '#lib/sources.svelte.ts';
 import { strings } from '#lib/strings.ts';
+import Button from '#lib/ui/Button.svelte';
+import Chip from '#lib/ui/Chip.svelte';
 import Empty from '#lib/ui/Empty.svelte';
+import Icon from '#lib/ui/Icon.svelte';
+import Seg from '#lib/ui/Seg.svelte';
 
-// The entries, style switch and export come with the Bibliography screen (ui-plan.md, Build order 8).
 const session = useSession();
-const count = $derived(session.version >= 0 ? listSources(session.doc).length : 0);
+const list = sourceList(() => session);
+const writer = $derived(session.mode === 'writer');
+const ready = $derived(session.version >= 0 && session.mode !== 'loading');
+
+// Read on every version: `ready` alone stays true, so a derived of it never re-reads the project.
+const options = $derived(
+  session.version >= 0 && ready ? bibliographyOptions(readProject(session.doc)) : { annotated: false, split: false },
+);
+// A source still being looked up has no citation yet; it joins the list when it has one.
+const listed = $derived(inBibliography(list.sources.filter((s) => s.lookup !== 'pending' && s.lookup !== 'failed')));
+
+// The list in the style's order. citeproc sees every source (disambiguation), the list only what it prints.
+let entries = $state<{ style: StyleId; entries: Entry[] }>();
+$effect(() => {
+  const st = list.style;
+  const items = withCollections(list.sources).map((s) => s.csl);
+  const ids = listed.map((s) => s.id);
+  let stale = false;
+  setItems(st, items)
+    .then(() => listEntries(st, ids))
+    .then((e) => {
+      if (!stale) entries = { style: st, entries: e };
+    });
+  return () => {
+    stale = true;
+  };
+});
+const shown = $derived(entries?.style === list.style ? entries.entries : undefined);
+const sections = $derived(shown ? arrange(shown, list.sources, options) : []);
+// A source the style prints nothing for shows its findings in its place.
+const unrendered = $derived(shown ? listed.filter((s) => !shown.some((e) => e.id === s.id && e.text.trim())) : []);
+
+const byId = $derived(new Map(list.sources.map((s) => [s.id, s])));
+const questions = $derived(session.version >= 0 && ready ? listQuestions(session.doc) : []);
+const questionsOf = (id: ID) => {
+  const filed = new Set(listNotes(session.doc, id).flatMap((n) => filedUnder(session.doc, n)));
+  return questions.filter((q) => filed.has(q.id));
+};
+const findingsOf = (id: ID) => list.findings.filter((f) => f.targetId === id);
+// The panel, by source: its findings, and what the options ask of it.
+const toFix = $derived(
+  listed
+    .map((s) => ({
+      s,
+      findings: findingsOf(s.id),
+      annotation: options.annotated && !s.annotation.trim(),
+      role: options.split && !s.role,
+    }))
+    .filter((t) => t.findings.length || t.annotation || t.role),
+);
+const count = $derived(toFix.reduce((n, t) => n + t.findings.length + Number(t.annotation) + Number(t.role), 0));
+
+const setOption = (key: 'annotated' | 'split', on: boolean) =>
+  session.write((doc) => setBibliographyOptions(doc, { ...options, [key]: on }));
+
+// Annotation: written by the student, a sentence or three; the prompts are a placeholder, never pasted.
+let editing = $state<ID>();
+let draft = $state('');
+const edit = (s: Source) => {
+  editing = s.id;
+  draft = s.annotation;
+};
+function saveAnnotation(e: SubmitEvent) {
+  e.preventDefault();
+  const id = editing;
+  if (!id) return;
+  session.write((doc) => setAnnotation(doc, id, draft.trim()));
+  editing = undefined;
+}
+
+// The clipboard write starts inside the click, as copy.ts does for Safari; the list is already rendered here.
+let listEl = $state<HTMLElement>();
+let copyState = $state<'copied' | 'refused'>();
+function copyList() {
+  if (!shown) return;
+  const clean = shown.map((e) => ({ ...e, html: purify(e.html) }));
+  const out = listCopy(listTitle(list.style, options.annotated), arrange(clean, list.sources, options));
+  navigator.clipboard
+    .write([
+      new ClipboardItem({
+        'text/html': new Blob([out.html], { type: 'text/html' }),
+        'text/plain': new Blob([out.text], { type: 'text/plain' }),
+      }),
+    ])
+    .then(
+      () => {
+        Object.assign(window, { quotato: { ...(window as unknown as { quotato?: object }).quotato, lastCopy: out } });
+        copyState = 'copied';
+        setTimeout(() => {
+          if (copyState === 'copied') copyState = undefined;
+        }, 1500);
+      },
+      () => {
+        copyState = 'refused';
+        if (listEl) getSelection()?.selectAllChildren(listEl);
+      },
+    );
+}
 </script>
 
-<PageBar title={strings.bibliography} />
-{#if count === 0}<Empty icon="book-bookmark" text={strings.bibliographyEmpty} />{/if}
+<PageBar title={strings.bibliography}>
+  <div class="actions">
+    <Seg
+      label={strings.styleLabel}
+      bind:value={() => list.style, (v: StyleId) => session.write((doc) => setProjectStyle(doc, v))}
+      disabled={!writer}
+      options={(['mla-9', 'chicago-17-notes'] as const).map((v) => ({ value: v, label: strings.styleNames[v] }))}
+    />
+    <Button variant="primary" icon="copy" disabled={!shown?.length} onclick={copyList}>
+      {copyState === 'copied' ? strings.copied : list.style === 'mla-9' ? strings.copyWorksCited : strings.copyBibliography}
+    </Button>
+  </div>
+</PageBar>
+
+{#if ready && listed.length === 0}
+  <div class="empty">
+    <Empty icon="book-bookmark" text={strings.bibliographyEmpty} />
+    <a class="q-btn q-btn--secondary" href={`/p/sources/?id=${session.projectId}`}>{strings.addSource}</a>
+  </div>
+{:else if ready}
+  <div class="options">
+    <label class="q-check">
+      <input type="checkbox" disabled={!writer} checked={options.annotated} onchange={(e) => setOption('annotated', e.currentTarget.checked)} />
+      {strings.annotatedOption}
+    </label>
+    <label class="q-check">
+      <input type="checkbox" disabled={!writer} checked={options.split} onchange={(e) => setOption('split', e.currentTarget.checked)} />
+      {strings.splitOption}
+    </label>
+  </div>
+  {#if copyState === 'refused'}<p class="q-caption refused" role="alert">{strings.copyRefused}</p>{/if}
+
+  <div class="layout">
+    <article class="sheet" bind:this={listEl} aria-label={listTitle(list.style, options.annotated)}>
+      <h2 class="title">{listTitle(list.style, options.annotated)}</h2>
+      {#each sections as section (section.heading ?? '')}
+        {#if section.heading}<h3 class="section">{section.heading}</h3>{/if}
+        <ul class="entries">
+          {#each section.entries as e (e.id)}
+            {@const s = byId.get(e.id)}
+            {@const qs = questionsOf(e.id)}
+            <li class="entry" data-entry={e.id}>
+              <div class="cite">
+                {#if findingsOf(e.id).length}<span class="flag" title={strings.hasFindings}><Icon name="info" /></span>{/if}
+                <SafeCitationHtml html={e.html} />
+              </div>
+              {#if options.annotated && s}
+                {#if editing === s.id}
+                  <form class="annotate" onsubmit={saveAnnotation}>
+                    <!-- svelte-ignore a11y_autofocus -->
+                    <textarea aria-label={strings.annotation} placeholder={strings.annotationPrompt} rows="3" bind:value={draft} autofocus></textarea>
+                    <div class="annotate__actions">
+                      <Button size="sm" variant="ghost" onclick={() => (editing = undefined)}>{strings.cancel}</Button>
+                      <Button size="sm" type="submit">{strings.save}</Button>
+                    </div>
+                  </form>
+                {:else if s.annotation.trim()}
+                  <p class="annotation">{s.annotation}{#if writer}<Button size="sm" variant="ghost" onclick={() => edit(s)}>{strings.edit}</Button>{/if}</p>
+                {:else if writer}
+                  <span class="add"><Button size="sm" variant="ghost" icon="pencil-simple" onclick={() => edit(s)}>{strings.addAnnotation}</Button></span>
+                {/if}
+              {/if}
+              {#if qs.length}
+                <p class="chips" aria-label={strings.questionsNotCopied}>
+                  {#each qs as q (q.id)}<Chip colour={q.colour}>Q{q.colour}</Chip>{/each}
+                  <span class="q-caption">{strings.notCopied}</span>
+                </p>
+              {/if}
+            </li>
+          {/each}
+        </ul>
+      {/each}
+      {#each unrendered as s (s.id)}
+        <div class="entry missing" data-entry={s.id}>
+          <p class="q-caption">{heading(s)}</p>
+          <Findings {session} findings={findingsOf(s.id)} />
+        </div>
+      {/each}
+    </article>
+
+    <aside class="q-panel" aria-labelledby="to-fix">
+      <div class="q-panel__head"><h2 class="q-panel__title" id="to-fix">{strings.toFix(count)}</h2></div>
+      {#each toFix as t (t.s.id)}
+        <section class="group" aria-label={heading(t.s)}>
+          <h3 class="q-caption">{heading(t.s)}</h3>
+          <Findings {session} findings={t.findings} />
+          {#if t.role}
+            <div class="todo">
+              {strings.noRole}
+              {#if writer}
+                <span class="todo__actions">
+                  {#each ['primary', 'secondary'] as const as role (role)}
+                    <Button size="sm" onclick={() => session.write((doc) => setSourceFields(doc, t.s.id, { role }))}>{strings.roles[role]}</Button>
+                  {/each}
+                </span>
+              {/if}
+            </div>
+          {/if}
+          {#if t.annotation}
+            <div class="todo">
+              {strings.noAnnotation}
+              {#if writer}<Button size="sm" onclick={() => edit(t.s)}>{strings.addAnnotation}</Button>{/if}
+            </div>
+          {/if}
+        </section>
+      {/each}
+    </aside>
+  </div>
+{/if}
+
+<style>
+  .actions { display: flex; align-items: center; gap: var(--space-3); }
+  .empty { display: grid; justify-items: center; gap: var(--space-3); }
+  .options { display: flex; gap: var(--space-6); margin-bottom: var(--space-4); }
+  .refused { color: var(--finding); margin-bottom: var(--space-3); }
+  .layout { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: var(--space-6); align-items: start; }
+  @media (max-width: 1100px) { .layout { grid-template-columns: minmax(0, 1fr); } }
+  .sheet { background: var(--surface); border-radius: var(--radius-md); box-shadow: var(--ring); padding: var(--space-6) var(--space-8); min-width: 0; }
+  .title { margin: 0 0 var(--space-6); text-align: center; font: var(--text-headline); color: var(--ink-1); }
+  .section { margin: var(--space-6) 0 var(--space-3); font: var(--text-label); color: var(--ink-1); }
+  .entries { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-4); }
+  .entry { display: grid; gap: var(--space-2); }
+  .cite { position: relative; font: var(--text-body); color: var(--ink-1); padding-left: var(--space-8); text-indent: calc(-1 * var(--space-8)); overflow-wrap: anywhere; }
+  .flag { position: absolute; left: calc(-1 * var(--space-6)); top: 2px; text-indent: 0; color: var(--finding); }
+  .annotation { margin: 0; padding-left: var(--space-8); font: var(--text-body); color: var(--ink-1); }
+  .annotate { display: grid; gap: var(--space-2); padding-left: var(--space-8); }
+  .annotate textarea { font: var(--text-body); padding: var(--space-2) var(--space-3); border-radius: var(--radius-sm); border: 0; box-shadow: var(--ring); background: var(--control); color: var(--ink-1); resize: vertical; }
+  .annotate__actions { display: flex; justify-content: flex-end; gap: var(--space-2); }
+  .chips { margin: 0; padding-left: var(--space-8); display: flex; align-items: center; gap: var(--space-1); }
+  .missing { margin-top: var(--space-4); }
+  .group { display: grid; gap: var(--space-2); }
+  .group h3 { margin: 0; }
+  .add { padding-left: var(--space-8); }
+  .todo { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); font: var(--text-small); color: var(--ink-1); }
+  .todo__actions { display: flex; gap: var(--space-1); }
+</style>

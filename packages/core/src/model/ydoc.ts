@@ -527,3 +527,34 @@ export function mergeCsl(doc: Y.Doc, sourceId: ID, csl: Omit<CslItem, 'id'>, pro
 export function setProjectStyle(doc: Y.Doc, style: Project['style']) {
   doc.transact(() => setLeaf(doc.getMap('meta'), 'style', style), USER);
 }
+
+// Only the changed middle is replaced, so another device's edit elsewhere in the text survives the merge.
+export function setAnnotation(doc: Y.Doc, sourceId: ID, text: string) {
+  doc.transact(() => {
+    const m = record(sources(doc), sourceId);
+    const t = m.get('annotation') as Y.Text;
+    const old = t.toString();
+    let a = 0;
+    while (a < old.length && a < text.length && old[a] === text[a]) a++;
+    let b = 0;
+    while (b < old.length - a && b < text.length - a && old[old.length - 1 - b] === text[text.length - 1 - b]) b++;
+    t.delete(a, old.length - a - b);
+    t.insert(a, text.slice(a, text.length - b));
+    setLeaf(m, 'updatedAt', now());
+  }, USER);
+}
+
+// NHD asks for an annotated bibliography split into primary and secondary sources, so an NHD project starts with both.
+export function bibliographyOptions(project: Project): NonNullable<Project['bibliography']> {
+  return project.bibliography ?? { annotated: !!project.nhd, split: !!project.nhd };
+}
+
+export function setBibliographyOptions(doc: Y.Doc, options: NonNullable<Project['bibliography']>) {
+  doc.transact(() => setLeaf(doc.getMap('meta'), 'bibliography', options), USER);
+}
+
+// What the bibliography lists: an item in a collection is cited on its own in notes, and the collection stands for it.
+export const inBibliography = (sources: Source[]) => {
+  const collections = new Set(sources.filter((s) => s.csl.type === 'collection').map((s) => s.id));
+  return sources.filter((s) => !(s.collectionId && collections.has(s.collectionId)));
+};

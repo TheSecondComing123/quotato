@@ -43,7 +43,7 @@ test('every project route shows its empty state', async ({ page }) => {
   for (const [link, words] of [
     ['Sources', 'No sources yet.'],
     ['Notes', 'Highlights you make while reading land here.'],
-    ['Bibliography', 'No sources yet. Add one and its citation shows up here.'],
+    ['Bibliography', 'Your bibliography fills in as you add sources.'],
   ] as const) {
     await go(page, new RegExp(`^${link}`));
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(link);
