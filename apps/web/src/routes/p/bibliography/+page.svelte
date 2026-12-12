@@ -14,6 +14,7 @@ import {
   setSourceFields,
   withCollections,
 } from '@quotato/core/model/ydoc';
+import { fileName, saveFile } from '#lib/backup.ts';
 import { type Entry, list as listEntries, setItems } from '#lib/cite.ts';
 import Findings from '#lib/Findings.svelte';
 import PageBar from '#lib/PageBar.svelte';
@@ -27,6 +28,7 @@ import Button from '#lib/ui/Button.svelte';
 import Chip from '#lib/ui/Chip.svelte';
 import Empty from '#lib/ui/Empty.svelte';
 import Icon from '#lib/ui/Icon.svelte';
+import Menu from '#lib/ui/Menu.svelte';
 import Seg from '#lib/ui/Seg.svelte';
 
 const session = useSession();
@@ -77,10 +79,13 @@ const toFix = $derived(
       findings: findingsOf(s.id),
       annotation: options.annotated && !s.annotation.trim(),
       role: options.split && !s.role,
+      empty: unrendered.includes(s),
     }))
-    .filter((t) => t.findings.length || t.annotation || t.role),
+    .filter((t) => t.findings.length || t.annotation || t.role || t.empty),
 );
-const count = $derived(toFix.reduce((n, t) => n + t.findings.length + Number(t.annotation) + Number(t.role), 0));
+const count = $derived(
+  toFix.reduce((n, t) => n + t.findings.length + Number(t.annotation) + Number(t.role) + Number(t.empty), 0),
+);
 
 const setOption = (key: 'annotated' | 'split', on: boolean) =>
   session.write((doc) => setBibliographyOptions(doc, { ...options, [key]: on }));
@@ -100,13 +105,20 @@ function saveAnnotation(e: SubmitEvent) {
   editing = undefined;
 }
 
+// What leaves the app: each entry purified first (R4), then laid out (list.ts).
+const outgoing = (entries: Entry[]) =>
+  arrange(
+    entries.map((e) => ({ ...e, html: purify(e.html) })),
+    list.sources,
+    options,
+  );
+
 // The clipboard write starts inside the click, as copy.ts does for Safari; the list is already rendered here.
 let listEl = $state<HTMLElement>();
 let copyState = $state<'copied' | 'refused'>();
 function copyList() {
   if (!shown) return;
-  const clean = shown.map((e) => ({ ...e, html: purify(e.html) }));
-  const out = listCopy(listTitle(list.style, options.annotated), arrange(clean, list.sources, options));
+  const out = listCopy(listTitle(list.style, options.annotated), outgoing(shown));
   navigator.clipboard
     .write([
       new ClipboardItem({
@@ -128,6 +140,31 @@ function copyList() {
       },
     );
 }
+
+// The list as a file (html, rtf, txt), or every source for another program (CSL-JSON, RIS).
+type Format = 'html' | 'rtf' | 'txt' | 'json' | 'ris';
+const TYPES: Record<Format, string> = {
+  html: 'text/html',
+  rtf: 'application/rtf',
+  txt: 'text/plain',
+  json: 'application/vnd.citationstyles.csl+json',
+  ris: 'application/x-research-info-systems',
+};
+async function exportAs(format: Format) {
+  if (!shown) return;
+  const x = await import('@quotato/core/cite/export');
+  const title = listTitle(list.style, options.annotated);
+  const items = withCollections(list.sources).map((s) => s.csl);
+  const data = {
+    html: () => x.htmlFile(title, outgoing(shown)),
+    rtf: () => x.rtf(title, outgoing(shown)),
+    txt: () => `${listCopy(title, outgoing(shown)).text}\n`,
+    json: () => x.cslJson(items),
+    ris: () => x.ris(items),
+  }[format]();
+  const name = format === 'json' || format === 'ris' ? session.title : `${session.title} ${title}`;
+  saveFile(fileName(name, format === 'json' ? 'csl.json' : format), new Blob([data], { type: TYPES[format] }));
+}
 </script>
 
 <PageBar title={strings.bibliography}>
@@ -138,6 +175,19 @@ function copyList() {
       disabled={!writer}
       options={(['mla-9', 'chicago-17-notes'] as const).map((v) => ({ value: v, label: strings.styleNames[v] }))}
     />
+    <Menu
+      label={strings.exportLabel}
+      align="end"
+      items={(['html', 'rtf', 'txt', 'json', 'ris'] as const).map((f) => ({
+        label: strings.exportFormats[f],
+        disabled: !shown?.length,
+        onselect: () => exportAs(f),
+      }))}
+    >
+      {#snippet trigger(props)}
+        <Button {...props} icon="download-simple">{strings.exportLabel}</Button>
+      {/snippet}
+    </Menu>
     <Button variant="primary" icon="copy" disabled={!shown?.length} onclick={copyList}>
       {copyState === 'copied' ? strings.copied : list.style === 'mla-9' ? strings.copyWorksCited : strings.copyBibliography}
     </Button>
@@ -204,7 +254,7 @@ function copyList() {
       {/each}
       {#each unrendered as s (s.id)}
         <div class="entry missing" data-entry={s.id}>
-          <p class="q-caption">{heading(s)}</p>
+          <p class="cite"><span class="flag"><Icon name="info" /></span>{heading(s)}: {strings.printsNothing}</p>
           <Findings {session} findings={findingsOf(s.id)} />
         </div>
       {/each}
@@ -215,6 +265,7 @@ function copyList() {
       {#each toFix as t (t.s.id)}
         <section class="group" aria-label={heading(t.s)}>
           <h3 class="q-caption">{heading(t.s)}</h3>
+          {#if t.empty}<p class="todo">{strings.printsNothing}</p>{/if}
           <Findings {session} findings={t.findings} />
           {#if t.role}
             <div class="todo">

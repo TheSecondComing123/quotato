@@ -86,7 +86,18 @@ export async function backupRoom(session: ProjectSession) {
   };
 }
 
-const fileName = (title: string) => `${title.replace(/[^\p{L}\p{N} _-]+/gu, '').trim() || 'project'}.quotato`;
+// A file name from a title: letters, digits, spaces, _ and - only.
+export const fileName = (title: string, ext: string) =>
+  `${title.replace(/[^\p{L}\p{N} _-]+/gu, '').trim() || 'project'}.${ext}`;
+
+export function saveFile(name: string, blob: Blob) {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = name;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 60_000);
+}
 
 // R12: snapshot, read the files it refers to, build and verify in the worker, then download. `missing`
 // counts files this device doesn't have, which the backup can't hold.
@@ -103,14 +114,10 @@ export async function backUp(session: ProjectSession): Promise<Result<{ missing:
     [...files.blobs.values()].map((b) => b.buffer as ArrayBuffer),
   );
   if (!r.ok) return r;
-  const url = URL.createObjectURL(
+  saveFile(
+    fileName(session.title, 'quotato'),
     new Blob([r.value.zip as Uint8Array<ArrayBuffer>], { type: 'application/octet-stream' }),
   );
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = fileName(session.title);
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(url), 60_000);
   // Edits made while the worker ran aren't in the file. A full localStorage shows the quota banner; the
   // download has already started either way.
   try {

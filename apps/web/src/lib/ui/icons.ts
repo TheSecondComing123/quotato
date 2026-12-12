@@ -14,6 +14,7 @@ import checkCircle from '@phosphor-icons/core/assets/duotone/check-circle-duoton
 import check from '@phosphor-icons/core/assets/duotone/check-duotone.svg?raw';
 import copy from '@phosphor-icons/core/assets/duotone/copy-duotone.svg?raw';
 import dotsThree from '@phosphor-icons/core/assets/duotone/dots-three-duotone.svg?raw';
+import downloadSimple from '@phosphor-icons/core/assets/duotone/download-simple-duotone.svg?raw';
 import envelope from '@phosphor-icons/core/assets/duotone/envelope-duotone.svg?raw';
 import filePdf from '@phosphor-icons/core/assets/duotone/file-pdf-duotone.svg?raw';
 import fileText from '@phosphor-icons/core/assets/duotone/file-text-duotone.svg?raw';
@@ -85,6 +86,7 @@ const raw = {
   trash,
   'folder-open': folderOpen,
   'upload-simple': uploadSimple,
+  'download-simple': downloadSimple,
   'file-text': fileText,
   microphone,
   'pencil-simple': pencilSimple,

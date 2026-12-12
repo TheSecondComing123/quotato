@@ -32,7 +32,7 @@ const escapeHtml = (s: string) => s.replace(/&/g, '&#38;').replace(/</g, '&#60;'
 
 // Stored strings are sanitized, so text characters arrive as &amp; &lt; &gt; (sources/sanitize.ts).
 // citeproc reads plain characters (it parses only its own tags) and escapes its HTML output itself.
-function unescapeText(v: unknown): unknown {
+export function unescapeText(v: unknown): unknown {
   if (typeof v === 'string') return v.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
   if (Array.isArray(v)) return v.map(unescapeText);
   if (v && typeof v === 'object') return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, unescapeText(x)]));

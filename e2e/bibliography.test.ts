@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { expect, type Page, test } from '@playwright/test';
 
 // V6 Bibliography (ui-plan.md, Bibliography): the list as it prints, copied whole with its title; NHD's annotated
@@ -152,4 +153,38 @@ test('an empty project points to Add source; a read-only tab can’t change the 
   await expect(other.locator('[data-entry]')).toHaveCount(2);
   await expect(other.getByLabel('Annotated (NHD)')).toBeDisabled();
   await expect(other.getByRole('group', { name: 'Style' }).getByRole('button').first()).toBeDisabled();
+});
+
+test('Export saves the list as a web page, RTF and text, and every source as CSL-JSON and RIS', async ({ page }) => {
+  await project(page);
+  await expect(entries(page)).toHaveCount(2);
+  const save = async (item: RegExp) => {
+    await page.getByRole('button', { name: 'Export' }).click();
+    const [file] = await Promise.all([
+      page.waitForEvent('download'),
+      page.getByRole('menuitem', { name: item }).click(),
+    ]);
+    await expect(page.getByRole('menu')).toHaveCount(0);
+    return { name: file.suggestedFilename(), text: readFileSync((await file.path()) as string, 'utf8') };
+  };
+  const html = await save(/\.html/);
+  expect(html.name).toBe('Iodized salt Works Cited.html');
+  expect(html.text).toMatch(/^<!DOCTYPE html>[\s\S]*<title>Works Cited<\/title>[\s\S]*<i>The Salt Box<\/i>/);
+  const rtf = await save(/\.rtf/);
+  expect(rtf.text).toMatch(/^\{\\rtf1[\s\S]*\\pard\\li720\\fi-720 Hale\. \{\\i The Salt Box\}\. 2019\.\\par/);
+  expect((await save(/\.txt/)).text).toMatch(/^Works Cited\n\nHale\. The Salt Box\. 2019\.\n\nOkafor\./);
+  const json = await save(/CSL-JSON/);
+  expect(json.name).toBe('Iodized salt.csl.json');
+  expect(JSON.parse(json.text).map((i: { title: string }) => i.title)).toEqual([
+    'Goiter and the State',
+    'The Salt Box',
+  ]);
+  expect((await save(/RIS/)).text).toMatch(/^TY {2}- JOUR[\s\S]*TI {2}- The Salt Box/);
+});
+
+test('a source the style prints nothing for is flagged in the list and in the panel', async ({ page }) => {
+  await project(page, `h.createSource(doc, { csl: { type: 'book' } });`);
+  await expect(entries(page)).toHaveCount(3);
+  await expect(entries(page).nth(2)).toContainText('The style prints nothing for this source');
+  await expect(page.getByRole('complementary')).toContainText('The style prints nothing for this source');
 });
