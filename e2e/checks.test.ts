@@ -256,3 +256,59 @@ test('a source inside a collection, left out of the list, still gets its suggest
   const group = aside.getByRole('region', { name: /REPUBLIC OF LIBERIA/ });
   await expect(group.locator('[data-finding=Q005]')).toHaveText(/This title is in all capitals\./);
 });
+
+test('Check my bibliography and an export each run the checks again; a check that dies says so and can be tried again', async ({
+  page,
+}) => {
+  // Counts the checks worker's requests, and fails the next ones on demand as a worker that died would.
+  await page.addInitScript(() => {
+    const w = window as unknown as { __checks: { posts: number; fail: boolean } };
+    w.__checks = { posts: 0, fail: false };
+    const Native = window.Worker;
+    window.Worker = class extends Native {
+      checks: boolean;
+      constructor(url: string | URL, opts?: WorkerOptions) {
+        super(url, opts);
+        this.checks = String(url).includes('checks');
+      }
+      postMessage(m: unknown, ...rest: [StructuredSerializeOptions?]) {
+        if (this.checks && (m as { snapshot?: unknown })?.snapshot) {
+          w.__checks.posts++;
+          if (w.__checks.fail) {
+            setTimeout(() => this.onerror?.(new ErrorEvent('error')));
+            return;
+          }
+        }
+        super.postMessage(m, ...rest);
+      }
+    };
+  });
+  await bibliography(page, NEVER);
+  const aside = page.getByRole('complementary');
+  const posts = () => page.evaluate(() => (window as unknown as { __checks: { posts: number } }).__checks.posts);
+  await expect(page.locator('[data-entry]')).toHaveCount(1);
+  await page.waitForTimeout(500);
+  const before = await posts();
+  await aside.getByRole('button', { name: 'Check my bibliography' }).click();
+  await expect(aside.getByText('1 suggestion')).toBeVisible();
+  expect(await posts()).toBeGreaterThan(before);
+
+  const afterAsk = await posts();
+  const download = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Export' }).click();
+  await page.getByRole('menuitem', { name: /web page/i }).click();
+  await download;
+  await expect.poll(posts).toBeGreaterThan(afterAsk);
+
+  await page.evaluate(() => {
+    (window as unknown as { __checks: { fail: boolean } }).__checks.fail = true;
+  });
+  await page.getByRole('button', { name: 'Export' }).click();
+  await page.getByRole('menuitem', { name: /plain text/i }).click();
+  await expect(aside.getByText('The check didn’t finish, so suggestions may be missing.')).toBeVisible();
+  await page.evaluate(() => {
+    (window as unknown as { __checks: { fail: boolean } }).__checks.fail = false;
+  });
+  await aside.getByRole('button', { name: 'Try again' }).click();
+  await expect(aside.getByText('1 suggestion')).toBeVisible();
+});

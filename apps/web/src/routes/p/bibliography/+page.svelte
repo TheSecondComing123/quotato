@@ -345,9 +345,14 @@ async function exportAs(format: Format, entries: Entry[]) {
     <aside class="q-panel" aria-labelledby="to-fix">
       <div class="q-panel__head">
         <h2 class="q-panel__title" id="to-fix">{strings.toFix(count)}</h2>
-        {#if !asked}<Button size="sm" onclick={ask}>{strings.checkBibliography}</Button>{/if}
+        {#if !asked}<Button size="sm" onclick={ask}>{strings.checkBibliography}</Button>
+        {:else if list.checkFailed}<Button size="sm" onclick={ask}>{strings.tryAgain}</Button>{/if}
       </div>
-      {#if asked}<p class="q-caption" role="status">{list.checking ? strings.checking : strings.suggestions(suggested)}</p>{/if}
+      {#if asked}
+        <p class="q-caption" role="status">
+          {list.checking ? strings.checking : list.checkFailed ? strings.checkFailed : strings.suggestions(suggested)}
+        </p>
+      {/if}
       {#each toFix as t (t.s.id)}
         <section class="group" aria-label={heading(t.s)}>
           <h3 class="q-caption">{heading(t.s)}</h3>

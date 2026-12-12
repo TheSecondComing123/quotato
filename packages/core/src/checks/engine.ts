@@ -10,6 +10,7 @@ import {
   USER,
   withCollections,
 } from '../model/ydoc';
+import { unescapeText } from '../sources/sanitize';
 import type { Need } from './fields';
 
 // Design doc, checks engine. Checks are pure functions over a read-only snapshot; they return findings
@@ -95,7 +96,7 @@ export function applyFix(doc: Y.Doc, patch: Patch[]) {
     for (const p of patch) {
       setCsl(doc, p.sourceId, p.variable, p.value, 'typed');
       const ids = p.variable === 'DOI' ? readSource(doc, p.sourceId)?.ids : undefined;
-      if (ids) setSourceFields(doc, p.sourceId, { ids: { ...ids, doi: p.value as string } });
+      if (ids) setSourceFields(doc, p.sourceId, { ids: { ...ids, doi: unescapeText(p.value as string) } });
     }
   }, CHECKFIX);
 }

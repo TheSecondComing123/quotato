@@ -50,7 +50,13 @@ export function sourceList(get: () => ProjectSession) {
   let copiedKey = $state('');
   // Findings come back from the worker a moment after an edit. Only the set made from the current version
   // shows, so a Fix made from older values can't overwrite a newer edit.
-  let checked: { version: number; run: number; findings: Finding[] } = $state({ version: -1, run: 0, findings: [] });
+  // `failed`: the worker died, so the run has no answer, which isn't the same as no findings.
+  let checked: { version: number; run: number; findings: Finding[]; failed: boolean } = $state({
+    version: -1,
+    run: 0,
+    findings: [],
+    failed: false,
+  });
   // Asking for the full check runs the checks again on the same version: a file's page text stored since, or a
   // worker that died, is picked up.
   let runs = $state(0);
@@ -77,7 +83,7 @@ export function sourceList(get: () => ProjectSession) {
       .catch(() => ({}))
       .then((pages) => runChecks({ ...snap, pages }))
       .then((f) => {
-        if (!stale) checked = { version, run, findings: f ?? [] };
+        if (!stale) checked = { version, run, findings: f ?? [], failed: !f };
       });
     return () => {
       stale = true;
@@ -185,6 +191,9 @@ export function sourceList(get: () => ProjectSession) {
     },
     get checking() {
       return checked.version !== session.version || checked.run !== runs;
+    },
+    get checkFailed() {
+      return checked.version === session.version && checked.run === runs && checked.failed;
     },
     recheck() {
       runs++;

@@ -5,6 +5,7 @@ import { createCiter } from '../cite/render';
 import { findByIdentifier } from '../model/dedup';
 import type { CslItem } from '../model/types';
 import { createNote, createProject, createSource, setCsl, setSourceFields, tombstone } from '../model/ydoc';
+import { sanitize, unescapeText } from '../sources/sanitize';
 import { applyFix, CHECKFIX, dismiss, type Snapshot, snapshot } from './engine';
 import { check, titleCase } from './rules';
 
@@ -214,6 +215,24 @@ describe('V7 checks', () => {
     expect(short.ok && short.value.text).toBe('Stone, War & Water.');
   });
 
+  it('Q005 leaves a short title the student typed, follows a one-word cut, and keeps a nocase span', () => {
+    const fixed = (csl: object) => {
+      const doc = project('chicago-17-notes');
+      createSource(doc, { csl: { type: 'book', ...csl }, provenance: { title: 'typed' } });
+      applyFix(doc, check(snapshot(doc)).find((x) => x.code === 'Q005')?.fix ?? []);
+      const c = snapshot(doc).sources[0]?.csl as CslItem;
+      return [c.title, c['title-short']];
+    };
+    expect(fixed({ title: 'WAR OVER WATER: AN ACCOUNT', 'title-short': 'WWII FIELD NOTES' })).toEqual([
+      'War over Water: An Account',
+      'WWII FIELD NOTES',
+    ]);
+    expect(fixed({ title: 'WALDEN: AN ACCOUNT', 'title-short': 'WALDEN' })).toEqual(['Walden: An Account', 'Walden']);
+    expect(fixed({ title: '<span class="nocase">US</span> HISTORY IN TEN OBJECTS' })[0]).toBe(
+      '<span class="nocase">US</span> History in Ten Objects',
+    );
+  });
+
   it('Q005 flags only a typed title', () => {
     const doc = project();
     const typed = createSource(doc, {
@@ -273,6 +292,22 @@ describe('V7 checks', () => {
     expect(doi('https://example.org/doi/10.1000/suffix(2)')).toBe('10.1000/suffix(2)');
     expect(doi('https://example.org/article?doi=10.1000%2Fabc123.')).toBe('10.1000/abc123');
     expect(doi('https://link.springer.com/content/pdf/10.1007/s11673-021-10154-8.pdf')).toBe('no fix');
+    // an encoded & or ? is the DOI's own; a bare & ends the query value
+    expect(doi('https://example.org/doi/10.1234/alpha%26beta')).toBe('10.1234/alpha&amp;beta');
+    expect(doi('https://example.org/a?doi=10.1234%2Falpha%3Fbeta&x=1')).toBe('10.1234/alpha?beta');
+  });
+
+  it('Q008 stores a DOI with angle brackets escaped for CSL and plain as its key, as the form does', () => {
+    const sici = '10.1002/(SICI)1097-4636(199706)35:4<417::AID-JBM1>3.0.CO;2-K';
+    const doc = project();
+    createSource(doc, {
+      csl: { type: 'article-journal', title: 'T', URL: `https://example.org/doi/${encodeURIComponent(sici)}` },
+    });
+    applyFix(doc, check(snapshot(doc)).find((x) => x.code === 'Q008')?.fix ?? []);
+    const s = snapshot(doc).sources[0];
+    expect(s?.csl.DOI).toBe(sanitize(s?.csl.DOI as string));
+    expect(unescapeText(s?.csl.DOI as string)).toBe(sici);
+    expect(s?.ids.doi).toBe(sici);
   });
 
   it('Q008 offers no fix for a DOI it can’t tell from the path after it', () => {
@@ -332,11 +367,37 @@ describe('V7 checks', () => {
     expect(check({ ...snapshot(doc), pages: { 'sha:1:1': page } }).filter((f) => f.code === 'Q004')).toEqual([]);
   });
 
+  it('Q004 looks past a quotation inside the quotation for the one that encloses the passage', () => {
+    const doc = project();
+    const sourceId = createSource(doc, { csl: jstorBook });
+    const page = 'She wrote, “We heard "stop" and took cover,” and left.';
+    const quote = 'We heard "stop" and took cover,';
+    const start = page.indexOf(quote);
+    createNote(doc, {
+      sourceId,
+      evidence: {
+        quote,
+        blob: 'sha',
+        selectors: [
+          { type: 'PageSelector', page: 1, extractor: 1 },
+          { type: 'TextPositionSelector', start, end: start + quote.length },
+        ],
+      },
+    });
+    expect(check({ ...snapshot(doc), pages: { 'sha:1:1': page } }).filter((f) => f.code === 'Q004')).toHaveLength(1);
+  });
+
   it('Q009 matches resolver links that differ by a fragment or a trailing slash', () => {
     const doc = project();
     createSource(doc, { csl: { type: 'article-journal', title: 'One', URL: 'https://www.doi.org/10.1/x#citation' } });
     const b = createSource(doc, { csl: { type: 'article-journal', title: 'Two', URL: 'https://www.doi.org/10.1/x/' } });
-    expect(check(snapshot(doc)).filter((f) => f.code === 'Q009')).toMatchObject([{ targetId: b }]);
+    createSource(doc, {
+      csl: { type: 'article-journal', title: 'Three', URL: 'https://www.doi.org/10.2/y/?source=s' },
+    });
+    const d = createSource(doc, {
+      csl: { type: 'article-journal', title: 'Four', URL: 'https://www.doi.org/10.2/y?source=s' },
+    });
+    expect(check(snapshot(doc)).filter((f) => f.code === 'Q009')).toMatchObject([{ targetId: b }, { targetId: d }]);
   });
 
   it('Q010 asks an NHD project for each role, not a collection’s items', () => {
@@ -355,5 +416,16 @@ describe('V7 checks', () => {
     const item = snapshot(doc).sources.find((s) => s.id !== maps)?.id;
     tombstone(doc, 'source', maps);
     expect(q010()).toEqual([item]);
+  });
+
+  it('Q010 asks an item whose collection became another kind of source, as the list then lists it', () => {
+    const doc = project('chicago-17-notes');
+    doc.getMap('meta').set('nhd', { requiredTerms: [] });
+    const maps = createSource(doc, { csl: { type: 'collection', title: 'Maps' } });
+    const item = createSource(doc, { csl: { type: 'map', title: 'Liberia' } });
+    setSourceFields(doc, item, { collectionId: maps });
+    setSourceFields(doc, maps, { role: 'primary' });
+    setCsl(doc, maps, 'type', 'book', 'typed');
+    expect(check(snapshot(doc)).filter((f) => f.code === 'Q010')).toMatchObject([{ targetId: item }]);
   });
 });

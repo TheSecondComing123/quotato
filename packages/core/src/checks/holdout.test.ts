@@ -201,7 +201,11 @@ it('H5: recall per code on the fixtures, false flags on the holdout and quiet ca
     const expected: string[] = c.expected;
     const srcs = c.sources
       .filter((s) => !('deletedAt' in s))
-      .map((s) => ({ ...source(s.id, { type: 'book', title: s.id }), ...s }) as Source);
+      // a source an item names is its collection
+      .map((s) => {
+        const parent = c.sources.some((x) => 'collectionId' in x && x.collectionId === s.id);
+        return { ...source(s.id, { type: parent ? 'collection' : 'book', title: s.id }), ...s } as Source;
+      });
     const found = check(
       snap('chicago-17-notes', srcs, [], {
         project: { style: 'chicago-17-notes', ...(c.isNhd && { nhd: { requiredTerms: [] } }) } as unknown as Project,
