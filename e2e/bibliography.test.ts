@@ -326,3 +326,63 @@ test('a quote added on Sources can be someone else’s, and its copy there cites
     '“A little learning is a dang’rous thing” (Alexander Pope qtd. in Hale 239).',
   );
 });
+
+// VD13: a project in each offered style, with what V6 stores (options, an annotation, roles, an indirect quote, the
+// copies it remembers), backs up and comes back the same in a browser with no data.
+for (const style of ['MLA 9', 'Chicago 17 notes'] as const) {
+  test(`a ${style} project with its bibliography backs up and restores (VD13)`, async ({
+    page,
+    browser,
+    browserName,
+  }) => {
+    await project(
+      page,
+      `h.createNote(doc, { sourceId: hale, evidence: { quote: 'Fingers.', selectors: [] }, speaker: { name: 'Booker T. Washington', original: { author: [{ family: 'Washington', given: 'Booker T.' }], title: 'Atlanta Exposition Address' } } });`,
+    );
+    await setStyle(page, style);
+    await page.getByLabel('Annotated (NHD)').check();
+    await page.getByLabel('Split primary and secondary').check();
+    const panel = page.getByRole('complementary');
+    await panel.getByRole('region', { name: 'The Salt Box' }).getByRole('button', { name: 'Primary' }).click();
+    await entries(page).filter({ hasText: 'Hale' }).getByRole('button', { name: 'Add an annotation' }).click();
+    await page.getByRole('textbox', { name: 'Annotation' }).fill('Dates the first salt.');
+    await page.getByRole('button', { name: 'Save' }).click();
+    await copyNote(page, style === 'MLA 9' ? 'Copy with citation' : 'Copy with full note');
+    await nav(page, 'Bibliography');
+    const list = await copy(page);
+    await expect(page.getByText('Saved', { exact: true })).toBeVisible();
+    const summary = () =>
+      page.evaluate(() => (window as unknown as { quotato: { summary(): Promise<unknown> } }).quotato.summary());
+    const [download] = await Promise.all([
+      page.waitForEvent('download'),
+      page.getByRole('button', { name: 'Back up' }).click(),
+    ]);
+    const file = (await download.path()) as string;
+    const before = await summary();
+    // what's compared holds V6's data: the stub, the remembered copy, the options and the annotation
+    expect(JSON.stringify(before)).toMatch(/Atlanta Exposition Address[\s\S]*"copies":\{"[^}]+\}/);
+    expect(JSON.stringify(before)).toContain('"bibliography":{"annotated":true,"split":true}');
+    expect(JSON.stringify(before)).toContain('Dates the first salt.');
+
+    const fresh = await browser.newContext(
+      browserName === 'chromium' ? { permissions: ['clipboard-read', 'clipboard-write'] } : {},
+    );
+    const b = await fresh.newPage();
+    await b.goto('/');
+    const [chooser] = await Promise.all([
+      b.waitForEvent('filechooser'),
+      b.getByRole('button', { name: 'Open a backup' }).click(),
+    ]);
+    await chooser.setFiles(file);
+    await expect(b.getByText('Restored “Iodized salt”.')).toBeVisible();
+    await b.getByRole('link', { name: 'Iodized salt' }).click();
+    await nav(b, 'Bibliography');
+    await expect(b.getByText('Saved', { exact: true })).toBeVisible();
+    expect(
+      await b.evaluate(() => (window as unknown as { quotato: { summary(): Promise<unknown> } }).quotato.summary()),
+    ).toEqual(before);
+    await expect(b.getByLabel('Annotated (NHD)')).toBeChecked();
+    expect(await copy(b)).toEqual(list);
+    await fresh.close();
+  });
+}
