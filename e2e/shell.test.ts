@@ -1,5 +1,6 @@
 import { expect, type Page, test } from '@playwright/test';
 import { openInReader, readerReady } from './anchor';
+import { replay } from './replay';
 
 // V0 exit (v1 plan): every route's empty state, routes that survive a reload on a plain static host, a note
 // filed under a question surviving reload and restore, and the R9 banner. In all three engines.
@@ -15,6 +16,8 @@ type Hook = {
   listQuestions(doc: Doc): { id: string }[];
   createQuestion(doc: Doc, text: string): string;
   fileNote(doc: Doc, note: string, question: string): void;
+  setSourceFields(doc: Doc, id: string, fields: object): void;
+  listSources(doc: Doc): { id: string }[];
 };
 
 async function newProject(page: Page, title: string) {
@@ -39,7 +42,7 @@ const go = (page: Page, link: RegExp) => sidebar(page).getByRole('link', { name:
 test('every project route shows its empty state', async ({ page }) => {
   await newProject(page, 'Empty');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Empty');
-  await expect(page.getByText('Write the questions your paper answers.')).toBeVisible();
+  await expect(page.getByText('Write the questions your paper answers', { exact: true })).toBeVisible();
   for (const [link, words] of [
     ['Sources', 'No sources yet.'],
     ['Notes', 'Highlights you make while reading land here.'],
@@ -55,6 +58,59 @@ test('every project route shows its empty state', async ({ page }) => {
   await page.goto(`/p/print/?id=${id}`);
   await expect(page.getByText('Nothing to print yet.')).toBeVisible();
   await expect(sidebar(page)).toHaveCount(0);
+});
+
+// V8 (ui-plan.md, Project home): a new project's Next up asks for its questions and first source, then
+// points at what's left, three at most.
+test('Home: Next up takes a new project from its questions to its first source, then to what is left', async ({
+  page,
+  context,
+}) => {
+  await replay(context);
+  await newProject(page, 'Next');
+  const main = page.getByRole('main');
+  const next = main.getByRole('region', { name: 'Next up' });
+  await expect(next.getByText('Write the questions your paper answers', { exact: true })).toBeVisible();
+  await expect(next.getByText('Add your first source', { exact: true })).toBeVisible();
+  await expect(next.getByText('This project is only in this browser')).toBeVisible();
+
+  await next.getByRole('textbox', { name: 'Question 1' }).fill('Why did the boycott last?');
+  await next.getByRole('textbox', { name: 'Question 3' }).fill('What changed after?');
+  await next.getByRole('button', { name: 'Save questions' }).click();
+  const questions = main.getByRole('region', { name: 'Questions' }).getByRole('listitem');
+  await expect(questions).toHaveCount(2);
+  await expect(next.getByText('Write the questions your paper answers', { exact: true })).toHaveCount(0);
+
+  // The box hands the paste to Sources, which looks it up as its own.
+  const box = next.getByRole('textbox', { name: 'Paste a DOI, ISBN or web address' });
+  await box.fill('10.1353/cj.2011.0009');
+  await box.press('Enter');
+  await expect(page).toHaveURL(/\/p\/sources\//);
+  await expect(page.locator('li[data-source]')).toHaveCount(1);
+
+  await sidebar(page).getByRole('link', { name: 'Home' }).click();
+  await expect(next.getByText('Your source has no file yet')).toBeVisible();
+  await page.evaluate(() => {
+    const h = (window as unknown as { quotato: Hook }).quotato;
+    h.session.write((doc) => {
+      const [q] = h.listQuestions(doc);
+      const [s] = h.listSources(doc);
+      if (!q || !s) throw new Error('no question or source');
+      h.setSourceFields(doc, s.id, { role: 'primary' });
+      h.fileNote(doc, h.createNote(doc, { sourceId: s.id, evidence: { quote: 'Filed', selectors: [] } }), q.id);
+      h.createNote(doc, { sourceId: s.id, evidence: { quote: 'Not filed', selectors: [] } });
+    });
+  });
+  await expect(next.getByText('1 note isn’t under a question yet')).toBeVisible();
+  await expect(next.getByRole('link', { name: 'File notes' })).toHaveAttribute('href', /q=unsorted/);
+  await expect(questions.first()).toContainText('1 note · 1 from primary sources');
+
+  const [download] = await Promise.all([
+    page.waitForEvent('download'),
+    next.getByRole('button', { name: 'Back up now' }).click(),
+  ]);
+  expect(download.suggestedFilename()).toBe('Next.quotato');
+  await expect(next.getByText('This project is only in this browser')).toHaveCount(0);
 });
 
 test('questions: add, rename and delete through the sheet and the ⋯ menu, by keyboard', async ({ page }) => {
@@ -93,7 +149,7 @@ test('questions: add, rename and delete through the sheet and the ⋯ menu, by k
   await options.click();
   await page.getByRole('menuitem', { name: 'Delete question' }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'Delete question' }).click();
-  await expect(main.getByText('Write the questions your paper answers.')).toBeVisible();
+  await expect(main.getByText('Write the questions your paper answers', { exact: true })).toBeVisible();
   await expect(sidebar(page).getByRole('link', { name: /^Why did salt/ })).toHaveCount(0);
 });
 
@@ -162,7 +218,7 @@ test('leaving with a change the browser has not stored asks first, in a project 
   await expect(page).toHaveURL(projectUrl);
   await page.getByRole('main').getByRole('button', { name: 'Add a question' }).click(); // still the writer
   await field(page, 'Add a question').fill(QUESTION);
-  await page.getByRole('button', { name: 'Save question' }).click();
+  await page.getByRole('button', { name: 'Save question', exact: true }).click();
   await expect(page.getByRole('main').getByText(QUESTION)).toBeVisible();
   // Unloading asks through the browser's own prompt, which each engine gates differently: not tested here.
   await page.evaluate(() => {
@@ -185,7 +241,7 @@ test('a note filed under a question survives reload and backup restore', async (
   await newProject(page, 'Filing');
   await page.getByRole('main').getByRole('button', { name: 'Add a question' }).click();
   await field(page, 'Add a question').fill(QUESTION);
-  await page.getByRole('button', { name: 'Save question' }).click();
+  await page.getByRole('button', { name: 'Save question', exact: true }).click();
   // Through the model, as Read and Notes file a note.
   await page.evaluate(() => {
     const h = (window as unknown as { quotato: Hook }).quotato;

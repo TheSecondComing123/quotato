@@ -79,6 +79,7 @@ $effect(() => {
       unfileNote,
       setPrimaryQuestion,
       listNotes,
+      listSources,
       moveNote,
       readNote,
       readSource,

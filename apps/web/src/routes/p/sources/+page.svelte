@@ -13,6 +13,7 @@ import type { ID, Note, Origin, Source } from '@quotato/core/model/types';
 import { createNote, filedUnder, listNotes, listQuestions, readSource } from '@quotato/core/model/ydoc';
 import { detect } from '@quotato/core/sources/detect';
 import { type PastedEntry, splitBibliography } from '@quotato/core/sources/paste';
+import { handoff } from '#lib/handoff.ts';
 import PageBar from '#lib/PageBar.svelte';
 import { paste } from '#lib/quickcite.svelte.ts';
 import SourceForm from '#lib/SourceForm.svelte';
@@ -119,6 +120,14 @@ function add(text: string, html?: string) {
   pasteError = '';
   sheet = undefined;
 }
+
+// Home's "Add your first source" box, added here as a paste once this tab can write.
+$effect(() => {
+  if (!writer || !handoff.paste) return;
+  const { text, html } = handoff.paste;
+  delete handoff.paste;
+  add(text, html);
+});
 
 function onpaste(e: ClipboardEvent) {
   const text = e.clipboardData?.getData('text/plain');

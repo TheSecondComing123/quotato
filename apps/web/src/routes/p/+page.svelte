@@ -1,29 +1,144 @@
 <script lang="ts">
+import { badge } from '@quotato/core/file/badge';
 import { MAX_QUESTIONS, type Question } from '@quotato/core/model/types';
-import { deleteQuestion, filedUnder, listNotes, listQuestions } from '@quotato/core/model/ydoc';
+import {
+  createQuestion,
+  deleteQuestion,
+  filedUnder,
+  listNotes,
+  listQuestions,
+  listSources,
+} from '@quotato/core/model/ydoc';
+import { backing, backUpNow } from '#lib/BackupBadge.svelte';
+import { handoff } from '#lib/handoff.ts';
 import PageBar from '#lib/PageBar.svelte';
 import QuestionSheet from '#lib/QuestionSheet.svelte';
 import { useSession } from '#lib/session.ts';
+import { heading as sourceHeading } from '#lib/sourceRow.ts';
+import { sourceList } from '#lib/sources.svelte.ts';
+import { readBackup, storage } from '#lib/storage/project.svelte.ts';
+import { quota } from '#lib/storage/quota.svelte.ts';
 import { strings } from '#lib/strings.ts';
 import Button from '#lib/ui/Button.svelte';
 import Chip from '#lib/ui/Chip.svelte';
-import Empty from '#lib/ui/Empty.svelte';
+import Field from '#lib/ui/Field.svelte';
+import Icon from '#lib/ui/Icon.svelte';
+import type { IconName } from '#lib/ui/icons.ts';
 import Menu from '#lib/ui/Menu.svelte';
 import Sheet from '#lib/ui/Sheet.svelte';
+import { goto } from '$app/navigation';
 
-// Home holds the questions for now; Next up comes with the screens it reads (ui-plan.md, Build order 9).
+// ui-plan.md, Project home: Next up, then the questions.
 const session = useSession();
+const list = sourceList(() => session);
 const writer = $derived(session.mode === 'writer');
 let adding = $state(false);
 let renaming = $state(false);
 let deleting = $state(false);
 let picked: Question | undefined = $state();
+let skipped = $state(false); // "Skip for now" holds until the project is opened again
+let drafts = $state(['', '', '']);
+let pasted = $state('');
 
+const href = (path: string, query = '') => `${path}?id=${session.projectId}${query}`;
+
+// Notes whose source was deleted don't count, as in the sidebar.
+const notes = $derived.by(() => {
+  if (session.version < 0) return [];
+  const live = new Set(list.sources.map((s) => s.id));
+  return listNotes(session.doc).filter((n) => live.has(n.sourceId));
+});
 const questions = $derived.by(() => {
   if (session.version < 0) return [];
-  const filed = listNotes(session.doc).map((n) => filedUnder(session.doc, n));
-  return listQuestions(session.doc).map((q) => ({ ...q, count: filed.filter((f) => f.includes(q.id)).length }));
+  const primary = new Set(list.sources.filter((s) => s.role === 'primary').map((s) => s.id));
+  const filed = notes.map((n) => ({ on: filedUnder(session.doc, n), primary: primary.has(n.sourceId) }));
+  return listQuestions(session.doc).map((q) => {
+    const mine = filed.filter((f) => f.on.includes(q.id));
+    return { ...q, count: mine.length, primary: mine.filter((f) => f.primary).length };
+  });
 });
+
+type Next =
+  | { kind: 'questions' }
+  | { kind: 'first' }
+  | ({ kind: 'item'; icon: IconName; text: string; action: string } & ({ href: string } | { run: () => void }));
+// At most three, in the plan's order. A new project starts with its questions, then its first source.
+const next = $derived.by((): Next[] => {
+  if (session.version < 0 || session.mode === 'loading') return [];
+  const out: Next[] = [];
+  const sources = list.sources;
+  const withNotes = new Set(notes.map((n) => n.sourceId));
+  const unsorted = notes.filter((n) => filedUnder(session.doc, n).length === 0).length;
+  const fixes = new Set(list.findings.map((f) => f.targetId)).size;
+  const unread = sources.find((s) => Object.keys(s.blobs).length && !withNotes.has(s.id));
+  backing.busy; // the backup record is in localStorage: read again once a backup ends
+  const backup = readBackup(session.projectId);
+  const level = badge({ persisted: storage.persisted, quotaError: quota.exceeded, backup, now: Date.now() });
+  if (writer && !skipped && questions.length === 0) out.push({ kind: 'questions' });
+  if (writer && !sources.length) out.push({ kind: 'first' });
+  const bare = sources.filter((s) => !Object.keys(s.blobs).length).length;
+  if (bare && !notes.length)
+    out.push({
+      kind: 'item',
+      icon: 'file-x',
+      text: strings.noFilesYet(bare),
+      action: strings.openSources,
+      href: href('/p/sources/'),
+    });
+  if (unsorted)
+    out.push({
+      kind: 'item',
+      icon: 'tray',
+      text: strings.unsortedToFile(unsorted),
+      action: strings.fileNotes,
+      href: href('/p/notes/', '&q=unsorted'),
+    });
+  if (fixes)
+    out.push({
+      kind: 'item',
+      icon: 'info',
+      text: strings.needFix(fixes),
+      action: strings.checkIt,
+      href: href('/p/bibliography/'),
+    });
+  if (unread)
+    out.push({
+      kind: 'item',
+      icon: 'file-pdf',
+      text: strings.unread(sourceHeading(unread)),
+      action: strings.read,
+      href: href('/p/read/', `&source=${unread.id}&file=${Object.keys(unread.blobs)[0]}`),
+    });
+  if (writer && level !== 'backed-up')
+    out.push({
+      kind: 'item',
+      icon: 'hard-drives',
+      text: backup
+        ? strings.notBackedUpSince(new Date(backup.at).toLocaleDateString([], { month: 'short', day: 'numeric' }))
+        : strings.onlyHere,
+      action: strings.backUpNow,
+      run: () => backUpNow(session),
+    });
+  return out.slice(0, 3);
+});
+
+function saveQuestions(e: SubmitEvent) {
+  e.preventDefault();
+  const words = drafts.map((d) => d.trim()).filter(Boolean);
+  if (!words.length) return;
+  session.write((doc) => {
+    for (const w of words) createQuestion(doc, w);
+  });
+  drafts = ['', '', ''];
+}
+
+// The Sources screen reads what was pasted, as if it had been pasted there: an identifier is looked up, a
+// written citation goes to review.
+function addFirst(text: string, html?: string) {
+  if (!text.trim()) return;
+  handoff.paste = { text, ...(html && { html }) };
+  goto(href('/p/sources/'));
+}
 const pickedCount = $derived(questions.find((q) => q.id === picked?.id)?.count ?? 0);
 
 let heading: HTMLElement | undefined = $state();
@@ -31,19 +146,85 @@ let heading: HTMLElement | undefined = $state();
 
 <PageBar />
 
+{#if session.version >= 0 && session.mode !== 'loading'}
+  <section class="section" aria-labelledby="next-up">
+    <h2 id="next-up" class="heading">{strings.nextUp}</h2>
+    <div class="q-card next">
+      {#each next as n (n.kind === 'item' ? n.text : n.kind)}
+        {#if n.kind === 'questions'}
+          <form class="q-next q-next--form" onsubmit={saveQuestions}>
+            <span class="q-next__icon"><Icon name="pencil-simple" /></span>
+            <div class="q-next__text">
+              <span>{strings.writeQuestions}</span><small>{strings.questionsWhy}</small>
+              <div class="drafts">
+                {#each drafts as _, i}
+                  <Field label="{strings.question} {i + 1}" hideLabel placeholder={strings.questionExamples[i]} bind:value={drafts[i]} />
+                {/each}
+              </div>
+              <div class="acts">
+                <Button variant="primary" type="submit" disabled={!drafts.some((d) => d.trim())}>{strings.saveQuestions}</Button>
+                <Button variant="ghost" onclick={() => (skipped = true)}>{strings.skipForNow}</Button>
+              </div>
+            </div>
+          </form>
+        {:else if n.kind === 'first'}
+          <form
+            class="q-next q-next--form"
+            onsubmit={(e) => {
+              e.preventDefault();
+              addFirst(pasted);
+            }}
+          >
+            <span class="q-next__icon"><Icon name="books" /></span>
+            <div class="q-next__text">
+              <span>{strings.addFirstSource}</span>
+              <Field
+                label={strings.pasteHere}
+                hideLabel
+                icon="magnifying-glass"
+                placeholder={strings.pasteHere}
+                bind:value={pasted}
+                onpaste={(e: ClipboardEvent) => {
+                  const text = e.clipboardData?.getData('text/plain');
+                  if (!text) return;
+                  e.preventDefault();
+                  addFirst(text, e.clipboardData?.getData('text/html') || undefined);
+                }}
+              />
+            </div>
+          </form>
+        {:else}
+          <div class="q-next">
+            <span class="q-next__icon"><Icon name={n.icon} /></span>
+            <p class="q-next__text">{n.text}</p>
+            {#if 'href' in n}
+              <a class="q-btn q-btn--secondary q-btn--sm" href={n.href}>{n.action}</a>
+            {:else}
+              <Button size="sm" disabled={backing.busy} onclick={n.run}>{backing.busy ? strings.backingUp : n.action}</Button>
+            {/if}
+          </div>
+        {/if}
+      {:else}
+        <p class="q-next"><span class="q-next__text">{strings.caughtUp}</span></p>
+      {/each}
+    </div>
+  </section>
+{/if}
+
 <section class="section" aria-labelledby="questions">
   <h2 id="questions" class="heading" tabindex="-1" bind:this={heading}>{strings.questions}</h2>
-  {#if questions.length === 0}
-    <Empty icon="highlighter" text={strings.homeEmpty} />
-  {:else}
+  {#if questions.length}
     <ul class="q-list">
       {#each questions as q (q.id)}
         <li class="q-row">
           <Chip colour={q.colour}>Q{q.colour}</Chip>
           <div class="q-row__main">
             <div class="q-row__title">{q.text}</div>
-            <div class="q-row__meta">{strings.noteCount(q.count)}</div>
+            <div class="q-row__meta">
+              {strings.noteCount(q.count)}{q.primary ? ` · ${strings.fromPrimary(q.primary)}` : ''}
+            </div>
           </div>
+          <a class="q-btn q-btn--ghost q-btn--sm" href={href('/p/notes/', `&q=${q.id}`)}>{strings.openNotes}</a>
           <Menu
             label={strings.questionOptions}
             align="end"
@@ -62,7 +243,7 @@ let heading: HTMLElement | undefined = $state();
   {/if}
   {#if questions.length < MAX_QUESTIONS}
     <div>
-      <Button variant="primary" icon="plus" disabled={!writer} onclick={() => (adding = true)}>{strings.addQuestion}</Button>
+      <Button variant="secondary" icon="plus" disabled={!writer} onclick={() => (adding = true)}>{strings.addQuestion}</Button>
     </div>
   {:else}
     <p class="empty">{strings.maxQuestions(MAX_QUESTIONS)}</p>
@@ -91,6 +272,11 @@ let heading: HTMLElement | undefined = $state();
 
 <style>
   .section { display: grid; gap: var(--space-3); }
+  .section + .section { margin-top: var(--space-8); }
+  .next { padding: 0; max-width: calc(var(--measure) + 2 * var(--space-3)); }
+  .q-next--form { align-items: start; }
+  .drafts { display: grid; gap: var(--space-2); margin-top: var(--space-3); }
+  .acts { display: flex; gap: var(--space-2); margin-top: var(--space-3); }
   .heading { margin: 0; font: var(--text-headline); }
   .section .q-list { max-width: calc(var(--measure) + 2 * var(--space-3)); }
   .empty { margin: 0; color: var(--ink-2); max-width: var(--measure); }

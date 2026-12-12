@@ -1,16 +1,30 @@
+<script module lang="ts">
+import { backUp } from '#lib/backup.ts';
+import type { ProjectSession } from '#lib/storage/project.svelte.ts';
+import { strings } from '#lib/strings.ts';
+
+// One backup at a time, asked for here or from Home's Next up; its outcome shows under the badge.
+export const backing = $state({ busy: false, message: '' });
+
+export async function backUpNow(session: ProjectSession) {
+  backing.busy = true;
+  backing.message = '';
+  const r = await backUp(session).finally(() => (backing.busy = false));
+  if (!r.ok && r.error.code === 'F003') backing.message = strings.overCap(r.error.detail ?? '');
+  else if (!r.ok) backing.message = strings.backupFailed(r.error.code, strings.backupErrors[r.error.code] ?? '');
+  else if (r.value.missing) backing.message = strings.filesLeftOut(r.value.missing);
+}
+</script>
+
 <script lang="ts">
 import { badge } from '@quotato/core/file/badge';
-import { backUp } from '#lib/backup.ts';
-import { type ProjectSession, readBackup, readPersisted, storage } from '#lib/storage/project.svelte.ts';
+import { readBackup, readPersisted, storage } from '#lib/storage/project.svelte.ts';
 import { quota } from '#lib/storage/quota.svelte.ts';
-import { strings } from '#lib/strings.ts';
 import Button from '#lib/ui/Button.svelte';
 import Icon from '#lib/ui/Icon.svelte';
 
 let { session }: { session: ProjectSession } = $props();
 let now = $state(Date.now());
-let busy = $state(false);
-let message = $state('');
 
 $effect(() => {
   readPersisted();
@@ -28,20 +42,10 @@ $effect(() => {
 const backup = $derived.by(() => {
   session.version;
   now;
-  busy;
+  backing.busy;
   return readBackup(session.projectId);
 });
 const level = $derived(badge({ persisted: storage.persisted, quotaError: quota.exceeded, backup, now }));
-
-async function run() {
-  busy = true;
-  message = '';
-  const r = await backUp(session).finally(() => (busy = false));
-  now = Date.now();
-  if (!r.ok && r.error.code === 'F003') message = strings.overCap(r.error.detail ?? '');
-  else if (!r.ok) message = strings.backupFailed(r.error.code, strings.backupErrors[r.error.code] ?? '');
-  else if (r.value.missing) message = strings.filesLeftOut(r.value.missing);
-}
 </script>
 
 <div class="q-backup" data-badge={level} role="status">
@@ -51,6 +55,6 @@ async function run() {
       ? strings.badge['backed-up'](new Date(backup.at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }))
       : strings.badge[level]}
   </p>
-  <Button size="sm" onclick={run} disabled={busy}>{busy ? strings.backingUp : strings.backUp}</Button>
+  <Button size="sm" onclick={() => backUpNow(session)} disabled={backing.busy}>{backing.busy ? strings.backingUp : strings.backUp}</Button>
 </div>
-{#if message}<p role="alert">{message}</p>{/if}
+{#if backing.message}<p role="alert">{backing.message}</p>{/if}

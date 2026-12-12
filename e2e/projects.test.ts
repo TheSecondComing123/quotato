@@ -36,6 +36,8 @@ async function newProject(page: Page, title: string) {
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(title);
   await expect(page.getByText('Saved', { exact: true })).toBeVisible();
   await page.getByRole('link', { name: /^Sources/ }).click();
+  // Home has a paste box too: wait for Sources before typing.
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Sources');
 }
 
 test.beforeEach(async ({ context }) => {

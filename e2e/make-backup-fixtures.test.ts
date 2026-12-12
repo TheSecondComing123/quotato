@@ -26,6 +26,8 @@ async function make(page: Page, name: string, style: 'mla-9' | 'chicago-17-notes
   await expect(page).toHaveURL(/\/p\/\?id=/);
   await expect(page.getByText('Saved', { exact: true })).toBeVisible();
   await page.getByRole('link', { name: /^Sources/ }).click();
+  // Home has a paste box too: wait for Sources before typing.
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Sources');
   // A looked-up source, a typed one, and a typed one with a PDF and notes.
   await page.getByLabel('Paste a DOI, ISBN or web address').fill('10.1353/cj.2011.0009');
   await page.getByLabel('Paste a DOI, ISBN or web address').press('Enter');
