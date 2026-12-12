@@ -323,7 +323,7 @@ function saveNote(e: SubmitEvent) {
                     icon: 'copy' as const,
                     disabled: !n.evidence,
                     onselect: () =>
-                      list.copyNote(n.sourceId, n.id, n.evidence?.quote ?? '', { locator: n.evidence?.locator, full, speaker: n.speaker }),
+                      list.copyNote(n.sourceId, n.id, n.evidence?.quote ?? '', { full }),
                   })),
                   {
                     label: strings.deleteNote,

@@ -47,8 +47,8 @@ type Citer = {
 };
 
 // The original's note, rendered without the note's closing period, leads into "quoted in" with a comma, inside the
-// quotation marks. An abbreviation keeps its own period: "n.d., quoted in".
-const lead = (s: string) => (s.endsWith('”') ? `${s.slice(0, -1)},”` : `${s},`);
+// quotation marks. An abbreviation keeps its own period: "n.d., quoted in". A title's ? or ! takes the comma's place.
+const lead = (s: string) => (/[?!]”?$/.test(s) ? s : s.endsWith('”') ? `${s.slice(0, -1)},”` : `${s},`);
 
 type Node = { name: string; attrs?: Record<string, string>; children?: Node[] };
 // The style with its citation layout's suffix (the note's period) dropped.

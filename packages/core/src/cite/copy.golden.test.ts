@@ -55,4 +55,13 @@ test('Chicago: an undated original keeps n.d.’s period, and a name ending in o
   expect(
     said({ name: 'Martin Luther King Jr.', original: { author: [{ family: 'King Jr.', given: 'Martin Luther' }] } }),
   ).toBe('Martin Luther King Jr., quoted in R. Hale, Alpha (n.d.).');
+  const short = (title: string) => {
+    const r = citer.render('hale', 'noteShort', undefined, {
+      name: 'Pope',
+      original: { author: [{ family: 'Pope' }], title },
+    });
+    return r.ok ? r.value.text : r.error.code;
+  };
+  expect(short('Address')).toBe('Pope, “Address,” quoted in Hale, Alpha.');
+  expect(short('Is It True?')).toBe('Pope, “Is It True?” quoted in Hale, Alpha.');
 });

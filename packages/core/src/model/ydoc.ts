@@ -530,34 +530,73 @@ export function setProjectStyle(doc: Y.Doc, style: Project['style']) {
   doc.transact(() => setLeaf(doc.getMap('meta'), 'style', style), USER);
 }
 
-// Only the changed middle is replaced, so another device's edit elsewhere in the text survives the merge.
-// An annotation as an editor opened it. Saving replaces only the changed middle, at positions marked when it
-// opened, so an edit another device made meanwhile, here or anywhere else in the text, stays.
+// The changed runs of words from `base` to `text`, as base character ranges and what replaces them (an LCS over
+// words and the spaces between them; an annotation is a few sentences).
+function changes(base: string, text: string) {
+  const a = base.match(/\s+|\S+/g) ?? [];
+  const b = text.match(/\s+|\S+/g) ?? [];
+  const lcs = Array.from({ length: a.length + 1 }, () => new Uint16Array(b.length + 1));
+  for (let i = a.length - 1; i >= 0; i--)
+    for (let j = b.length - 1; j >= 0; j--)
+      (lcs[i] as Uint16Array)[j] =
+        a[i] === b[j]
+          ? ((lcs[i + 1] as Uint16Array)[j + 1] as number) + 1
+          : Math.max((lcs[i + 1] as Uint16Array)[j] as number, (lcs[i] as Uint16Array)[j + 1] as number);
+  const out: { from: number; to: number; insert: string }[] = [];
+  let at = 0;
+  let open: { from: number; to: number; insert: string } | undefined;
+  for (let i = 0, j = 0; i < a.length || j < b.length; ) {
+    if (i < a.length && j < b.length && a[i] === b[j]) {
+      open = undefined;
+      at += (a[i++] as string).length;
+      j++;
+      continue;
+    }
+    if (!open) {
+      open = { from: at, to: at, insert: '' };
+      out.push(open);
+    }
+    const del =
+      j >= b.length ||
+      (i < a.length && ((lcs[i + 1] as Uint16Array)[j] as number) >= ((lcs[i] as Uint16Array)[j + 1] as number));
+    if (del) {
+      at += (a[i++] as string).length;
+      open.to = at;
+    } else open.insert += b[j++];
+  }
+  return out;
+}
+
+// An annotation as an editor opened it. Saving applies only the runs the editor changed, at positions tied to the
+// characters it opened with, so an edit another device made meanwhile anywhere outside those runs stays. The
+// positions name characters, not offsets, so they hold in a session's document reopened after a takeover.
 export function editAnnotation(doc: Y.Doc, sourceId: ID) {
-  const m = record(sources(doc), sourceId);
-  const t = m.get('annotation') as Y.Text;
+  const text = (d: Y.Doc) => record(sources(d), sourceId).get('annotation') as Y.Text;
+  const t = text(doc);
   const base = t.toString();
-  const marks = Array.from({ length: base.length + 1 }, (_, i) => Y.createRelativePositionFromTypeIndex(t, i));
-  const at = (i: number) =>
-    Y.createAbsolutePositionFromRelativePosition(marks[i] as Y.RelativePosition, doc)?.index ?? t.length;
+  // before[i] sits just before base character i; after[i] just after character i - 1.
+  const before = Array.from({ length: base.length + 1 }, (_, i) => Y.createRelativePositionFromTypeIndex(t, i));
+  const after = Array.from({ length: base.length + 1 }, (_, i) => Y.createRelativePositionFromTypeIndex(t, i, -1));
   return {
     base,
-    save(text: string) {
-      let a = 0;
-      while (a < base.length && a < text.length && base[a] === text[a]) a++;
-      let b = 0;
-      while (b < base.length - a && b < text.length - a && base[base.length - 1 - b] === text[text.length - 1 - b]) b++;
-      doc.transact(() => {
-        const from = at(a);
-        t.delete(from, Math.max(0, at(base.length - b) - from));
-        t.insert(from, text.slice(a, text.length - b));
-        setLeaf(m, 'updatedAt', now());
+    save(d: Y.Doc, next: string) {
+      const t2 = text(d);
+      const at = (p: Y.RelativePosition | undefined) =>
+        (p && Y.createAbsolutePositionFromRelativePosition(p, d)?.index) ?? t2.length;
+      d.transact(() => {
+        for (const c of changes(base, next).reverse()) {
+          // a replacement takes the place of what it deletes; an insertion sits after the character before it
+          const from = c.to > c.from || !c.from ? at(before[c.from]) : at(after[c.from]);
+          if (c.to > c.from) t2.delete(from, Math.max(0, at(after[c.to]) - from));
+          if (c.insert) t2.insert(from, c.insert);
+        }
+        setLeaf(record(sources(d), sourceId), 'updatedAt', now());
       }, USER);
     },
   };
 }
 
-export const setAnnotation = (doc: Y.Doc, sourceId: ID, text: string) => editAnnotation(doc, sourceId).save(text);
+export const setAnnotation = (doc: Y.Doc, sourceId: ID, text: string) => editAnnotation(doc, sourceId).save(doc, text);
 
 // NHD asks for an annotated bibliography split into primary and secondary sources, so an NHD project starts with both.
 export function bibliographyOptions(project: Project): NonNullable<Project['bibliography']> {
@@ -587,22 +626,27 @@ export function rememberCopy(doc: Y.Doc, c: Omit<Copy, 'at'>) {
   doc.transact(() => copies(doc).set(`${c.sourceId} ${c.style} ${mode}${where}`, { text: c.text, at: now() }), COPY);
 }
 
+// A note's copies are one per note and mode, the latest; a key written with its page before V6's review is read
+// the same way.
 export function listCopies(doc: Y.Doc, style: StyleId): Copy[] {
-  return [...copies(doc).entries()].flatMap(([k, v]) => {
+  const out = new Map<string, Copy>();
+  for (const [k, v] of copies(doc).entries()) {
     const [sourceId, st, modeVia, label, ...value] = k.split(' ');
     const [mode, via] = (modeVia ?? '').split('@');
-    if (st !== style || !sourceId || !mode) return [];
-    return [
-      {
-        sourceId,
-        style,
-        mode,
-        ...(label && { locator: { label, value: value.join(' ') } }),
-        ...(via && { via }),
-        ...v,
-      },
-    ];
-  });
+    if (st !== style || !sourceId || !mode) continue;
+    const c: Copy = {
+      sourceId,
+      style,
+      mode,
+      ...(label && !via && { locator: { label, value: value.join(' ') } }),
+      ...(via && { via }),
+      ...v,
+    };
+    const key = via ? `${sourceId} ${mode}@${via}` : k;
+    const seen = out.get(key);
+    if (!seen || seen.at < c.at) out.set(key, c);
+  }
+  return [...out.values()];
 }
 
 // What the bibliography lists: an item in a collection is cited on its own in notes, and the collection stands for it.

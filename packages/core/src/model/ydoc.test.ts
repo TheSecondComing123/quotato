@@ -435,6 +435,13 @@ describe('copies', () => {
       [undefined, { label: 'page', value: '4' }, '(Hale 4)'],
       ['n1', undefined, '(P qtd. in Hale 104)'],
     ]);
+    // keys written with the page before, for the same note: read as one, the latest, and a new copy wins over them
+    doc.getMap('copies').set(`${id} mla-9 intext@n2 page 4`, { text: '(Q qtd. in Hale 4)', at: '2026-01-01' });
+    doc.getMap('copies').set(`${id} mla-9 intext@n2 page 5`, { text: '(Q qtd. in Hale 5)', at: '2026-01-02' });
+    const n2 = () => listCopies(doc, 'mla-9').filter((c) => c.via === 'n2');
+    expect(n2().map((c) => [c.locator, c.text])).toEqual([[undefined, '(Q qtd. in Hale 5)']]);
+    rememberCopy(doc, { sourceId: id, style: 'mla-9', mode: 'intext', via: 'n2', text: '(Q qtd. in Hale 6)' });
+    expect(n2().map((c) => c.text)).toEqual(['(Q qtd. in Hale 6)']);
   });
 });
 
@@ -480,9 +487,37 @@ describe('bibliography', () => {
     const editor = editAnnotation(a, id);
     setAnnotation(b, id, 'Hale dates the iodized salt to 1924.');
     sync();
-    editor.save('Ruth Hale dates the salt to 1924.');
+    editor.save(a, 'Ruth Hale dates the salt to 1924.');
     sync();
     for (const doc of [a, b]) expect(readSource(doc, id)?.annotation).toBe('Ruth Hale dates the iodized salt to 1924.');
+  });
+
+  it('an edit that came in at the end of the changed words, or between two of them, stays', () => {
+    const { a, b, sync } = pair();
+    const id = createSource(a, { csl: book });
+    const merge = (base: string, remote: string, local: string) => {
+      setAnnotation(a, id, base);
+      sync();
+      const editor = editAnnotation(a, id);
+      setAnnotation(b, id, remote);
+      sync();
+      editor.save(a, local);
+      sync();
+      return [readSource(a, id)?.annotation, readSource(b, id)?.annotation];
+    };
+    expect(merge('red salt', 'red salt today', 'red pepper')).toEqual(['red pepper today', 'red pepper today']);
+    expect(merge('a b c', 'a b new c', 'A b C')).toEqual(['A b new C', 'A b new C']);
+    expect(merge('', 'theirs', 'mine')).toEqual(['theirsmine', 'theirsmine']);
+  });
+
+  it('an editor saves into the document a takeover reopened, not the one it opened on', () => {
+    const { a, b, sync } = pair();
+    const id = createSource(a, { csl: book });
+    setAnnotation(a, id, 'red salt');
+    sync();
+    const editor = editAnnotation(a, id);
+    editor.save(b, 'red pepper');
+    expect([readSource(a, id)?.annotation, readSource(b, id)?.annotation]).toEqual(['red salt', 'red pepper']);
   });
 });
 

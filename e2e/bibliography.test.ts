@@ -145,6 +145,20 @@ test('a collection stands in the list for the items in it', async ({ page }) => 
   await expect(entries(page).filter({ hasText: 'Letter to the Board' })).toHaveCount(0);
 });
 
+test('split, a section opens with its author’s name even when the other section has the same author', async ({
+  page,
+}) => {
+  await project(
+    page,
+    `h.setSourceFields(doc, hale, { role: 'primary' }); h.setSourceFields(doc, okafor, { role: 'secondary' }); h.setSourceFields(doc, h.createSource(doc, { csl: { type: 'book', title: 'Iodine Days', author: [{ family: 'Hale' }], issued: { 'date-parts': [[2021]] } } }), { role: 'secondary' });`,
+  );
+  await page.getByLabel('Split primary and secondary').check();
+  await expect(entries(page)).toHaveCount(3);
+  expect((await copy(page)).text).toMatch(
+    /Primary Sources\n\nHale\. The Salt Box\. 2019\.\n\nSecondary Sources\n\nHale\. Iodine Days\. 2021\.\n\nOkafor\./,
+  );
+});
+
 test('a refused clipboard says so and selects the paste to copy by hand, without the chips or prompts', async ({
   page,
 }) => {

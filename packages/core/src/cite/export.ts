@@ -15,14 +15,17 @@ const strings = (v: unknown, f: (s: string) => string): unknown =>
         ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, strings(x, f)]))
         : v;
 
-// CSL-JSON is plain text with citeproc's markup (<i>) kept. A literal < that would read as a tag stays &lt;, so a
-// title about "<body>" comes back as itself rather than as a tag dropped on import.
+// CSL-JSON is plain text with citeproc's markup (<i>) kept. A literal < that would read as a tag stays &lt;, and a
+// literal & that would spell an entity stays &amp;, so a title about "<body>" or "&copy;" comes back as itself.
 const ENTITIES: Record<string, string> = { amp: '&', lt: '<', gt: '>' };
 export const cslJson = (items: CslItem[]) =>
   `${JSON.stringify(
     strings(items, (s) =>
       s.replace(/&(amp|lt|gt);/g, (m, e: string, at: number) =>
-        e === 'lt' && /^\/?[a-z]/i.test(s.slice(at + 4)) ? m : (ENTITIES[e] as string),
+        (e === 'lt' && /^\/?[a-z]/i.test(s.slice(at + 4))) ||
+        (e === 'amp' && /^(#\d+|#x[0-9a-f]+|[a-z]+);/i.test(s.slice(at + 5)))
+          ? m
+          : (ENTITIES[e] as string),
       ),
     ),
     null,

@@ -482,7 +482,6 @@ function moveTo(n: Note, questionId: ID | undefined) {
   });
 }
 
-const locatorOf = (n: Note) => (n.evidence?.locator ? { label: 'page', value: n.evidence.locator.value } : undefined);
 
 function onKey(key: string) {
   if (key === 'Enter') {
@@ -851,7 +850,7 @@ const byline = $derived(source ? [meta(source), ref?.name].filter(Boolean).join(
                     label: full === undefined ? strings.copyWithCitation : full ? strings.copyFullNote : strings.copyShortNote,
                     icon: 'copy' as const,
                     onselect: () =>
-                      list.copyNote(sourceId, n.id, n.evidence?.quote ?? '', { locator: locatorOf(n), full, speaker: n.speaker }),
+                      list.copyNote(sourceId, n.id, n.evidence?.quote ?? '', { full }),
                   })),
                   { label: strings.deleteNote, icon: 'trash' as const, disabled: !canSave, onselect: () => undo(n.id) },
                 ]}

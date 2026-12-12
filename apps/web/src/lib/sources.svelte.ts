@@ -11,7 +11,7 @@ import {
   withCollections,
 } from '@quotato/core/model/ydoc';
 import { runChecks } from './checks.ts';
-import { type Locator, MODES, type Mode, type Rendered, render, type Speaker, setItems } from './cite.ts';
+import { type Locator, MODES, type Mode, type Rendered, render, setItems } from './cite.ts';
 import { copyCitation } from './copy.ts';
 import { retryPending } from './quickcite.svelte.ts';
 import type { ProjectSession } from './storage/project.svelte.ts';
@@ -57,19 +57,24 @@ export function sourceList(get: () => ProjectSession) {
     return () => removeEventListener('online', online);
   });
 
+  // A saved note as it is now, for every copy of it: its page fixed, who said it added or changed. A deleted
+  // note, or a Read selection not saved yet, is none.
+  const noteNow = (id: ID) => {
+    const n = readNote(session.doc, id);
+    return n && !n.deletedAt ? { locator: n.evidence?.locator, speaker: n.speaker } : undefined;
+  };
+
   // Re-render every source whenever the doc or the style changes; the worker sees the whole item set.
   $effect(() => {
     // An item in a collection is cited with the collection's archive; the list and the form keep its own.
     const done = withCollections(sources).filter((s) => s.lookup !== 'pending' && s.lookup !== 'failed');
     const st = style;
-    // A note's copy is checked against the note as it is now: its page fixed, who said it added or changed.
     const given = copies
       .filter((c) => (MODES[st] as string[]).includes(c.mode) && done.some((s) => s.id === c.sourceId))
       .flatMap((c) => {
         if (!c.via) return [{ copy: c, speaker: undefined }];
-        const n = readNote(session.doc, c.via);
-        if (!n || n.deletedAt) return [];
-        return [{ copy: { ...c, ...(n.evidence?.locator && { locator: n.evidence.locator }) }, speaker: n.speaker }];
+        const now = noteNow(c.via);
+        return now ? [{ copy: { ...c, ...(now.locator && { locator: now.locator }) }, speaker: now.speaker }] : [];
       });
     let gone = false;
     (async () => {
@@ -107,19 +112,19 @@ export function sourceList(get: () => ProjectSession) {
     }, 1500);
   };
 
-  // The citation is remembered once the clipboard has taken it. `note` is a note copied with its quote, and
-  // the stub of who said it when it's an indirect quote.
-  type Copied = { id: ID; quote?: string; speaker?: Speaker | undefined };
-  const send = (key: string, id: ID, mode: Mode, locator?: Locator, note?: Copied) => {
+  // The citation is remembered once the clipboard has taken it. `note` is a note copied with its quote; a saved
+  // one is cited with its own page and speaker, the same ones the stale check reads.
+  const send = (key: string, id: ID, mode: Mode, given?: Locator, note?: { id: ID; quote?: string }) => {
     const st = style;
-    const cite = render(st, id, mode, locator, note?.speaker);
+    const saved = note && noteNow(note.id);
+    const locator = saved ? saved.locator : given;
+    const cite = render(st, id, mode, locator, saved?.speaker);
     const quote = note?.quote;
     copyCitation(quote === undefined ? cite : cite.then((c) => noteCopy(st, quote, c))).then(async (b) => {
       copied(key)(b);
       delete choice[id];
       const text = (await cite).text;
-      // a Read selection not saved yet is no note
-      const via = note && readNote(session.doc, note.id) ? note.id : undefined;
+      const via = saved && note.id;
       if (session.mode === 'writer')
         session.write((doc) =>
           rememberCopy(doc, { sourceId: id, style: st, mode, ...(locator && { locator }), ...(via && { via }), text }),
@@ -156,25 +161,20 @@ export function sourceList(get: () => ProjectSession) {
         page && mode !== 'entry' && mode !== 'bibliography' ? { label: 'page', value: page } : undefined;
       send(`${id}:${mode}`, id, mode, locator);
     },
-    // The copy a stale warning offers: the same mode, and the locator as the warning resolved it.
+    // The copy a stale warning offers: the same mode; a note's copy as the note is now.
     recopy(c: Copy) {
-      const note = c.via ? { id: c.via, speaker: readNote(session.doc, c.via)?.speaker } : undefined;
-      send(`${c.sourceId}:${c.mode}`, c.sourceId, c.mode as Mode, c.locator, note);
+      send(`${c.sourceId}:${c.mode}`, c.sourceId, c.mode as Mode, c.locator, c.via ? { id: c.via } : undefined);
     },
     // A note goes out with the in-text citation (MLA) or a Full / Short note (Chicago), the source's default
-    // unless `full` says which; a quote someone else said is cited through the source (`speaker`).
+    // unless `full` says which. A saved note brings its own page and who said it; `locator` is a Read selection's.
     copyNote(
       sourceId: ID,
       noteId: ID,
       quote: string,
-      {
-        locator,
-        full,
-        speaker,
-      }: { locator?: Locator | undefined; full?: boolean | undefined; speaker?: Speaker | undefined } = {},
+      { locator, full }: { locator?: Locator | undefined; full?: boolean | undefined } = {},
     ) {
       const mode: Mode = style === 'mla-9' ? 'intext' : (full ?? !isShort(sourceId)) ? 'noteFull' : 'noteShort';
-      send(`note:${noteId}`, sourceId, mode, locator, { id: noteId, quote, speaker });
+      send(`note:${noteId}`, sourceId, mode, locator, { id: noteId, quote });
     },
   };
 }

@@ -14,7 +14,7 @@ import {
   setSourceFields,
   withCollections,
 } from '@quotato/core/model/ydoc';
-import { tick } from 'svelte';
+import { tick, untrack } from 'svelte';
 import { fileName, saveFile } from '#lib/backup.ts';
 import { type Entry, list as listEntries, setItems } from '#lib/cite.ts';
 import Findings from '#lib/Findings.svelte';
@@ -46,22 +46,26 @@ const options = $derived(
 const listed = $derived(inBibliography(list.sources.filter((s) => s.lookup !== 'pending' && s.lookup !== 'failed')));
 
 // The list in the style's order. citeproc sees every source (disambiguation), the list only what it prints.
-let entries = $state<{ style: StyleId; entries: Entry[] }>();
+// Entries are used only for the request they were rendered for: the style and the sections' groups.
+const groups = $derived(listGroups(listed, options.split));
+const want = $derived(`${list.style} ${JSON.stringify(groups)}`);
+let entries = $state<{ key: string; entries: Entry[] }>();
 $effect(() => {
   const st = list.style;
+  const key = want;
+  const ids = groups;
   const items = withCollections(list.sources).map((s) => s.csl);
-  const groups = listGroups(listed, options.split);
   let stale = false;
   setItems(st, items)
-    .then(() => Promise.all(groups.map((ids) => listEntries(st, ids))))
+    .then(() => Promise.all(ids.map((g) => listEntries(st, g))))
     .then((e) => {
-      if (!stale) entries = { style: st, entries: e.flat() };
+      if (!stale) entries = { key, entries: e.flat() };
     });
   return () => {
     stale = true;
   };
 });
-const shown = $derived(entries?.style === list.style ? entries.entries : undefined);
+const shown = $derived(entries?.key === want ? entries.entries : undefined);
 const sections = $derived(shown ? arrange(shown, list.sources, options) : []);
 // A source the style prints nothing for shows its findings in its place.
 const unrendered = $derived(shown ? listed.filter((s) => !shown.some((e) => e.id === s.id && e.text.trim())) : []);
@@ -112,8 +116,8 @@ const edit = (s: Source) => {
 function saveAnnotation(e: SubmitEvent) {
   e.preventDefault();
   const ed = editor;
-  if (!editing || !ed) return;
-  session.write(() => ed.save(draft.trim()));
+  if (!editing || !ed || !writer) return;
+  session.write((doc) => ed.save(doc, draft.trim()));
   editing = undefined;
 }
 
@@ -130,11 +134,21 @@ const outgoing = (entries: Entry[]) =>
 let byHand = $state<{ title: string; sections: Section[] }>();
 let handEl = $state<HTMLElement>();
 let copyState = $state<'copied' | 'refused'>();
+let attempts = 0;
+// The paste offered by hand is the list as it was; once the list changes it's gone, and so is its alert.
+$effect(() => {
+  void sections;
+  untrack(() => {
+    byHand = undefined;
+    if (copyState === 'refused') copyState = undefined;
+  });
+});
 function copyList() {
   if (!shown) return;
   const title = listTitle(list.style, options.annotated);
   const sections = outgoing(shown);
   const out = listCopy(title, sections);
+  const attempt = ++attempts;
   byHand = undefined;
   navigator.clipboard
     .write([
@@ -145,6 +159,7 @@ function copyList() {
     ])
     .then(
       () => {
+        if (attempt !== attempts) return;
         Object.assign(window, { quotato: { ...(window as unknown as { quotato?: object }).quotato, lastCopy: out } });
         copyState = 'copied';
         setTimeout(() => {
@@ -152,6 +167,7 @@ function copyList() {
         }, 1500);
       },
       async () => {
+        if (attempt !== attempts) return;
         copyState = 'refused';
         byHand = { title, sections };
         await tick();
@@ -170,17 +186,19 @@ const TYPES: Record<Format, string> = {
   ris: 'application/x-research-info-systems',
 };
 async function exportAs(format: Format, entries: Entry[]) {
-  const x = await import('@quotato/core/cite/export');
+  // what's exported is the list as it is at the click, whatever changes while the module loads
   const title = listTitle(list.style, options.annotated);
+  const sections = outgoing(entries);
   const items = withCollections(list.sources).map((s) => s.csl);
+  const name = format === 'json' || format === 'ris' ? session.title : `${session.title} ${title}`;
+  const x = await import('@quotato/core/cite/export');
   const data = {
-    html: () => x.htmlFile(title, outgoing(entries)),
-    rtf: () => x.rtf(title, outgoing(entries)),
-    txt: () => `${listCopy(title, outgoing(entries)).text}\n`,
+    html: () => x.htmlFile(title, sections),
+    rtf: () => x.rtf(title, sections),
+    txt: () => `${listCopy(title, sections).text}\n`,
     json: () => x.cslJson(items),
     ris: () => x.ris(items),
   }[format]();
-  const name = format === 'json' || format === 'ris' ? session.title : `${session.title} ${title}`;
   saveFile(fileName(name, format === 'json' ? 'csl.json' : format), new Blob([data], { type: TYPES[format] }));
 }
 </script>
@@ -231,7 +249,7 @@ async function exportAs(format: Format, entries: Entry[]) {
   </div>
   {#if copyState === 'refused'}<p class="q-caption refused" role="alert">{strings.copyRefused}</p>{/if}
   {#if byHand}
-    <div class="by-hand" bind:this={handEl}>
+    <div class="q-card by-hand" bind:this={handEl}>
       <p class="by-hand__title">{byHand.title}</p>
       {#each byHand.sections as section (section.heading ?? '')}
         {#if section.heading}<p><b>{section.heading}</b></p>{/if}
@@ -264,7 +282,7 @@ async function exportAs(format: Format, entries: Entry[]) {
                     <textarea aria-label={strings.annotation} placeholder={strings.annotationPrompt} rows="3" bind:value={draft} autofocus></textarea>
                     <div class="annotate__actions">
                       <Button size="sm" variant="ghost" onclick={() => (editing = undefined)}>{strings.cancel}</Button>
-                      <Button size="sm" type="submit">{strings.save}</Button>
+                      <Button size="sm" type="submit" disabled={!writer}>{strings.save}</Button>
                     </div>
                   </form>
                 {:else if s.annotation.trim()}
@@ -328,7 +346,7 @@ async function exportAs(format: Format, entries: Entry[]) {
   .empty { display: grid; justify-items: center; gap: var(--space-3); }
   .options { display: flex; gap: var(--space-6); margin-bottom: var(--space-4); }
   .refused { color: var(--finding); margin-bottom: var(--space-3); }
-  .by-hand { margin-bottom: var(--space-4); padding: var(--space-4) var(--space-6); background: var(--surface); border-radius: var(--radius-md); box-shadow: var(--ring); font: var(--text-body); color: var(--ink-1); }
+  .by-hand { margin-bottom: var(--space-4); font: var(--text-body); color: var(--ink-1); }
   .by-hand p { margin: 0 0 var(--space-2); }
   .by-hand__title { text-align: center; }
   .by-hand__entry { padding-left: var(--space-8); text-indent: calc(-1 * var(--space-8)); }

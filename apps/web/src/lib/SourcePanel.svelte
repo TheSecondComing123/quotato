@@ -246,7 +246,7 @@ const byQuestion = $derived.by(() => {
               size="sm"
               variant="ghost"
               disabled={!done}
-              onclick={() => list.copyNote(source.id, n.id, n.evidence?.quote ?? '', { locator: n.evidence?.locator, speaker: n.speaker })}
+              onclick={() => list.copyNote(source.id, n.id, n.evidence?.quote ?? '')}
             >
               {list.copiedKey === `note:${n.id}` ? strings.copied : strings.copyNote}
             </Button>
