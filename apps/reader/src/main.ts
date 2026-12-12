@@ -23,7 +23,8 @@ import * as pdfjs from 'pdfjs-dist';
 const DEFAULT_SCALE = 1.25; // the app's 100%
 const PAGE_GUTTER = 32; // #pages' side padding, the margin markers' room (reader.css)
 let scale = DEFAULT_SCALE;
-const appOrigin = location.origin; // the URL's origin; this document's own origin is opaque
+// The app writes this document (decision 0016) and names its own origin in it; this document's origin is opaque.
+const appOrigin = (document.querySelector('meta[name=app-origin]') as HTMLMetaElement).content;
 const pagesEl = document.getElementById('pages') as HTMLElement;
 let port: MessagePort;
 let worker: Worker | undefined;

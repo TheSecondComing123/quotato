@@ -28,6 +28,27 @@ test('select text, save notes with their printed page, and the highlight comes b
   expect(await openInReader(page, JOULE)).toEqual({ pages: 6 });
   const frame = frameOf(page);
   expect(await frame.evaluate(() => self.origin)).toBe('null');
+  // Decision 0016: the inline reader keeps no storage and no network, and its own stylesheet applies.
+  expect(
+    await frame.evaluate(() => {
+      try {
+        return localStorage.length;
+      } catch {
+        return 'blocked';
+      }
+    }),
+  ).toBe('blocked');
+  expect(
+    await frame.evaluate(() =>
+      fetch('data:,x').then(
+        () => 'fetched',
+        () => 'blocked',
+      ),
+    ),
+  ).toBe('blocked');
+  expect(await frame.evaluate(() => getComputedStyle(document.querySelector('.page canvas') as Element).display)).toBe(
+    'block',
+  );
   expect(await selectQuote(frame, 1, QUOTE)).toBe(true);
   const note = await saveSelection(page);
   expect(note.page).toBe(1);

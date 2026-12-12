@@ -205,7 +205,7 @@ export async function saveSelection(page: Page) {
 }
 
 export const frameOf = (page: Page) => {
-  const f = page.frames().find((x) => x.url().endsWith('/reader/'));
+  const f = page.frames().find((x) => x.url() === 'about:srcdoc');
   if (!f) throw new Error('no reader frame');
   return f;
 };

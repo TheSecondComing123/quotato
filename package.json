@@ -4,7 +4,7 @@
   "type": "module",
   "packageManager": "pnpm@10.28.1",
   "scripts": {
-    "check": "node scripts/gen-styles.mjs && node scripts/gen-schema.mjs && node scripts/gen-tokens.mjs && biome check . && stylelint \"apps/web/src/**/*.{css,svelte}\" && pnpm -r typecheck && vitest run",
+    "check": "node scripts/gen-styles.mjs && node scripts/gen-schema.mjs && node scripts/gen-tokens.mjs && pnpm --filter reader build && biome check . && stylelint \"apps/web/src/**/*.{css,svelte}\" && pnpm -r typecheck && vitest run",
     "e2e": "playwright test",
     "size": "size-limit",
     "build": "node scripts/gen-styles.mjs && node scripts/gen-schema.mjs && node scripts/gen-tokens.mjs && pnpm --filter reader build && pnpm --filter web build",

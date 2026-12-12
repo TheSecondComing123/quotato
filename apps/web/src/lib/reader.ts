@@ -1,4 +1,5 @@
 import { type FromReader, type Highlight, parseFromReader, type ToReader } from '@quotato/core/reader/protocol';
+import HASHES from '../../static/reader/hashes.json' with { type: 'json' };
 
 // The app's side of the reader channel (R7, decision 0005). The frame is opaque-origin and sandboxed; it
 // gets one MessagePort, and every message it sends back is parsed before use.
@@ -33,6 +34,20 @@ export interface Reader {
   password(password: string): void;
   readonly frame: HTMLIFrameElement;
   destroy(): void;
+}
+
+// The reader document, inline so it opens offline (decision 0016). Its script and style are the built files, matched
+// by the hashes in both this policy and the app's; the app's origin is the one parent it talks to.
+async function readerDoc() {
+  const [script, style] = await Promise.all(
+    ['/reader/reader.js', '/reader/reader.css'].map(async (url) => {
+      const res = await fetch(url);
+      if (!res.ok) throw new Error(`no ${url}`);
+      return res.text();
+    }),
+  );
+  const csp = `default-src 'none'; script-src '${HASHES.script}' 'wasm-unsafe-eval'; worker-src blob:; style-src '${HASHES.style}'; base-uri 'none'; form-action 'none'`;
+  return `<!doctype html><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="${csp}"><meta name="app-origin" content="${location.origin}"><title>reader</title><style>${style}</style><div id="pages"></div><script>${script}</script>`;
 }
 
 export function startReader(host: HTMLElement, on: ReaderEvents): Promise<Reader> {
@@ -102,7 +117,9 @@ export function startReader(host: HTMLElement, on: ReaderEvents): Promise<Reader
       });
     }
     addEventListener('message', onHello);
-    iframe.src = '/reader/';
-    host.append(iframe);
+    readerDoc().then((doc) => {
+      iframe.srcdoc = doc;
+      host.append(iframe);
+    }, reject);
   });
 }
