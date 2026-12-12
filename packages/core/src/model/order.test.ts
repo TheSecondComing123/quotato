@@ -28,6 +28,10 @@ describe('placeAt', () => {
     expect(placeAt(ids, 3).key > (ids[2] as string)).toBe(true);
   });
 
+  it('an index past the end is the end, whichever way the jitter goes', () => {
+    for (const r of [0, 0.99]) expect(placeAt(['a0', 'a1'], 99, () => r).key > 'a1').toBe(true);
+  });
+
   it('passes over a neighbour equal to the one before it', () => {
     const { key } = placeAt(['a0', 'a0', 'a1'], 1);
     expect(key > 'a0' && key < 'a1').toBe(true);

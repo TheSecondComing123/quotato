@@ -300,9 +300,12 @@ describe('the board', () => {
     expect(ids(null)).toEqual([]);
     placeNote(doc, n3, q1, q1, 0);
     expect(ids(q1)).toEqual([n3, n1, n2]);
-    placeNote(doc, n1, q1, q2, 99); // past the end: the end
-    expect([ids(q1), ids(q2)]).toEqual([[n3, n2], [n1]]);
     fileNote(doc, n2, q2);
+    placeNote(doc, n1, q1, q2, 99); // past the end: the end
+    expect([ids(q1), ids(q2)]).toEqual([
+      [n3, n2],
+      [n2, n1],
+    ]);
     placeNote(doc, n2, q1, null, 1);
     expect(filedUnder(doc, readNote(doc, n2) as never)).toEqual([]);
     expect(ids(null)).toEqual([n2]);
@@ -324,6 +327,55 @@ describe('the board', () => {
     const note = createNote(doc, { sourceId: createSource(doc, { csl: book }), speaker: { name: 'D. Cowie' } });
     setSpeaker(doc, note, { name: 'David Cowie', original: { author: [{ family: 'Cowie' }], title: 'Address' } });
     expect(readNote(doc, note)?.speaker?.original?.title).toBe('Address');
+  });
+
+  it('a ladder step can’t be changed through the object written or read', () => {
+    const doc = new Y.Doc();
+    const reasons = ['goiter belt'];
+    climb(doc, { kind: 'thesis', claim: 'Michigan acted first', reasons, significance: 'x', final: false });
+    reasons.push('added later');
+    const read = ladder(doc)[0] as { claim: string; reasons: string[] };
+    read.claim = 'changed';
+    expect(ladder(doc)[0]).toMatchObject({ claim: 'Michigan acted first', reasons: ['goiter belt'] });
+  });
+
+  it('placing a note among filings with no key never undoes another device’s unfile', () => {
+    const { a, b, sync } = pair();
+    const src = createSource(a, { csl: book });
+    const [n1, n2, n3] = [1, 2, 3].map(() => createNote(a, { sourceId: src })) as [string, string, string];
+    const q = createQuestion(a, 'q');
+    fileNote(a, n1, q);
+    fileNote(a, n2, q);
+    // Filed before V5 gave filings keys: an empty order, and none kept apart.
+    for (const n of [n1, n2]) {
+      const filed = a.getMap<Y.Map<Y.Map<unknown>>>('notes').get(n)?.get('questions') as Y.Map<unknown>;
+      filed.set(q, { order: '', filedAt: (filed.get(q) as { filedAt: string }).filedAt });
+      a.getMap('orders').delete(`${n} ${q}`);
+    }
+    sync();
+    placeNote(a, n3, null, q, 0); // gives n1 and n2 keys
+    unfileNote(b, n1, q);
+    sync();
+    for (const doc of [a, b]) expect(column(doc, q).map((n) => n.id)).toEqual([n3, n2]);
+  });
+
+  it('a note filed only under a question past the eighth shows in Unsorted, and under it again once a slot opens', () => {
+    vi.useFakeTimers({ now: new Date('2026-12-11T10:00:00Z') });
+    const { a, b, sync } = pair();
+    const ids = Array.from({ length: 7 }, (_, i) => createQuestion(a, `Q${i + 1}`));
+    const note = createNote(a, { sourceId: createSource(a, { csl: book }) });
+    sync();
+    createQuestion(b, 'from b');
+    vi.setSystemTime(new Date('2026-12-11T10:00:01Z'));
+    const later = createQuestion(a, 'from a'); // the ninth once they meet
+    fileNote(a, note, later);
+    sync();
+    vi.useRealTimers();
+    const shown = (doc: Y.Doc) => [column(doc, null).map((n) => n.id), readNote(doc, note)?.primaryQuestionId];
+    expect(readQuestion(a, later)?.colour).toBe(0);
+    expect(shown(a)).toEqual([[note], undefined]);
+    deleteQuestion(a, ids[0] as string);
+    expect(shown(a)).toEqual([[], later]);
   });
 });
 

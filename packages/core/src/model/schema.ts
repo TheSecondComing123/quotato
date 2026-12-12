@@ -177,7 +177,8 @@ export const noteSchema = {
     questions: {
       type: 'object',
       propertyNames: id,
-      additionalProperties: { type: 'object', required: ['order', 'filedAt'], properties: { order, filedAt: iso } },
+      // `order` is from before V5 kept it apart; an older backup still has it.
+      additionalProperties: { type: 'object', required: ['filedAt'], properties: { order, filedAt: iso } },
     },
     primaryQuestionId: id,
     deletedAt: iso,

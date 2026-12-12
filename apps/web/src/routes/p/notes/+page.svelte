@@ -57,13 +57,20 @@ const board = $derived.by(() => {
 });
 const questions = $derived(session.version >= 0 ? listQuestions(session.doc) : []);
 
-// The column the sidebar picked comes into view, once for each pick.
+// The column the sidebar picked comes into view, once for each pick; grouped by source, the board goes back to
+// questions first.
 let shownCol = '';
 $effect(() => {
   const q = page.url.searchParams.get('q');
   if (!q || !board || q === shownCol) return;
+  if (group !== 'question') {
+    group = 'question';
+    return;
+  }
+  const el = document.querySelector(`[data-col="${CSS.escape(q)}"]`);
+  if (!el) return;
   shownCol = q;
-  document.querySelector(`[data-col="${CSS.escape(q)}"]`)?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  el.scrollIntoView({ block: 'nearest', inline: 'nearest' });
 });
 
 type Name = { family?: string; literal?: string };
@@ -134,7 +141,17 @@ function dropped(e: DragEvent, col: Col) {
   const at = drop;
   dragging = drop = undefined;
   if (!d || at?.col !== col.key) return;
-  session.write((doc) => placeNote(doc, d.id, questionOf(d.from), questionOf(col.key), at.index));
+  placeBefore(d.id, d.from, col, col.notes.filter((n) => n.id !== d.id)[at.index]?.id);
+}
+
+// Before the card `before`, or at the end, counted in the whole column: a deleted source's notes are hidden on the
+// board and still hold their places. Drag and Move up and down all place this way.
+function placeBefore(id: ID, from: string, to: Col, before: ID | undefined) {
+  session.write((doc) => {
+    const q = questionOf(to.key);
+    const rest = column(doc, q).filter((n) => n.id !== id);
+    placeNote(doc, id, questionOf(from), q, before ? rest.findIndex((n) => n.id === before) : rest.length);
+  });
 }
 
 // New note: a typed quote with an optional page, or the student's own paraphrase; from a column, filed there.
@@ -143,8 +160,6 @@ let sheet = $state<{
   quote: string;
   page: string;
   thinking: string;
-  who: string;
-  where: string;
   question?: ID | undefined;
 }>();
 const newNote = (question?: ID) =>
@@ -153,8 +168,6 @@ const newNote = (question?: ID) =>
     quote: '',
     page: '',
     thinking: '',
-    who: '',
-    where: '',
     question,
   });
 
@@ -162,9 +175,7 @@ function saveNote(e: SubmitEvent) {
   e.preventDefault();
   if (!sheet || !writer) return;
   const { sourceId, question } = sheet;
-  const [quote, page, thinking, who, where] = [sheet.quote, sheet.page, sheet.thinking, sheet.who, sheet.where].map(
-    (v) => v.trim(),
-  );
+  const [quote, page, thinking] = [sheet.quote, sheet.page, sheet.thinking].map((v) => v.trim());
   if (!sourceId || (!quote && !thinking)) return;
   session.write((doc) => {
     const id = createNote(doc, {
@@ -175,8 +186,6 @@ function saveNote(e: SubmitEvent) {
       ...(thinking && {
         thinking: { kind: quote ? ('idea' as const) : ('paraphrase' as const), text: thinking, blind: false },
       }),
-      ...(quote &&
-        who && { speaker: { name: who, ...(where && { original: { author: [{ literal: who }], title: where } }) } }),
     });
     if (question) fileNote(doc, id, question);
   });
@@ -241,6 +250,7 @@ function saveNote(e: SubmitEvent) {
 
         {#each shown as n (n.id)}
           {@const at = rest.indexOf(n)}
+          {@const i = col.notes.indexOf(n)}
           {#if drop?.col === col.key && at === drop.index}<div class="drop" aria-hidden="true"></div>{/if}
           <article
             class={['card', dragging?.id === n.id && 'is-dragging']}
@@ -270,11 +280,27 @@ function saveNote(e: SubmitEvent) {
                     disabled: !writer || here(n, col, q?.id ?? null),
                     onselect: () => moveTo(n, col, q?.id ?? null),
                   })),
+                  ...(group === 'question'
+                    ? [
+                        'separator' as const,
+                        {
+                          label: strings.moveUp,
+                          disabled: !writer || i === 0,
+                          onselect: () => placeBefore(n.id, col.key, col, col.notes[i - 1]?.id),
+                        },
+                        {
+                          label: strings.moveDown,
+                          disabled: !writer || i === col.notes.length - 1,
+                          onselect: () => placeBefore(n.id, col.key, col, col.notes[i + 2]?.id),
+                        },
+                      ]
+                    : []),
                   'separator' as const,
                   {
                     label: strings.copyWithCitation,
                     icon: 'copy' as const,
-                    disabled: !n.evidence,
+                    // A quote someone else said needs "quoted in", which the copy path doesn't write yet (V6).
+                    disabled: !n.evidence || !!n.speaker,
                     onselect: () => list.copyNote(n.sourceId, n.id, n.evidence?.quote ?? '', n.evidence?.locator),
                   },
                   {
@@ -338,11 +364,7 @@ function saveNote(e: SubmitEvent) {
         </select>
       </label>
       <label>{strings.quote}<textarea rows="4" bind:value={sheet.quote}></textarea></label>
-      <div class="q-form__row">
-        <label>{strings.quotePage}<input inputmode="numeric" bind:value={sheet.page} /></label>
-        <label>{strings.saidBy}<input bind:value={sheet.who} /></label>
-      </div>
-      {#if sheet.who.trim()}<label>{strings.saidWhere}<input bind:value={sheet.where} /></label>{/if}
+      <label>{strings.quotePage}<input inputmode="numeric" bind:value={sheet.page} /></label>
       <label>{strings.yourThinking}<textarea rows="3" bind:value={sheet.thinking}></textarea></label>
       <div class="q-form__actions">
         <Button variant="ghost" onclick={() => (sheet = undefined)}>{strings.cancel}</Button>

@@ -148,6 +148,18 @@ describe('round trip (H4)', () => {
     expect(back.value.doc.getMap('questions').size).toBe(2);
   });
 
+  it('a project where two devices each added an eighth question backs up', async () => {
+    const { doc, files } = await project();
+    for (let i = 0; i < 6; i++) createQuestion(doc, `Q${i}`);
+    const other = new Y.Doc();
+    Y.applyUpdateV2(other, update(doc));
+    createQuestion(doc, 'eighth here');
+    createQuestion(other, 'eighth there');
+    Y.applyUpdateV2(doc, update(other));
+    const r = await exportBackup(update(doc), files, '2026-12-11T00:00:00Z');
+    expect(r.ok ? 'ok' : `${r.error.code} ${r.error.detail}`).toBe('ok');
+  });
+
   it('a file this device no longer has is left out and comes back as missing', async () => {
     const { doc, files, sha } = await project();
     const r = await exportBackup(update(doc), { blobs: new Map(), pagetext: files.pagetext }, 'now');

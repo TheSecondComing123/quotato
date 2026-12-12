@@ -77,12 +77,15 @@ function reveal(id: ID, line = '') {
   select(id, line);
 }
 
-// The page cursor for a print book: a new quote starts on the page of the last one typed from that book.
+// The page cursor for a print book: a new quote starts on the page of the last one typed from that book. Last by
+// when it was made: notes list in the board's order, which the student changes.
 const lastPage = (sourceId: ID) =>
   readSource(session.doc, sourceId)?.csl.type !== 'book'
     ? ''
-    : (listNotes(session.doc, sourceId).findLast((n) => !n.evidence?.blob && n.evidence?.locator?.label === 'page')
-        ?.evidence?.locator?.value ?? '');
+    : (listNotes(session.doc, sourceId)
+        .filter((n) => !n.evidence?.blob && n.evidence?.locator?.label === 'page')
+        .sort((a, b) => (a.createdAt !== b.createdAt ? (a.createdAt < b.createdAt ? -1 : 1) : a.id < b.id ? -1 : 1))
+        .at(-1)?.evidence?.locator?.value ?? '');
 const addQuote = (sourceId: ID) => (sheet = { kind: 'quote', sourceId, quote: '', page: lastPage(sourceId) });
 
 // A pasted list, or one entry that isn't an identifier, goes to the review queue (plan V3).

@@ -3,7 +3,7 @@ import * as Y from 'yjs';
 import { err, ok, type Result } from '../errors';
 import { validateNote, validateProject, validateQuestion, validateSource } from '../model/gen/validate.js';
 import type { BlobRef, Source } from '../model/types';
-import { listNotes, listSources, readNote, readProject, readQuestion, readSource } from '../model/ydoc';
+import { listNotes, listSources, readNote, readProject, readSource } from '../model/ydoc';
 import { sanitize } from '../sources/sanitize';
 import { readZip } from './zip';
 
@@ -135,6 +135,9 @@ function checkDoc(doc: Y.Doc, manifest: Manifest): Result<Map<string, BlobRef[]>
     if (m.get('id') !== id || !sources.has(m.get('sourceId') as string)) return bad(`note ${id}: ids`);
     if (![...filed.keys()].every((q) => questions.has(q))) return bad(`note ${id}: questions`);
   }
+  for (const [k, v] of doc.getMap<unknown>('orders').entries()) {
+    if (typeof v !== 'string') return bad(`order ${k}`);
+  }
   for (const [k, v] of doc.getMap<unknown>('dismissed').entries()) {
     if (typeof (v as { fingerprint?: unknown } | null)?.fingerprint !== 'string') return bad(`dismissed ${k}`);
   }
@@ -161,7 +164,9 @@ function checkDoc(doc: Y.Doc, manifest: Manifest): Result<Map<string, BlobRef[]>
     if (!validateNote(readNote(doc, id))) return bad(`note ${id}${why(validateNote)}`);
   }
   for (const id of questions.keys()) {
-    if (!validateQuestion(readQuestion(doc, id))) return bad(`question ${id}${why(validateQuestion)}`);
+    // The stored record: a read gives the effective colour, 0 for a question past the eighth.
+    const q = { order: id, ...(questions.get(id) as Y.Map<unknown>).toJSON() };
+    if (!validateQuestion(q)) return bad(`question ${id}${why(validateQuestion)}`);
   }
   return ok(refs);
 }

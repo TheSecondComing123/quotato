@@ -365,26 +365,27 @@ const ladderOf = (doc: Y.Doc) => doc.getArray<LadderStep>('ladder');
 
 // Appends a version of the topic, a question's wording or the thesis.
 export function climb(doc: Y.Doc, step: Rung) {
-  doc.transact(() => ladderOf(doc).push([{ id: uuidv7(), createdAt: now(), ...step } as LadderStep]), USER);
+  // Copied in and out: a stored step is the replica's own object, and changing it would change history unsynced.
+  const copy = structuredClone({ id: uuidv7(), createdAt: now(), ...step }) as LadderStep;
+  doc.transact(() => ladderOf(doc).push([copy]), USER);
 }
 
 // Every version, oldest first; two devices' versions interleave by time.
 export const ladder = (doc: Y.Doc): LadderStep[] =>
   ladderOf(doc)
     .toArray()
+    .map((x) => structuredClone(x))
     .sort((a, b) => (a.createdAt !== b.createdAt ? (a.createdAt < b.createdAt ? -1 : 1) : a.id < b.id ? -1 : 1));
 
 export function setSpeaker(doc: Y.Doc, noteId: ID, speaker: Note['speaker']) {
   doc.transact(() => setLeaves(record(notes(doc), noteId), { speaker, updatedAt: now() }), USER);
 }
 
-const isLive = (doc: Y.Doc, id: ID) => {
-  const m = questions(doc).get(id);
-  return m !== undefined && m.get('deletedAt') === undefined;
-};
-// A note can be filed under a live question with a colour, never one past the eighth.
+// A note shows under, and can be filed under, a live question with a colour: never one past the eighth. A filing
+// under a deleted or overflow question stays stored, and shows again when the question comes back or a slot opens.
+const isLive = (doc: Y.Doc, id: ID) => colours(doc).has(id);
 const mustBeLive = (doc: Y.Doc, id: ID) => {
-  if (!colours(doc).has(id)) throw new Error('no such question');
+  if (!isLive(doc, id)) throw new Error('no such question');
 };
 
 // The questions a note is filed under, leaving out deleted ones; none means Unsorted.
@@ -392,8 +393,14 @@ export const filedUnder = (doc: Y.Doc, note: Note): ID[] => Object.keys(note.que
 
 // A column of the board: the notes filed under a question in its order, or Unsorted's (no live question) in theirs.
 // Both sort by (key, id) (VD6).
+// A note's place in a question's column, apart from its filing: a key written into the filing would rewrite it,
+// and undo another device's unfile of it. Unsorted keeps its key on the note.
+const orders = (doc: Y.Doc) => doc.getMap<string>('orders');
+const keyIn = (doc: Y.Doc, questionId: ID | null) => (n: Note) =>
+  questionId ? (orders(doc).get(`${n.id} ${questionId}`) ?? n.id) : n.order;
+
 export function column(doc: Y.Doc, questionId: ID | null): Note[] {
-  const keyOf = (n: Note) => (questionId ? (n.questions[questionId]?.order as string) : n.order);
+  const keyOf = keyIn(doc, questionId);
   return listNotes(doc)
     .filter((n) => (questionId ? isLive(doc, questionId) && questionId in n.questions : !filedUnder(doc, n).length))
     .map((n) => ({ n, key: keyOf(n) }))
@@ -405,13 +412,10 @@ export function column(doc: Y.Doc, questionId: ID | null): Note[] {
 // `index` get keys first.
 function order(doc: Y.Doc, noteId: ID, questionId: ID | null, index?: number) {
   const rest = column(doc, questionId).filter((n) => n.id !== noteId);
-  const keyOf = (n: Note) => (questionId ? (n.questions[questionId]?.order as string) : n.order);
-  const { key, rekeyed } = placeAt(rest.map(keyOf), Math.min(index ?? rest.length, rest.length));
+  const { key, rekeyed } = placeAt(rest.map(keyIn(doc, questionId)), index ?? rest.length);
   const write = (id: ID, k: string) => {
-    const m = record(notes(doc), id);
-    if (!questionId) return setLeaf(m, 'order', k);
-    const filed = m.get('questions') as Y.Map<unknown>;
-    setLeaf(filed, questionId, { ...(filed.get(questionId) as object), order: k });
+    if (questionId) orders(doc).set(`${id} ${questionId}`, k);
+    else setLeaf(record(notes(doc), id), 'order', k);
   };
   rekeyed.forEach((k, i) => {
     write((rest[i] as Note).id, k);
@@ -428,7 +432,7 @@ export function placeNote(doc: Y.Doc, noteId: ID, from: ID | null, to: ID | null
     const filed = m.get('questions') as Y.Map<unknown>;
     if (to === null) for (const q of [...filed.keys()]) if (isLive(doc, q)) setLeaf(filed, q, undefined);
     if (from && from !== to) setLeaf(filed, from, undefined);
-    if (to && !filed.has(to)) setLeaf(filed, to, { order: '', filedAt: now() });
+    if (to && !filed.has(to)) setLeaf(filed, to, { filedAt: now() });
     order(doc, noteId, to, index);
     setLeaf(m, 'updatedAt', now());
   }, USER);
@@ -456,7 +460,7 @@ export function fileNote(doc: Y.Doc, noteId: ID, questionId: ID) {
   mustBeLive(doc, questionId);
   doc.transact(() => {
     const m = record(notes(doc), noteId);
-    setLeaf(m.get('questions') as Y.Map<unknown>, questionId, { order: '', filedAt: now() });
+    setLeaf(m.get('questions') as Y.Map<unknown>, questionId, { filedAt: now() });
     order(doc, noteId, questionId);
     setLeaf(m, 'updatedAt', now());
   }, USER);

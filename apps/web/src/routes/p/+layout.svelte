@@ -14,6 +14,7 @@ import {
   readNote,
   readSource,
   setPrimaryQuestion,
+  tombstone,
   unfileNote,
 } from '@quotato/core/model/ydoc';
 import { MediaQuery } from 'svelte/reactivity';
@@ -80,6 +81,7 @@ $effect(() => {
       readNote,
       readSource,
       addBlobRef,
+      tombstone,
       summary: () => summaryOf(s),
     },
   });

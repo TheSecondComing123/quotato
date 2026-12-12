@@ -11,13 +11,15 @@ type Hook = {
   createNote(doc: Doc, init: object): string;
   createQuestion(doc: Doc, text: string): string;
   fileNote(doc: Doc, note: string, question: string): void;
+  tombstone(doc: Doc, kind: 'source', id: string): void;
 };
 
 const Q1 = 'Why did Michigan act before any federal rule?';
 const Q2 = 'How did doctors convince ordinary families?';
 
-// A project with Hale's book and Okafor's article, two questions, the unsorted quotes `loose` and Q1's `filed`.
-async function board(page: Page, loose: string[], filed: string[] = []) {
+// A project with Hale's book and Okafor's article, two questions, the unsorted quotes `loose` and Q1's `filed`;
+// `gone` are filed in Q1 first, from a third source then deleted.
+async function board(page: Page, loose: string[], filed: string[] = [], gone: string[] = []) {
   await page.goto('/');
   await page.getByRole('button', { name: 'New project' }).click();
   await page.getByLabel('Project title').fill('Iodized salt');
@@ -25,7 +27,7 @@ async function board(page: Page, loose: string[], filed: string[] = []) {
   await expect(page).toHaveURL(/\/p\/\?id=/);
   await expect(page.getByText('Saved', { exact: true })).toBeVisible(); // the tab is the writer
   await page.evaluate(
-    ({ loose, filed, qs }) => {
+    ({ loose, filed, gone, qs }) => {
       const h = (window as unknown as { quotato: Hook }).quotato;
       h.session.write((doc) => {
         const hale = h.createSource(doc, {
@@ -40,6 +42,10 @@ async function board(page: Page, loose: string[], filed: string[] = []) {
           csl: { type: 'article-journal', title: 'Goiter and the State', author: [{ family: 'Okafor' }] },
         });
         const [q1] = qs.map((q) => h.createQuestion(doc, q));
+        const deleted = h.createSource(doc, { csl: { type: 'book', title: 'Withdrawn' } });
+        for (const quote of gone)
+          h.fileNote(doc, h.createNote(doc, { sourceId: deleted, evidence: { quote, selectors: [] } }), q1 as string);
+        h.tombstone(doc, 'source', deleted);
         const note = (quote: string) =>
           h.createNote(doc, {
             sourceId: hale,
@@ -49,7 +55,7 @@ async function board(page: Page, loose: string[], filed: string[] = []) {
         for (const quote of filed) h.fileNote(doc, note(quote), q1 as string);
       });
     },
-    { loose, filed, qs: [Q1, Q2] },
+    { loose, filed, gone, qs: [Q1, Q2] },
   );
   await expect(page.getByText('Saved', { exact: true })).toBeVisible();
   await page
@@ -150,4 +156,41 @@ test('a read-only tab shows the board without drag or edits', async ({ page, con
   await expect(b.getByRole('button', { name: 'New note' })).toBeDisabled();
   await card(b, 'Alpha quote.').getByRole('button', { name: 'Note actions' }).click();
   await expect(b.getByRole('menuitem', { name: `Move to Q1: ${Q1}` })).toBeDisabled();
+});
+
+test('a drop lands before the card it was dropped on when a deleted source’s note is hidden in the column', async ({
+  page,
+}) => {
+  await board(page, ['Alpha quote.'], ['Delta quote.', 'Echo quote.'], ['Hidden quote.']);
+  await expect(cards(page, `Q1: ${Q1}`)).toHaveText([/Delta/, /Echo/]);
+  await card(page, 'Alpha quote.').dragTo(card(page, 'Echo quote.'), { targetPosition: { x: 40, y: 4 } });
+  await expect(cards(page, `Q1: ${Q1}`)).toHaveText([/Delta/, /Alpha/, /Echo/]);
+});
+
+test('a note moves up and down its column from its menu, without a drag', async ({ page }) => {
+  await board(page, [], ['Delta quote.', 'Echo quote.', 'Foxtrot quote.'], ['Hidden quote.']);
+  const menu = async (quote: string, item: string) => {
+    await card(page, quote).getByRole('button', { name: 'Note actions' }).click();
+    await page.getByRole('menuitem', { name: item }).click();
+    await expect(page.getByRole('menu')).toHaveCount(0); // gone, not still fading out
+  };
+  await menu('Foxtrot quote.', 'Move up');
+  await expect(cards(page, `Q1: ${Q1}`)).toHaveText([/Delta/, /Foxtrot/, /Echo/]);
+  await menu('Delta quote.', 'Move down');
+  await expect(cards(page, `Q1: ${Q1}`)).toHaveText([/Foxtrot/, /Delta/, /Echo/]);
+  await card(page, 'Foxtrot quote.').getByRole('button', { name: 'Note actions' }).click();
+  await expect(page.getByRole('menuitem', { name: 'Move up' })).toBeDisabled();
+});
+
+test('picking a question in the sidebar while grouped by source goes back to questions', async ({ page }) => {
+  await board(page, ['Alpha quote.']);
+  await page.getByRole('group', { name: 'Group by' }).getByRole('button', { name: 'By source' }).click();
+  await page
+    .getByRole('navigation')
+    .getByRole('link', { name: new RegExp(`^${Q2.replace('?', '\\?')}`) })
+    .click();
+  await expect(column(page, `Q2: ${Q2}`)).toBeVisible();
+  await expect(
+    page.getByRole('group', { name: 'Group by' }).getByRole('button', { name: 'By question' }),
+  ).toHaveAttribute('aria-pressed', 'true');
 });

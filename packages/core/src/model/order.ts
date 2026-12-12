@@ -22,7 +22,8 @@ function between(lo: string | null, hi: string | null, rand: () => number) {
 // A key for an item placed at `index` of a sorted list of keys (the item itself left out). A neighbour equal to the one
 // before it is passed over for the next distinct key (design, Invariants). Placing among keyless records gives all of
 // them keys, in their order: `rekeyed` holds one per keyless record, first to last.
-export function placeAt(keys: string[], index: number, rand = Math.random): { key: string; rekeyed: string[] } {
+export function placeAt(keys: string[], at: number, rand = Math.random): { key: string; rekeyed: string[] } {
+  const index = Math.min(at, keys.length); // past the end is the end
   const fixed = keys.findIndex((k) => !keyless(k));
   const loose = fixed === -1 ? keys.length : fixed;
   let list = keys;
