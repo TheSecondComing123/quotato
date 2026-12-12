@@ -355,7 +355,7 @@ async function exportAs(format: Format, entries: Entry[]) {
       {/if}
       {#each toFix as t (t.s.id)}
         <section class="group" aria-label={heading(t.s)}>
-          <h3 class="q-caption">{heading(t.s)}</h3>
+          <h3>{heading(t.s)}</h3>
           {#if t.empty}<p class="todo">{strings.printsNothing}</p>{/if}
           <StaleCopies stale={t.stale} recopy={list.recopy} />
           <Findings {session} findings={t.findings} />
@@ -363,6 +363,7 @@ async function exportAs(format: Format, entries: Entry[]) {
             <p class="quote">“{x.n.evidence?.quote}”</p>
             <Findings {session} findings={x.findings} />
           {/each}
+          {#if t.suggestions.length}<h4 class="q-caption">{strings.suggestionsHeading}</h4>{/if}
           <Findings {session} findings={t.suggestions} />
           {#if t.role}
             <div class="todo">
@@ -391,7 +392,7 @@ async function exportAs(format: Format, entries: Entry[]) {
 <style>
   .actions { display: flex; align-items: center; gap: var(--space-3); }
   .empty { display: grid; justify-items: center; gap: var(--space-3); }
-  .options { display: flex; gap: var(--space-6); margin-bottom: var(--space-4); }
+  .options { display: flex; gap: var(--space-6); }
   .refused { color: var(--finding); margin-bottom: var(--space-3); }
   .by-hand { margin-bottom: var(--space-4); font: var(--text-body); color: var(--ink-1); }
   .by-hand p { margin: 0 0 var(--space-2); }
@@ -414,7 +415,8 @@ async function exportAs(format: Format, entries: Entry[]) {
   .chips { margin: 0; padding-left: var(--space-8); display: flex; align-items: center; gap: var(--space-1); }
   .missing { margin-top: var(--space-4); }
   .group { display: grid; gap: var(--space-2); }
-  .group h3 { margin: 0; }
+  .group h3 { margin: 0; font: var(--text-headline); color: var(--ink-1); }
+  .group h4 { margin: var(--space-1) 0 0; }
   .add { padding-left: var(--space-8); }
   .todo { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); font: var(--text-small); color: var(--ink-1); }
   .todo__actions { display: flex; gap: var(--space-1); }

@@ -874,7 +874,7 @@ const byline = $derived(source ? [meta(source), ref?.name].filter(Boolean).join(
             {:else if n.speaker}
               <p class="cap">{strings.saidByName(unescapeText(n.speaker.name))}</p>
             {/if}
-            {#if n.thinking?.text}<p class="think">{n.thinking.text}</p>{/if}
+            {#if n.thinking?.text}<p class="q-note__thought">{n.thinking.text}</p>{/if}
           </article>
         {:else}
           {#if pages}<p class="cap empty">{strings.noneOnPage}</p>{/if}
@@ -985,13 +985,12 @@ const byline = $derived(source ? [meta(source), ref?.name].filter(Boolean).join(
   .counts { display: flex; gap: 6px; padding: 0 var(--space-4) var(--space-3); flex-wrap: wrap; }
   .side-list { flex: 1; overflow-y: auto; padding: 0 var(--space-3) var(--space-3); display: flex; flex-direction: column; gap: var(--space-2); }
   .empty { margin: 0; padding: 0 var(--space-1); }
-  .hcard { background: var(--surface); border-radius: var(--radius-md); box-shadow: var(--ring); padding: var(--space-3); display: grid; gap: var(--space-2); }
+  .hcard { background: var(--surface); border-radius: var(--radius-md); box-shadow: var(--ring); padding: var(--space-3); display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-2); }
   .hcard[aria-current='true'] { box-shadow: 0 0 0 2px var(--primary); }
   .hcard .top { display: flex; align-items: center; gap: var(--space-2); min-height: 28px; }
   .grow { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .quote { all: unset; cursor: pointer; font: var(--text-quote-compact); text-wrap: pretty; color: var(--ink-1); }
   .quote:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: var(--radius-xs); }
-  .think { margin: 0; font: var(--text-body); color: var(--ink-1); }
   .confirm { background: var(--surface-sunken); border-radius: var(--radius-md); padding: var(--space-3); display: grid; gap: var(--space-2); }
   .confirm b { font: var(--text-label); }
   .confirm .row { display: flex; gap: var(--space-2); align-items: center; }

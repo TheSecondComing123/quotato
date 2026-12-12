@@ -253,7 +253,7 @@ const day = (ms: number) => new Date(ms).toLocaleDateString('en-US', { month: 's
             <span class="q-caption">{strings.keepTogetherWhy(count)}</span>
           </div>
           <Button onclick={dismissOffer}>{strings.notNow}</Button>
-          <Button variant="primary" disabled={!writer} onclick={() => projectSheet(true)}>{strings.saveAsProject}</Button>
+          <Button variant="secondary" disabled={!writer} onclick={() => projectSheet(true)}>{strings.saveAsProject}</Button>
         </section>
       {/if}
 

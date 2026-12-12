@@ -92,6 +92,7 @@ let heading: HTMLElement | undefined = $state();
 <style>
   .section { display: grid; gap: var(--space-3); }
   .heading { margin: 0; font: var(--text-headline); }
+  .section .q-list { max-width: calc(var(--measure) + 2 * var(--space-3)); }
   .empty { margin: 0; color: var(--ink-2); max-width: var(--measure); }
   .why { margin: 0 0 var(--space-6); color: var(--ink-2); }
   .actions { display: flex; justify-content: end; gap: var(--space-2); }

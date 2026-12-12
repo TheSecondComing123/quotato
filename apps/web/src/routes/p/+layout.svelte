@@ -49,7 +49,7 @@ let projects: { id: string; title: string }[] = $state([]);
 let adding = $state(false);
 let questionsHeading: HTMLElement | undefined = $state();
 let pinned = $state(false);
-const narrow = new MediaQuery('width < 1280px');
+const narrow = new MediaQuery('width < 1440px');
 // Read is the one screen that wants the width (ui-plan.md, The sidebar).
 const rail = $derived(page.route.id === '/p/read' && narrow.current && !pinned);
 const bare = $derived(page.route.id === '/p/print');
@@ -194,7 +194,7 @@ const here = (route: string, q?: string) =>
         <ul class="nav">
           {#each counts?.questions ?? [] as q (q.id)}
             <li>
-              <a class="item" href={href('/p/notes/', `&q=${q.id}`)} aria-current={here('/p/notes', q.id)}>
+              <a class="item item--q" href={href('/p/notes/', `&q=${q.id}`)} aria-current={here('/p/notes', q.id)}>
                 <Dot colour={q.colour} />
                 <span class="label">{q.text}</span>
                 <span class="count">{q.count}</span>
@@ -246,7 +246,8 @@ const here = (route: string, q?: string) =>
           </Finding>
         </div>
       {/if}
-      {#if rail}<SaveStatus {session} />{/if}
+      <!-- The rail has no room for words: "Saved" is announced, not shown; "Not saved" shows above the screen. -->
+      {#if rail}<div class="rail-save"><SaveStatus {session} /></div>{/if}
       {#key session}{@render children()}{/key}
       <QuestionSheet {session} bind:open={adding} fallback={questionsHeading} />
     {/if}
@@ -281,8 +282,14 @@ const here = (route: string, q?: string) =>
   .item[aria-current='page'] :global(.q-icon) { color: var(--primary); }
   .item--sub { padding-left: var(--space-8); }
   .label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  /* A question keeps two lines: its first words are often alike ("Why did…"). */
+  .item--q { height: auto; min-height: var(--control-h-sm); padding-block: var(--space-1); align-items: start; }
+  .item--q .label { white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; }
+  .item--q :global(.q-dot) { margin-top: var(--space-1); }
   .count { font: var(--text-locator); color: var(--ink-3); }
   .group { margin: var(--space-4) 0 var(--space-1); padding: 0 var(--space-2); font: var(--text-locator); color: var(--ink-2); }
+  .rail-save :global(p[aria-live]) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .rail-save :global(p[role='alert']) { margin: 0; padding: var(--space-2) var(--space-6); border-bottom: 1px solid var(--separator); font: var(--text-small); color: var(--finding); }
   .foot { margin-top: auto; padding-top: var(--space-4); display: grid; gap: var(--space-2); font: var(--text-caption); color: var(--ink-2); }
   .loading { color: var(--ink-2); }
 </style>

@@ -145,7 +145,7 @@ function addEntries(entries: { csl: PastedEntry['csl']; provenance?: Record<stri
   });
   importLine = strings.imported(added, entries.length - added);
   sheet = undefined;
-  if (first) reveal(first, importLine);
+  if (first) reveal(first);
 }
 
 async function importFile(e: Event & { currentTarget: HTMLInputElement }) {
@@ -246,6 +246,7 @@ const toggle = (q: ID) => (answers = answers.includes(q) ? answers.filter((x) =>
         {/each}
       </div>
     {/if}
+    {#if importLine && !sheet}<p class="imported" role="status">{importLine}</p>{/if}
     <p class="q-caption count">{strings.sourcesCount(list.sources.length, primary, notes.length)}</p>
   </div>
 
@@ -333,7 +334,7 @@ const toggle = (q: ID) => (answers = answers.includes(q) ? answers.filter((x) =>
             <input type="checkbox" bind:checked={e.take} />
             <span>{e.text}</span>
           </label>
-          <span class="q-row__meta">{strings.weRead} {heading(read)} · {meta(read)}</span>
+          <span class="q-caption">{strings.weRead} {heading(read)} · {meta(read)}</span>
         </li>
       {/each}
     </ul>
@@ -359,10 +360,14 @@ const toggle = (q: ID) => (answers = answers.includes(q) ? answers.filter((x) =>
   .paste { display: grid; gap: var(--space-2); width: 100%; max-width: 480px; justify-items: start; }
   .paste > :global(div) { width: 100%; }
   .review { display: grid; gap: var(--space-3); margin: 0; padding: 0; list-style: none; max-height: 60vh; overflow: auto; }
-  .review li { display: grid; gap: var(--space-1); }
-  .review label { display: flex; gap: var(--space-2); align-items: baseline; }
+  /* The checkbox in its own column; the pasted entry and what we read from it share the one beside it. */
+  .review li { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--space-1) var(--space-2); align-items: baseline; }
+  .review label { display: contents; }
+  .review .q-caption { grid-column: 2; }
   .toolbar { display: flex; align-items: center; gap: var(--space-3); flex-wrap: wrap; }
   .count { margin: 0 0 0 auto; }
+  .imported { margin: 0 0 0 auto; font: var(--text-caption); color: var(--verified); }
+  .imported + .count { margin-left: 0; }
   .layout { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: var(--space-6); align-items: start; }
   @media (max-width: 1100px) { .layout { grid-template-columns: minmax(0, 1fr); } }
 </style>

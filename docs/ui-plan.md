@@ -11,7 +11,7 @@ The PoC screens are throwaway (PRD, "Keep vs throwaway"). This plan says what v1
 
 ## TL;DR
 
-- Seven screens: Start (Quick cite + projects), Project home, Sources, Read, Notes, Bibliography, Print. One sidebar on every project screen; Read collapses it to a 56 px rail under 1280 px.
+- Seven screens: Start (Quick cite + projects), Project home, Sources, Read, Notes, Bibliography, Print. One sidebar on every project screen; Read collapses it to a 56 px rail under 1440 px.
 - Home is "what to do next" and the questions, not a dashboard. No stat tiles, charts or activity feed.
 - Read shows real PDF pages in the sandboxed frame. The app draws the selection menu, toolbar and "On this page" rail around it; the reader only draws pages, tints and margin markers. The protocol gains nine changes. Pages go dark in dark mode, except scans.
 - Most sources aren't PDFs. Websites and videos get an "Add a quote" sheet: paste the words, pick the question, and add a locator that fits (paragraph, section or time). No model change is needed.
@@ -74,7 +74,7 @@ Not screens:
 
 Read is not a sidebar item: a student opens a file from its source (the "Read" button on a source row, or a note's page link). While reading, the open file shows as an indented row under Sources.
 
-On screens under 1280 px wide (most Chromebooks are 1366 × 768) the sidebar collapses to a 56 px icon rail on Read, with a button to pin it open. Every rail icon has a tooltip and an accessible name.
+On screens under 1440 px wide (most Chromebooks are 1366 × 768) the sidebar collapses to a 56 px icon rail on Read, with a button to pin it open. Every rail icon has a tooltip and an accessible name.
 
 ### Getting around without the keyboard
 

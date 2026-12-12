@@ -140,7 +140,7 @@
   --caution: #f0a15a;
   --danger: #ff6b6b;
   --focus: #5cc6bb;
-  --ring: 0 0 0 1px rgba(255, 255, 255, 0.07);
+  --ring: 0 0 0 1px rgba(255, 255, 255, 0.12);
   --popover: 0 0 0 1px rgba(255, 255, 255, 0.09), 0 12px 32px rgba(0, 0, 0, 0.6);
 }
 

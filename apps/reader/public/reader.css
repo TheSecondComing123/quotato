@@ -103,7 +103,7 @@ body {
   place-items: center;
   border-radius: 3px;
   font:
-    600 11px / 1 system-ui,
+    600 12px / 1 system-ui,
     sans-serif;
   pointer-events: none;
 }

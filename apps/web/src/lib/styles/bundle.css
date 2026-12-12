@@ -32,12 +32,14 @@
 
 .q-root, .q-root * { box-sizing: border-box; }
 .q-root {
-  font: var(--text-body); color: var(--ink-1);
+  margin: 0; font: var(--text-body); color: var(--ink-1);
   background: var(--bg);
   -webkit-font-smoothing: antialiased;
   font-variant-numeric: tabular-nums;
   font-optical-sizing: auto;
 }
+/* Native controls (a checkbox's face, scrollbars) follow the theme. */
+:root[data-theme="dark"] { color-scheme: dark; }
 .q-root ::selection { background: var(--selection); color: var(--ink-1); }
 .q-root :where(h1, h2, h3) { text-wrap: balance; }
 /* One focus ring for everything, including controls built with all: unset. */
@@ -60,6 +62,7 @@
 :where(.q-root) :where(textarea) { padding: var(--space-2) var(--space-3); }
 :where(.q-root) :where(input::placeholder, textarea::placeholder) { color: var(--ink-3); }
 :where(.q-root) :where(label) { color: var(--ink-2); font: var(--text-label); }
+:where(.q-root) :where(input[type=checkbox], input[type=radio]) { accent-color: var(--primary); }
 /* Phosphor duotone 2.1.1 (MIT), inlined: the 0.2-opacity layer is the duotone fill, the rest is the regular-weight line. */
 .q-icon { width: 16px; height: 16px; flex: none; fill: currentColor; }
 
@@ -200,20 +203,21 @@
 .q-row:hover { background: var(--row-hover); }
 .q-row[aria-selected="true"] { background: var(--control); }
 .q-row__main { flex: 1; min-width: 0; }
-.q-row__title { font: var(--text-label); color: var(--ink-1); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.q-row__title { font: var(--text-label); color: var(--ink-1); overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
 .q-row__meta { font: var(--text-caption); color: var(--ink-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .q-row__end { display: flex; align-items: center; gap: var(--space-2); color: var(--ink-2); font: var(--text-locator); }
 .q-kind { width: 28px; height: 28px; flex: none; display: grid; place-items: center; border-radius: var(--radius-xs); background: var(--surface-sunken); color: var(--ink-2); }
 
 /* Finding: quiet ink, an info icon and words ------------------------- */
+/* Its actions sit under the words, so a narrow panel never squeezes the sentence into a column. */
 .q-finding {
-  display: grid; grid-template-columns: 16px 1fr auto; gap: var(--space-3); align-items: start;
+  display: grid; grid-template-columns: 16px minmax(0, 1fr); gap: var(--space-2) var(--space-3); align-items: start;
   padding: var(--space-3); border-radius: var(--radius-sm); background: var(--finding-bg);
 }
 .q-finding > .q-icon { color: var(--finding); margin-top: 2px; }
 .q-finding__title { font: var(--text-body-medium); color: var(--ink-1); }
 .q-finding__why { font: var(--text-caption); color: var(--ink-2); margin-top: 2px; }
-.q-finding__actions { display: flex; gap: var(--space-2); }
+.q-finding__actions { grid-column: 2; display: flex; flex-wrap: wrap; gap: var(--space-2); margin-inline-start: calc(-1 * var(--space-2)); }
 
 /* Command palette ---------------------------------------------------- */
 .q-palette { width: 560px; max-width: 100%; background: var(--surface); border-radius: var(--radius-md); box-shadow: var(--popover); overflow: hidden; }
@@ -263,6 +267,14 @@
 }
 .q-sheet[open] { opacity: 1; transform: none; transition-duration: var(--dur-sheet); }
 @starting-style { .q-sheet[open] { opacity: 0; transform: scale(0.98); } }
+.q-sheet::backdrop {
+  opacity: 0;
+  transition-property: opacity, display, overlay;
+  transition-duration: var(--dur-sheet-exit); transition-timing-function: var(--ease-out);
+  transition-behavior: allow-discrete;
+}
+.q-sheet[open]::backdrop { opacity: 1; transition-duration: var(--dur-sheet); }
+@starting-style { .q-sheet[open]::backdrop { opacity: 0; } }
 .q-sheet__head { display: flex; align-items: center; gap: var(--space-2); margin-bottom: var(--space-4); }
 .q-sheet__title { margin: 0; flex: 1; font: var(--text-heading); }
 
@@ -338,6 +350,9 @@
 .q-source__main { display: grid; gap: 2px; min-width: 0; }
 .q-source__title { font: var(--text-label); color: var(--ink-1); overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
 .q-source__chips { display: flex; flex-wrap: wrap; gap: var(--space-1); }
+/* A list with no filed questions gives the chip column back to the titles. */
+.q-list:not(:has(.q-chip)) .q-source__select { grid-template-columns: 28px minmax(0, 1fr) 120px; }
+.q-list:not(:has(.q-chip)) .q-source__chips { display: none; }
 .q-source .q-status { justify-self: end; }
 .q-status { display: inline-flex; align-items: center; gap: 6px; flex: none; font: var(--text-locator); color: var(--ink-2); white-space: nowrap; }
 .q-status .q-icon { width: 14px; height: 14px; }
@@ -347,22 +362,24 @@
 /* The panel's title sits level with the first row's title. */
 .q-details {
   position: sticky; top: calc(var(--bar-h) + var(--space-4)); max-height: calc(100dvh - var(--bar-h) - var(--space-8));
-  overflow-y: auto; display: grid; gap: var(--space-6); align-content: start; min-width: 0;
+  overflow-y: auto; display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-6); align-content: start; min-width: 0;
   padding: var(--space-2) 0 var(--space-4) var(--space-6); border-left: 1px solid var(--separator);
 }
 .q-details__head { display: grid; gap: var(--space-1); }
 .q-details__head .q-row__meta { margin: 0; white-space: normal; }
 .q-details__title { margin: 0; font: var(--text-title); color: var(--ink-1); text-wrap: balance; }
 .q-details__note { margin: var(--space-1) 0 0; font: var(--text-caption); color: var(--verified); }
-.q-details__section { display: grid; gap: var(--space-3); }
+.q-details__section { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-3); }
+.q-details__section > .q-btn { justify-self: start; }
 .q-details__section h3 { margin: 0; font: var(--text-headline); color: var(--ink-1); }
 .q-details__hint { margin: 0; font: var(--text-caption); color: var(--ink-2); }
-.q-cite-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--space-1) var(--space-3); align-items: start; }
-.q-cite-row__label { grid-column: 1 / -1; font: var(--text-caption); color: var(--ink-2); }
-.q-cite { font: var(--text-small); color: var(--ink-1); padding-left: var(--space-6); text-indent: calc(-1 * var(--space-6)); overflow-wrap: anywhere; }
+.q-cite-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--space-1) var(--space-3); align-items: center; }
+.q-cite-row__label { font: var(--text-caption); color: var(--ink-2); }
+.q-cite-row > .q-btn { grid-area: 1 / 2; }
+.q-cite { grid-column: 1 / -1; font: var(--text-body); color: var(--ink-1); padding-left: var(--space-6); text-indent: calc(-1 * var(--space-6)); overflow-wrap: anywhere; }
 .q-fields { display: grid; grid-template-columns: 72px minmax(0, 1fr); align-items: baseline; gap: 6px var(--space-3); margin: 0; font: var(--text-small); }
 .q-fields dt { font: var(--text-caption); color: var(--ink-2); }
-.q-fields dd { margin: 0; display: flex; gap: var(--space-2); align-items: baseline; justify-content: space-between; color: var(--ink-1); overflow-wrap: anywhere; }
+.q-fields dd { margin: 0; display: flex; flex-wrap: wrap; gap: 0 var(--space-2); align-items: baseline; justify-content: space-between; color: var(--ink-1); overflow-wrap: anywhere; }
 .q-fields__from { flex: none; font: var(--text-caption); color: var(--ink-3); }
 .q-file { display: flex; align-items: center; gap: var(--space-2); padding: var(--space-2) var(--space-2) var(--space-2) var(--space-3); border-radius: var(--radius-sm); background: var(--surface-sunken); }
 .q-file > .q-icon { color: var(--ink-2); }
@@ -394,6 +411,12 @@ a.q-btn { text-decoration: none; }
 .q-form :is(input, select, textarea):focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .q-form__row { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: var(--space-3); }
 .q-form__actions { display: flex; justify-content: end; gap: var(--space-2); }
+/* In a sheet, a long form's actions stay at its foot while the fields scroll. */
+.q-sheet .q-form > .q-form__actions {
+  position: sticky; bottom: calc(-1 * var(--space-6)); z-index: 1;
+  margin: 0 calc(-1 * var(--space-6)) calc(-1 * var(--space-6)); padding: var(--space-3) var(--space-6) var(--space-6);
+  background: var(--surface); border-top: 1px solid var(--separator);
+}
 .q-form > .q-btn { justify-self: start; }
 
 /* Next up: one sentence, one button ---------------------------------- */
@@ -403,4 +426,4 @@ a.q-btn { text-decoration: none; }
 .q-next__text { flex: 1; min-width: 0; font: var(--text-body); color: var(--ink-1); }
 .q-next__text small { display: block; font: var(--text-caption); color: var(--ink-2); }
 
-@media (prefers-reduced-motion: reduce) { .q-btn, .q-pop, .q-sheet { transition: none; } .q-btn:active { transform: none; } }
+@media (prefers-reduced-motion: reduce) { .q-btn, .q-pop, .q-sheet, .q-sheet::backdrop { transition: none; } .q-btn:active { transform: none; } }

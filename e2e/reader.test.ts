@@ -707,7 +707,8 @@ test('a selection that runs past its page’s end stops there, and says so', asy
 });
 
 test('a file opens fitted to the reading column’s width, and never past 100%', async ({ page }) => {
-  await page.setViewportSize({ width: 1280, height: 800 });
+  // Narrow enough that the page must shrink to fit, with Read's sidebar collapsed to the rail.
+  await page.setViewportSize({ width: 1100, height: 800 });
   await openInReader(page, JOULE);
   const fit = await frameOf(page).evaluate(() => {
     const p = document.querySelector('.page[data-page="1"]') as HTMLElement;

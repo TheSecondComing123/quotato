@@ -286,7 +286,7 @@ function saveNote(e: SubmitEvent) {
             {:else}
               <span class="cap">{strings.paraphrase}</span>
             {/if}
-            {#if n.thinking?.text}<p class="think">{n.thinking.text}</p>{/if}
+            {#if n.thinking?.text}<p class="q-note__thought">{n.thinking.text}</p>{/if}
             <div class="foot">
               <span class="cap grow">{cite(n)}</span>
               <Menu
@@ -429,7 +429,6 @@ function saveNote(e: SubmitEvent) {
   .card[draggable="true"] { cursor: grab; }
   .card.is-dragging { opacity: 0.4; }
   .card blockquote { margin: 0; font: var(--text-quote-compact); color: var(--ink-1); text-wrap: pretty; }
-  .think { margin: 0; font: var(--text-body); color: var(--ink-1); text-wrap: pretty; }
   .foot { display: flex; align-items: center; gap: var(--space-2); }
   .grow { flex: 1; min-width: 0; }
   .cap { font: var(--text-caption); color: var(--ink-2); }
