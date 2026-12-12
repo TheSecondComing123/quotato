@@ -5,7 +5,16 @@ import mla9 from '../../../fixtures/golden/mla9.json';
 import { createCiter, type Locator, type Mode } from '../cite/render';
 import { detect } from '../sources/detect';
 import { sanitize, unescapeText } from '../sources/sanitize';
-import { emptyForm, type FormFields, type FormKind, formToCsl, saveForm, sourceToForm } from './forms';
+import {
+  emptyForm,
+  type FormFields,
+  type FormKind,
+  formToCsl,
+  saveForm,
+  sourceToForm,
+  speakerForm,
+  speakerFromForm,
+} from './forms';
 import type { CslItem, Source, StyleId } from './types';
 import { createSource, readSource } from './ydoc';
 
@@ -396,5 +405,31 @@ describe('saveForm', () => {
     expect(formToCsl({ ...emptyForm('book'), people: [p('', 'Aristotle')] }).author).toEqual([
       { literal: 'Aristotle' },
     ]);
+  });
+});
+
+describe('speaker', () => {
+  it('stores the name, the stub and the year as a typed field is stored, and reads back as typed', () => {
+    const f = {
+      first: ' Booker T. ',
+      last: 'Washington',
+      title: 'Atlanta Exposition Address & <i>Reply</i>',
+      year: '1895',
+    };
+    const s = speakerFromForm(f);
+    expect(s).toEqual({
+      name: 'Booker T. Washington',
+      original: {
+        author: [{ family: 'Washington', given: 'Booker T.' }],
+        title: 'Atlanta Exposition Address &amp; <i>Reply</i>',
+        issued: { 'date-parts': [[1895]] },
+      },
+    });
+    expect(speakerForm(s)).toEqual({ ...f, first: 'Booker T.' });
+    expect(speakerFromForm({ first: 'Pope', last: '', title: '', year: '' })).toBeUndefined();
+    expect(speakerFromForm({ first: '', last: 'Pope', title: '', year: '' })).toEqual({
+      name: 'Pope',
+      original: { author: [{ family: 'Pope' }] },
+    });
   });
 });

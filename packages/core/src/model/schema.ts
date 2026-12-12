@@ -174,6 +174,15 @@ export const noteSchema = {
         blob: sha256,
       },
     },
+    // An indirect quote's stub (V6): it goes to citeproc, so its names and date are shaped as a source's.
+    speaker: {
+      type: 'object',
+      required: ['name'],
+      properties: {
+        name: { type: 'string', minLength: 1 },
+        original: { type: 'object', required: ['author'], properties: { author: nameList, title: str, issued: date } },
+      },
+    },
     thinking: {
       type: 'object',
       required: ['kind', 'text', 'blind'],

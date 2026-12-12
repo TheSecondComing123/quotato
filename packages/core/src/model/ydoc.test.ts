@@ -425,6 +425,20 @@ describe('copies', () => {
       ['intext', { label: 'page', value: '4' }, '(Hale 4)'],
     ]);
     expect(listCopies(doc, 'chicago-17-notes')).toHaveLength(1);
+    // an indirect quote's copy of the same page is its own
+    rememberCopy(doc, {
+      sourceId: id,
+      style: 'mla-9',
+      mode: 'intext',
+      via: 'n1',
+      locator: { label: 'page', value: '4' },
+      text: '(P qtd. in Hale 4)',
+    });
+    expect(listCopies(doc, 'mla-9').map((c) => [c.via, c.text])).toEqual([
+      [undefined, '(Hale, Salt)'],
+      [undefined, '(Hale 4)'],
+      ['n1', '(P qtd. in Hale 4)'],
+    ]);
   });
 });
 

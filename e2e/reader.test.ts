@@ -775,3 +775,42 @@ test('a jump that has nowhere to scroll still shows the page asked for', async (
   await page.getByRole('button', { name: 'Next page' }).click();
   await expect(page.getByLabel('Go to page')).toHaveValue('6');
 });
+
+test('a highlight can be someone the source quotes: its card says who, its copy cites them through the source, and clearing them takes it back', async ({
+  page,
+  context,
+  browserName,
+}) => {
+  if (browserName === 'chromium') await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  expect(await openInReader(page, JOULE)).toEqual({ pages: 6 });
+  expect(await selectQuote(frameOf(page), 1, QUOTE)).toBe(true);
+  const note = await saveSelection(page);
+  const card = page.getByRole('complementary', { name: 'On this page' }).locator(`[data-note="${note.id}"]`);
+  const who = async () => {
+    await card.getByRole('button', { name: 'Note actions' }).click();
+    await page.getByRole('menuitem', { name: 'Said by someone else…' }).click();
+  };
+  await who();
+  await card.getByLabel('Their first name').fill('James Prescott');
+  await card.getByLabel('Their last name').fill('Joule');
+  await card.getByRole('button', { name: 'Save' }).click();
+  await expect(card.getByText('Said by James Prescott Joule')).toBeVisible();
+
+  type W = { quotato: { lastCopy?: { text: string } } };
+  await page.evaluate(() => {
+    delete (window as unknown as W).quotato.lastCopy;
+  });
+  await card.getByRole('button', { name: 'Note actions' }).click();
+  await page.getByRole('menuitem', { name: 'Copy with citation' }).click();
+  await page.waitForFunction(() => (window as unknown as W).quotato.lastCopy);
+  expect(await page.evaluate(() => (window as unknown as W).quotato.lastCopy?.text)).toMatch(
+    /” \(James Prescott Joule qtd\. in .+ 1\)\.$/,
+  );
+
+  await who();
+  await expect(card.getByLabel('Their last name')).toHaveValue('Joule');
+  await card.getByLabel('Their first name').fill('');
+  await card.getByLabel('Their last name').fill('');
+  await card.getByRole('button', { name: 'Save' }).click();
+  await expect(card.getByText('Said by James Prescott Joule')).toHaveCount(0);
+});

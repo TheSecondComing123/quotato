@@ -1,10 +1,17 @@
-import { createCiter, type Entry, type Locator, type Mode, type Rendered } from '@quotato/core/cite/render';
+import {
+  createCiter,
+  type Entry,
+  type Locator,
+  type Mode,
+  type Rendered,
+  type Speaker,
+} from '@quotato/core/cite/render';
 import { err, ok, type Result } from '@quotato/core/errors';
 import type { CslItem, StyleId } from '@quotato/core/model/types';
 
 type Req =
   | { id: number; type: 'setItems'; style: StyleId; items: CslItem[] }
-  | { id: number; type: 'render'; style: StyleId; itemId: string; mode: Mode; locator?: Locator }
+  | { id: number; type: 'render'; style: StyleId; itemId: string; mode: Mode; locator?: Locator; speaker?: Speaker }
   | { id: number; type: 'list'; style: StyleId; ids: string[] };
 
 // The app's tsconfig has the DOM lib, where `self` is a Window; a dedicated worker's global talks like a Worker.
@@ -21,7 +28,7 @@ function citer(style: StyleId) {
 scope.onmessage = ({ data }: MessageEvent<Req>) => {
   let result: Result<Rendered | Entry[]>;
   if (data.type === 'render') {
-    result = citer(data.style).render(data.itemId, data.mode, data.locator);
+    result = citer(data.style).render(data.itemId, data.mode, data.locator, data.speaker);
   } else if (data.type === 'list') {
     result = citer(data.style).list(data.ids);
   } else {

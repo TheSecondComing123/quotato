@@ -5,12 +5,13 @@ import {
   type Copy,
   listCopies,
   listSources,
+  readNote,
   readProject,
   rememberCopy,
   withCollections,
 } from '@quotato/core/model/ydoc';
 import { runChecks } from './checks.ts';
-import { type Locator, MODES, type Mode, type Rendered, render, setItems } from './cite.ts';
+import { type Locator, MODES, type Mode, type Rendered, render, type Speaker, setItems } from './cite.ts';
 import { copyCitation } from './copy.ts';
 import { retryPending } from './quickcite.svelte.ts';
 import type { ProjectSession } from './storage/project.svelte.ts';
@@ -78,7 +79,10 @@ export function sourceList(get: () => ProjectSession) {
       }
       const changed: typeof stale = {};
       for (const c of given) {
-        const now = (await render(st, c.sourceId, c.mode as Mode, c.locator)).text;
+        // an indirect quote's copy renders with its note's stub, as long as the note still has one
+        const speaker = c.via ? readNote(session.doc, c.via)?.speaker : undefined;
+        if (c.via && !speaker) continue;
+        const now = (await render(st, c.sourceId, c.mode as Mode, c.locator, speaker)).text;
         if (now !== c.text) changed[c.sourceId] = [...(changed[c.sourceId] ?? []), { copy: c, now }];
       }
       if (!gone) {
@@ -100,16 +104,22 @@ export function sourceList(get: () => ProjectSession) {
     }, 1500);
   };
 
-  // The citation is remembered once the clipboard has taken it; `wrap` adds a note's quote around it.
-  const send = (key: string, id: ID, mode: Mode, locator?: Locator, wrap = (c: Rendered) => c) => {
+  // The citation is remembered once the clipboard has taken it. `note` is a note copied with its quote, and
+  // the stub of who said it when it's an indirect quote.
+  type Copied = { id: ID; quote?: string; speaker?: Speaker | undefined };
+  const send = (key: string, id: ID, mode: Mode, locator?: Locator, note?: Copied) => {
     const st = style;
-    const cite = render(st, id, mode, locator);
-    copyCitation(cite.then(wrap)).then(async (b) => {
+    const cite = render(st, id, mode, locator, note?.speaker);
+    const quote = note?.quote;
+    copyCitation(quote === undefined ? cite : cite.then((c) => noteCopy(st, quote, c))).then(async (b) => {
       copied(key)(b);
       delete choice[id];
       const text = (await cite).text;
+      const via = note?.speaker && note.id;
       if (session.mode === 'writer')
-        session.write((doc) => rememberCopy(doc, { sourceId: id, style: st, mode, ...(locator && { locator }), text }));
+        session.write((doc) =>
+          rememberCopy(doc, { sourceId: id, style: st, mode, ...(locator && { locator }), ...(via && { via }), text }),
+        );
     });
   };
   const isShort = (id: ID) => choice[id] ?? noted.has(id);
@@ -144,14 +154,23 @@ export function sourceList(get: () => ProjectSession) {
     },
     // The copy a stale warning offers: the same mode and locator as before.
     recopy(c: Copy) {
-      send(`${c.sourceId}:${c.mode}`, c.sourceId, c.mode as Mode, c.locator);
+      const note = c.via ? { id: c.via, speaker: readNote(session.doc, c.via)?.speaker } : undefined;
+      send(`${c.sourceId}:${c.mode}`, c.sourceId, c.mode as Mode, c.locator, note);
     },
     // A note goes out with the in-text citation (MLA) or a Full / Short note (Chicago), the source's default
-    // unless `full` says which.
-    copyNote(sourceId: ID, noteId: ID, quote: string, locator?: Locator, full?: boolean) {
-      const st = style;
-      const mode: Mode = st === 'mla-9' ? 'intext' : (full ?? !isShort(sourceId)) ? 'noteFull' : 'noteShort';
-      send(`note:${noteId}`, sourceId, mode, locator, (c) => noteCopy(st, quote, c));
+    // unless `full` says which; a quote someone else said is cited through the source (`speaker`).
+    copyNote(
+      sourceId: ID,
+      noteId: ID,
+      quote: string,
+      {
+        locator,
+        full,
+        speaker,
+      }: { locator?: Locator | undefined; full?: boolean | undefined; speaker?: Speaker | undefined } = {},
+    ) {
+      const mode: Mode = style === 'mla-9' ? 'intext' : (full ?? !isShort(sourceId)) ? 'noteFull' : 'noteShort';
+      send(`note:${noteId}`, sourceId, mode, locator, { id: noteId, quote, speaker });
     },
   };
 }

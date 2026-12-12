@@ -1,5 +1,6 @@
 <script lang="ts">
 import { readingText } from '@quotato/core/cite/note';
+import { type SpeakerForm, speakerForm, speakerFromForm } from '@quotato/core/model/forms';
 import type { ID, Note, Question, Source } from '@quotato/core/model/types';
 import {
   column,
@@ -15,7 +16,9 @@ import {
   tombstone,
   unfileNote,
 } from '@quotato/core/model/ydoc';
+import { unescapeText } from '@quotato/core/sources/sanitize';
 import PageBar from '#lib/PageBar.svelte';
+import SpeakerFields from '#lib/SpeakerFields.svelte';
 import { useSession } from '#lib/session.ts';
 import { heading } from '#lib/sourceRow.ts';
 import { sourceList } from '#lib/sources.svelte.ts';
@@ -97,7 +100,7 @@ function cite(n: Note) {
   const l = n.evidence?.locator;
   const at = l && (l.label === 'page' ? `p. ${l.value}` : `${l.label} ${l.value}`);
   const full = [by, at].filter(Boolean).join(', ');
-  return n.speaker ? strings.quotedIn(n.speaker.name, full) : full;
+  return n.speaker ? strings.quotedIn(unescapeText(n.speaker.name), full) : full;
 }
 
 const tone = (n: Note) => {
@@ -164,11 +167,13 @@ function placeBefore(id: ID, from: string, to: Col, before: ID | undefined) {
   });
 }
 
-// New note: a typed quote with an optional page, or the student's own paraphrase; from a column, filed there.
+// New note: a typed quote with an optional page and who said it, or the student's own paraphrase; from a column,
+// filed there.
 let sheet = $state<{
   sourceId: ID;
   quote: string;
   page: string;
+  speaker: SpeakerForm;
   thinking: string;
   question?: ID | undefined;
 }>();
@@ -177,6 +182,7 @@ const newNote = (question?: ID) =>
     sourceId: [...(board?.sources.keys() ?? [])][0] ?? '',
     quote: '',
     page: '',
+    speaker: speakerForm(undefined),
     thinking: '',
     question,
   });
@@ -187,12 +193,14 @@ function saveNote(e: SubmitEvent) {
   const { sourceId, question } = sheet;
   const [quote, page, thinking] = [sheet.quote, sheet.page, sheet.thinking].map((v) => v.trim());
   if (!sourceId || (!quote && !thinking)) return;
+  const speaker = quote ? speakerFromForm(sheet.speaker) : undefined;
   session.write((doc) => {
     const id = createNote(doc, {
       sourceId,
       ...(quote && {
         evidence: { quote, selectors: [], ...(page && { locator: { label: 'page' as const, value: page } }) },
       }),
+      ...(speaker && { speaker }),
       ...(thinking && {
         thinking: { kind: quote ? ('idea' as const) : ('paraphrase' as const), text: thinking, blind: false },
       }),
@@ -313,9 +321,9 @@ function saveNote(e: SubmitEvent) {
                   ...(list.style === 'mla-9' ? [undefined] : [true, false]).map((full) => ({
                     label: full === undefined ? strings.copyWithCitation : full ? strings.copyFullNote : strings.copyShortNote,
                     icon: 'copy' as const,
-                    // A quote someone else said needs "quoted in", which the copy path doesn't write yet (V6).
-                    disabled: !n.evidence || !!n.speaker,
-                    onselect: () => list.copyNote(n.sourceId, n.id, n.evidence?.quote ?? '', n.evidence?.locator, full),
+                    disabled: !n.evidence,
+                    onselect: () =>
+                      list.copyNote(n.sourceId, n.id, n.evidence?.quote ?? '', { locator: n.evidence?.locator, full, speaker: n.speaker }),
                   })),
                   {
                     label: strings.deleteNote,
@@ -379,6 +387,7 @@ function saveNote(e: SubmitEvent) {
       </label>
       <label>{strings.quote}<textarea rows="4" bind:value={sheet.quote}></textarea></label>
       <label>{strings.quotePage}<input inputmode="numeric" bind:value={sheet.page} /></label>
+      {#if sheet.quote.trim()}<SpeakerFields bind:value={sheet.speaker} />{/if}
       <label>{strings.yourThinking}<textarea rows="3" bind:value={sheet.thinking}></textarea></label>
       <div class="q-form__actions">
         <Button variant="ghost" onclick={() => (sheet = undefined)}>{strings.cancel}</Button>

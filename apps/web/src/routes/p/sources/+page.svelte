@@ -1,6 +1,14 @@
 <script lang="ts">
 import { addUnlessKnown } from '@quotato/core/model/dedup';
-import { emptyForm, type FormFields, saveForm, sourceToForm } from '@quotato/core/model/forms';
+import {
+  emptyForm,
+  type FormFields,
+  type SpeakerForm,
+  saveForm,
+  sourceToForm,
+  speakerForm,
+  speakerFromForm,
+} from '@quotato/core/model/forms';
 import type { ID, Note, Origin, Source } from '@quotato/core/model/types';
 import { createNote, filedUnder, listNotes, listQuestions, readSource } from '@quotato/core/model/ydoc';
 import { detect } from '@quotato/core/sources/detect';
@@ -9,6 +17,7 @@ import PageBar from '#lib/PageBar.svelte';
 import { paste } from '#lib/quickcite.svelte.ts';
 import SourceForm from '#lib/SourceForm.svelte';
 import SourcePanel from '#lib/SourcePanel.svelte';
+import SpeakerFields from '#lib/SpeakerFields.svelte';
 import { useSession } from '#lib/session.ts';
 import { heading, kindOf, meta, status } from '#lib/sourceRow.ts';
 import { sourceList } from '#lib/sources.svelte.ts';
@@ -36,7 +45,7 @@ let answers: ID[] = $state([]);
 type SheetState =
   | { kind: 'add' }
   | { kind: 'form'; id?: ID; form: FormFields }
-  | { kind: 'quote'; sourceId: ID; quote: string; page: string }
+  | { kind: 'quote'; sourceId: ID; quote: string; page: string; speaker: SpeakerForm }
   | { kind: 'review'; entries: (PastedEntry & { take: boolean })[] };
 let sheet: SheetState | undefined = $state();
 let pasted = $state('');
@@ -86,7 +95,8 @@ const lastPage = (sourceId: ID) =>
         .filter((n) => !n.evidence?.blob && n.evidence?.locator?.label === 'page')
         .sort((a, b) => (a.createdAt !== b.createdAt ? (a.createdAt < b.createdAt ? -1 : 1) : a.id < b.id ? -1 : 1))
         .at(-1)?.evidence?.locator?.value ?? '');
-const addQuote = (sourceId: ID) => (sheet = { kind: 'quote', sourceId, quote: '', page: lastPage(sourceId) });
+const addQuote = (sourceId: ID) =>
+  (sheet = { kind: 'quote', sourceId, quote: '', page: lastPage(sourceId), speaker: speakerForm(undefined) });
 
 // A pasted list, or one entry that isn't an identifier, goes to the review queue (plan V3).
 function add(text: string, html?: string) {
@@ -172,10 +182,12 @@ function saveQuote(e: SubmitEvent) {
   const words = sheet.quote.trim();
   if (!words) return;
   const page = sheet.page.trim();
+  const speaker = speakerFromForm(sheet.speaker);
   session.write((doc) =>
     createNote(doc, {
       sourceId,
       evidence: { quote: words, selectors: [], ...(page && { locator: { label: 'page', value: page } }) },
+      ...(speaker && { speaker }),
     }),
   );
   sheet = undefined;
@@ -333,6 +345,7 @@ const toggle = (q: ID) => (answers = answers.includes(q) ? answers.filter((x) =>
     <form class="q-form" onsubmit={saveQuote}>
       <label>{strings.quote}<textarea rows="5" bind:value={sheet.quote} required></textarea></label>
       <label>{strings.quotePage}<input inputmode="numeric" bind:value={sheet.page} /></label>
+      <SpeakerFields bind:value={sheet.speaker} />
       <div class="q-form__actions">
         <Button variant="ghost" onclick={() => (sheet = undefined)}>{strings.cancel}</Button>
         <Button variant="primary" type="submit" disabled={!writer}>{strings.addNote}</Button>

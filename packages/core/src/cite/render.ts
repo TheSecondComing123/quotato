@@ -1,7 +1,7 @@
 /// <reference path="./citeproc.d.ts" />
 import CSL from 'citeproc';
 import { err, ok, type Result } from '../errors';
-import type { CslItem, StyleId } from '../model/types';
+import type { CslItem, Note, StyleId } from '../model/types';
 import chicago from './gen/chicago-17-notes.json';
 import enUS from './gen/en-US.json';
 import mla from './gen/mla-9.json';
@@ -11,6 +11,7 @@ export type Mode = 'entry' | 'intext' | 'bibliography' | 'noteFull' | 'noteShort
 export type Locator = { label: string; value: string };
 export type Rendered = { html: string; text: string };
 export type Entry = Rendered & { id: string };
+export type Speaker = NonNullable<Note['speaker']>;
 
 const styles: Record<StyleId, unknown> = { 'mla-9': mla, 'chicago-17-notes': chicago };
 
@@ -39,7 +40,17 @@ export function unescapeText(v: unknown): unknown {
   return v;
 }
 
-export function createCiter(style: StyleId) {
+type Citer = {
+  setItems(next: CslItem[]): void;
+  render(id: string, mode: Mode, locator?: Locator, speaker?: Speaker): Result<Rendered>;
+  list(ids: string[]): Result<Entry[]>;
+};
+
+// The original's note leads into "quoted in": its closing period becomes a comma, inside the quotation marks.
+const lead = (s: string) => (s.endsWith('.”') ? `${s.slice(0, -2)},”` : `${s.replace(/\.$/, '')},`);
+
+export function createCiter(style: StyleId): Citer {
+  let originals: Citer | undefined;
   const items = new Map<string, CslItem>();
   const engine = new CSL.Engine(
     { retrieveLocale: () => structuredClone(enUS), retrieveItem: (id) => items.get(id) },
@@ -48,14 +59,14 @@ export function createCiter(style: StyleId) {
     true,
   );
 
-  function once(id: string, mode: Mode, format: 'quotato' | 'text', locator?: Locator): string {
+  function once(id: string, mode: Mode, format: 'quotato' | 'text', locator?: Locator, prefix?: string): string {
     engine.setOutputFormat(format);
     if (mode === 'entry' || mode === 'bibliography') {
       const bib = engine.makeBibliography({ select: [{ field: 'id', value: id }] });
       return (bib ? (bib[1][0] ?? '') : '').replace(/^\s*<div class="csl-entry">|<\/div>\s*$/g, '').trim();
     }
     // Explicit positions: full = first, short = subsequent, never ibid.
-    const cite = { id, position: mode === 'noteShort' ? 1 : 0 };
+    const cite = { id, position: mode === 'noteShort' ? 1 : 0, ...(prefix && { prefix }) };
     return engine.makeCitationCluster([locator ? { ...cite, locator: locator.value, label: locator.label } : cite]);
   }
 
@@ -72,18 +83,26 @@ export function createCiter(style: StyleId) {
       engine.updateItems([...items.keys()]);
     },
 
-    render(id: string, mode: Mode, locator?: Locator): Result<Rendered> {
+    // `speaker`: the quote is someone else's, quoted in this source (plan V6, golden/copy.json). MLA names them in
+    // the parenthetical; Chicago cites the original from the note's stub, then "quoted in" and the source's note.
+    render(id: string, mode: Mode, locator?: Locator, speaker?: Speaker): Result<Rendered> {
       const item = items.get(id);
       if (!item) return err('C001', id);
+      const prefix = speaker && mode === 'intext' ? `${unescapeText(speaker.name)} qtd. in ` : undefined;
       let html: string;
       let text: string;
       try {
         // citeproc turns the space before : ; ? ! into U+202F (French spacing) whatever the locale;
         // en-US keeps the plain space the source has.
-        html = once(id, mode, 'quotato', locator).replace(/\u202f(?=[:;?!])/g, ' ');
-        text = once(id, mode, 'text', locator).replace(/\u202f(?=[:;?!])/g, ' ');
+        html = once(id, mode, 'quotato', locator, prefix).replace(/\u202f(?=[:;?!])/g, ' ');
+        text = once(id, mode, 'text', locator, prefix).replace(/\u202f(?=[:;?!])/g, ' ');
       } catch (e) {
         return err('C002', String(e));
+      }
+      if (speaker && (mode === 'noteFull' || mode === 'noteShort')) {
+        const o = original(speaker, mode);
+        if (!o.ok) return o;
+        return ok({ html: `${lead(o.value.html)} quoted in ${html}`, text: `${lead(o.value.text)} quoted in ${text}` });
       }
       return ok(mode === 'entry' ? finish(item, html, text) : { html, text });
     },
@@ -114,6 +133,28 @@ export function createCiter(style: StyleId) {
       }
     },
   };
+
+  // The original's citation, from the stub alone and in an engine of its own, so it never disambiguates against the
+  // project's sources. A stub that names only the person cites the person.
+  function original(speaker: Speaker, mode: 'noteFull' | 'noteShort'): Result<Rendered> {
+    const o = speaker.original;
+    if (!o?.title && !o?.issued) {
+      const family = (o?.author[0] as { family?: string } | undefined)?.family;
+      const name = unescapeText(mode === 'noteShort' && family ? family : speaker.name) as string;
+      return ok({ html: escapeHtml(name), text: name });
+    }
+    originals ??= createCiter(style);
+    originals.setItems([
+      {
+        id: 'original',
+        type: 'document',
+        author: o.author,
+        ...(o.title && { title: o.title }),
+        ...(o.issued !== undefined && { issued: o.issued }),
+      } as CslItem,
+    ]);
+    return originals.render('original', mode);
+  }
 
   // MLA's entry rules citeproc can't express (postprocess.ts).
   function finish(item: CslItem, html: string, text: string): Rendered {

@@ -4,6 +4,7 @@ const passwords = new Map<string, string>();
 </script>
 
 <script lang="ts">
+import { type SpeakerForm, speakerForm, speakerFromForm } from '@quotato/core/model/forms';
 import type { BlobRef, ID, Note, Question, Selector } from '@quotato/core/model/types';
 import {
   addBlobRef,
@@ -18,10 +19,12 @@ import {
   readSource,
   replaceBlobRef,
   setPrimaryQuestion,
+  setSpeaker,
   tombstone,
   unfileNote,
 } from '@quotato/core/model/ydoc';
 import { type Alignment, align } from '@quotato/core/reader/align';
+import { unescapeText } from '@quotato/core/sources/sanitize';
 import { anchorOf, reanchor, selectorsAt } from '@quotato/core/reader/anchor';
 import { CONTEXT, EXTRACTOR } from '@quotato/core/reader/canonical';
 import { checkSelection, type FromReader, type Highlight, type Tone } from '@quotato/core/reader/protocol';
@@ -29,6 +32,7 @@ import { tick } from 'svelte';
 import { backupRoom } from '#lib/backup.ts';
 import { type Reader, startReader } from '#lib/reader.ts';
 import { useSession } from '#lib/session.ts';
+import SpeakerFields from '#lib/SpeakerFields.svelte';
 import { heading, meta } from '#lib/sourceRow.ts';
 import { sourceList } from '#lib/sources.svelte.ts';
 import { attachBlob, getBytes, getPageText, putPageText, sha256 } from '#lib/storage/files.ts';
@@ -92,6 +96,15 @@ let menu: { s: Selection; x: number; y: number; below: boolean } | undefined = $
 let menuEl: HTMLElement | undefined = $state();
 let active: ID | undefined = $state(); // the note whose card is current
 let saved: { id: ID; label: string } | undefined = $state(); // a pen save, undoable for 6 s
+let who: { id: ID; form: SpeakerForm } | undefined = $state(); // the note whose speaker is being set (V6)
+
+function saveWho(e: SubmitEvent) {
+  e.preventDefault();
+  if (!who || !canSave) return;
+  const { id, form } = who;
+  session.write((doc) => setSpeaker(doc, id, speakerFromForm(form)));
+  who = undefined;
+}
 let savedTimer: ReturnType<typeof setTimeout> | undefined;
 let changing = $state(false);
 let typedPage = $state('');
@@ -832,11 +845,13 @@ const byline = $derived(source ? [meta(source), ref?.name].filter(Boolean).join(
                     onselect: () => moveTo(n, t?.id),
                   })),
                   'separator' as const,
+                  { label: strings.whoSaidIt, disabled: !canSave, onselect: () => (who = { id: n.id, form: speakerForm(n.speaker) }) },
                   // Chicago offers both notes on every copy (V6).
                   ...(list.style === 'mla-9' ? [undefined] : [true, false]).map((full) => ({
                     label: full === undefined ? strings.copyWithCitation : full ? strings.copyFullNote : strings.copyShortNote,
                     icon: 'copy' as const,
-                    onselect: () => list.copyNote(sourceId, n.id, n.evidence?.quote ?? '', locatorOf(n), full),
+                    onselect: () =>
+                      list.copyNote(sourceId, n.id, n.evidence?.quote ?? '', { locator: locatorOf(n), full, speaker: n.speaker }),
                   })),
                   { label: strings.deleteNote, icon: 'trash' as const, disabled: !canSave, onselect: () => undo(n.id) },
                 ]}
@@ -849,6 +864,17 @@ const byline = $derived(source ? [meta(source), ref?.name].filter(Boolean).join(
             <button type="button" class="quote" title={strings.showOnPage} onclick={() => showNote(n, p)}>
               “{n.evidence?.quote}”
             </button>
+            {#if who?.id === n.id}
+              <form class="q-form" onsubmit={saveWho}>
+                <SpeakerFields bind:value={who.form} />
+                <div class="q-form__actions">
+                  <Button size="sm" variant="ghost" onclick={() => (who = undefined)}>{strings.cancel}</Button>
+                  <Button size="sm" variant="primary" type="submit">{strings.save}</Button>
+                </div>
+              </form>
+            {:else if n.speaker}
+              <p class="cap">{strings.saidByName(unescapeText(n.speaker.name))}</p>
+            {/if}
             {#if n.thinking?.text}<p class="think">{n.thinking.text}</p>{/if}
           </article>
         {:else}
@@ -908,7 +934,7 @@ const byline = $derived(source ? [meta(source), ref?.name].filter(Boolean).join(
       role="menuitem"
       onclick={() => {
         if (!menu) return;
-        list.copyNote(sourceId, 'selection', menu.s.exact, { label: 'page', value: printedOf(menu.s.page) });
+        list.copyNote(sourceId, 'selection', menu.s.exact, { locator: { label: 'page', value: printedOf(menu.s.page) } });
         backToReader();
       }}
     >

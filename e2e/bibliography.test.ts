@@ -256,3 +256,73 @@ test('a copy that a new source changes says so where it was copied and in the pa
   await nav(page, 'Bibliography');
   await expect(page.getByRole('complementary').locator('[data-stale]')).toHaveCount(0);
 });
+
+test('a quote someone else said, typed in New note, copies as MLA’s qtd. in and Chicago’s quoted in', async ({
+  page,
+}) => {
+  await project(page);
+  await nav(page, 'Notes');
+  await page.getByRole('button', { name: 'New note' }).click();
+  const sheet = page.locator('dialog[open]').filter({ has: page.getByRole('heading', { name: 'New note' }) });
+  await sheet.getByLabel('Source').selectOption({ label: 'The Salt Box' });
+  await sheet.getByLabel('Quote', { exact: true }).fill('Separate as the fingers.');
+  await sheet.getByLabel('Page of the quote').fill('42');
+  await sheet.getByLabel('Their first name').fill('Booker T.');
+  await sheet.getByRole('button', { name: 'Add note' }).click();
+  await expect(sheet.getByLabel('Their last name')).toBeFocused(); // a first name alone isn't someone yet
+  await sheet.getByLabel('Their last name').fill('Washington');
+  await sheet.getByLabel('Where they said it').fill('Atlanta Exposition Address');
+  await sheet.getByLabel('Year').fill('1895');
+  await sheet.getByRole('button', { name: 'Add note' }).click();
+  await expect(sheet).toHaveCount(0);
+
+  const card = page.locator('[data-note]').filter({ hasText: 'Separate as the fingers.' });
+  await expect(card).toContainText('Booker T. Washington, quoted in Hale 2019, p. 42');
+  const copyIt = async (item: string) => {
+    await page.evaluate(() => {
+      delete (window as unknown as W).quotato.lastCopy;
+    });
+    await card.getByRole('button', { name: 'Note actions' }).click();
+    await page.getByRole('menuitem', { name: item }).click();
+    await page.waitForFunction(() => (window as unknown as W).quotato.lastCopy);
+    return page.evaluate(() => (window as unknown as W).quotato.lastCopy as { html: string; text: string });
+  };
+  expect((await copyIt('Copy with citation')).text).toBe(
+    '“Separate as the fingers” (Booker T. Washington qtd. in Hale 42).',
+  );
+  await nav(page, 'Bibliography');
+  await setStyle(page, 'Chicago 17 notes');
+  await nav(page, 'Notes');
+  expect((await copyIt('Copy with full note')).html).toBe(
+    '<p>“Separate as the fingers.”</p><p>Booker T. Washington, “Atlanta Exposition Address,” 1895, quoted in Hale, <i>The Salt Box</i> (2019), 42.</p>',
+  );
+  expect((await copyIt('Copy with short note')).text).toBe(
+    '“Separate as the fingers.”\n\nWashington, “Atlanta Exposition Address,” quoted in Hale, The Salt Box, 42.',
+  );
+});
+
+test('a quote added on Sources can be someone else’s, and its copy there cites them through the source', async ({
+  page,
+}) => {
+  await project(page);
+  await nav(page, 'Sources');
+  const hale = await openSource(page, 'The Salt Box');
+  await hale.getByRole('button', { name: 'Add a quote' }).click();
+  const sheet = page.getByRole('dialog');
+  await sheet.getByLabel('Quote', { exact: true }).fill('A little learning is a dang’rous thing');
+  await sheet.getByLabel('Page of the quote').fill('239');
+  await sheet.getByLabel('Their first name').fill('Alexander');
+  await sheet.getByLabel('Their last name').fill('Pope');
+  await sheet.getByRole('button', { name: 'Add note' }).click();
+  await expect(sheet).toBeHidden();
+  const note = hale.locator('[data-note]').filter({ hasText: 'A little learning' });
+  await expect(note).toContainText('Said by Alexander Pope');
+  await page.evaluate(() => {
+    delete (window as unknown as W).quotato.lastCopy;
+  });
+  await note.getByRole('button', { name: 'Copy with citation' }).click();
+  await page.waitForFunction(() => (window as unknown as W).quotato.lastCopy);
+  expect(await page.evaluate(() => (window as unknown as W).quotato.lastCopy?.text)).toBe(
+    '“A little learning is a dang’rous thing” (Alexander Pope qtd. in Hale 239).',
+  );
+});

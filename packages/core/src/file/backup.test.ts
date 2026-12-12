@@ -370,6 +370,22 @@ describe('hostile files are rejected (R13)', () => {
     }
   });
 
+  it('markup in an indirect quote’s stub, and a stub in the wrong shape', async () => {
+    const withSpeaker = (speaker: unknown) => {
+      const doc = bare();
+      const sourceId = createSource(doc, { csl: { type: 'book', title: 'Souls' } });
+      createNote(doc, { sourceId, speaker: speaker as never });
+      return pack(doc);
+    };
+    await rejects(withSpeaker({ name: '<img src=x onerror=alert(1)>' }), 'F013');
+    await rejects(
+      withSpeaker({ name: 'W', original: { author: [{ family: 'W' }], title: '<svg onload=alert(1)>' } }),
+      'F013',
+    );
+    await rejects(withSpeaker({ name: '' }), 'F012');
+    await rejects(withSpeaker({ name: 'W', original: { author: 'W' } }), 'F012');
+  });
+
   it('made by a newer Quotato', async () => {
     await rejects(pack(bare(), {}, { formatVersion: 2 }), 'F009');
     await rejects(pack(bare(), {}, { minClientVersion: '9.0.0' }), 'F009');

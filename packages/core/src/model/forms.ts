@@ -2,7 +2,7 @@ import type * as Y from 'yjs';
 import { detect, findIsbn } from '../sources/detect';
 import { parseName } from '../sources/ingest';
 import { escapeText, sanitize, unescapeText } from '../sources/sanitize';
-import type { CslItem, ID, Origin, Source } from './types';
+import type { CslItem, ID, Note, Origin, Source } from './types';
 import { createSource, readSource, setCsl, setSourceFields, USER } from './ydoc';
 
 // R2 and plan V3: a guided form for every NHD kind. Field shapes follow decision 0003 (interview place in
@@ -411,4 +411,32 @@ function authors(f: FormFields, opened: FormFields, was: Source) {
     return same && typed.length && stored?.[i] ? [stored[i]] : typed;
   });
   return out.length ? out : undefined;
+}
+
+// V6 Indirect quotes: who said a quote the source quotes, and the stub of where they said it. Stored as the form
+// stores a typed field, since it goes to citeproc.
+export type SpeakerForm = { first: string; last: string; title: string; year: string };
+
+export function speakerFromForm(f: SpeakerForm): Note['speaker'] {
+  const [given, family, title, year] = [f.first, f.last, f.title, f.year].map((v) => sanitize(v.trim()));
+  if (!family) return undefined;
+  return {
+    name: given ? `${given} ${family}` : family,
+    original: {
+      author: [{ family, ...(given && { given }) }],
+      ...(title && { title }),
+      ...(year && { issued: { 'date-parts': [[Number(year)]] } }),
+    },
+  };
+}
+
+export function speakerForm(s: Note['speaker']): SpeakerForm {
+  const author = s?.original?.author[0] as { family?: string; given?: string; literal?: string } | undefined;
+  const year = (s?.original?.issued as { 'date-parts'?: number[][] } | undefined)?.['date-parts']?.[0]?.[0];
+  return {
+    first: str(author?.given),
+    last: str(author?.family ?? author?.literal ?? s?.name),
+    title: str(s?.original?.title),
+    year: year === undefined ? '' : String(year),
+  };
 }

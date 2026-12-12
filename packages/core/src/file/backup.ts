@@ -169,7 +169,10 @@ function checkDoc(doc: Y.Doc, manifest: Manifest): Result<Map<string, BlobRef[]>
     if (markup !== undefined) return err('F013', `source ${id}: ${JSON.stringify(markup.slice(0, 80))}`);
   }
   for (const id of notes.keys()) {
-    if (!validateNote(readNote(doc, id))) return bad(`note ${id}${why(validateNote)}`);
+    const n = readNote(doc, id);
+    if (!validateNote(n)) return bad(`note ${id}${why(validateNote)}`);
+    const markup = unsafeString(n?.speaker);
+    if (markup !== undefined) return err('F013', `note ${id}: ${JSON.stringify(markup.slice(0, 80))}`);
   }
   for (const id of questions.keys()) {
     // The stored record: a read gives the effective colour, 0 for a question past the eighth.

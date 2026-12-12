@@ -10,6 +10,7 @@ import {
   setSourceFields,
   tombstone,
 } from '@quotato/core/model/ydoc';
+import { unescapeText } from '@quotato/core/sources/sanitize';
 import { backupRoom, inLine } from '#lib/backup.ts';
 import { MODES } from '#lib/cite.ts';
 import Findings from '#lib/Findings.svelte';
@@ -240,11 +241,12 @@ const byQuestion = $derived.by(() => {
           {#if n.thinking?.text}<p class="q-mini-note__thought">{n.thinking.text}</p>{/if}
           <div class="q-mini-note__meta">
             {#if n.evidence?.locator}<span>{strings.page} {n.evidence.locator.value}</span>{/if}
+            {#if n.speaker}<span>{strings.saidByName(unescapeText(n.speaker.name))}</span>{/if}
             <Button
               size="sm"
               variant="ghost"
               disabled={!done}
-              onclick={() => list.copyNote(source.id, n.id, n.evidence?.quote ?? '', n.evidence?.locator)}
+              onclick={() => list.copyNote(source.id, n.id, n.evidence?.quote ?? '', { locator: n.evidence?.locator, speaker: n.speaker })}
             >
               {list.copiedKey === `note:${n.id}` ? strings.copied : strings.copyNote}
             </Button>

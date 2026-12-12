@@ -562,21 +562,33 @@ export type Copy = {
   style: StyleId;
   mode: string;
   locator?: { label: string; value: string };
+  via?: ID; // an indirect quote's note: the citation includes its stub
   text: string;
   at: string;
 };
 const copies = (doc: Y.Doc) => doc.getMap<{ text: string; at: string }>('copies');
 
 export function rememberCopy(doc: Y.Doc, c: Omit<Copy, 'at'>) {
+  const mode = c.via ? `${c.mode}@${c.via}` : c.mode;
   const where = c.locator ? ` ${c.locator.label} ${c.locator.value}` : '';
-  doc.transact(() => copies(doc).set(`${c.sourceId} ${c.style} ${c.mode}${where}`, { text: c.text, at: now() }), COPY);
+  doc.transact(() => copies(doc).set(`${c.sourceId} ${c.style} ${mode}${where}`, { text: c.text, at: now() }), COPY);
 }
 
 export function listCopies(doc: Y.Doc, style: StyleId): Copy[] {
   return [...copies(doc).entries()].flatMap(([k, v]) => {
-    const [sourceId, st, mode, label, ...value] = k.split(' ');
+    const [sourceId, st, modeVia, label, ...value] = k.split(' ');
+    const [mode, via] = (modeVia ?? '').split('@');
     if (st !== style || !sourceId || !mode) return [];
-    return [{ sourceId, style, mode, ...(label && { locator: { label, value: value.join(' ') } }), ...v }];
+    return [
+      {
+        sourceId,
+        style,
+        mode,
+        ...(label && { locator: { label, value: value.join(' ') } }),
+        ...(via && { via }),
+        ...v,
+      },
+    ];
   });
 }
 
