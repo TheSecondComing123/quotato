@@ -92,6 +92,9 @@ export function readPersisted() {
 const sameBytes = (a: unknown, b: Uint8Array) =>
   a instanceof Uint8Array && a.length === b.length && a.every((x, i) => x === b[i]);
 
+// The sessions this tab has open; an update reloads the tab once they've saved (lib/update.svelte.ts).
+export const openSessions = new Set<ProjectSession>();
+
 export class ProjectSession {
   mode: Mode = $state('loading');
   version = $state(0); // bumps on every doc change so views re-read
@@ -110,6 +113,7 @@ export class ProjectSession {
   ) {}
 
   async open() {
+    openSessions.add(this);
     if (await this.acquire(false)) await this.attach();
     else {
       await readSnapshot(this.projectId, this.doc);
@@ -155,6 +159,7 @@ export class ProjectSession {
 
   // Leaving the project: writes are refused from now on, and an open still in flight stops where it is.
   close() {
+    openSessions.delete(this);
     this.closed = true;
     this.mode = 'loading';
     this.provider?.destroy();

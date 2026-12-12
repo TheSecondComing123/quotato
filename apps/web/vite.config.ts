@@ -14,6 +14,7 @@ export default defineConfig(({ mode }) => {
     plugins: [
       sveltekit({
         adapter: adapter(),
+        serviceWorker: { register: false }, // lib/update.svelte.ts registers it
         // D17: connect-src lists only the lookup hosts measured in S1b and M1 (mEDRA), and /meta. The static host
         // sends `frame-ancestors 'self'` as a header (decision 0005); a meta CSP can't carry it.
         csp: {

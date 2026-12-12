@@ -2,7 +2,8 @@ import { defineConfig, devices } from '@playwright/test';
 
 export default defineConfig({
   testDir: 'e2e',
-  use: { baseURL: 'http://localhost:4173' },
+  // Only offline.test.ts runs the service worker; elsewhere a fresh context would install all of Quotato every test.
+  use: { baseURL: 'http://localhost:4173', serviceWorkers: 'block' },
   projects: [
     { name: 'chromium', use: { ...devices['Desktop Chrome'] }, grepInvert: /@timing/ },
     // H2 (plan M3 step 6), the V0 shell, V1 Start and V2 URLs run in all three engines; the rest of the suite is Chromium only.

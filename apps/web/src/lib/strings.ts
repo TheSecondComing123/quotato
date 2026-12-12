@@ -29,6 +29,8 @@ export const strings = {
       : `Its ${n === 1 ? 'note goes' : `${n} notes go`} back to Unsorted, unless filed under another question too.`,
   noteCount: (n: number) => `${n} ${n === 1 ? 'note' : 'notes'}`,
   questionsWhy: 'Every note you take gets filed under one.',
+  newVersion: 'A new version of Quotato is ready.',
+  reload: 'Reload',
   nextUp: 'Next up',
   writeQuestions: 'Write the questions your paper answers',
   questionExamples: [
