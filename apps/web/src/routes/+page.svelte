@@ -10,6 +10,7 @@ import { paste } from '#lib/quickcite.svelte.ts';
 import SafeCitationHtml from '#lib/SafeCitationHtml.svelte';
 import SaveStatus from '#lib/SaveStatus.svelte';
 import SourceForm from '#lib/SourceForm.svelte';
+import StaleCopies from '#lib/StaleCopies.svelte';
 import { askBeforeLeaving } from '#lib/session.ts';
 import { kindOf } from '#lib/sourceRow.ts';
 import { sourceList } from '#lib/sources.svelte.ts';
@@ -259,7 +260,7 @@ const day = (ms: number) => new Date(ms).toLocaleDateString('en-US', { month: 's
       <ul class="results">
         {#each newest as s (s.id)}
           {@const main = list.style === 'mla-9' ? 'entry' : 'bibliography'}
-          {@const second = list.style === 'mla-9' ? 'intext' : list.short[s.id] ? 'noteShort' : 'noteFull'}
+          {@const second = list.style === 'mla-9' ? 'intext' : list.isShort(s.id) ? 'noteShort' : 'noteFull'}
           <!-- A Full note's copy flips the button to Short, so either note counts as just copied. -->
           {@const secondCopied = list.style === 'mla-9' ? copied(s.id, 'intext') : copied(s.id, 'noteFull') || copied(s.id, 'noteShort')}
           <li class={['q-card result', existing === s.id && 'is-current']} data-source={s.id}>
@@ -290,6 +291,7 @@ const day = (ms: number) => new Date(ms).toLocaleDateString('en-US', { month: 's
                 {#if list.rendered[s.id]?.[main]}<SafeCitationHtml html={list.rendered[s.id]![main]!.html} />{/if}
               </p>
               <Findings {session} findings={list.findings.filter((f) => f.targetId === s.id).slice(0, 2)} />
+              <StaleCopies stale={list.stale[s.id] ?? []} recopy={list.recopy} />
               <div class="acts">
                 <Button variant="primary" icon={copied(s.id, main) ? 'check' : 'copy'} data-copy={main} onclick={() => list.copy(s.id, main)}>
                   {copied(s.id, main) ? strings.copied : strings.copyCitation}
@@ -304,7 +306,7 @@ const day = (ms: number) => new Date(ms).toLocaleDateString('en-US', { month: 's
                       { value: 'full', label: strings.full },
                       { value: 'short', label: strings.short },
                     ]}
-                    bind:value={() => (list.short[s.id] ? 'short' : 'full'), (v) => (list.short[s.id] = v === 'short')}
+                    bind:value={() => (list.isShort(s.id) ? 'short' : 'full'), (v) => list.setShort(s.id, v === 'short')}
                   />
                 {/if}
                 <label class="page">

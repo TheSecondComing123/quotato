@@ -14,6 +14,7 @@ import { backupRoom, inLine } from '#lib/backup.ts';
 import { MODES } from '#lib/cite.ts';
 import Findings from '#lib/Findings.svelte';
 import SafeCitationHtml from '#lib/SafeCitationHtml.svelte';
+import StaleCopies from '#lib/StaleCopies.svelte';
 import type { sourceList } from '#lib/sources.svelte.ts';
 import { attachBlob } from '#lib/storage/files.ts';
 import type { ProjectSession } from '#lib/storage/project.svelte.ts';
@@ -125,7 +126,7 @@ const byQuestion = $derived.by(() => {
         />
       </div>
       {#each MODES[list.style] as mode}
-        {#if mode !== (list.short[source.id] ? 'noteFull' : 'noteShort')}
+        {#if mode !== (list.isShort(source.id) ? 'noteFull' : 'noteShort')}
           <div class="q-cite-row" data-mode={mode}>
             <span class="q-cite-row__label">{strings.modeNames[mode]}</span>
             <div class="q-cite">
@@ -141,9 +142,12 @@ const byQuestion = $derived.by(() => {
         <label class="q-caption" for="locator-{source.id}">{strings.locatorPage}</label>
         <div class="q-field"><input id="locator-{source.id}" inputmode="numeric" bind:value={page} /></div>
         {#if list.style === 'chicago-17-notes'}
-          <label class="q-check"><input type="checkbox" bind:checked={list.short[source.id]} />{strings.modeNames.noteShort}</label>
+          <label class="q-check">
+            <input type="checkbox" bind:checked={() => list.isShort(source.id), (v) => list.setShort(source.id, v)} />{strings.modeNames.noteShort}
+          </label>
         {/if}
       </div>
+      <StaleCopies stale={list.stale[source.id] ?? []} recopy={list.recopy} />
     </section>
 
     <Findings {session} findings={findingsOf(source.id)} />

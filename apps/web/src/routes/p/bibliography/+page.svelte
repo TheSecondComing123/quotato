@@ -20,6 +20,7 @@ import Findings from '#lib/Findings.svelte';
 import PageBar from '#lib/PageBar.svelte';
 import { purify } from '#lib/purify.ts';
 import SafeCitationHtml from '#lib/SafeCitationHtml.svelte';
+import StaleCopies from '#lib/StaleCopies.svelte';
 import { useSession } from '#lib/session.ts';
 import { heading } from '#lib/sourceRow.ts';
 import { sourceList } from '#lib/sources.svelte.ts';
@@ -71,20 +72,28 @@ const questionsOf = (id: ID) => {
   return questions.filter((q) => filed.has(q.id));
 };
 const findingsOf = (id: ID) => list.findings.filter((f) => f.targetId === id);
-// The panel, by source: its findings, and what the options ask of it.
+// The panel, by source: its findings, what the options ask of it, and copies that have changed since. An item in a
+// collection isn't listed, but a note of it may have been copied.
 const toFix = $derived(
-  listed
-    .map((s) => ({
-      s,
-      findings: findingsOf(s.id),
-      annotation: options.annotated && !s.annotation.trim(),
-      role: options.split && !s.role,
-      empty: unrendered.includes(s),
-    }))
-    .filter((t) => t.findings.length || t.annotation || t.role || t.empty),
+  list.sources
+    .map((s) => {
+      const on = listed.includes(s);
+      return {
+        s,
+        findings: on ? findingsOf(s.id) : [],
+        annotation: on && options.annotated && !s.annotation.trim(),
+        role: on && options.split && !s.role,
+        empty: unrendered.includes(s),
+        stale: list.stale[s.id] ?? [],
+      };
+    })
+    .filter((t) => t.findings.length || t.annotation || t.role || t.empty || t.stale.length),
 );
 const count = $derived(
-  toFix.reduce((n, t) => n + t.findings.length + Number(t.annotation) + Number(t.role) + Number(t.empty), 0),
+  toFix.reduce(
+    (n, t) => n + t.findings.length + Number(t.annotation) + Number(t.role) + Number(t.empty) + t.stale.length,
+    0,
+  ),
 );
 
 const setOption = (key: 'annotated' | 'split', on: boolean) =>
@@ -266,6 +275,7 @@ async function exportAs(format: Format) {
         <section class="group" aria-label={heading(t.s)}>
           <h3 class="q-caption">{heading(t.s)}</h3>
           {#if t.empty}<p class="todo">{strings.printsNothing}</p>{/if}
+          <StaleCopies stale={t.stale} recopy={list.recopy} />
           <Findings {session} findings={t.findings} />
           {#if t.role}
             <div class="todo">

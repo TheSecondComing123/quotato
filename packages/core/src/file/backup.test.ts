@@ -15,9 +15,11 @@ import {
   createSource,
   deleteQuestion,
   fileNote,
+  listCopies,
   listSources,
   MIN_CLIENT_VERSION,
   placeNote,
+  rememberCopy,
   SCHEMA_VERSION,
   setCsl,
   tombstone,
@@ -177,6 +179,24 @@ describe('round trip (H4)', () => {
     expect(column(back.value.doc, q).map((n) => n.id)).toEqual([ns[2], ns[0], ns[1]]);
     // and the export's read-back compares the keys themselves
     expect(Object.keys((await summarize(doc, files)).records.orders as object)).toHaveLength(4);
+  });
+
+  it('what each copy gave comes back, and a copy in the wrong shape is refused', async () => {
+    const { doc, files } = await project();
+    const sourceId = listSources(doc)[0]?.id as string;
+    const locator = { label: 'page', value: '12 n. 3' };
+    rememberCopy(doc, { sourceId, style: 'chicago-17-notes', mode: 'noteFull', locator, text: 'Hale, Salt, 12 n. 3.' });
+    const r = await exportBackup(update(doc), files, '2026-12-11T00:00:00Z');
+    if (!r.ok) throw new Error(r.error.code);
+    const back = await importBackup(blob(r.value.zip));
+    if (!back.ok) throw new Error(back.error.code);
+    expect(listCopies(back.value.doc, 'chicago-17-notes')).toEqual([
+      expect.objectContaining({ sourceId, mode: 'noteFull', locator, text: 'Hale, Salt, 12 n. 3.' }),
+    ]);
+    expect(Object.keys((await summarize(doc, files)).records.copies as object)).toHaveLength(1);
+    const wrong = bare();
+    wrong.getMap('copies').set('x mla-9 entry', { text: 1 });
+    await rejects(pack(wrong), 'F012');
   });
 
   it('a file this device no longer has is left out and comes back as missing', async () => {

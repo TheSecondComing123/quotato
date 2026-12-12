@@ -1,7 +1,14 @@
 import { type Finding, snapshot } from '@quotato/core/checks/engine';
 import { noteCopy } from '@quotato/core/cite/note';
 import type { ID, Source, StyleId } from '@quotato/core/model/types';
-import { listSources, readProject, withCollections } from '@quotato/core/model/ydoc';
+import {
+  type Copy,
+  listCopies,
+  listSources,
+  readProject,
+  rememberCopy,
+  withCollections,
+} from '@quotato/core/model/ydoc';
 import { runChecks } from './checks.ts';
 import { type Locator, MODES, type Mode, type Rendered, render, setItems } from './cite.ts';
 import { copyCitation } from './copy.ts';
@@ -13,8 +20,10 @@ import type { ProjectSession } from './storage/project.svelte.ts';
 export function sourceList(get: () => ProjectSession) {
   const session = $derived(get());
   let rendered: Record<ID, Partial<Record<Mode, Rendered>>> = $state({});
-  // Chicago: a source's first copy is a Full note, later ones Short.
-  const short: Record<ID, boolean> = $state({});
+  // Chicago: Full until one of the source's notes has been copied; a choice made here holds until the next copy.
+  const choice: Record<ID, boolean> = $state({});
+  // Copies whose citation now renders differently (a new source disambiguates it, a field was edited).
+  let stale: Record<ID, { copy: Copy; now: string }[]> = $state({});
   let copiedKey = $state('');
   // Findings come back from the worker a moment after an edit. Only the set made from the current version
   // shows, so a Fix made from older values can't overwrite a newer edit.
@@ -24,6 +33,8 @@ export function sourceList(get: () => ProjectSession) {
     session.version >= 0 && session.mode !== 'loading' ? readProject(session.doc).style : 'mla-9',
   );
   const sources: Source[] = $derived(session.version >= 0 ? listSources(session.doc) : []);
+  const copies = $derived(session.version >= 0 && session.mode !== 'loading' ? listCopies(session.doc, style) : []);
+  const noted = $derived(new Set(copies.filter((c) => c.mode.startsWith('note')).map((c) => c.sourceId)));
   const findings = $derived(checked.version === session.version ? checked.findings : []);
 
   $effect(() => {
@@ -50,7 +61,10 @@ export function sourceList(get: () => ProjectSession) {
     // An item in a collection is cited with the collection's archive; the list and the form keep its own.
     const done = withCollections(sources).filter((s) => s.lookup !== 'pending' && s.lookup !== 'failed');
     const st = style;
-    let stale = false;
+    const given = copies.filter(
+      (c) => (MODES[st] as string[]).includes(c.mode) && done.some((s) => s.id === c.sourceId),
+    );
+    let gone = false;
     (async () => {
       await setItems(
         st,
@@ -62,10 +76,18 @@ export function sourceList(get: () => ProjectSession) {
         for (const m of MODES[st]) modes[m] = await render(st, s.id, m);
         next[s.id] = modes;
       }
-      if (!stale) rendered = next;
+      const changed: typeof stale = {};
+      for (const c of given) {
+        const now = (await render(st, c.sourceId, c.mode as Mode, c.locator)).text;
+        if (now !== c.text) changed[c.sourceId] = [...(changed[c.sourceId] ?? []), { copy: c, now }];
+      }
+      if (!gone) {
+        rendered = next;
+        stale = changed;
+      }
     })();
     return () => {
-      stale = true;
+      gone = true;
     };
   });
 
@@ -77,6 +99,20 @@ export function sourceList(get: () => ProjectSession) {
       if (copiedKey === key) copiedKey = '';
     }, 1500);
   };
+
+  // The citation is remembered once the clipboard has taken it; `wrap` adds a note's quote around it.
+  const send = (key: string, id: ID, mode: Mode, locator?: Locator, wrap = (c: Rendered) => c) => {
+    const st = style;
+    const cite = render(st, id, mode, locator);
+    copyCitation(cite.then(wrap)).then(async (b) => {
+      copied(key)(b);
+      delete choice[id];
+      const text = (await cite).text;
+      if (session.mode === 'writer')
+        session.write((doc) => rememberCopy(doc, { sourceId: id, style: st, mode, ...(locator && { locator }), text }));
+    });
+  };
+  const isShort = (id: ID) => choice[id] ?? noted.has(id);
 
   return {
     get style() {
@@ -94,21 +130,28 @@ export function sourceList(get: () => ProjectSession) {
     get copiedKey() {
       return copiedKey;
     },
-    short,
+    get stale() {
+      return stale;
+    },
+    isShort,
+    setShort(id: ID, short: boolean) {
+      choice[id] = short;
+    },
     copy(id: ID, mode: Mode, page?: string) {
       const locator: Locator | undefined =
         page && mode !== 'entry' && mode !== 'bibliography' ? { label: 'page', value: page } : undefined;
-      copyCitation(render(style, id, mode, locator)).then(copied(`${id}:${mode}`));
-      if (mode === 'noteFull') short[id] = true;
+      send(`${id}:${mode}`, id, mode, locator);
     },
-    // A note goes out with the in-text citation (MLA) or the current Full / Short note (Chicago).
-    copyNote(sourceId: ID, noteId: ID, quote: string, locator?: Locator) {
-      const mode: Mode = style === 'mla-9' ? 'intext' : short[sourceId] ? 'noteShort' : 'noteFull';
+    // The copy a stale warning offers: the same mode and locator as before.
+    recopy(c: Copy) {
+      send(`${c.sourceId}:${c.mode}`, c.sourceId, c.mode as Mode, c.locator);
+    },
+    // A note goes out with the in-text citation (MLA) or a Full / Short note (Chicago), the source's default
+    // unless `full` says which.
+    copyNote(sourceId: ID, noteId: ID, quote: string, locator?: Locator, full?: boolean) {
       const st = style;
-      copyCitation(render(st, sourceId, mode, locator).then((c) => noteCopy(st, quote, c))).then(
-        copied(`note:${noteId}`),
-      );
-      if (mode === 'noteFull') short[sourceId] = true;
+      const mode: Mode = st === 'mla-9' ? 'intext' : (full ?? !isShort(sourceId)) ? 'noteFull' : 'noteShort';
+      send(`note:${noteId}`, sourceId, mode, locator, (c) => noteCopy(st, quote, c));
     },
   };
 }

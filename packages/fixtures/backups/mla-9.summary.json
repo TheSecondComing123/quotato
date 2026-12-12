@@ -329,7 +329,8 @@
     },
     "questions": {},
     "dismissed": {},
-    "orders": {}
+    "orders": {},
+    "copies": {}
   },
   "ladder": [],
   "blobs": {

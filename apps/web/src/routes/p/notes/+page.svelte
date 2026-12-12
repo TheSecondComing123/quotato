@@ -309,13 +309,14 @@ function saveNote(e: SubmitEvent) {
                       ]
                     : []),
                   'separator' as const,
-                  {
-                    label: strings.copyWithCitation,
+                  // Chicago offers both notes on every copy (V6).
+                  ...(list.style === 'mla-9' ? [undefined] : [true, false]).map((full) => ({
+                    label: full === undefined ? strings.copyWithCitation : full ? strings.copyFullNote : strings.copyShortNote,
                     icon: 'copy' as const,
                     // A quote someone else said needs "quoted in", which the copy path doesn't write yet (V6).
                     disabled: !n.evidence || !!n.speaker,
-                    onselect: () => list.copyNote(n.sourceId, n.id, n.evidence?.quote ?? '', n.evidence?.locator),
-                  },
+                    onselect: () => list.copyNote(n.sourceId, n.id, n.evidence?.quote ?? '', n.evidence?.locator, full),
+                  })),
                   {
                     label: strings.deleteNote,
                     icon: 'trash' as const,

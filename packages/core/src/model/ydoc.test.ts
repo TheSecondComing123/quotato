@@ -19,6 +19,7 @@ import {
   fileNote,
   inBibliography,
   ladder,
+  listCopies,
   listNotes,
   listQuestions,
   listSources,
@@ -29,6 +30,7 @@ import {
   readProject,
   readQuestion,
   readSource,
+  rememberCopy,
   removeBlobRef,
   renameQuestion,
   replaceBlobRef,
@@ -401,6 +403,28 @@ describe('the board', () => {
     expect(shown(a)).toEqual([[note], undefined]);
     deleteQuestion(a, ids[0] as string);
     expect(shown(a)).toEqual([[], later]);
+  });
+});
+
+describe('copies', () => {
+  it('remembers what each copy gave by style, mode and locator; the latest copy wins', () => {
+    const doc = new Y.Doc();
+    const id = createSource(doc, { csl: book });
+    rememberCopy(doc, { sourceId: id, style: 'mla-9', mode: 'intext', text: '(Hale)' });
+    rememberCopy(doc, {
+      sourceId: id,
+      style: 'mla-9',
+      mode: 'intext',
+      locator: { label: 'page', value: '4' },
+      text: '(Hale 4)',
+    });
+    rememberCopy(doc, { sourceId: id, style: 'mla-9', mode: 'intext', text: '(Hale, Salt)' });
+    rememberCopy(doc, { sourceId: id, style: 'chicago-17-notes', mode: 'noteFull', text: 'Hale, Salt.' });
+    expect(listCopies(doc, 'mla-9').map((c) => [c.mode, c.locator, c.text])).toEqual([
+      ['intext', undefined, '(Hale, Salt)'],
+      ['intext', { label: 'page', value: '4' }, '(Hale 4)'],
+    ]);
+    expect(listCopies(doc, 'chicago-17-notes')).toHaveLength(1);
   });
 });
 

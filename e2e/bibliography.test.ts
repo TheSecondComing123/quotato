@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { expect, type Page, test } from '@playwright/test';
+import { openSource, setStyle } from './sources';
 
 // V6 Bibliography (ui-plan.md, Bibliography): the list as it prints, copied whole with its title; NHD's annotated
 // and split options; the check panel; collections; a refused clipboard. In all three engines.
@@ -48,6 +49,24 @@ async function project(page: Page, more = '') {
 }
 
 const entries = (page: Page) => page.locator('[data-entry]');
+
+const nav = (page: Page, name: string) =>
+  page
+    .getByRole('navigation')
+    .getByRole('link', { name: new RegExp(`^${name}`) })
+    .click();
+
+// Copies the Salt Box note from its menu on the Notes board.
+async function copyNote(page: Page, item: string) {
+  await nav(page, 'Notes');
+  await page.evaluate(() => {
+    delete (window as unknown as W).quotato.lastCopy;
+  });
+  await page.locator('[data-note]').filter({ hasText: 'Salt.' }).getByRole('button', { name: 'Note actions' }).click();
+  await page.getByRole('menuitem', { name: item }).click();
+  await page.waitForFunction(() => (window as unknown as W).quotato.lastCopy);
+  return page.evaluate(() => (window as unknown as W).quotato.lastCopy as { html: string; text: string });
+}
 
 async function copy(page: Page) {
   await page.evaluate(() => {
@@ -187,4 +206,53 @@ test('a source the style prints nothing for is flagged in the list and in the pa
   await expect(entries(page)).toHaveCount(3);
   await expect(entries(page).nth(2)).toContainText('The style prints nothing for this source');
   await expect(page.getByRole('complementary')).toContainText('The style prints nothing for this source');
+});
+
+test('Chicago offers both notes on every copy; after a note is copied the source defaults to Short, after a reload too', async ({
+  page,
+}) => {
+  await project(page);
+  await setStyle(page, 'Chicago 17 notes');
+  const short = await copyNote(page, 'Copy with short note');
+  const full = await copyNote(page, 'Copy with full note');
+  expect(short.text).toBe('“Salt.”\n\nHale, The Salt Box.');
+  expect(full.text).toMatch(/^“Salt\.”\n\nHale, The Salt Box \(2019\)\.$/);
+  await page.reload();
+  await nav(page, 'Sources');
+  const hale = await openSource(page, 'The Salt Box');
+  await expect(hale.getByLabel('Short note')).toBeChecked();
+  await expect(hale.locator('[data-mode=noteShort]')).toBeVisible();
+  // a choice made here still wins
+  await hale.getByLabel('Short note').uncheck();
+  await expect(hale.locator('[data-mode=noteFull]')).toBeVisible();
+});
+
+test('a copy that a new source changes says so where it was copied and in the panel, until the new one is copied', async ({
+  page,
+}) => {
+  await project(page);
+  expect((await copyNote(page, 'Copy with citation')).text).toBe('“Salt” (Hale).');
+  await page.evaluate(() => {
+    const h = (window as unknown as W).quotato;
+    h.session.write((doc) =>
+      h.createSource(doc, { csl: { type: 'book', title: 'Iodine Days', author: [{ family: 'Hale' }] } }),
+    );
+  });
+  await nav(page, 'Bibliography');
+  const warning = page.getByRole('complementary').getByRole('region', { name: 'The Salt Box' }).locator('[data-stale]');
+  await expect(warning).toContainText('An in-text citation you copied has changed. Paste the new one over it.');
+  await expect(warning).toContainText('You copied “(Hale)”. It now reads “(Hale, The Salt Box)”.');
+
+  await nav(page, 'Sources');
+  const hale = await openSource(page, 'The Salt Box');
+  await expect(hale.locator('[data-stale]')).toContainText('An in-text citation you copied has changed.');
+  await page.evaluate(() => {
+    delete (window as unknown as W).quotato.lastCopy;
+  });
+  await hale.locator('[data-stale]').getByRole('button', { name: 'Copy the new one' }).click();
+  await page.waitForFunction(() => (window as unknown as W).quotato.lastCopy);
+  expect(await page.evaluate(() => (window as unknown as W).quotato.lastCopy?.text)).toBe('(Hale, The Salt Box)');
+  await expect(hale.locator('[data-stale]')).toHaveCount(0);
+  await nav(page, 'Bibliography');
+  await expect(page.getByRole('complementary').locator('[data-stale]')).toHaveCount(0);
 });

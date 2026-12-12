@@ -13,11 +13,13 @@ import {
   type Question,
   type Selector,
   type Source,
+  type StyleId,
 } from './types';
 
 // Transaction origins. Only USER lands on the undo stack (v1).
 export const USER = 'user';
 export const IMPORT = 'import';
+export const COPY = 'copy';
 
 export const SCHEMA_VERSION = 1;
 export const MIN_CLIENT_VERSION = '0.1.0';
@@ -551,6 +553,31 @@ export function bibliographyOptions(project: Project): NonNullable<Project['bibl
 
 export function setBibliographyOptions(doc: Y.Doc, options: NonNullable<Project['bibliography']>) {
   doc.transact(() => setLeaf(doc.getMap('meta'), 'bibliography', options), USER);
+}
+
+// V6 Stale copies: what each copy gave, by source, style, mode and locator, so a later render that differs can
+// say so. Chicago's note is Full until one of the source's notes has been copied.
+export type Copy = {
+  sourceId: ID;
+  style: StyleId;
+  mode: string;
+  locator?: { label: string; value: string };
+  text: string;
+  at: string;
+};
+const copies = (doc: Y.Doc) => doc.getMap<{ text: string; at: string }>('copies');
+
+export function rememberCopy(doc: Y.Doc, c: Omit<Copy, 'at'>) {
+  const where = c.locator ? ` ${c.locator.label} ${c.locator.value}` : '';
+  doc.transact(() => copies(doc).set(`${c.sourceId} ${c.style} ${c.mode}${where}`, { text: c.text, at: now() }), COPY);
+}
+
+export function listCopies(doc: Y.Doc, style: StyleId): Copy[] {
+  return [...copies(doc).entries()].flatMap(([k, v]) => {
+    const [sourceId, st, mode, label, ...value] = k.split(' ');
+    if (st !== style || !sourceId || !mode) return [];
+    return [{ sourceId, style, mode, ...(label && { locator: { label, value: value.join(' ') } }), ...v }];
+  });
 }
 
 // What the bibliography lists: an item in a collection is cited on its own in notes, and the collection stands for it.

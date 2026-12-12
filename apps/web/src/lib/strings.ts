@@ -467,6 +467,12 @@ export const strings = {
     noteShort: 'Short note',
   },
   page: 'Page',
+  staleCopy: (mode: 'entry' | 'intext' | 'bibliography' | 'noteFull' | 'noteShort', page?: string) =>
+    `${{ entry: 'A works cited entry', intext: 'An in-text citation', bibliography: 'A bibliography entry', noteFull: 'A full note', noteShort: 'A short note' }[mode]}${page ? ` for page ${page}` : ''} you copied has changed. Paste the new one over it.`,
+  staleWas: (was: string, now: string) => `You copied “${was}”. It now reads “${now}”.`,
+  copyNew: 'Copy the new one',
+  copyFullNote: 'Copy with full note',
+  copyShortNote: 'Copy with short note',
   copy: 'Copy',
   copied: 'Copied',
   saving: 'Saving…',

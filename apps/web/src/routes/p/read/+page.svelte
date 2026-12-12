@@ -832,11 +832,12 @@ const byline = $derived(source ? [meta(source), ref?.name].filter(Boolean).join(
                     onselect: () => moveTo(n, t?.id),
                   })),
                   'separator' as const,
-                  {
-                    label: strings.copyWithCitation,
+                  // Chicago offers both notes on every copy (V6).
+                  ...(list.style === 'mla-9' ? [undefined] : [true, false]).map((full) => ({
+                    label: full === undefined ? strings.copyWithCitation : full ? strings.copyFullNote : strings.copyShortNote,
                     icon: 'copy' as const,
-                    onselect: () => list.copyNote(sourceId, n.id, n.evidence?.quote ?? '', locatorOf(n)),
-                  },
+                    onselect: () => list.copyNote(sourceId, n.id, n.evidence?.quote ?? '', locatorOf(n), full),
+                  })),
                   { label: strings.deleteNote, icon: 'trash' as const, disabled: !canSave, onselect: () => undo(n.id) },
                 ]}
               >

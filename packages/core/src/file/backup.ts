@@ -142,6 +142,10 @@ function checkDoc(doc: Y.Doc, manifest: Manifest): Result<Map<string, BlobRef[]>
   for (const [k, v] of doc.getMap<unknown>('orders').entries()) {
     if (typeof v !== 'string' || !validKey(v)) return bad(`order ${k}`);
   }
+  for (const [k, v] of doc.getMap<unknown>('copies').entries()) {
+    const c = v as { text?: unknown; at?: unknown } | null;
+    if (typeof c?.text !== 'string' || typeof c.at !== 'string') return bad(`copy ${k}`);
+  }
   for (const [k, v] of doc.getMap<unknown>('dismissed').entries()) {
     if (typeof (v as { fingerprint?: unknown } | null)?.fingerprint !== 'string') return bad(`dismissed ${k}`);
   }
@@ -315,7 +319,10 @@ export async function summarize(doc: Y.Doc, files: Files) {
     sv: [...snap.sv.entries()].sort(byClient),
     ds: [...snap.ds.clients.entries()].sort(byClient).map(([c, items]) => [c, items.map((i) => [i.clock, i.len])]),
     records: Object.fromEntries(
-      ['meta', 'sources', 'notes', 'questions', 'dismissed', 'orders'].map((n) => [n, doc.getMap(n).toJSON()]),
+      ['meta', 'sources', 'notes', 'questions', 'dismissed', 'orders', 'copies'].map((n) => [
+        n,
+        doc.getMap(n).toJSON(),
+      ]),
     ),
     ladder: doc.getArray('ladder').toJSON(),
     blobs: Object.fromEntries(await Promise.all([...files.blobs].map(async ([s, d]) => [s, await sha256(d)]))),
