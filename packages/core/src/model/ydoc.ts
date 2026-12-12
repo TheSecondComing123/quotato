@@ -531,20 +531,33 @@ export function setProjectStyle(doc: Y.Doc, style: Project['style']) {
 }
 
 // Only the changed middle is replaced, so another device's edit elsewhere in the text survives the merge.
-export function setAnnotation(doc: Y.Doc, sourceId: ID, text: string) {
-  doc.transact(() => {
-    const m = record(sources(doc), sourceId);
-    const t = m.get('annotation') as Y.Text;
-    const old = t.toString();
-    let a = 0;
-    while (a < old.length && a < text.length && old[a] === text[a]) a++;
-    let b = 0;
-    while (b < old.length - a && b < text.length - a && old[old.length - 1 - b] === text[text.length - 1 - b]) b++;
-    t.delete(a, old.length - a - b);
-    t.insert(a, text.slice(a, text.length - b));
-    setLeaf(m, 'updatedAt', now());
-  }, USER);
+// An annotation as an editor opened it. Saving replaces only the changed middle, at positions marked when it
+// opened, so an edit another device made meanwhile, here or anywhere else in the text, stays.
+export function editAnnotation(doc: Y.Doc, sourceId: ID) {
+  const m = record(sources(doc), sourceId);
+  const t = m.get('annotation') as Y.Text;
+  const base = t.toString();
+  const marks = Array.from({ length: base.length + 1 }, (_, i) => Y.createRelativePositionFromTypeIndex(t, i));
+  const at = (i: number) =>
+    Y.createAbsolutePositionFromRelativePosition(marks[i] as Y.RelativePosition, doc)?.index ?? t.length;
+  return {
+    base,
+    save(text: string) {
+      let a = 0;
+      while (a < base.length && a < text.length && base[a] === text[a]) a++;
+      let b = 0;
+      while (b < base.length - a && b < text.length - a && base[base.length - 1 - b] === text[text.length - 1 - b]) b++;
+      doc.transact(() => {
+        const from = at(a);
+        t.delete(from, Math.max(0, at(base.length - b) - from));
+        t.insert(from, text.slice(a, text.length - b));
+        setLeaf(m, 'updatedAt', now());
+      }, USER);
+    },
+  };
 }
+
+export const setAnnotation = (doc: Y.Doc, sourceId: ID, text: string) => editAnnotation(doc, sourceId).save(text);
 
 // NHD asks for an annotated bibliography split into primary and secondary sources, so an NHD project starts with both.
 export function bibliographyOptions(project: Project): NonNullable<Project['bibliography']> {
@@ -562,7 +575,7 @@ export type Copy = {
   style: StyleId;
   mode: string;
   locator?: { label: string; value: string };
-  via?: ID; // an indirect quote's note: the citation includes its stub
+  via?: ID; // a note copied with its quote: its page and speaker are read from the note, so a fix to either shows
   text: string;
   at: string;
 };
@@ -570,7 +583,7 @@ const copies = (doc: Y.Doc) => doc.getMap<{ text: string; at: string }>('copies'
 
 export function rememberCopy(doc: Y.Doc, c: Omit<Copy, 'at'>) {
   const mode = c.via ? `${c.mode}@${c.via}` : c.mode;
-  const where = c.locator ? ` ${c.locator.label} ${c.locator.value}` : '';
+  const where = c.locator && !c.via ? ` ${c.locator.label} ${c.locator.value}` : '';
   doc.transact(() => copies(doc).set(`${c.sourceId} ${c.style} ${mode}${where}`, { text: c.text, at: now() }), COPY);
 }
 

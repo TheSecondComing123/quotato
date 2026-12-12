@@ -24,7 +24,7 @@ export function sourceList(get: () => ProjectSession) {
   // Chicago: Full until one of the source's notes has been copied; a choice made here holds until the next copy.
   const choice: Record<ID, boolean> = $state({});
   // Copies whose citation now renders differently (a new source disambiguates it, a field was edited).
-  let stale: Record<ID, { copy: Copy; now: string }[]> = $state({});
+  let stale: Record<ID, { copy: Copy; now: string }[]> = $state.raw({});
   let copiedKey = $state('');
   // Findings come back from the worker a moment after an edit. Only the set made from the current version
   // shows, so a Fix made from older values can't overwrite a newer edit.
@@ -62,9 +62,15 @@ export function sourceList(get: () => ProjectSession) {
     // An item in a collection is cited with the collection's archive; the list and the form keep its own.
     const done = withCollections(sources).filter((s) => s.lookup !== 'pending' && s.lookup !== 'failed');
     const st = style;
-    const given = copies.filter(
-      (c) => (MODES[st] as string[]).includes(c.mode) && done.some((s) => s.id === c.sourceId),
-    );
+    // A note's copy is checked against the note as it is now: its page fixed, who said it added or changed.
+    const given = copies
+      .filter((c) => (MODES[st] as string[]).includes(c.mode) && done.some((s) => s.id === c.sourceId))
+      .flatMap((c) => {
+        if (!c.via) return [{ copy: c, speaker: undefined }];
+        const n = readNote(session.doc, c.via);
+        if (!n || n.deletedAt) return [];
+        return [{ copy: { ...c, ...(n.evidence?.locator && { locator: n.evidence.locator }) }, speaker: n.speaker }];
+      });
     let gone = false;
     (async () => {
       await setItems(
@@ -78,10 +84,7 @@ export function sourceList(get: () => ProjectSession) {
         next[s.id] = modes;
       }
       const changed: typeof stale = {};
-      for (const c of given) {
-        // an indirect quote's copy renders with its note's stub, as long as the note still has one
-        const speaker = c.via ? readNote(session.doc, c.via)?.speaker : undefined;
-        if (c.via && !speaker) continue;
+      for (const { copy: c, speaker } of given) {
         const now = (await render(st, c.sourceId, c.mode as Mode, c.locator, speaker)).text;
         if (now !== c.text) changed[c.sourceId] = [...(changed[c.sourceId] ?? []), { copy: c, now }];
       }
@@ -115,7 +118,8 @@ export function sourceList(get: () => ProjectSession) {
       copied(key)(b);
       delete choice[id];
       const text = (await cite).text;
-      const via = note?.speaker && note.id;
+      // a Read selection not saved yet is no note
+      const via = note && readNote(session.doc, note.id) ? note.id : undefined;
       if (session.mode === 'writer')
         session.write((doc) =>
           rememberCopy(doc, { sourceId: id, style: st, mode, ...(locator && { locator }), ...(via && { via }), text }),
@@ -152,7 +156,7 @@ export function sourceList(get: () => ProjectSession) {
         page && mode !== 'entry' && mode !== 'bibliography' ? { label: 'page', value: page } : undefined;
       send(`${id}:${mode}`, id, mode, locator);
     },
-    // The copy a stale warning offers: the same mode and locator as before.
+    // The copy a stale warning offers: the same mode, and the locator as the warning resolved it.
     recopy(c: Copy) {
       const note = c.via ? { id: c.via, speaker: readNote(session.doc, c.via)?.speaker } : undefined;
       send(`${c.sourceId}:${c.mode}`, c.sourceId, c.mode as Mode, c.locator, note);

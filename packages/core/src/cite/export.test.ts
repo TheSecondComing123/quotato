@@ -6,7 +6,7 @@ const items = [
   {
     id: 'hale',
     type: 'book',
-    title: 'Tom &amp; Jerry in <i>Salt</i>',
+    title: 'Tom &amp; Jerry in <i>Salt</i>, the &lt;body&gt; tag, p &lt; 0.05',
     author: [{ family: 'Hale', given: 'Ruth' }],
     issued: { 'date-parts': [[2019]] },
   },
@@ -21,16 +21,19 @@ const items = [
 
 test('CSL-JSON reads back into Quotato as the same sources, in plain text', () => {
   const json = cslJson(items);
-  expect(json).toContain('"title": "Tom & Jerry in <i>Salt</i>"');
+  expect(json).toContain('"title": "Tom & Jerry in <i>Salt</i>, the &lt;body> tag, p < 0.05"');
   const back = readCslJson(json);
   if (!back.ok) throw new Error(back.error.code);
-  expect(back.value.map((s) => s.csl.title)).toEqual(['Tom &amp; Jerry in <i>Salt</i>', 'Goiter']);
+  expect(back.value.map((s) => s.csl.title)).toEqual([
+    'Tom &amp; Jerry in <i>Salt</i>, the &lt;body&gt; tag, p &lt; 0.05',
+    'Goiter',
+  ]);
 });
 
 test('RIS has a record per source', () => {
   const out = ris(items);
   expect(out.match(/^TY {2}- /gm)).toEqual(['TY  - ', 'TY  - ']);
-  expect(out).toContain('TI  - Tom & Jerry in <i>Salt</i>');
+  expect(out).toContain('TI  - Tom & Jerry in Salt, the <body> tag, p < 0.05');
   expect(out).toContain('AU  - Hale, Ruth');
 });
 

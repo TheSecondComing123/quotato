@@ -929,17 +929,19 @@ const byline = $derived(source ? [meta(source), ref?.name].filter(Boolean).join(
       </button>
     {/each}
     <span class="q-selmenu__sep"></span>
-    <button
-      type="button"
-      role="menuitem"
-      onclick={() => {
-        if (!menu) return;
-        list.copyNote(sourceId, 'selection', menu.s.exact, { locator: { label: 'page', value: printedOf(menu.s.page) } });
-        backToReader();
-      }}
-    >
-      <Icon name="copy" />{strings.copy}
-    </button>
+    {#each list.style === 'mla-9' ? [undefined] : [true, false] as full (String(full))}
+      <button
+        type="button"
+        role="menuitem"
+        onclick={() => {
+          if (!menu) return;
+          list.copyNote(sourceId, 'selection', menu.s.exact, { locator: { label: 'page', value: printedOf(menu.s.page) }, full });
+          backToReader();
+        }}
+      >
+        <Icon name="copy" />{full === undefined ? strings.copy : full ? strings.copyFullNote : strings.copyShortNote}
+      </button>
+    {/each}
   </div>
 {/if}
 

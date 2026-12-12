@@ -37,3 +37,22 @@ test.each(copy.cases.map((c) => [c.id, c] as const))('%s', (_, c) => {
   if ('entry' in c)
     expect(citer.render(sourceId, 'entry')).toEqual({ ok: true, value: { html: c.entry, text: plain(c.entry) } });
 });
+
+// Past copy.json: an abbreviation keeps its period before "quoted in".
+test('Chicago: an undated original keeps n.d.’s period, and a name ending in one keeps it', () => {
+  const citer = createCiter('chicago-17-notes');
+  citer.setItems([{ id: 'hale', type: 'book', title: 'Alpha', author: [{ family: 'Hale', given: 'R.' }] } as CslItem]);
+  const said = (speaker: Note['speaker']) => {
+    const r = citer.render('hale', 'noteFull', undefined, speaker);
+    return r.ok ? r.value.text : r.error.code;
+  };
+  expect(
+    said({
+      name: 'Booker T. Washington',
+      original: { author: [{ family: 'Washington', given: 'Booker T.' }], title: 'Atlanta Exposition Address' },
+    }),
+  ).toBe('Booker T. Washington, “Atlanta Exposition Address,” n.d., quoted in R. Hale, Alpha (n.d.).');
+  expect(
+    said({ name: 'Martin Luther King Jr.', original: { author: [{ family: 'King Jr.', given: 'Martin Luther' }] } }),
+  ).toBe('Martin Luther King Jr., quoted in R. Hale, Alpha (n.d.).');
+});

@@ -15,6 +15,7 @@ import {
   createQuestion,
   createSource,
   deleteQuestion,
+  editAnnotation,
   filedUnder,
   fileNote,
   inBibliography,
@@ -425,19 +426,14 @@ describe('copies', () => {
       ['intext', { label: 'page', value: '4' }, '(Hale 4)'],
     ]);
     expect(listCopies(doc, 'chicago-17-notes')).toHaveLength(1);
-    // an indirect quote's copy of the same page is its own
-    rememberCopy(doc, {
-      sourceId: id,
-      style: 'mla-9',
-      mode: 'intext',
-      via: 'n1',
-      locator: { label: 'page', value: '4' },
-      text: '(P qtd. in Hale 4)',
-    });
-    expect(listCopies(doc, 'mla-9').map((c) => [c.via, c.text])).toEqual([
-      [undefined, '(Hale, Salt)'],
-      [undefined, '(Hale 4)'],
-      ['n1', '(P qtd. in Hale 4)'],
+    // a note's copy is its own, one per note and mode whatever its page was, since the page is read from the note
+    const n1 = { sourceId: id, style: 'mla-9' as const, mode: 'intext', via: 'n1' };
+    rememberCopy(doc, { ...n1, locator: { label: 'page', value: '4' }, text: '(P qtd. in Hale 4)' });
+    rememberCopy(doc, { ...n1, locator: { label: 'page', value: '104' }, text: '(P qtd. in Hale 104)' });
+    expect(listCopies(doc, 'mla-9').map((c) => [c.via, c.locator, c.text])).toEqual([
+      [undefined, undefined, '(Hale, Salt)'],
+      [undefined, { label: 'page', value: '4' }, '(Hale 4)'],
+      ['n1', undefined, '(P qtd. in Hale 104)'],
     ]);
   });
 });
@@ -474,6 +470,19 @@ describe('bibliography', () => {
     for (const doc of [a, b]) expect(readSource(doc, id)?.annotation).toBe('Ruth Hale dates the iodized salt to 1924.');
     setAnnotation(a, id, '');
     expect(readSource(a, id)?.annotation).toBe('');
+  });
+
+  it('an editor saves only what it changed, so an edit that came in while it was open stays', () => {
+    const { a, b, sync } = pair();
+    const id = createSource(a, { csl: book });
+    setAnnotation(a, id, 'Hale dates the salt to 1924.');
+    sync();
+    const editor = editAnnotation(a, id);
+    setAnnotation(b, id, 'Hale dates the iodized salt to 1924.');
+    sync();
+    editor.save('Ruth Hale dates the salt to 1924.');
+    sync();
+    for (const doc of [a, b]) expect(readSource(doc, id)?.annotation).toBe('Ruth Hale dates the iodized salt to 1924.');
   });
 });
 

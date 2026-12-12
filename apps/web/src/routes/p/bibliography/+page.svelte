@@ -1,19 +1,20 @@
 <script lang="ts">
-import { arrange, listCopy, listTitle } from '@quotato/core/cite/list';
+import { arrange, listCopy, listGroups, listTitle, type Section } from '@quotato/core/cite/list';
 import type { ID, Source, StyleId } from '@quotato/core/model/types';
 import {
   bibliographyOptions,
+  editAnnotation,
   filedUnder,
   inBibliography,
   listNotes,
   listQuestions,
   readProject,
-  setAnnotation,
   setBibliographyOptions,
   setProjectStyle,
   setSourceFields,
   withCollections,
 } from '@quotato/core/model/ydoc';
+import { tick } from 'svelte';
 import { fileName, saveFile } from '#lib/backup.ts';
 import { type Entry, list as listEntries, setItems } from '#lib/cite.ts';
 import Findings from '#lib/Findings.svelte';
@@ -49,12 +50,12 @@ let entries = $state<{ style: StyleId; entries: Entry[] }>();
 $effect(() => {
   const st = list.style;
   const items = withCollections(list.sources).map((s) => s.csl);
-  const ids = listed.map((s) => s.id);
+  const groups = listGroups(listed, options.split);
   let stale = false;
   setItems(st, items)
-    .then(() => listEntries(st, ids))
+    .then(() => Promise.all(groups.map((ids) => listEntries(st, ids))))
     .then((e) => {
-      if (!stale) entries = { style: st, entries: e };
+      if (!stale) entries = { style: st, entries: e.flat() };
     });
   return () => {
     stale = true;
@@ -101,16 +102,18 @@ const setOption = (key: 'annotated' | 'split', on: boolean) =>
 
 // Annotation: written by the student, a sentence or three; the prompts are a placeholder, never pasted.
 let editing = $state<ID>();
+let editor: ReturnType<typeof editAnnotation> | undefined;
 let draft = $state('');
 const edit = (s: Source) => {
   editing = s.id;
-  draft = s.annotation;
+  editor = editAnnotation(session.doc, s.id);
+  draft = editor.base;
 };
 function saveAnnotation(e: SubmitEvent) {
   e.preventDefault();
-  const id = editing;
-  if (!id) return;
-  session.write((doc) => setAnnotation(doc, id, draft.trim()));
+  const ed = editor;
+  if (!editing || !ed) return;
+  session.write(() => ed.save(draft.trim()));
   editing = undefined;
 }
 
@@ -123,11 +126,16 @@ const outgoing = (entries: Entry[]) =>
   );
 
 // The clipboard write starts inside the click, as copy.ts does for Safari; the list is already rendered here.
-let listEl = $state<HTMLElement>();
+// A refused clipboard gets the paste itself, selected, to copy by hand: no chips, prompts or buttons.
+let byHand = $state<{ title: string; sections: Section[] }>();
+let handEl = $state<HTMLElement>();
 let copyState = $state<'copied' | 'refused'>();
 function copyList() {
   if (!shown) return;
-  const out = listCopy(listTitle(list.style, options.annotated), outgoing(shown));
+  const title = listTitle(list.style, options.annotated);
+  const sections = outgoing(shown);
+  const out = listCopy(title, sections);
+  byHand = undefined;
   navigator.clipboard
     .write([
       new ClipboardItem({
@@ -143,9 +151,11 @@ function copyList() {
           if (copyState === 'copied') copyState = undefined;
         }, 1500);
       },
-      () => {
+      async () => {
         copyState = 'refused';
-        if (listEl) getSelection()?.selectAllChildren(listEl);
+        byHand = { title, sections };
+        await tick();
+        if (handEl) getSelection()?.selectAllChildren(handEl);
       },
     );
 }
@@ -159,15 +169,14 @@ const TYPES: Record<Format, string> = {
   json: 'application/vnd.citationstyles.csl+json',
   ris: 'application/x-research-info-systems',
 };
-async function exportAs(format: Format) {
-  if (!shown) return;
+async function exportAs(format: Format, entries: Entry[]) {
   const x = await import('@quotato/core/cite/export');
   const title = listTitle(list.style, options.annotated);
   const items = withCollections(list.sources).map((s) => s.csl);
   const data = {
-    html: () => x.htmlFile(title, outgoing(shown)),
-    rtf: () => x.rtf(title, outgoing(shown)),
-    txt: () => `${listCopy(title, outgoing(shown)).text}\n`,
+    html: () => x.htmlFile(title, outgoing(entries)),
+    rtf: () => x.rtf(title, outgoing(entries)),
+    txt: () => `${listCopy(title, outgoing(entries)).text}\n`,
     json: () => x.cslJson(items),
     ris: () => x.ris(items),
   }[format]();
@@ -189,8 +198,9 @@ async function exportAs(format: Format) {
       align="end"
       items={(['html', 'rtf', 'txt', 'json', 'ris'] as const).map((f) => ({
         label: strings.exportFormats[f],
-        disabled: !shown?.length,
-        onselect: () => exportAs(f),
+        // the sources go out whether or not the style prints them
+        disabled: f === 'json' || f === 'ris' ? !list.sources.length : !shown?.length,
+        onselect: () => exportAs(f, shown ?? []),
       }))}
     >
       {#snippet trigger(props)}
@@ -220,9 +230,21 @@ async function exportAs(format: Format) {
     </label>
   </div>
   {#if copyState === 'refused'}<p class="q-caption refused" role="alert">{strings.copyRefused}</p>{/if}
+  {#if byHand}
+    <div class="by-hand" bind:this={handEl}>
+      <p class="by-hand__title">{byHand.title}</p>
+      {#each byHand.sections as section (section.heading ?? '')}
+        {#if section.heading}<p><b>{section.heading}</b></p>{/if}
+        {#each section.entries as e (e.id)}
+          <p class="by-hand__entry"><SafeCitationHtml html={e.html} /></p>
+          {#if e.annotation}<p class="by-hand__note">{e.annotation}</p>{/if}
+        {/each}
+      {/each}
+    </div>
+  {/if}
 
   <div class="layout">
-    <article class="sheet" bind:this={listEl} aria-label={listTitle(list.style, options.annotated)}>
+    <article class="sheet" aria-label={listTitle(list.style, options.annotated)}>
       <h2 class="title">{listTitle(list.style, options.annotated)}</h2>
       {#each sections as section (section.heading ?? '')}
         {#if section.heading}<h3 class="section">{section.heading}</h3>{/if}
@@ -306,6 +328,11 @@ async function exportAs(format: Format) {
   .empty { display: grid; justify-items: center; gap: var(--space-3); }
   .options { display: flex; gap: var(--space-6); margin-bottom: var(--space-4); }
   .refused { color: var(--finding); margin-bottom: var(--space-3); }
+  .by-hand { margin-bottom: var(--space-4); padding: var(--space-4) var(--space-6); background: var(--surface); border-radius: var(--radius-md); box-shadow: var(--ring); font: var(--text-body); color: var(--ink-1); }
+  .by-hand p { margin: 0 0 var(--space-2); }
+  .by-hand__title { text-align: center; }
+  .by-hand__entry { padding-left: var(--space-8); text-indent: calc(-1 * var(--space-8)); }
+  .by-hand__note { padding-left: var(--space-8); }
   .layout { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: var(--space-6); align-items: start; }
   @media (max-width: 1100px) { .layout { grid-template-columns: minmax(0, 1fr); } }
   .sheet { background: var(--surface); border-radius: var(--radius-md); box-shadow: var(--ring); padding: var(--space-6) var(--space-8); min-width: 0; }

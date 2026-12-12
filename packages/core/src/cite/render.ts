@@ -46,15 +46,24 @@ type Citer = {
   list(ids: string[]): Result<Entry[]>;
 };
 
-// The original's note leads into "quoted in": its closing period becomes a comma, inside the quotation marks.
-const lead = (s: string) => (s.endsWith('.”') ? `${s.slice(0, -2)},”` : `${s.replace(/\.$/, '')},`);
+// The original's note, rendered without the note's closing period, leads into "quoted in" with a comma, inside the
+// quotation marks. An abbreviation keeps its own period: "n.d., quoted in".
+const lead = (s: string) => (s.endsWith('”') ? `${s.slice(0, -1)},”` : `${s},`);
 
-export function createCiter(style: StyleId): Citer {
+type Node = { name: string; attrs?: Record<string, string>; children?: Node[] };
+// The style with its citation layout's suffix (the note's period) dropped.
+function unended(style: Node) {
+  const layout = style.children?.find((c) => c.name === 'citation')?.children?.find((c) => c.name === 'layout');
+  delete layout?.attrs?.suffix;
+  return style;
+}
+
+export function createCiter(style: StyleId, stub = false): Citer {
   let originals: Citer | undefined;
   const items = new Map<string, CslItem>();
   const engine = new CSL.Engine(
     { retrieveLocale: () => structuredClone(enUS), retrieveItem: (id) => items.get(id) },
-    structuredClone(styles[style]),
+    stub ? unended(structuredClone(styles[style]) as Node) : structuredClone(styles[style]),
     'en-US',
     true,
   );
@@ -143,7 +152,7 @@ export function createCiter(style: StyleId): Citer {
       const name = unescapeText(mode === 'noteShort' && family ? family : speaker.name) as string;
       return ok({ html: escapeHtml(name), text: name });
     }
-    originals ??= createCiter(style);
+    originals ??= createCiter(style, true);
     originals.setItems([
       {
         id: 'original',

@@ -1,6 +1,7 @@
 import { expect, test } from 'vitest';
 import type { Source } from '../model/types';
-import { arrange, inlineStyles, listCopy, listTitle } from './list';
+import { arrange, inlineStyles, listCopy, listGroups, listTitle } from './list';
+import { createCiter } from './render';
 
 const src = (id: string, role?: Source['role'], annotation = '') => ({ id, role, annotation }) as Source;
 const entry = (id: string) => ({ id, html: `<i>${id}</i>`, text: id });
@@ -45,4 +46,28 @@ test('a paste carries inline styles, a hanging indent and the annotation escaped
       '<p style="margin:0 0 0 0.5in;text-indent:-0.5in"><i>a</i></p><p style="margin:0 0 0 0.5in">Tom &amp; &lt;Jerry&gt;</p>',
   );
   expect(copy.text).toBe('Annotated Bibliography\n\nPrimary Sources\n\na\nTom & <Jerry>');
+});
+
+test('split, each section is listed on its own, so a section never starts with the repeated author’s dash', () => {
+  for (const style of ['mla-9', 'chicago-17-notes'] as const) {
+    const c = createCiter(style);
+    const hale = (id: string, title: string) =>
+      ({
+        id,
+        type: 'book',
+        title,
+        author: [{ family: 'Hale', given: 'R.' }],
+        issued: { 'date-parts': [[2001]] },
+      }) as never;
+    c.setItems([hale('a', 'Alpha'), hale('b', 'Beta')]);
+    const groups = listGroups([src('a', 'primary'), src('b', 'secondary')], true);
+    expect(groups).toEqual([['a'], ['b'], []]);
+    const texts = groups.flatMap((ids) => {
+      const r = c.list(ids);
+      if (!r.ok) throw new Error(r.error.code);
+      return r.value.map((e) => e.text);
+    });
+    expect(texts).toEqual(['Hale, R. Alpha. 2001.', 'Hale, R. Beta. 2001.']);
+    expect(listGroups([src('a', 'primary'), src('b')], false)).toEqual([['a', 'b']]);
+  }
 });

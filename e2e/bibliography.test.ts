@@ -13,6 +13,9 @@ type Hook = {
   createQuestion(doc: Doc, text: string): string;
   fileNote(doc: Doc, note: string, question: string): void;
   setSourceFields(doc: Doc, id: string, fields: object): void;
+  setSpeaker(doc: Doc, note: string, speaker: object): void;
+  tombstone(doc: Doc, kind: 'source' | 'note', id: string): void;
+  listNotes(doc: Doc): { id: string; evidence?: { quote: string } }[];
   lastCopy?: { html: string; text: string };
 };
 type W = { quotato: Hook };
@@ -28,7 +31,7 @@ async function project(page: Page, more = '') {
   await page.evaluate((more) => {
     const h = (window as unknown as W).quotato;
     h.session.write((doc) => {
-      h.createSource(doc, {
+      const okafor = h.createSource(doc, {
         csl: { type: 'article-journal', title: 'Goiter and the State', author: [{ family: 'Okafor' }] },
       });
       const hale = h.createSource(doc, {
@@ -56,14 +59,15 @@ const nav = (page: Page, name: string) =>
     .getByRole('link', { name: new RegExp(`^${name}`) })
     .click();
 
-// Copies the Salt Box note from its menu on the Notes board.
-async function copyNote(page: Page, item: string) {
+// Copies a Salt Box note from its menu on the Notes board.
+async function copyNote(page: Page, item: string, quote = 'Salt.') {
   await nav(page, 'Notes');
   await page.evaluate(() => {
     delete (window as unknown as W).quotato.lastCopy;
   });
-  await page.locator('[data-note]').filter({ hasText: 'Salt.' }).getByRole('button', { name: 'Note actions' }).click();
-  await page.getByRole('menuitem', { name: item }).click();
+  const card = page.locator('[data-note]').filter({ hasText: quote });
+  await card.getByRole('button', { name: 'Note actions' }).click();
+  await card.getByRole('menuitem', { name: item }).click();
   await page.waitForFunction(() => (window as unknown as W).quotato.lastCopy);
   return page.evaluate(() => (window as unknown as W).quotato.lastCopy as { html: string; text: string });
 }
@@ -141,17 +145,23 @@ test('a collection stands in the list for the items in it', async ({ page }) => 
   await expect(entries(page).filter({ hasText: 'Letter to the Board' })).toHaveCount(0);
 });
 
-test('a refused clipboard says so and selects the list to copy by hand', async ({ page }) => {
+test('a refused clipboard says so and selects the paste to copy by hand, without the chips or prompts', async ({
+  page,
+}) => {
   await project(page);
   await expect(entries(page)).toHaveCount(2);
+  await page.getByLabel('Annotated (NHD)').check();
+  await expect(page.getByRole('button', { name: 'Add an annotation' }).first()).toBeVisible();
   await page.evaluate(() => {
     navigator.clipboard.write = () => Promise.reject(new DOMException('no', 'NotAllowedError'));
   });
   await page.getByRole('button', { name: 'Copy works cited' }).click();
   await expect(page.getByRole('alert')).toHaveText(
-    'Your browser blocked copying. Select the text and copy it yourself.',
+    'Your browser blocked copying, so the list is selected below. Copy it yourself.',
   );
-  expect(await page.evaluate(() => getSelection()?.toString())).toMatch(/Works Cited[\s\S]*Hale[\s\S]*Okafor/);
+  await expect
+    .poll(() => page.evaluate(() => getSelection()?.toString().replace(/\s+/g, ' ').trim()))
+    .toBe('Annotated Bibliography Hale. The Salt Box. 2019. Okafor. Goiter and the State.');
 });
 
 test('an empty project points to Add source; a read-only tab can’t change the list', async ({ page, context }) => {
@@ -208,6 +218,23 @@ test('a source the style prints nothing for is flagged in the list and in the pa
   await expect(page.getByRole('complementary')).toContainText('The style prints nothing for this source');
 });
 
+test('with only a source the style prints nothing for, the list can’t be exported but the sources can', async ({
+  page,
+}) => {
+  await project(
+    page,
+    `h.tombstone(doc, 'source', okafor); h.tombstone(doc, 'source', hale); h.createSource(doc, { csl: { type: 'book' } });`,
+  );
+  await expect(page.getByRole('complementary')).toContainText('The style prints nothing for this source');
+  await page.getByRole('button', { name: 'Export' }).click();
+  await expect(page.getByRole('menuitem', { name: /\.html/ })).toBeDisabled();
+  const [file] = await Promise.all([
+    page.waitForEvent('download'),
+    page.getByRole('menuitem', { name: /CSL-JSON/ }).click(),
+  ]);
+  expect(JSON.parse(readFileSync((await file.path()) as string, 'utf8'))).toHaveLength(1);
+});
+
 test('Chicago offers both notes on every copy; after a note is copied the source defaults to Short, after a reload too', async ({
   page,
 }) => {
@@ -255,6 +282,47 @@ test('a copy that a new source changes says so where it was copied and in the pa
   await expect(hale.locator('[data-stale]')).toHaveCount(0);
   await nav(page, 'Bibliography');
   await expect(page.getByRole('complementary').locator('[data-stale]')).toHaveCount(0);
+});
+
+test('two notes copied from one page warn apart, and a note given a speaker after its copy warns too', async ({
+  page,
+}) => {
+  await project(
+    page,
+    `for (const quote of ['Pepper.', 'Cumin.']) h.createNote(doc, { sourceId: hale, evidence: { quote, selectors: [], locator: { label: 'page', value: '4' } } });`,
+  );
+  expect((await copyNote(page, 'Copy with citation', 'Pepper.')).text).toBe('“Pepper” (Hale 4).');
+  expect((await copyNote(page, 'Copy with citation', 'Cumin.')).text).toBe('“Cumin” (Hale 4).');
+  await page.evaluate(() => {
+    const h = (window as unknown as W).quotato;
+    h.session.write((doc) => {
+      const pepper = h.listNotes(doc).find((n) => n.evidence?.quote === 'Pepper.');
+      h.setSpeaker(doc, pepper?.id as string, { name: 'Pope', original: { author: [{ family: 'Pope' }] } });
+    });
+  });
+  await nav(page, 'Bibliography');
+  const warnings = page
+    .getByRole('complementary')
+    .getByRole('region', { name: 'The Salt Box' })
+    .locator('[data-stale]');
+  await expect(warnings).toHaveCount(1);
+  await expect(warnings).toContainText('You copied “(Hale 4)”. It now reads “(Pope qtd. in Hale 4)”.');
+  await page.evaluate(() => {
+    const h = (window as unknown as W).quotato;
+    h.session.write((doc) =>
+      h.createSource(doc, { csl: { type: 'book', title: 'Iodine Days', author: [{ family: 'Hale' }] } }),
+    );
+  });
+  await expect(warnings).toHaveCount(2);
+  await page.evaluate(() => {
+    delete (window as unknown as W).quotato.lastCopy;
+  });
+  await warnings.first().getByRole('button', { name: 'Copy the new one' }).click();
+  await page.waitForFunction(() => (window as unknown as W).quotato.lastCopy);
+  expect(await page.evaluate(() => (window as unknown as W).quotato.lastCopy?.text)).toBe(
+    '(Pope qtd. in Hale, The Salt Box 4)',
+  );
+  await expect(warnings).toHaveCount(1);
 });
 
 test('a quote someone else said, typed in New note, copies as MLA’s qtd. in and Chicago’s quoted in', async ({

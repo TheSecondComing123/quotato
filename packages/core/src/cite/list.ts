@@ -1,4 +1,4 @@
-import type { Project, Source } from '../model/types';
+import type { ID, Project, Source } from '../model/types';
 import type { Entry, Rendered } from './render';
 
 export type Section = { heading?: string; entries: (Entry & { annotation?: string })[] };
@@ -10,6 +10,18 @@ export const listTitle = (style: Project['style'], annotated: boolean) =>
 
 // NHD's split. A source not yet marked either way gets its own heading, so the paste shows it rather than filing
 // it under a guess.
+const SECTIONS = [
+  ['Primary Sources', 'primary'],
+  ['Secondary Sources', 'secondary'],
+  ['Not Marked Primary or Secondary', undefined],
+] as const;
+
+// Split, each section is a bibliography of its own, so a repeated author's dash never starts one.
+export const listGroups = (sources: Source[], split: boolean): ID[][] =>
+  split
+    ? SECTIONS.map(([, role]) => sources.filter((s) => s.role === role).map((s) => s.id))
+    : [sources.map((s) => s.id)];
+
 export function arrange(
   entries: Entry[],
   sources: Source[],
@@ -21,12 +33,10 @@ export function arrange(
     return annotation ? { ...e, annotation } : e;
   });
   if (!options.split) return [{ entries: withNotes }];
-  const sections = [
-    { heading: 'Primary Sources', entries: withNotes.filter((e) => byId.get(e.id)?.role === 'primary') },
-    { heading: 'Secondary Sources', entries: withNotes.filter((e) => byId.get(e.id)?.role === 'secondary') },
-    { heading: 'Not Marked Primary or Secondary', entries: withNotes.filter((e) => !byId.get(e.id)?.role) },
-  ];
-  return sections.filter((s) => s.entries.length);
+  return SECTIONS.map(([heading, role]) => ({
+    heading,
+    entries: withNotes.filter((e) => byId.get(e.id)?.role === role),
+  })).filter((s) => s.entries.length);
 }
 
 // citeproc's style spans are classes in the app (render.ts); a paste into Docs or Word drops classes, so they go

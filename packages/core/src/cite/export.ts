@@ -2,16 +2,36 @@ import { plugins } from '@citation-js/core';
 import '@citation-js/plugin-ris';
 import type { CslItem } from '../model/types';
 import { listCopy, type Section } from './list';
-import { unescapeText } from './render';
 
 // Plan V6 Export: standard formats outlive the app. Loaded on demand, since citation-js is large.
 
-// Items as stored hold sanitized strings (&amp; for &); a file for another program gets the plain text, as citeproc
-// does (render.ts). Rich text markup (<i>) stays: CSL-JSON readers take it.
-export const cslJson = (items: CslItem[]) => `${JSON.stringify(unescapeText(items), null, 2)}\n`;
+// Items as stored hold sanitized strings: markup as tags, a literal & < > as entities (R4). Every string in an item.
+const strings = (v: unknown, f: (s: string) => string): unknown =>
+  typeof v === 'string'
+    ? f(v)
+    : Array.isArray(v)
+      ? v.map((x) => strings(x, f))
+      : v && typeof v === 'object'
+        ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, strings(x, f)]))
+        : v;
 
+// CSL-JSON is plain text with citeproc's markup (<i>) kept. A literal < that would read as a tag stays &lt;, so a
+// title about "<body>" comes back as itself rather than as a tag dropped on import.
+const ENTITIES: Record<string, string> = { amp: '&', lt: '<', gt: '>' };
+export const cslJson = (items: CslItem[]) =>
+  `${JSON.stringify(
+    strings(items, (s) =>
+      s.replace(/&(amp|lt|gt);/g, (m, e: string, at: number) =>
+        e === 'lt' && /^\/?[a-z]/i.test(s.slice(at + 4)) ? m : (ENTITIES[e] as string),
+      ),
+    ),
+    null,
+    2,
+  )}\n`;
+
+// RIS has no markup: tags go, then the entities.
 export const ris = (items: CslItem[]) =>
-  `${plugins.output.format('ris', unescapeText(items) as Parameters<typeof plugins.output.format>[1]) as string}\n`;
+  `${plugins.output.format('ris', strings(items, (s) => s.replace(/<[^>]*>/g, '').replace(/&(amp|lt|gt);/g, (_, e: string) => ENTITIES[e] as string)) as Parameters<typeof plugins.output.format>[1]) as string}\n`;
 
 // The paste's HTML as a file Word or a browser opens.
 export function htmlFile(title: string, sections: Section[]) {

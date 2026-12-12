@@ -11,7 +11,7 @@ let { stale, recopy }: { stale: { copy: Copy; now: string }[]; recopy: (c: Copy)
 
 {#if stale.length}
   <ul class="stale">
-    {#each stale as s (`${s.copy.mode} ${s.copy.locator?.value ?? ''}`)}
+    {#each stale as s (`${s.copy.mode}@${s.copy.via ?? ''} ${s.copy.locator?.label ?? ''} ${s.copy.locator?.value ?? ''}`)}
       <li data-stale={s.copy.mode}>
         <Finding
           title={strings.staleCopy(s.copy.mode as Mode, s.copy.locator?.value)}

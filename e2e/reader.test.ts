@@ -14,7 +14,7 @@ import {
   saveSelection,
   selectQuote,
 } from './anchor';
-import { attach, openSource, panel, rows } from './sources';
+import { addByHand, attach, openSource, panel, rows, setStyle } from './sources';
 
 const JOULE = 'packages/fixtures/pdfs/arxiv-2410.24217-joule-expansion-quantum-gas.pdf';
 const QUOTE =
@@ -813,4 +813,34 @@ test('a highlight can be someone the source quotes: its card says who, its copy 
   await card.getByLabel('Their last name').fill('');
   await card.getByRole('button', { name: 'Save' }).click();
   await expect(card.getByText('Said by James Prescott Joule')).toHaveCount(0);
+});
+
+test('in Chicago the selection menu copies with a full or a short note', async ({ page, context, browserName }) => {
+  if (browserName === 'chromium') await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await page.goto('/');
+  await page.getByRole('button', { name: 'New project' }).click();
+  await page.getByLabel('Project title').fill('Reading');
+  await page.getByRole('button', { name: 'Create project' }).click();
+  await expect(page.getByText('Saved', { exact: true })).toBeVisible();
+  await page.getByRole('link', { name: /^Sources/ }).click();
+  const form = await addByHand(page);
+  await form.getByLabel('Title').fill('A source');
+  await form.getByLabel('Year').fill('2012');
+  await form.getByRole('button', { name: 'Save source' }).click();
+  await setStyle(page, 'Chicago 17 notes');
+  await attach(page, JOULE);
+  await panel(page).getByRole('link', { name: 'Read', exact: true }).click();
+  expect(await readerReady(page)).toEqual({ pages: 6 });
+  type W = { quotato: { lastCopy?: { text: string } } };
+  const copy = async (item: string) => {
+    expect(await selectQuote(frameOf(page), 1, QUOTE)).toBe(true);
+    await page.evaluate(() => {
+      delete (window as unknown as W).quotato.lastCopy;
+    });
+    await (await openMenu(page)).getByRole('menuitem', { name: item }).click();
+    await page.waitForFunction(() => (window as unknown as W).quotato.lastCopy);
+    return page.evaluate(() => (window as unknown as W).quotato.lastCopy?.text);
+  };
+  expect(await copy('Copy with short note')).toMatch(/\n\nA Source, 1\.$/);
+  expect(await copy('Copy with full note')).toMatch(/\n\nA Source \(2012\), 1\.$/);
 });

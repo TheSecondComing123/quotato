@@ -32,7 +32,7 @@ export const strings = {
   bibliographyEmpty: 'Your bibliography fills in as you add sources.',
   copyWorksCited: 'Copy works cited',
   copyBibliography: 'Copy bibliography',
-  copyRefused: 'Your browser blocked copying. Select the text and copy it yourself.',
+  copyRefused: 'Your browser blocked copying, so the list is selected below. Copy it yourself.',
   annotatedOption: 'Annotated (NHD)',
   splitOption: 'Split primary and secondary',
   annotation: 'Annotation',
