@@ -22,14 +22,14 @@ export function detect(text: string): Identifier | null {
 function findDoi(text: string): string | null {
   let doi = text.match(DOI)?.[0];
   if (!doi) return null;
-  // URL forms carry a query or fragment that isn't part of the DOI, and may be percent-encoded.
-  if (text.includes('://')) doi = doi.replace(/[?#].*$/, '');
-  if (/%2F/i.test(doi)) {
+  // A link's DOI ends at its query, the next query value or its fragment, and is percent-encoded: read as Q008
+  // reads it, so an encoded & or ? stays the DOI's and a paste finds the source Q008's fix gave this DOI.
+  const link = text.includes('://');
+  if (link) doi = doi.replace(/[?#&].*$/, '');
+  if (link || /%2F/i.test(doi)) {
     try {
       doi = decodeURIComponent(doi);
-    } catch {
-      return null;
-    }
+    } catch {}
   }
   // Strip sentence punctuation, and closing brackets only when the DOI doesn't open them itself.
   for (;;) {

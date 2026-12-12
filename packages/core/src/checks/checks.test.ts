@@ -5,6 +5,7 @@ import { createCiter } from '../cite/render';
 import { findByIdentifier } from '../model/dedup';
 import type { CslItem } from '../model/types';
 import { createNote, createProject, createSource, setCsl, setSourceFields, tombstone } from '../model/ydoc';
+import { detect, type Identifier } from '../sources/detect';
 import { sanitize, unescapeText } from '../sources/sanitize';
 import { applyFix, CHECKFIX, dismiss, type Snapshot, snapshot } from './engine';
 import { check, titleCase } from './rules';
@@ -280,6 +281,15 @@ describe('V7 checks', () => {
       doi: '10.2307/3528774',
     });
     expect(findByIdentifier(doc, { kind: 'doi', value: '10.2307/3528774' })).toBe(id);
+  });
+
+  it('a link to a DOI with encoded brackets, pasted after Q008’s fix, finds the source', () => {
+    const doc = project();
+    const id = createSource(doc, {
+      csl: { type: 'article-journal', title: 'T', URL: 'https://example.org/doi/10.1000/example%28part%29' },
+    });
+    applyFix(doc, check(snapshot(doc)).find((x) => x.code === 'Q008')?.fix ?? []);
+    expect(findByIdentifier(doc, detect('https://doi.org/10.1000/example%28part%29') as Identifier)).toBe(id);
   });
 
   it('Q008 reads the DOI whole: a bracket of its own, an encoded slash; a file’s extension gets no fix', () => {
