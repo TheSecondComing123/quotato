@@ -22,12 +22,12 @@ export async function backUpNow(session: ProjectSession) {
   else if (r.value.missing) backing.message = strings.filesLeftOut(r.value.missing);
 }
 
-// R14 for one project, here and on Start.
-export const levelOf = (projectId: string, now: number) =>
+// R14 for one project, here and on Start. A kept file that stopped updating doesn't count as a backup.
+export const levelOf = (projectId: string, now: number, stopped = false) =>
   badge({
     persisted: storage.persisted,
     quotaError: quota.exceeded,
-    backup: readBackup(projectId),
+    backup: stopped ? undefined : readBackup(projectId),
     now,
     evictable: evictable(),
   });
@@ -43,7 +43,8 @@ export const badgeWords = (l: Badge, projectId: string) => {
 
 <script lang="ts">
 import { openBackup } from '#lib/backup.ts';
-import { readPersisted, readSummary } from '#lib/storage/project.svelte.ts';
+import { canKeepFile, file, pickFile, resume } from '#lib/autosave.svelte.ts';
+import { chromeOS, readPersisted, readSummary } from '#lib/storage/project.svelte.ts';
 import Button from '#lib/ui/Button.svelte';
 import Icon from '#lib/ui/Icon.svelte';
 import Popover from '#lib/ui/Popover.svelte';
@@ -64,10 +65,12 @@ $effect(() => {
 });
 
 // Re-read after every edit, every minute and every backup.
+const stopped = $derived(!!file.name && (file.state === 'paused' || file.state === 'failed'));
 const level = $derived.by(() => {
   session.version;
   backing.busy;
-  return levelOf(session.projectId, clock.now);
+  file.state;
+  return levelOf(session.projectId, clock.now, stopped);
 });
 const why = $derived.by(() => {
   backing.busy;
@@ -82,11 +85,11 @@ const why = $derived.by(() => {
 let picker: HTMLInputElement | undefined = $state();
 let opening = $state(false);
 async function open(e: Event & { currentTarget: HTMLInputElement }) {
-  const file = e.currentTarget.files?.[0];
+  const picked = e.currentTarget.files?.[0];
   e.currentTarget.value = '';
-  if (!file) return;
+  if (!picked) return;
   opening = true;
-  const r = await hold(openBackup(file)).finally(() => (opening = false));
+  const r = await hold(openBackup(picked)).finally(() => (opening = false));
   if (!r.ok) {
     backing.message = strings.backupFailed(r.error.code, strings.backupErrors[r.error.code] ?? '');
     return;
@@ -102,11 +105,19 @@ async function open(e: Event & { currentTarget: HTMLInputElement }) {
   {#snippet trigger(props)}
     <button {...props} class="q-backup" data-badge={level}>
       <Icon name={badgeIcon(level)} />
-      <span class="q-backup__text">{badgeWords(level, session.projectId)}</span>
+      <span class="q-backup__text">{file.state === 'paused' && stopped ? strings.backupPaused : badgeWords(level, session.projectId)}</span>
     </button>
   {/snippet}
   <p class="q-backup__why">{why}</p>
+  {#if file.name}
+    <p class="q-backup__file" data-file={file.state}>{strings.fileState[file.state](file.name)}</p>
+  {/if}
   <div class="q-backup__actions">
+    {#if file.name && file.state === 'paused'}
+      <Button variant="primary" size="sm" onclick={resume}>{strings.resume}</Button>
+    {:else if file.name && file.state === 'failed'}
+      <Button variant="primary" size="sm" onclick={resume}>{strings.tryAgain}</Button>
+    {/if}
     <Button variant="primary" size="sm" disabled={backing.busy} onclick={() => backUpNow(session)}>
       {backing.busy ? strings.checkingBackup : backing.failed ? strings.tryAgain : strings.backUpNow}
     </Button>
@@ -116,5 +127,11 @@ async function open(e: Event & { currentTarget: HTMLInputElement }) {
     <!-- No accept filter, as on Start: Safari renames a second download to "x.quotato-2". -->
     <input type="file" hidden bind:this={picker} onchange={open} />
   </div>
+  {#if canKeepFile() && !file.name}
+    <div class="q-backup__keep">
+      <Button variant="secondary" size="sm" icon="floppy-disk" onclick={() => pickFile(session)}>{strings.keepFile}</Button>
+      <p class="q-caption">{chromeOS() ? strings.keepFileDrive : strings.keepFileWhy}</p>
+    </div>
+  {/if}
 </Popover>
 {#if backing.message}<p role="alert">{backing.message}</p>{/if}

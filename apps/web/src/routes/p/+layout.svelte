@@ -21,7 +21,9 @@ import {
   tombstone,
   unfileNote,
 } from '@quotato/core/model/ydoc';
+import { untrack } from 'svelte';
 import { MediaQuery } from 'svelte/reactivity';
+import { attachFile, changed, detachFile } from '#lib/autosave.svelte.ts';
 import BackupBadge from '#lib/BackupBadge.svelte';
 import { summaryOf } from '#lib/backup.ts';
 import { listProjects, markOpened } from '#lib/projects.ts';
@@ -57,6 +59,20 @@ const rail = $derived(page.route.id === '/p/read' && narrow.current && !pinned);
 const bare = $derived(page.route.id === '/p/print');
 
 provideSession(() => session as ProjectSession);
+
+// Autosave to a file, in the tab that can write the project (lib/autosave).
+$effect(() => {
+  const s = session;
+  if (s?.mode !== 'writer') return;
+  attachFile(s);
+  return () => detachFile(s);
+});
+$effect(() => {
+  const s = session;
+  if (s?.mode !== 'writer') return;
+  s.version;
+  untrack(() => changed(s));
+});
 
 $effect(() => {
   if (!id) {

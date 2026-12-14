@@ -20,6 +20,7 @@ import filePdf from '@phosphor-icons/core/assets/duotone/file-pdf-duotone.svg?ra
 import fileText from '@phosphor-icons/core/assets/duotone/file-text-duotone.svg?raw';
 import fileX from '@phosphor-icons/core/assets/duotone/file-x-duotone.svg?raw';
 import filmStrip from '@phosphor-icons/core/assets/duotone/film-strip-duotone.svg?raw';
+import floppyDisk from '@phosphor-icons/core/assets/duotone/floppy-disk-duotone.svg?raw';
 import folderOpen from '@phosphor-icons/core/assets/duotone/folder-open-duotone.svg?raw';
 import gear from '@phosphor-icons/core/assets/duotone/gear-duotone.svg?raw';
 import globeSimple from '@phosphor-icons/core/assets/duotone/globe-simple-duotone.svg?raw';
@@ -84,6 +85,7 @@ const raw = {
   printer,
   gear,
   trash,
+  'floppy-disk': floppyDisk,
   'folder-open': folderOpen,
   'upload-simple': uploadSimple,
   'download-simple': downloadSimple,

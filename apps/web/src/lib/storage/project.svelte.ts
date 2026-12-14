@@ -88,6 +88,8 @@ export const evictable = () =>
   /^((?!chrome|chromium|crios|fxios|edg|android).)*safari/i.test(navigator.userAgent) &&
   !(navigator as Navigator & { standalone?: boolean }).standalone &&
   !matchMedia('(display-mode: standalone)').matches;
+// A Chromebook, where a managed sign-out can clear the browser and its Downloads folder (VD11).
+export const chromeOS = () => /\bCrOS\b/.test(navigator.userAgent);
 export function readPersisted() {
   navigator.storage?.persisted?.().then((p) => {
     if (!decided) storage.persisted = p;

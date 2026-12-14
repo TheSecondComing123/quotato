@@ -223,3 +223,148 @@ test('files picked at once can’t take room only some of them have, and removin
   await expect(panel.getByText('four.pdf')).toBeVisible({ timeout: 60_000 });
   await expect(panel.getByRole('alert')).toHaveCount(0);
 });
+
+// V8 autosave to a file (lib/autosave). An OPFS file stands in for the picker's: the same createWritable, which
+// commits only on close(). Its permission, a held write and a failed close are switched through __file.
+function fileStub() {
+  const f = { query: 'granted' as PermissionState, closeFails: false, holdNext: false, writes: 0, release: () => {} };
+  Object.assign(window, { __file: f });
+  const proto = FileSystemHandle.prototype as unknown as Record<string, (...a: unknown[]) => Promise<unknown>>;
+  const query = proto.queryPermission as (...a: unknown[]) => Promise<PermissionState>;
+  proto.queryPermission = function (this: FileSystemHandle, ...a: unknown[]) {
+    return f.query === 'granted' ? query.apply(this, a) : Promise.resolve(f.query);
+  };
+  proto.requestPermission = async () => {
+    f.query = 'granted';
+    return 'granted';
+  };
+  const create = FileSystemFileHandle.prototype.createWritable;
+  FileSystemFileHandle.prototype.createWritable = async function (...a) {
+    const w = await create.apply(this, a);
+    f.writes++;
+    if (f.holdNext) {
+      f.holdNext = false;
+      await new Promise<void>((r) => (f.release = r));
+    }
+    if (f.closeFails) w.close = () => Promise.reject(new DOMException('refused', 'InvalidStateError'));
+    return w;
+  };
+  Object.assign(window, {
+    showSaveFilePicker: async () =>
+      (await navigator.storage.getDirectory()).getFileHandle('Autosave.quotato', { create: true }),
+  });
+}
+type F = {
+  __file: { query: PermissionState; closeFails: boolean; holdNext: boolean; writes: number; release(): void };
+};
+type S = {
+  quotato: { session: { write(f: (doc: unknown) => void): void }; createSource(d: unknown, i: object): string };
+};
+const fileBytes = (page: Page) =>
+  page.evaluate(async () => {
+    const h = await (await navigator.storage.getDirectory()).getFileHandle('Autosave.quotato');
+    return [...new Uint8Array(await (await h.getFile()).arrayBuffer())];
+  });
+const addSourceByHook = (page: Page, title: string) =>
+  page.evaluate((title) => {
+    const h = (window as unknown as S).quotato;
+    h.session.write((doc) => h.createSource(doc, { csl: { type: 'book', title } }));
+  }, title);
+const writes = (page: Page) => page.evaluate(() => (window as unknown as F).__file.writes);
+const setFile = (page: Page, v: Partial<F['__file']>) =>
+  page.evaluate((v) => Object.assign((window as unknown as F).__file, v), v);
+
+async function keepFile(page: Page) {
+  await page.goto('/');
+  await page.getByRole('button', { name: 'New project' }).click();
+  await page.getByLabel('Project title').fill('Autosave');
+  await page.getByRole('button', { name: 'Create project' }).click();
+  await expect(page.getByText('Saved', { exact: true })).toBeVisible();
+  await page.locator('button[data-badge]').click();
+  await page.getByRole('button', { name: 'Keep a file updated' }).click();
+  await expect(pop(page)).toContainText('Kept up to date in Autosave.quotato.');
+  await expect(page.locator('button[data-badge]')).toHaveAttribute('data-badge', 'backed-up');
+}
+const pop = (page: Page) => page.getByRole('dialog', { name: 'Backup' });
+
+test('autosave keeps a file updated after 30 s idle, across a reload and a relaunch; an edit made mid-write waits for the next write', async ({
+  browser,
+  playwright,
+}, info) => {
+  const profile = info.outputPath('profile');
+  const launch = async () => {
+    const ctx = await playwright.chromium.launchPersistentContext(profile, {
+      baseURL: 'http://localhost:4173',
+      serviceWorkers: 'block',
+    });
+    await ctx.addInitScript(fileStub);
+    const page = ctx.pages()[0] ?? (await ctx.newPage());
+    await page.clock.install();
+    return { ctx, page };
+  };
+  let { ctx, page } = await launch();
+  await keepFile(page);
+  const url = page.url();
+
+  await setFile(page, { holdNext: true });
+  await addSourceByHook(page, 'First');
+  await page.clock.fastForward(31_000);
+  await expect.poll(() => writes(page)).toBe(2);
+  await addSourceByHook(page, 'Second'); // after the snapshot: not in this write
+  await setFile(page, {});
+  await page.evaluate(() => (window as unknown as F).__file.release());
+  await expect(pop(page)).toContainText('Changes go to Autosave.quotato once you pause for 30 seconds.');
+  await page.clock.fastForward(31_000);
+  await expect(pop(page)).toContainText('Kept up to date in Autosave.quotato.');
+  expect(await writes(page)).toBe(3);
+
+  await page.reload();
+  await page.locator('button[data-badge]').click();
+  await expect(pop(page)).toContainText('Kept up to date in Autosave.quotato.');
+  await ctx.close();
+  ({ ctx, page } = await launch());
+  await page.goto(url);
+  await expect(page.locator('button[data-badge]')).toHaveAttribute('data-badge', 'backed-up');
+  await page.locator('button[data-badge]').click();
+  await expect(pop(page)).toContainText('Kept up to date in Autosave.quotato.');
+
+  // The file opens in an empty browser with both sources.
+  const buffer = Buffer.from(await fileBytes(page));
+  await ctx.close();
+  const fresh = await browser.newContext();
+  const b = await fresh.newPage();
+  await b.goto('/');
+  await b
+    .locator('header input[type=file]')
+    .setInputFiles({ name: 'Autosave.quotato', mimeType: 'application/octet-stream', buffer });
+  await expect(b.getByRole('link', { name: /Autosave/ })).toContainText('2 sources');
+  await fresh.close();
+});
+
+test('a revoked permission pauses autosave until Resume; a failed close keeps the last good file', async ({ page }) => {
+  await page.addInitScript(fileStub);
+  await page.clock.install();
+  await keepFile(page);
+  const badge = page.locator('button[data-badge]');
+
+  await setFile(page, { query: 'prompt' });
+  await addSourceByHook(page, 'Paused');
+  await page.clock.fastForward(31_000);
+  await expect(badge).toHaveText('Backup paused');
+  await expect(pop(page)).toContainText('Paused: the browser needs your OK to keep updating Autosave.quotato.');
+  await pop(page).getByRole('button', { name: 'Resume' }).click();
+  await expect(pop(page)).toContainText('Kept up to date in Autosave.quotato.');
+  await expect(badge).toHaveAttribute('data-badge', 'backed-up');
+
+  const good = await fileBytes(page);
+  await setFile(page, { closeFails: true });
+  await addSourceByHook(page, 'Not written');
+  await page.clock.fastForward(31_000);
+  await expect(pop(page)).toContainText('Autosave.quotato wasn’t updated, so it still holds the last backup that was.');
+  await expect(badge).not.toHaveAttribute('data-badge', 'backed-up');
+  expect(await fileBytes(page)).toEqual(good);
+  await setFile(page, { closeFails: false });
+  await pop(page).getByRole('button', { name: 'Try again' }).click();
+  await expect(pop(page)).toContainText('Kept up to date in Autosave.quotato.');
+  expect(await fileBytes(page)).not.toEqual(good);
+});

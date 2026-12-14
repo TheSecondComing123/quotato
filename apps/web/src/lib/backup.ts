@@ -99,9 +99,11 @@ export function saveFile(name: string, blob: Blob) {
   setTimeout(() => URL.revokeObjectURL(url), 60_000);
 }
 
-// R12: snapshot, read the files it refers to, build and verify in the worker, then download. `missing`
-// counts files this device doesn't have, which the backup can't hold.
-export async function backUp(session: ProjectSession): Promise<Result<{ missing: number }>> {
+// R12: snapshot, read the files it refers to, build and verify in the worker. `edits` is the session's count at the
+// snapshot; `missing` names files this device doesn't have, which the backup can't hold.
+export async function buildBackup(
+  session: ProjectSession,
+): Promise<Result<{ zip: Uint8Array; missing: string[]; edits: number }>> {
   // A project over the cap (files attached before the check) keeps its last good backup and names its files.
   const room = await backupRoom(session);
   if (room.left < 0) return err('F003', room.biggest.map((f) => f.name).join(', '));
@@ -113,18 +115,28 @@ export async function backUp(session: ProjectSession): Promise<Result<{ missing:
     { type: 'export', update, files, exportedAt: new Date().toISOString() },
     [...files.blobs.values()].map((b) => b.buffer as ArrayBuffer),
   );
-  if (!r.ok) return r;
-  saveFile(
-    fileName(session.title, 'quotato'),
-    new Blob([r.value.zip as Uint8Array<ArrayBuffer>], { type: 'application/octet-stream' }),
-  );
-  // Edits made while the worker ran aren't in the file. A full localStorage shows the quota banner; the
-  // download has already started either way.
+  return r.ok ? ok({ ...r.value, edits }) : r;
+}
+
+// The backup record once a file holding the snapshot is out: edits made since aren't in it. A full localStorage
+// shows the quota banner; the file is out either way.
+export function recordBackup(session: ProjectSession, edits: number) {
   try {
     writeBackup(session.projectId, { at: Date.now(), edits: session.edits - edits });
   } catch (e) {
     if (!quotaCheck(e)) throw e;
   }
+}
+
+// Back up as a download.
+export async function backUp(session: ProjectSession): Promise<Result<{ missing: number }>> {
+  const r = await buildBackup(session);
+  if (!r.ok) return r;
+  saveFile(
+    fileName(session.title, 'quotato'),
+    new Blob([r.value.zip as Uint8Array<ArrayBuffer>], { type: 'application/octet-stream' }),
+  );
+  recordBackup(session, r.value.edits);
   return ok({ missing: r.value.missing.length });
 }
 
