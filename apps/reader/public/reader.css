@@ -346,3 +346,23 @@ body {
   background: #3a454680;
 }
 /* tones:end */
+/* Forced colours drop the tints: a highlight is Mark with a MarkText underline, a marker keeps an edge. The
+   selectors match the tone rules above, light, white and dark, so these win by order. */
+@media (forced-colors: active) {
+  .hl[data-tone],
+  .page.white .hl[data-tone],
+  .dark .page:not(.white) .hl[data-tone] {
+    forced-color-adjust: none;
+    background: Mark;
+    box-shadow: inset 0 -2px MarkText;
+  }
+  .hl[data-tone].active,
+  .page.white .hl[data-tone].active,
+  .dark .page:not(.white) .hl[data-tone].active {
+    box-shadow: inset 0 -3px MarkText;
+  }
+  .marker {
+    outline: 1px solid CanvasText;
+    outline-offset: -1px;
+  }
+}

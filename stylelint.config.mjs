@@ -2,12 +2,14 @@
 // and curve is a token, and spacing sits on the 4 px grid (1, 2 and 6 px allowed for hairlines and insets).
 // Built-in rules only. The one escape hatch is a disable comment with a reason:
 // /* stylelint-disable-next-line -- raw: <why> */
-const VAR = /^var\(--[\w-]+\)$/;
+// A colour token, or a CSS system colour: forced colours' palette, which the system sets, not us.
+const COLOUR = String.raw`(?:var\(--[\w-]+\)|Canvas|CanvasText|Mark|MarkText|Highlight|HighlightText|ButtonText|ButtonFace|ButtonBorder|LinkText|GrayText|Field|FieldText)`;
+const VAR = new RegExp(`^${COLOUR}$`);
 const KEYWORD = /^(0|none|inherit|currentColor|transparent|50%)$/;
-// Border and outline shorthands: a width, a style and a colour token.
-const LINE = /^(?:\d+px\s+)?(?:solid|dashed|dotted)\s+var\(--[\w-]+\)$/;
-// A shadow token, or offsets with a colour token, comma-separated.
-const SHADOW_TERM = String.raw`(?:var\(--[\w-]+\)|(?:inset\s+)?(?:-?\d+(?:px)?\s+){2,4}var\(--[\w-]+\))`;
+// Border and outline shorthands: a width, a style and a colour.
+const LINE = new RegExp(String.raw`^(?:\d+px\s+)?(?:solid|dashed|dotted)\s+${COLOUR}$`);
+// A shadow token, or offsets with a colour, comma-separated.
+const SHADOW_TERM = String.raw`(?:var\(--[\w-]+\)|(?:inset\s+)?(?:-?\d+(?:px)?\s+){2,4}${COLOUR})`;
 const SHADOW = new RegExp(String.raw`^${SHADOW_TERM}(?:,\s*${SHADOW_TERM})*$`);
 // A px length that is a multiple of 4, or 1, 2 or 6.
 const PX = String.raw`-?(?:1|2|6|0|\d*[02468][048]|\d*[13579][26]|[48])px`;
@@ -28,7 +30,7 @@ export default {
         [VAR, KEYWORD],
       '/^(border(-(top|right|bottom|left|inline|block)(-(start|end))?)?|outline)$/': [LINE, KEYWORD],
       '/^(box-shadow|text-shadow)$/': [SHADOW, KEYWORD],
-      'background-image': [VAR, KEYWORD],
+      'background-image': [/^var\(--[\w-]+\)$/, KEYWORD],
       font: [/^var\(--text-[\w-]+\)$/, 'inherit'],
       'letter-spacing': [/^var\(--tracking-[\w-]+\)$/, '0', 'normal'],
       'font-weight': ['400', '500', '600'],

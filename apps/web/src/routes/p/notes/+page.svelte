@@ -411,6 +411,7 @@ function saveNote(e: SubmitEvent) {
     box-shadow: var(--ring);
   }
   .card[draggable="true"] { cursor: grab; }
+  @media (forced-colors: active) { .card { outline: 1px solid CanvasText; outline-offset: -1px; } }
   .card.is-dragging { opacity: 0.4; }
   .card blockquote { margin: 0; font: var(--text-quote-compact); color: var(--ink-1); text-wrap: pretty; }
   .foot { display: flex; align-items: center; gap: var(--space-2); }

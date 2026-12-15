@@ -359,6 +359,7 @@ async function exportAs(format: Format, entries: Entry[]) {
   .layout { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: var(--space-6); align-items: start; }
   @media (max-width: 1100px) { .layout { grid-template-columns: minmax(0, 1fr); } }
   .sheet { background: var(--surface); border-radius: var(--radius-md); box-shadow: var(--ring); padding: var(--space-6) var(--space-8); min-width: 0; }
+  @media (forced-colors: active) { .sheet, .annotate textarea { outline: 1px solid CanvasText; outline-offset: -1px; } }
   .title { margin: 0 0 var(--space-6); text-align: center; font: var(--text-headline); color: var(--ink-1); }
   .section { margin: var(--space-6) 0 var(--space-3); font: var(--text-label); color: var(--ink-1); }
   .entries { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-4); }

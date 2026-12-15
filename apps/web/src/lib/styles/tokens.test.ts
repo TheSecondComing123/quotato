@@ -76,6 +76,7 @@ describe('style gate', () => {
   it.each([
     ['a { color: #fff; }', 'color-no-hex'],
     ['a { color: red; }', 'color-named'],
+    ['a { outline: 1px solid Canvasy; }', 'declaration-property-value-allowed-list'],
     ['a { font: 600 14px/20px sans-serif; }', 'declaration-property-value-allowed-list'],
     ['a { border-radius: 8px; }', 'declaration-property-value-allowed-list'],
     ['a { color: rgb(0 0 0 / var(--alpha)); }', 'declaration-property-value-allowed-list'],
@@ -101,6 +102,7 @@ describe('style gate', () => {
   margin-inline-start: calc(-1 * var(--space-3)); border-radius: var(--radius-sm);
   transition: opacity var(--dur-menu) var(--ease-out), transform var(--dur-menu) var(--ease-out);
   border-top: 1px solid var(--separator); outline: 2px solid var(--focus);
+  @media (forced-colors: active) { outline: 1px solid CanvasText; background: Mark; box-shadow: inset 0 -2px 0 MarkText; }
   box-shadow: inset 0 0 0 1px var(--border-control), var(--ring);
 }
 /* stylelint-disable-next-line -- raw: a print sample */
