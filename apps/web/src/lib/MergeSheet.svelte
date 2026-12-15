@@ -21,7 +21,7 @@ let prepared = $state.raw<Prepared & { for: typeof pending }>();
 let message = $state('');
 
 $effect(() => {
-  if (pending && (session.mode === 'writer' || session.mode === 'reader')) {
+  if (pending && session.mode !== 'loading') {
     step = 'choose';
     message = '';
     prepared = undefined;
@@ -57,6 +57,7 @@ async function merge() {
   if (!prepared || !mine || mine !== pending) return;
   step = 'checking';
   const r = await hold(commitMerge(session, mine.incoming, prepared));
+  if (handoff.merge !== mine) return;
   if (r.ok) {
     message = strings.merged(r.value);
     step = 'done';
@@ -69,18 +70,23 @@ async function merge() {
   }
 }
 
+// After each wait, only the sheet's own backup acts on it: one closed meanwhile leaves its copy in the project list.
 async function copy() {
-  if (!pending) return;
+  const mine = pending;
+  if (!mine) return;
   step = 'checking';
-  const r = await hold(restore(pending.incoming, true));
+  const r = await hold(restore(mine.incoming, true));
+  if (handoff.merge !== mine) return;
   if (!r.ok) {
     message = failed(r.error.code);
     step = 'choose';
     return;
   }
-  open = false;
   const { title } = await readSummary(r.value.projectId);
+  if (handoff.merge !== mine) return;
+  open = false;
   backing.project = r.value.projectId;
+  backing.failed = false;
   await goto(`/p/?id=${r.value.projectId}`);
   backing.message = strings.restored(title);
   if (r.value.missing) backing.message += ` ${strings.filesMissing(r.value.missing)}`;
@@ -92,7 +98,9 @@ async function copy() {
   {#if message}<p class="q-hint" role={step === 'done' ? 'status' : 'alert'}>{message}</p>{/if}
   {#if step === 'choose' && pending}
     <p>{strings.backupHere(pending.incoming.manifest.title)}</p>
-    {#if session.mode !== 'writer'}<p class="q-caption">{strings.mergeElsewhere}</p>{/if}
+    {#if session.mode !== 'writer'}
+      <p class="q-caption">{session.mode === 'reader' ? strings.mergeElsewhere : strings.mergeUnreadable}</p>
+    {/if}
     <div class="actions">
       <Button variant="primary" onclick={check} disabled={session.mode !== 'writer'}>{strings.mergeInto}</Button>
       <Button onclick={copy}>{strings.openAsCopy}</Button>

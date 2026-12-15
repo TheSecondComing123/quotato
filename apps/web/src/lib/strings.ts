@@ -85,6 +85,8 @@ export const strings = {
   checkFailed: 'The check didn’t finish, so suggestions may be missing.',
   suggestions: (n: number) => (n === 1 ? '1 suggestion' : `${n || 'No'} suggestions`),
   printEmpty: 'Nothing to print yet.',
+  printListLoading: 'The bibliography is still being set. Print again in a moment.',
+  printListFailed: 'The bibliography couldn’t be set, so it isn’t on this page.',
   printOrSave: 'Print or save as PDF',
   pdfViaPrint: 'PDF, through Print',
   pickFile: 'Pick a file to read from Sources.',
@@ -120,6 +122,7 @@ export const strings = {
   close: 'Close',
   mergeSame: 'This project already has everything in the backup.',
   mergeElsewhere: 'This project is open in another tab, so merge there. Opening a copy works here.',
+  mergeUnreadable: 'This project can’t be read here, so the backup can only open as a copy.',
   merged: (name: string) => `Merged. The project from before the merge is in your downloads as ${name}.`,
   mergeChanged: 'The project changed while you looked, so here are the changes again.',
   filesMissing: (n: number) =>

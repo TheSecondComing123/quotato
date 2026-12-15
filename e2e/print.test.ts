@@ -165,3 +165,46 @@ test('an empty project has nothing to print', async ({ page }) => {
   await expect(page.getByText('Nothing to print yet.')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Print or save as PDF' })).toBeDisabled();
 });
+
+test('Print waits for the bibliography and says so on paper; a list that fails says so, with Try again', async ({
+  page,
+}) => {
+  await project(page);
+  const url = page.url();
+  let release = () => {};
+  const held = new Promise<void>((r) => {
+    release = r;
+  });
+  await page.route('**/cite.worker*', async (route) => {
+    await held;
+    await route.continue();
+  });
+  await page.goto(url);
+  const print = page.getByRole('button', { name: 'Print or save as PDF' });
+  await expect(page.getByText('The bibliography is still being set.')).toBeVisible();
+  await expect(print).toBeDisabled();
+  await page.emulateMedia({ media: 'print' });
+  await expect(page.getByText('The bibliography is still being set.')).toBeVisible();
+  await page.emulateMedia({ media: null });
+  release();
+  await expect(print).toBeEnabled();
+  await expect(page.getByText('The bibliography is still being set.')).toHaveCount(0);
+  await page.evaluate(() => {
+    (window as unknown as { printed: boolean }).printed = false;
+    window.print = () => {
+      (window as unknown as { printed: boolean }).printed = true;
+    };
+  });
+  await print.click();
+  expect(await page.evaluate(() => (window as unknown as { printed: boolean }).printed)).toBe(true);
+
+  await page.unroute('**/cite.worker*');
+  await page.route('**/cite.worker*', (route) => route.abort());
+  await page.goto(url);
+  await expect(page.getByRole('alert')).toContainText('The bibliography couldn’t be set');
+  await expect(print).toBeDisabled();
+  await page.unroute('**/cite.worker*');
+  await page.getByRole('button', { name: 'Try again' }).click();
+  await expect(print).toBeEnabled();
+  await expect(page.locator('[data-entry]')).toHaveCount(2);
+});

@@ -250,12 +250,22 @@ export async function prepareMerge(session: ProjectSession, incoming: Incoming):
   const bytes = [...refs.value.values()].map((rs) => (rs[0] as BlobRef).bytes);
   const size = backupSize(Y.encodeStateAsUpdateV2(preview.merged), bytes, pagetext, new Date().toISOString());
   if (size > LIMITS.total) return err('F003');
-  // Files the project refers to but doesn't hold, which the backup brings: a merge restores them even when the
-  // documents already match.
+  // Files and page text the project refers to but doesn't hold, which the backup brings: a merge restores them
+  // even when the documents already match. Files already new to the project are in the preview's adds.
+  const here = new Set(refsOf(session.doc).map((r) => r.sha256));
   for (const [sha, rs] of refs.value) {
-    const name = (rs[0] as BlobRef).name;
-    if (incoming.blobs.has(sha) && !preview.adds.files.includes(name) && !(await getBytes(session.projectId, sha))) {
-      preview.adds.files.push(name);
+    if (!here.has(sha)) continue;
+    const lacks =
+      (incoming.blobs.has(sha) && !(await getBytes(session.projectId, sha))) ||
+      (
+        await Promise.all(
+          incoming.pagetext
+            .filter((t) => t.sha === sha)
+            .map(async (t) => !(await getPageText(session.projectId, sha, t.extractor))),
+        )
+      ).some(Boolean);
+    if (lacks) {
+      preview.adds.files.push((rs[0] as BlobRef).name);
       preview.same = false;
     }
   }
@@ -273,6 +283,15 @@ export async function commitMerge(session: ProjectSession, incoming: Incoming, p
   const id = session.projectId;
   const shas: string[] = [];
   const texts: [string, number][] = [];
+  // Taking back what was staged spares any key the project has come to use meanwhile (the same PDF attached).
+  const takeBack = () => {
+    const live = new Set(refsOf(session.doc).map((r) => r.sha256));
+    return forgetStaged(
+      id,
+      shas.filter((s) => !live.has(s)),
+      texts.filter(([s]) => !live.has(s)),
+    ).catch(() => undefined);
+  };
   try {
     for (const [sha, data] of incoming.blobs)
       if (!(await getBytes(id, sha))) {
@@ -286,23 +305,14 @@ export async function commitMerge(session: ProjectSession, incoming: Incoming, p
       }
     // An edit while the files staged: the student approved, and the safety backup holds, an older project.
     if (session.version !== p.version) {
-      await forgetStaged(id, shas, texts);
+      await takeBack();
       return err('F016');
     }
-  } catch (e) {
-    await forgetStaged(id, shas, texts).catch(() => undefined);
-    return err('F015', String(e));
-  }
-  try {
+    // Throws only when the merge's row didn't commit.
     await session.merge(p.preview.update);
   } catch (e) {
-    if (session.version === p.version) {
-      await forgetStaged(id, shas, texts).catch(() => undefined);
-      return err('F015', String(e));
-    }
-    // The doc moves only once the merge's row commits: this failed after, keeping count of edits, and the
-    // merge and its files stand.
-    reportError(e);
+    await takeBack();
+    return err('F015', String(e));
   }
   return ok(name);
 }

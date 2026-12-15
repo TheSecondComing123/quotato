@@ -304,8 +304,9 @@ const here = (route: string, q?: string) =>
       {#if rail}<div class="rail-save"><SaveStatus {session} /></div>{/if}
       {#key session}{@render children()}{/key}
       <QuestionSheet {session} bind:open={adding} fallback={questionsHeading} />
-      <MergeSheet {session} />
     {/if}
+    <!-- Here too when the project can't be read: its backup can still open as a copy. -->
+    {#if session}<MergeSheet {session} />{/if}
   </main>
 </div>
 

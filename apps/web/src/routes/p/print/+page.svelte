@@ -39,30 +39,46 @@ const byId = $derived(new Map(list.sources.map((s) => [s.id, s])));
 // The list as Bibliography renders it.
 const listed = $derived(listedOf(list.sources));
 let entries = $state<Entry[]>();
+let listFailed = $state(false);
+let attempt = $state(0);
 $effect(() => {
+  attempt;
   const st = list.style;
   const ids = listGroups(listed, options.split);
   const items = withCollections(list.sources).map((s) => s.csl);
   let stale = false;
   entries = undefined;
+  listFailed = false;
   setItems(st, items)
-    .then(() => Promise.all(ids.map((g) => listEntries(st, g))))
-    .then((e) => {
-      if (!stale) entries = e.flat().filter((x) => x.text.trim());
-    });
+    .then((r) => {
+      if (!r.ok) throw new Error(r.error.code);
+      return Promise.all(ids.map((g) => listEntries(st, g)));
+    })
+    .then(
+      (e) => {
+        if (!stale) entries = e.flat().filter((x) => x.text.trim());
+      },
+      () => {
+        if (!stale) listFailed = true;
+      },
+    );
   return () => {
     stale = true;
   };
 });
 const sections = $derived(entries ? arrange(entries, list.sources, options) : []);
 const empty = $derived(ready && !groups.length && !listed.length);
+const listPending = $derived(listed.length > 0 && !entries);
 </script>
 
 <div class="bar">
   <a class="q-btn q-btn--ghost" href={`/p/?id=${session.projectId}`}>{strings.backToProject}</a>
-  <Button variant="primary" icon="printer" disabled={!ready || empty || (listed.length > 0 && !entries)} onclick={() => window.print()}>
-    {strings.printOrSave}
-  </Button>
+  <div class="actions">
+    {#if listFailed}<Button onclick={() => attempt++}>{strings.tryAgain}</Button>{/if}
+    <Button variant="primary" icon="printer" disabled={!ready || empty || listPending} onclick={() => window.print()}>
+      {strings.printOrSave}
+    </Button>
+  </div>
 </div>
 
 <article class="page">
@@ -91,6 +107,8 @@ const empty = $derived(ready && !groups.length && !listed.length);
     </section>
   {/each}
 
+  <!-- Here, not in the bar, so the browser's own Print command shows it too. -->
+  {#if listPending}<p role={listFailed ? 'alert' : 'status'}>{listFailed ? strings.printListFailed : strings.printListLoading}</p>{/if}
   {#if sections.length}
     <section>
       <h2 class="heading">{listTitle(list.style, options.annotated)}</h2>
@@ -126,5 +144,6 @@ const empty = $derived(ready && !groups.length && !listed.length);
   .entry { display: grid; gap: var(--space-1); break-inside: avoid; }
   .cite-entry { margin: 0; padding-left: var(--space-8); text-indent: calc(-1 * var(--space-8)); }
   .annotation { margin: 0; padding-left: var(--space-8); }
+  .actions { display: flex; gap: var(--space-2); }
   @media print { .bar { display: none; } }
 </style>

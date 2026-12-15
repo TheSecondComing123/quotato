@@ -454,3 +454,36 @@ test('a backup opened in a tab that only reads the project opens as a copy there
   await expect(b).not.toHaveURL(projectUrl);
   await expect(b.getByText('Restored “Merge”.')).toBeVisible();
 });
+
+test('a backup of a project this browser can’t read still opens as a copy', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: 'New project' }).click();
+  await page.getByLabel('Project title').fill('Unreadable');
+  await page.getByRole('button', { name: 'Create project' }).click();
+  await expect(page).toHaveURL(/\/p\/\?id=/);
+  await expect(page.getByText('Saved', { exact: true })).toBeVisible();
+  const id = new URL(page.url()).searchParams.get('id');
+  await page.getByRole('link', { name: /^Sources/ }).click();
+  const form = await addByHand(page);
+  await form.getByLabel('Title').fill('Kept');
+  await form.getByRole('button', { name: 'Save source' }).click();
+  const [download] = await Promise.all([page.waitForEvent('download'), backUp(page)]);
+  const file = test.info().outputPath('unreadable.quotato');
+  await download.saveAs(file);
+  await page.goto('/');
+  await page.evaluate((id) => {
+    const open = indexedDB.open.bind(indexedDB);
+    indexedDB.open = (name: string, version?: number) => {
+      if (name === `quotato:${id}`) throw new DOMException('refused', 'UnknownError');
+      return open(name, version);
+    };
+  }, id);
+  await openFile(page, file);
+  const sheet = page.getByRole('dialog', { name: 'A backup of this project' });
+  await expect(sheet).toContainText('This project can’t be read here, so the backup can only open as a copy.');
+  await expect(sheet.getByRole('button', { name: 'Merge into this project' })).toBeDisabled();
+  await sheet.getByRole('button', { name: 'Open as a copy' }).click();
+  await expect(page.getByText('Restored “Unreadable”.')).toBeVisible();
+  await page.getByRole('link', { name: /^Sources/ }).click();
+  await expect(titles(page)).toHaveText(['Kept']);
+});

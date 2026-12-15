@@ -159,6 +159,10 @@ for (const theme of ['light', 'dark', 'contrast'] as const) {
       const m = await measure(page);
       if (m.length) found[name as string] = m;
     }
+    // Read's toolbar and rail, around a PDF (the page itself is the PDF's colours, not ours).
+    await openInReader(page, JOULE);
+    const read = await measure(page);
+    if (read.length) found.read = read;
     expect(found).toEqual({});
   });
 }

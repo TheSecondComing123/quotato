@@ -282,11 +282,12 @@ export class ProjectSession {
     });
     Y.applyUpdate(this.doc, update, this.provider);
     this.edits++;
+    // The merge stands from here: a failure to count it is reported, not thrown, so no caller takes it back.
     try {
       const backup = readBackup(this.projectId);
       if (backup) writeBackup(this.projectId, { ...backup, edits: backup.edits + 1 });
     } catch (e) {
-      if (!quotaCheck(e)) throw e;
+      if (!quotaCheck(e)) reportError(e);
     }
   }
 
