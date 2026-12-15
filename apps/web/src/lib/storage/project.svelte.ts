@@ -266,6 +266,30 @@ export class ProjectSession {
     };
   }
 
+  // Merge on import: what the backup adds, stored as one row and committed before the doc takes it. Applied with the
+  // provider as origin, so y-indexeddb doesn't store it again; it counts as one edit.
+  async merge(update: Uint8Array) {
+    const db = this.provider?.db;
+    if (this.mode !== 'writer' || !db) throw new Error('not the writer');
+    await new Promise<void>((resolve, reject) => {
+      const tx = db.transaction('updates', 'readwrite');
+      tx.objectStore('updates').add(update);
+      tx.oncomplete = () => resolve();
+      tx.onabort = tx.onerror = () => {
+        quotaCheck(tx.error);
+        reject(tx.error ?? new Error('the merge wasn’t saved'));
+      };
+    });
+    Y.applyUpdate(this.doc, update, this.provider);
+    this.edits++;
+    try {
+      const backup = readBackup(this.projectId);
+      if (backup) writeBackup(this.projectId, { ...backup, edits: backup.edits + 1 });
+    } catch (e) {
+      if (!quotaCheck(e)) throw e;
+    }
+  }
+
   // Another tab stole the lock: stop accepting edits now; destroy() closes the database only after
   // the transactions already issued have finished.
   private lost() {

@@ -58,6 +58,12 @@ export async function forgetFiles(projectId: ID) {
   await run('pagetext', 'readwrite', (s) => s.delete(keys));
 }
 
+// A merge that failed before its commit takes back only what it staged.
+export async function forgetStaged(projectId: ID, shas: string[], pagetext: [string, number][]) {
+  for (const sha of shas) await run('blobs', 'readwrite', (s) => s.delete(`${projectId}:${sha}`));
+  for (const [sha, ex] of pagetext) await run('pagetext', 'readwrite', (s) => s.delete(`${projectId}:${sha}:${ex}`));
+}
+
 // M2 stored Blobs; those are still read.
 export async function getBytes(projectId: ID, sha: string): Promise<ArrayBuffer | undefined> {
   const v = await run<ArrayBuffer | Blob | undefined>('blobs', 'readonly', (s) => s.get(`${projectId}:${sha}`));

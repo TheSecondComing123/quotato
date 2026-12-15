@@ -1,10 +1,20 @@
 import { err, ok, type Result } from '@quotato/core/errors';
-import { backupSize, type Files, type Imported, LIMITS, type PageText, summarize } from '@quotato/core/file/backup';
+import {
+  backupSize,
+  checkDoc,
+  type Files,
+  type Imported,
+  LIMITS,
+  type PageText,
+  summarize,
+} from '@quotato/core/file/backup';
+import { type MergePreview, mergePreview } from '@quotato/core/file/merge';
 import { uuidv7 } from '@quotato/core/model/id';
 import type { BlobRef } from '@quotato/core/model/types';
 import { IMPORT, readSource } from '@quotato/core/model/ydoc';
 import * as Y from 'yjs';
-import { forgetFiles, getBytes, getPageText, putBytes, putPageText } from './storage/files.ts';
+import { handoff } from './handoff.svelte.ts';
+import { forgetFiles, forgetStaged, getBytes, getPageText, putBytes, putPageText } from './storage/files.ts';
 import { askPersist, dbName, type ProjectSession, readSnapshot, writeBackup } from './storage/project.svelte.ts';
 import { quotaCheck } from './storage/quota.svelte.ts';
 import type { Req } from './workers/backup.worker.ts';
@@ -163,16 +173,20 @@ export function writeDoc(projectId: string, doc: Y.Doc): Promise<void> {
 
 const exists = async (projectId: string) => (await indexedDB.databases()).some((d) => d.name === dbName(projectId));
 
-type Opened = { projectId: string; copy: boolean; missing: number };
+type Opened = { projectId: string; missing: number };
+export type Incoming = Omit<Imported, 'doc'>;
 
-// R13: Restore keeps the id when no project here has it; otherwise Open as copy, under a new id. The
-// project's lock is held throughout, its files go in before its doc, and the doc is read back and compared
-// before anything counts as done; on any failure everything written is removed.
-export async function openBackup(file: File): Promise<Result<Opened>> {
-  const r = await job<Omit<Imported, 'doc'>>({ type: 'import', file });
-  if (!r.ok) return r;
-  const { manifest, update, blobs, pagetext, missing } = r.value;
-  const copy = await exists(manifest.projectId);
+// A backup read and checked in the worker; `here`: a project with its id is in this browser (R13: merge or copy).
+export async function readBackupFile(file: File): Promise<Result<Incoming & { here: boolean }>> {
+  const r = await job<Incoming>({ type: 'import', file });
+  return r.ok ? ok({ ...r.value, here: await exists(r.value.manifest.projectId) }) : r;
+}
+
+// R13: Restore keeps the id when no project here has it; Open as copy takes a new one. The project's lock is held
+// throughout, its files go in before its doc, and the doc is read back and compared before anything counts as done;
+// on any failure everything written is removed.
+export async function restore(incoming: Incoming, copy: boolean): Promise<Result<Opened>> {
+  const { manifest, update, blobs, pagetext, missing } = incoming;
   const projectId = copy ? uuidv7() : manifest.projectId;
   return navigator.locks.request(dbName(projectId), { ifAvailable: true }, async (lock): Promise<Result<Opened>> => {
     if (!lock || (await exists(projectId))) return err('F015', 'the project appeared while opening');
@@ -196,8 +210,77 @@ export async function openBackup(file: File): Promise<Result<Opened>> {
       return err('F015', String(e));
     }
     askPersist(); // R14: a restore is this project's first save here
-    return ok({ projectId, copy, missing: missing.length });
+    return ok({ projectId, missing: missing.length });
   });
+}
+
+// Open a backup: one of a project that is here is handed to that project, whose writer tab offers merge or copy
+// (`merge`); any other restores under its own id.
+export async function openBackup(file: File): Promise<Result<Opened & { merge?: true }>> {
+  const r = await readBackupFile(file);
+  if (!r.ok) return r;
+  const { projectId } = r.value.manifest;
+  if (!r.value.here) return restore(r.value, false);
+  handoff.merge = { projectId, incoming: r.value };
+  return ok({ projectId, missing: 0, merge: true });
+}
+
+export type Prepared = { preview: MergePreview; safety: Uint8Array; version: number };
+
+// Merge on import, before the student confirms: a verified backup of the project as it is and the merged doc,
+// both from one settled version. The merged doc must pass the import checks and fit a backup (Open as a copy is
+// still there if it doesn't).
+export async function prepareMerge(session: ProjectSession, incoming: Incoming): Promise<Result<Prepared>> {
+  await session.settled();
+  const version = session.version;
+  const safety = await buildBackup(session);
+  if (!safety.ok) return safety;
+  const theirs = new Y.Doc();
+  Y.applyUpdateV2(theirs, incoming.update);
+  const preview = mergePreview(session.doc, theirs);
+  const refs = checkDoc(preview.merged, incoming.manifest);
+  if (!refs.ok) return refs;
+  const pagetext: PageText[] = [...incoming.pagetext];
+  for (const [sha, rs] of refs.value)
+    for (const ex of new Set(rs.flatMap((r) => (r.pageText ? [r.pageText.extractor] : []))))
+      if (!pagetext.some((t) => t.sha === sha && t.extractor === ex)) {
+        const pages = await getPageText(session.projectId, sha, ex);
+        if (pages) pagetext.push({ sha, extractor: ex, pages });
+      }
+  const bytes = [...refs.value.values()].map((rs) => (rs[0] as BlobRef).bytes);
+  const size = backupSize(Y.encodeStateAsUpdateV2(preview.merged), bytes, pagetext, new Date().toISOString());
+  if (size > LIMITS.total) return err('F003');
+  // An edit made while this ran: the safety backup and the preview describe an older project.
+  if (session.version !== version) return prepareMerge(session, incoming);
+  return ok({ preview, safety: safety.value.zip, version });
+}
+
+// On Merge: the safety backup downloads, the backup's files and page text the project lacks are staged, then the
+// merge commits in one row. A failure before the commit takes back only what was staged.
+export async function commitMerge(session: ProjectSession, incoming: Incoming, p: Prepared): Promise<Result<string>> {
+  if (session.mode !== 'writer' || session.closed || session.version !== p.version) return err('F016');
+  const name = fileName(`${session.title} before merge`, 'quotato');
+  saveFile(name, new Blob([p.safety as Uint8Array<ArrayBuffer>], { type: 'application/octet-stream' }));
+  const id = session.projectId;
+  const shas: string[] = [];
+  const texts: [string, number][] = [];
+  try {
+    for (const [sha, data] of incoming.blobs)
+      if (!(await getBytes(id, sha))) {
+        shas.push(sha);
+        await putBytes(id, sha, data.buffer as ArrayBuffer);
+      }
+    for (const t of incoming.pagetext)
+      if (!(await getPageText(id, t.sha, t.extractor))) {
+        texts.push([t.sha, t.extractor]);
+        await putPageText(id, t.sha, t.extractor, t.pages);
+      }
+    await session.merge(p.preview.update);
+  } catch (e) {
+    await forgetStaged(id, shas, texts).catch(() => undefined);
+    return err('F015', String(e));
+  }
+  return ok(name);
 }
 
 // Test hook for the H4 gate: what a restore must reproduce, from what this device holds.

@@ -13,7 +13,7 @@ import type { ID, Note, Origin, Source } from '@quotato/core/model/types';
 import { createNote, filedUnder, listNotes, listQuestions, readSource } from '@quotato/core/model/ydoc';
 import { detect } from '@quotato/core/sources/detect';
 import { type PastedEntry, splitBibliography } from '@quotato/core/sources/paste';
-import { handoff } from '#lib/handoff.ts';
+import { handoff } from '#lib/handoff.svelte.ts';
 import PageBar from '#lib/PageBar.svelte';
 import { paste } from '#lib/quickcite.svelte.ts';
 import SourceForm from '#lib/SourceForm.svelte';

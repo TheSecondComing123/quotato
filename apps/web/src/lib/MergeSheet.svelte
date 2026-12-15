@@ -1,0 +1,124 @@
+<script lang="ts">
+import { goto } from '$app/navigation';
+import { commitMerge, fileName, type Prepared, prepareMerge, restore } from './backup.ts';
+import { handoff } from './handoff.svelte.ts';
+import type { ProjectSession } from './storage/project.svelte.ts';
+import { strings } from './strings.ts';
+import Button from './ui/Button.svelte';
+import Sheet from './ui/Sheet.svelte';
+import { hold } from './update.svelte.ts';
+
+// R13 / plan V8 step 7: a backup of this project, handed over by Open a backup, merges here in the writer tab or
+// opens as a copy.
+let { session }: { session: ProjectSession } = $props();
+const pending = $derived(handoff.merge?.projectId === session.projectId ? handoff.merge : undefined);
+let open = $state(false);
+let step = $state<'choose' | 'checking' | 'preview' | 'done'>('choose');
+let prepared = $state.raw<Prepared>();
+let message = $state('');
+
+$effect(() => {
+  if (pending && session.mode === 'writer') {
+    step = 'choose';
+    message = '';
+    open = true;
+  }
+});
+$effect(() => {
+  if (!open) handoff.merge = undefined;
+});
+
+const failed = (code: string) => strings.backupFailed(code, strings.backupErrors[code] ?? '');
+
+async function check() {
+  if (!pending) return;
+  step = 'checking';
+  const r = await hold(prepareMerge(session, pending.incoming));
+  if (!r.ok) {
+    message = failed(r.error.code);
+    step = 'choose';
+    return;
+  }
+  prepared = r.value;
+  step = 'preview';
+}
+
+async function merge() {
+  if (!pending || !prepared) return;
+  step = 'checking';
+  const r = await hold(commitMerge(session, pending.incoming, prepared));
+  if (r.ok) {
+    message = strings.merged(r.value);
+    step = 'done';
+  } else if (r.error.code === 'F016') {
+    await check();
+    message = strings.mergeChanged;
+  } else {
+    message = failed(r.error.code);
+    step = 'preview';
+  }
+}
+
+async function copy() {
+  if (!pending) return;
+  step = 'checking';
+  const r = await hold(restore(pending.incoming, true));
+  if (!r.ok) {
+    message = failed(r.error.code);
+    step = 'choose';
+    return;
+  }
+  open = false;
+  await goto(`/p/?id=${r.value.projectId}`);
+}
+</script>
+
+<Sheet bind:open title={strings.backupOf}>
+<div class="body">
+  {#if message}<p class="q-hint" role={step === 'done' ? 'status' : 'alert'}>{message}</p>{/if}
+  {#if step === 'choose' && pending}
+    <p>{strings.backupHere(pending.incoming.manifest.title)}</p>
+    <div class="actions">
+      <Button variant="primary" onclick={check}>{strings.mergeInto}</Button>
+      <Button onclick={copy}>{strings.openAsCopy}</Button>
+    </div>
+  {:else if step === 'checking'}
+    <p role="status">{strings.checkingMerge}</p>
+  {:else if step === 'preview' && prepared}
+    {@const { adds, removes, edited, same } = prepared.preview}
+    {#if same}
+      <p>{strings.mergeSame}</p>
+      <div class="actions"><Button onclick={() => (open = false)}>{strings.close}</Button></div>
+    {:else}
+      {#each [[strings.mergeAdds, adds], [strings.mergeRemoves, removes]] as const as [label, c]}
+        {#if c.sources.length || c.notes || c.questions.length || c.files.length}
+          <section aria-label={label}>
+            <h3 class="q-label">{label}</h3>
+            <ul>
+              {#if c.sources.length}<li>{strings.mergeSources(c.sources.map((t) => t || strings.untitledSource))}</li>{/if}
+              {#if c.notes}<li>{strings.mergeNotes(c.notes)}</li>{/if}
+              {#if c.questions.length}<li>{strings.mergeQuestions(c.questions)}</li>{/if}
+              {#if c.files.length}<li>{strings.mergeFiles(c.files)}</li>{/if}
+            </ul>
+          </section>
+        {/if}
+      {/each}
+      {#if edited}<p>{strings.mergeEdits(edited)}</p>{/if}
+      <p class="q-caption">{strings.mergeSafety(fileName(`${session.title} before merge`, 'quotato'))}</p>
+      <div class="actions">
+        <Button variant="primary" onclick={merge}>{strings.merge}</Button>
+        <Button onclick={() => (open = false)}>{strings.cancel}</Button>
+      </div>
+    {/if}
+  {:else if step === 'done'}
+    <div class="actions"><Button onclick={() => (open = false)}>{strings.close}</Button></div>
+  {/if}
+</div>
+</Sheet>
+
+<style>
+  .body { display: grid; gap: var(--space-4); }
+  .actions { display: flex; justify-content: end; gap: var(--space-2); }
+  ul { margin: 0; padding-left: var(--space-4); }
+  p { margin: 0; }
+</style>

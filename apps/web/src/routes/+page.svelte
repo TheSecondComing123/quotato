@@ -183,9 +183,10 @@ async function open(e: Event & { currentTarget: HTMLInputElement }) {
     opened = [strings.backupFailed(r.error.code, strings.backupErrors[r.error.code] ?? '')];
     return;
   }
+  if (r.value.merge) return goto(`/p/?id=${r.value.projectId}`);
   projects = await listProjects();
   const title = projects.find((p) => p.id === r.value.projectId)?.title ?? '';
-  opened = [r.value.copy ? strings.openedAsCopy(title) : strings.restored(title)];
+  opened = [strings.restored(title)];
   if (r.value.missing) opened.push(strings.filesMissing(r.value.missing));
 }
 

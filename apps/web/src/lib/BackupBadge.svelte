@@ -84,7 +84,8 @@ const why = $derived.by(() => {
   return quota.exceeded ? strings.badgeWhy.quota : evictable() ? strings.badgeWhy.safari : strings.badgeWhy['at-risk'];
 });
 
-// Open a backup from inside a project: a backup of this one opens as a copy (R13), and the app goes to what opened.
+// Open a backup from inside a project: a backup of a project that is here goes to its merge sheet (R13); any other
+// restores, and the app goes to what opened.
 let picker: HTMLInputElement | undefined = $state();
 let opening = $state(false);
 async function open(e: Event & { currentTarget: HTMLInputElement }) {
@@ -99,11 +100,12 @@ async function open(e: Event & { currentTarget: HTMLInputElement }) {
     backing.message = strings.backupFailed(r.error.code, strings.backupErrors[r.error.code] ?? '');
     return;
   }
+  if (r.value.merge) return goto(`/p/?id=${r.value.projectId}`);
   const { title } = await readSummary(r.value.projectId);
   backing.project = r.value.projectId;
   backing.failed = false;
   await goto(`/p/?id=${r.value.projectId}`);
-  backing.message = r.value.copy ? strings.openedAsCopy(title) : strings.restored(title);
+  backing.message = strings.restored(title);
   if (r.value.missing) backing.message += ` ${strings.filesMissing(r.value.missing)}`;
 }
 </script>

@@ -185,9 +185,12 @@ test('the backup badge: what it means, Back up now, Open a backup, and the same 
   await expect(badge).toHaveAttribute('data-badge', 'backed-up');
   await expect(badge).toContainText('Backed up ·');
 
-  // A backup of a project that's here opens as a copy, and the app goes to it.
+  // A backup of a project that's here offers merge or a copy; Open as a copy goes to the copy.
   await pop.locator('input[type=file]').setInputFiles((await download.path()) as string);
-  await expect(page.getByRole('alert')).toContainText('“Badge” was already here, so the backup opened as a copy.');
+  await page
+    .getByRole('dialog', { name: 'A backup of this project' })
+    .getByRole('button', { name: 'Open as a copy' })
+    .click();
   await expect(page).not.toHaveURL(first);
 
   await page.goto('/');

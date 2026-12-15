@@ -114,7 +114,7 @@ function unsafeString(v: unknown): string | undefined {
 
 // The structural walk, then the JSON Schemas on each record as the app reads it, then the markup rule.
 // Returns every blob reference, by hash.
-function checkDoc(doc: Y.Doc, manifest: Manifest): Result<Map<string, BlobRef[]>> {
+export function checkDoc(doc: Y.Doc, manifest: Manifest): Result<Map<string, BlobRef[]>> {
   const bad = (detail: string) => err<Map<string, BlobRef[]>>('F012', detail);
   if (!shaped(doc.getMap('meta'), {}, [])) return bad('meta');
   const sources = doc.getMap<unknown>('sources');

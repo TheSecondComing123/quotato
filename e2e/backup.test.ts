@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import { expect, type Page, test } from '@playwright/test';
+import { type Browser, expect, type Page, test } from '@playwright/test';
 import { strToU8, zipSync } from 'fflate';
 import {
   coverage,
@@ -11,7 +11,7 @@ import {
   saveSelection,
   selectQuote,
 } from './anchor';
-import { addByHand, attach, backUp, panel, titles } from './sources';
+import { addByHand, addQuote, attach, backUp, openSource, panel, titles } from './sources';
 
 type Passage = { pdf: string; page: number; quote: string };
 const { passages } = JSON.parse(readFileSync('packages/fixtures/passages.json', 'utf8')) as { passages: Passage[] };
@@ -77,10 +77,15 @@ test('a backup restores exactly in an empty browser, highlights over the same wo
     expect(c.excess, n.quote).toBeLessThanOrEqual(0.1);
   }
 
-  // The same file again, where the project now exists: Open as copy, under a new id.
+  // The same file again, where the project now exists: the project offers merge or Open as a copy, under a new id.
   await b.goto('/');
   await openFile(b, file);
-  await expect(b.getByText('“Reading” was already here, so the backup opened as a copy.')).toBeVisible();
+  const sheet = b.getByRole('dialog', { name: 'A backup of this project' });
+  await expect(sheet).toContainText('This backup is of “Reading”, which is already here.');
+  const url = b.url();
+  await sheet.getByRole('button', { name: 'Open as a copy' }).click();
+  await expect(b).not.toHaveURL(url);
+  await b.goto('/');
   await expect(b.getByRole('link', { name: 'Reading' })).toHaveCount(2);
   await fresh.close();
 });
@@ -287,4 +292,122 @@ test('a drag across a column break the content order interleaves takes the passa
   expect(await readerReady(b)).toEqual({ pages: 1 });
   await redrawn(b, note.id);
   await fresh.close();
+});
+
+// V8 step 7: two browsers with the same project, edited apart. A backup from the other one merges in.
+async function diverged(page: Page, browser: Browser) {
+  await page.goto('/');
+  await page.getByRole('button', { name: 'New project' }).click();
+  await page.getByLabel('Project title').fill('Merge');
+  await page.getByRole('button', { name: 'Create project' }).click();
+  await expect(page.getByText('Saved', { exact: true })).toBeVisible();
+  const projectUrl = page.url();
+  await page.getByRole('link', { name: /^Sources/ }).click();
+  const form = await addByHand(page);
+  await form.getByLabel('Title').fill('Base');
+  await form.getByRole('button', { name: 'Save source' }).click();
+  await addQuote(page, 'A quote the other browser deletes');
+  const [first] = await Promise.all([page.waitForEvent('download'), backUp(page)]);
+
+  const other = await browser.newContext();
+  const b = await other.newPage();
+  await b.goto('/');
+  await openFile(b, (await first.path()) as string);
+  await b.getByRole('link', { name: 'Merge' }).click();
+  await b.getByRole('link', { name: /^Sources/ }).click();
+  await openSource(b, 'Base');
+  await panel(b).getByRole('button', { name: 'Delete', exact: true }).click();
+  const added = await addByHand(b);
+  await added.getByLabel('Title').fill('From the other browser');
+  await added.getByRole('button', { name: 'Save source' }).click();
+  await attach(b, `packages/fixtures/pdfs/${JOULE}`);
+  await expect(b.getByText('Saved', { exact: true })).toBeVisible();
+  await b.keyboard.press('Escape');
+  const [second] = await Promise.all([b.waitForEvent('download'), backUp(b)]);
+  const file = test.info().outputPath('other.quotato');
+  await second.saveAs(file); // the download goes with its context
+  await other.close();
+
+  const form2 = await addByHand(page);
+  await form2.getByLabel('Title').fill('Here only');
+  await form2.getByRole('button', { name: 'Save source' }).click();
+  await expect(page.getByText('Saved', { exact: true })).toBeVisible();
+  return { file, projectUrl };
+}
+
+const sourceTitles = async (page: Page) => (await titles(page).allTextContents()).sort();
+
+test('a backup of a project that is here merges in after a preview and a backup of the project as it was', async ({
+  page,
+  browser,
+}) => {
+  test.setTimeout(120_000);
+  const { file, projectUrl } = await diverged(page, browser);
+  await page.goto('/');
+  await openFile(page, file);
+  await expect(page).toHaveURL(projectUrl);
+  const sheet = page.getByRole('dialog', { name: 'A backup of this project' });
+  await sheet.getByRole('button', { name: 'Merge into this project' }).click();
+  await expect(sheet.getByRole('region', { name: 'Merging adds' }).getByRole('listitem')).toHaveText([
+    '1 source: From the other browser',
+    `1 file: ${JOULE}`,
+  ]);
+  await expect(
+    sheet.getByRole('region', { name: 'It removes what the backup deleted' }).getByRole('listitem'),
+  ).toHaveText(['1 note']);
+  await expect(sheet).toContainText('First, the project as it is now downloads as Merge before merge.quotato.');
+  const [safety] = await Promise.all([
+    page.waitForEvent('download'),
+    sheet.getByRole('button', { name: 'Merge', exact: true }).click(),
+  ]);
+  expect(safety.suggestedFilename()).toBe('Merge before merge.quotato');
+  await expect(sheet).toContainText(
+    'Merged. The project from before the merge is in your downloads as Merge before merge.quotato.',
+  );
+  await sheet.getByRole('button', { name: 'Close', exact: true }).last().click();
+
+  await page.reload();
+  await page.getByRole('link', { name: /^Sources/ }).click();
+  await expect(titles(page)).toHaveCount(3);
+  expect(await sourceTitles(page)).toEqual(['Base', 'From the other browser', 'Here only']);
+  await openSource(page, 'Base');
+  await expect(panel(page).getByText('A quote the other browser deletes')).toHaveCount(0);
+  await openSource(page, 'From the other browser');
+  await expect(panel(page).getByRole('link', { name: 'Read', exact: true })).toBeVisible();
+});
+
+test('a merge whose file or doc write fails leaves records, files and page text as they were', async ({
+  page,
+  browser,
+}) => {
+  test.setTimeout(120_000);
+  const { file } = await diverged(page, browser);
+  // Keys, not databases: looking for the files the project lacks opens the (empty) file store.
+  const before = { titles: await sourceTitles(page), keys: (await stored(page)).keys };
+  for (const store of ['blobs', 'updates']) {
+    await page.goto('/');
+    await openFile(page, file);
+    const sheet = page.getByRole('dialog', { name: 'A backup of this project' });
+    await sheet.getByRole('button', { name: 'Merge into this project' }).click();
+    await expect(sheet.getByRole('button', { name: 'Merge', exact: true })).toBeVisible();
+    // The backup's PDF is staged in `blobs`; the merge commits as a row in `updates`.
+    await page.evaluate((store) => {
+      const write = store === 'blobs' ? 'put' : 'add';
+      const proto = IDBObjectStore.prototype as unknown as Record<string, (...a: unknown[]) => IDBRequest>;
+      const real = proto[write] as (...a: unknown[]) => IDBRequest;
+      proto[write] = function (this: IDBObjectStore, ...a: unknown[]) {
+        if (this.name === store) throw new DOMException('refused', 'UnknownError');
+        return real.apply(this, a);
+      };
+    }, store);
+    await Promise.all([
+      page.waitForEvent('download'),
+      sheet.getByRole('button', { name: 'Merge', exact: true }).click(),
+    ]);
+    await expect(sheet.getByRole('alert')).toContainText('That didn’t work (F015)');
+    await page.reload();
+    await page.getByRole('link', { name: /^Sources/ }).click();
+    await expect(titles(page)).toHaveCount(2);
+    expect({ titles: await sourceTitles(page), keys: (await stored(page)).keys }, store).toEqual(before);
+  }
 });

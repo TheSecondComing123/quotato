@@ -12,7 +12,7 @@ import {
 import { file } from '#lib/autosave.svelte.ts';
 import { backing, backUpNow, clock, levelOf } from '#lib/BackupBadge.svelte';
 import { fixItems, listedOf } from '#lib/fixes.ts';
-import { handoff } from '#lib/handoff.ts';
+import { handoff } from '#lib/handoff.svelte.ts';
 import PageBar from '#lib/PageBar.svelte';
 import QuestionSheet from '#lib/QuestionSheet.svelte';
 import { useSession } from '#lib/session.ts';

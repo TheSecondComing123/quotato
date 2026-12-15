@@ -26,6 +26,7 @@ import { MediaQuery } from 'svelte/reactivity';
 import { attachFile, changed, detachFile } from '#lib/autosave.svelte.ts';
 import BackupBadge from '#lib/BackupBadge.svelte';
 import { summaryOf } from '#lib/backup.ts';
+import MergeSheet from '#lib/MergeSheet.svelte';
 import { listProjects, markOpened } from '#lib/projects.ts';
 import QuestionSheet from '#lib/QuestionSheet.svelte';
 import SaveStatus from '#lib/SaveStatus.svelte';
@@ -303,6 +304,7 @@ const here = (route: string, q?: string) =>
       {#if rail}<div class="rail-save"><SaveStatus {session} /></div>{/if}
       {#key session}{@render children()}{/key}
       <QuestionSheet {session} bind:open={adding} fallback={questionsHeading} />
+      <MergeSheet {session} />
     {/if}
   </main>
 </div>
