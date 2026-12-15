@@ -225,15 +225,17 @@ test('a project storage refuses to open shows how to get it back', async ({ page
 test('questions: add, rename and delete through the sheet and the ⋯ menu, by keyboard', async ({ page }) => {
   await newProject(page, 'Questions');
   const main = page.getByRole('main');
+  // The questions, not a sheet's nudges while it fades out.
+  const rows = main.getByRole('region', { name: 'Questions' }).getByRole('listitem');
   // WebKit doesn't focus a clicked button, so there'd be no focus to give back: open it by keyboard.
   await main.getByRole('button', { name: 'Add a question' }).focus();
   await page.keyboard.press('Enter');
   await expect(field(page, 'Add a question')).toBeFocused();
   await field(page, 'Add a question').fill('Why salt?');
   await page.keyboard.press('Enter');
-  await expect(main.getByRole('listitem')).toHaveCount(1);
-  await expect(main.getByRole('listitem')).toContainText('Why salt?');
-  await expect(main.getByRole('listitem')).toContainText('0 notes');
+  await expect(rows).toHaveCount(1);
+  await expect(rows).toContainText('Why salt?');
+  await expect(rows).toContainText('0 notes');
   await expect(main.getByRole('button', { name: 'Add a question' })).toBeFocused(); // the sheet gave focus back
 
   const options = main.getByRole('button', { name: 'Question options' });
@@ -252,7 +254,7 @@ test('questions: add, rename and delete through the sheet and the ⋯ menu, by k
   await expect(field(page, 'Rename question')).toHaveValue('Why salt?');
   await field(page, 'Rename question').fill(QUESTION);
   await page.keyboard.press('Enter');
-  await expect(main.getByRole('listitem')).toContainText(QUESTION);
+  await expect(rows).toContainText(QUESTION);
   await expect(sidebar(page).getByRole('link', { name: /^Why did salt get iodized\?/ })).toBeVisible();
 
   await options.click();
@@ -427,4 +429,60 @@ test.describe('served as plain files', () => {
     await expect(b).toHaveURL(reader.href);
     expect(await readerReady(b)).toEqual({ pages: 6 });
   });
+});
+
+// V9 item 3: nudges as a question is written, never rewrites; the thesis in three slots with the theme words checked.
+test('a question gets a how / why nudge as it is written, and the working thesis checks the theme words', async ({
+  page,
+}) => {
+  await newProject(page, 'Thesis');
+  const main = page.getByRole('main');
+  const first = main.getByRole('textbox', { name: 'Question 1' });
+  await first.fill('Did Michigan iodize salt?');
+  await expect(main).toContainText('This one answers with yes or no. Try a how or why version?');
+  await first.fill('Why did people start eating iodized salt?');
+  await expect(main).not.toContainText('yes or no');
+  await expect(main).toContainText('Add a time or place');
+  await first.fill('Why did Michigan iodize salt and flour and milk and bread in 1924?');
+  await expect(main).toContainText('Three “and”s might be more than one paper.');
+  await first.fill('Why did Michigan iodize salt in 1924?');
+  await expect(main.locator('.hints')).toHaveCount(0);
+  await main.getByRole('button', { name: 'Save questions' }).click();
+  await expect(main.getByRole('listitem').filter({ hasText: 'Why did Michigan' })).toHaveCount(1);
+
+  await main.getByRole('button', { name: 'Add a question' }).click();
+  await field(page, 'Add a question').fill('What changed after 1924 in Detroit?');
+  await expect(page.locator('dialog[open]')).toContainText('Try a how or why version?');
+  await page.locator('dialog[open]').getByRole('button', { name: 'Cancel' }).click();
+
+  // An NHD project's theme words; nothing in the app sets them yet.
+  await page.evaluate(() => {
+    const h = (window as unknown as { quotato: Hook }).quotato;
+    h.session.write((doc) =>
+      (doc as { getMap(n: string): Map<string, unknown> })
+        .getMap('meta')
+        .set('nhd', { requiredTerms: ['innovation', 'impact', 'influence', 'change'] }),
+    );
+  });
+  await main.getByRole('button', { name: 'Write a working thesis' }).click();
+  const sheet = page.getByRole('dialog', { name: 'Your working thesis' });
+  await sheet.getByLabel('Claim').fill('Iodized salt was an innovation that changed Michigan.');
+  await expect(sheet.getByRole('status')).toHaveText('Not in your thesis yet: impact, influence.');
+  await sheet.getByRole('textbox', { name: 'Reason 1' }).fill('Goiter rates fell, a public health impact.');
+  await sheet.getByLabel('Significance').fill('It influenced how states think about food.');
+  await expect(sheet.getByRole('status')).toHaveText('Your thesis uses every theme word.');
+  await sheet.getByRole('button', { name: 'Save' }).click();
+  const thesis = page.getByRole('region', { name: 'Working thesis' });
+  await expect(thesis).toContainText('Iodized salt was an innovation that changed Michigan.');
+  await expect(thesis.getByRole('listitem')).toHaveText(['Goiter rates fell, a public health impact.']);
+
+  // Each save is a new version on the ladder; the newest shows.
+  await thesis.getByRole('button', { name: 'Edit' }).click();
+  await expect(sheet.getByLabel('Claim')).toHaveValue('Iodized salt was an innovation that changed Michigan.');
+  await sheet.getByLabel('Claim').fill('Iodized salt was a quiet innovation that changed Michigan.');
+  await sheet.getByRole('button', { name: 'Save' }).click();
+  await expect(thesis).toContainText('a quiet innovation');
+  await expect(page.getByText('Saved', { exact: true })).toBeVisible();
+  await page.reload();
+  await expect(thesis).toContainText('a quiet innovation');
 });

@@ -5,6 +5,7 @@ import {
   createQuestion,
   deleteQuestion,
   filedUnder,
+  ladder,
   listNotes,
   listQuestions,
   readProject,
@@ -14,12 +15,14 @@ import { backing, backUpNow, clock, levelOf } from '#lib/BackupBadge.svelte';
 import { fixItems, listedOf } from '#lib/fixes.ts';
 import { handoff } from '#lib/handoff.svelte.ts';
 import PageBar from '#lib/PageBar.svelte';
+import QuestionHints from '#lib/QuestionHints.svelte';
 import QuestionSheet from '#lib/QuestionSheet.svelte';
 import { useSession } from '#lib/session.ts';
 import { heading as sourceHeading } from '#lib/sourceRow.ts';
 import { sourceList } from '#lib/sources.svelte.ts';
 import { readBackup } from '#lib/storage/project.svelte.ts';
 import { strings } from '#lib/strings.ts';
+import ThesisSheet from '#lib/ThesisSheet.svelte';
 import Button from '#lib/ui/Button.svelte';
 import Chip from '#lib/ui/Chip.svelte';
 import Field from '#lib/ui/Field.svelte';
@@ -40,6 +43,9 @@ let picked: Question | undefined = $state();
 let skipped = $state(false); // "Skip for now" holds until the project is opened again
 let drafts = $state(['', '', '']);
 let pasted = $state('');
+let writingThesis = $state(false);
+// The newest version is the working one (types.ts, LadderStep).
+const thesis = $derived(session.version >= 0 ? ladder(session.doc).findLast((s) => s.kind === 'thesis') : undefined);
 
 const href = (path: string, query = '') => `${path}?id=${session.projectId}${query}`;
 
@@ -178,7 +184,10 @@ let heading: HTMLElement | undefined = $state();
               <span>{strings.writeQuestions}</span><small>{strings.questionsWhy}</small>
               <div class="drafts">
                 {#each drafts as _, i}
-                  <Field label="{strings.question} {i + 1}" hideLabel placeholder={strings.questionExamples[i]} bind:value={drafts[i]} />
+                  <div>
+                    <Field label="{strings.question} {i + 1}" hideLabel placeholder={strings.questionExamples[i]} bind:value={drafts[i]} />
+                    <QuestionHints text={drafts[i] ?? ''} />
+                  </div>
                 {/each}
               </div>
               <div class="acts">
@@ -274,6 +283,24 @@ let heading: HTMLElement | undefined = $state();
   {/if}
 </section>
 
+<section class="section" aria-labelledby="thesis">
+  <h2 id="thesis" class="heading">{strings.thesis}</h2>
+  {#if thesis}
+    <div class="q-card thesis">
+      <p class="claim">{thesis.claim}</p>
+      {#if thesis.reasons.length}<ul>{#each thesis.reasons as r}<li>{r}</li>{/each}</ul>{/if}
+      {#if thesis.significance}<p class="q-row__meta">{thesis.significance}</p>{/if}
+      <div><Button size="sm" disabled={!writer} onclick={() => (writingThesis = true)}>{strings.edit}</Button></div>
+    </div>
+  {:else}
+    <p class="empty">{strings.thesisWhy}</p>
+    <div>
+      <Button variant="secondary" icon="pencil-simple" disabled={!writer} onclick={() => (writingThesis = true)}>{strings.writeThesis}</Button>
+    </div>
+  {/if}
+</section>
+
+<ThesisSheet {session} bind:open={writingThesis} {thesis} />
 <QuestionSheet {session} bind:open={adding} fallback={heading} />
 <QuestionSheet {session} bind:open={renaming} question={picked} />
 <Sheet bind:open={deleting} title={`${strings.deleteQuestion}?`} fallback={heading}>
@@ -304,6 +331,10 @@ let heading: HTMLElement | undefined = $state();
   .heading { margin: 0; font: var(--text-headline); }
   .section .q-list { max-width: calc(var(--measure) + 2 * var(--space-3)); }
   .empty { margin: 0; color: var(--ink-2); max-width: var(--measure); }
+  .thesis { display: grid; gap: var(--space-2); max-width: var(--measure); }
+  .thesis p, .thesis ul { margin: 0; }
+  .thesis ul { padding-left: var(--space-4); color: var(--ink-1); }
+  .claim { font: var(--text-note); color: var(--ink-1); text-wrap: pretty; }
   .why { margin: 0 0 var(--space-6); color: var(--ink-2); }
   .actions { display: flex; justify-content: end; gap: var(--space-2); }
 </style>

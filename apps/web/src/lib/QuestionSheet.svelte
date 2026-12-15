@@ -1,6 +1,7 @@
 <script lang="ts">
 import { type Question } from '@quotato/core/model/types';
 import { createQuestion, renameQuestion } from '@quotato/core/model/ydoc';
+import QuestionHints from './QuestionHints.svelte';
 import type { ProjectSession } from './storage/project.svelte.ts';
 import { strings } from './strings.ts';
 import Button from './ui/Button.svelte';
@@ -44,6 +45,7 @@ function save(e: SubmitEvent) {
       autofocus
       required
     />
+    <QuestionHints {text} />
     <div class="actions">
       <Button variant="ghost" onclick={() => (open = false)}>{strings.cancel}</Button>
       <Button variant="primary" type="submit" disabled={session.mode !== 'writer'}>{strings.saveQuestion}</Button>
