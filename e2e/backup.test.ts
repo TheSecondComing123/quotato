@@ -411,3 +411,46 @@ test('a merge whose file or doc write fails leaves records, files and page text 
     expect({ titles: await sourceTitles(page), keys: (await stored(page)).keys }, store).toEqual(before);
   }
 });
+
+test('a merge whose edit count fails after it commits keeps the merge and its files', async ({ page, browser }) => {
+  test.setTimeout(120_000);
+  const { file } = await diverged(page, browser);
+  await page.goto('/');
+  await openFile(page, file);
+  const sheet = page.getByRole('dialog', { name: 'A backup of this project' });
+  await sheet.getByRole('button', { name: 'Merge into this project' }).click();
+  await expect(sheet.getByRole('button', { name: 'Merge', exact: true })).toBeVisible();
+  // Not a full disk, which is handled: anything else the backup record's write might throw.
+  await page.evaluate(() => {
+    const real = Storage.prototype.setItem;
+    Storage.prototype.setItem = function (this: Storage, k: string, v: string) {
+      if (k.startsWith('quotato:backup:')) throw new TypeError('refused');
+      return real.call(this, k, v);
+    };
+  });
+  await Promise.all([page.waitForEvent('download'), sheet.getByRole('button', { name: 'Merge', exact: true }).click()]);
+  await expect(sheet).toContainText('Merged.');
+  await page.reload();
+  await page.getByRole('link', { name: /^Sources/ }).click();
+  await expect(titles(page)).toHaveCount(3);
+  expect(await sourceTitles(page)).toEqual(['Base', 'From the other browser', 'Here only']);
+  await openSource(page, 'From the other browser');
+  await panel(page).getByRole('link', { name: 'Read', exact: true }).click();
+  await expect(page.locator('iframe.reader-frame')).toBeVisible();
+  expect(await readerReady(page)).toMatchObject({ pages: expect.any(Number) });
+});
+
+test('a backup opened in a tab that only reads the project opens as a copy there', async ({ page, browser }) => {
+  test.setTimeout(120_000);
+  const { file, projectUrl } = await diverged(page, browser);
+  const b = await page.context().newPage();
+  await b.goto('/');
+  await openFile(b, file);
+  await expect(b).toHaveURL(projectUrl);
+  const sheet = b.getByRole('dialog', { name: 'A backup of this project' });
+  await expect(sheet).toContainText('This project is open in another tab, so merge there.');
+  await expect(sheet.getByRole('button', { name: 'Merge into this project' })).toBeDisabled();
+  await sheet.getByRole('button', { name: 'Open as a copy' }).click();
+  await expect(b).not.toHaveURL(projectUrl);
+  await expect(b.getByText('Restored “Merge”.')).toBeVisible();
+});

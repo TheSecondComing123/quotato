@@ -44,6 +44,7 @@ $effect(() => {
   const ids = listGroups(listed, options.split);
   const items = withCollections(list.sources).map((s) => s.csl);
   let stale = false;
+  entries = undefined;
   setItems(st, items)
     .then(() => Promise.all(ids.map((g) => listEntries(st, g))))
     .then((e) => {
@@ -59,7 +60,7 @@ const empty = $derived(ready && !groups.length && !listed.length);
 
 <div class="bar">
   <a class="q-btn q-btn--ghost" href={`/p/?id=${session.projectId}`}>{strings.backToProject}</a>
-  <Button variant="primary" icon="printer" disabled={!ready || empty} onclick={() => window.print()}>
+  <Button variant="primary" icon="printer" disabled={!ready || empty || (listed.length > 0 && !entries)} onclick={() => window.print()}>
     {strings.printOrSave}
   </Button>
 </div>
@@ -110,7 +111,8 @@ const empty = $derived(ready && !groups.length && !listed.length);
   /* auto margins would shrink a grid item to its content */
   .bar, .page { width: 100%; max-width: var(--measure); margin: 0 auto; }
   .bar { display: flex; justify-content: space-between; align-items: center; padding-top: var(--space-4); }
-  .page { display: grid; gap: var(--space-8); }
+  /* a long URL or DOI wraps instead of running off the paper */
+  .page { display: grid; gap: var(--space-8); overflow-wrap: anywhere; }
   .page section { display: grid; gap: var(--space-4); }
   .title { margin: 0; font: var(--text-large-title); letter-spacing: var(--tracking-large-title); }
   .heading { margin: 0; font: var(--text-title); }

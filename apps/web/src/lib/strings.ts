@@ -119,6 +119,7 @@ export const strings = {
   merge: 'Merge',
   close: 'Close',
   mergeSame: 'This project already has everything in the backup.',
+  mergeElsewhere: 'This project is open in another tab, so merge there. Opening a copy works here.',
   merged: (name: string) => `Merged. The project from before the merge is in your downloads as ${name}.`,
   mergeChanged: 'The project changed while you looked, so here are the changes again.',
   filesMissing: (n: number) =>

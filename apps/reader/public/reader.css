@@ -356,6 +356,10 @@ body {
     background: Mark;
     box-shadow: inset 0 -2px MarkText;
   }
+  /* A scan's tints sit over its picture: a solid Mark would hide the words. */
+  .page.white .hl[data-tone] {
+    background: color-mix(in srgb, Mark 45%, transparent);
+  }
   .hl[data-tone].active,
   .page.white .hl[data-tone].active,
   .dark .page:not(.white) .hl[data-tone].active {

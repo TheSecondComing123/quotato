@@ -110,8 +110,8 @@ const measure = (page: Page) =>
     };
     for (const el of document.body.querySelectorAll('*')) {
       if (!el.checkVisibility({ opacityProperty: true, visibilityProperty: true })) continue;
-      // WCAG exempts disabled controls and text nobody can see
-      if (el.closest(':disabled, [aria-disabled="true"], [aria-hidden="true"], .sr-only, .q-sr')) continue;
+      // WCAG exempts disabled controls; icons are aria-hidden but still have to be seen
+      if (el.closest(':disabled, [aria-disabled="true"]')) continue;
       const own = [...el.childNodes].some((n) => n.nodeType === 3 && n.textContent?.trim());
       const s = getComputedStyle(el);
       if (own) {
@@ -232,4 +232,18 @@ test('reduced motion: nothing on any screen transitions or animates', async ({ p
     if (m.length) moving[name as string] = m;
   }
   expect(moving).toEqual({});
+});
+
+test('the theme is set before the app loads and follows a change of system setting', async ({ page }) => {
+  const html = await (await page.request.get('/')).text();
+  expect(html.indexOf('prefers-color-scheme')).toBeGreaterThan(0);
+  expect(html.indexOf('prefers-color-scheme')).toBeLessThan(
+    html.search(/rel="(stylesheet|modulepreload)"|type="module"/),
+  );
+  await page.goto('/');
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+  await page.emulateMedia({ contrast: 'more' });
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'contrast');
 });
