@@ -1,20 +1,22 @@
 <script module lang="ts">
 import { type Badge, badge } from '@quotato/core/file/badge';
+import { fileStopped } from '#lib/autosave.svelte.ts';
 import { backUp } from '#lib/backup.ts';
 import { evictable, type ProjectSession, readBackup, storage } from '#lib/storage/project.svelte.ts';
 import { quota } from '#lib/storage/quota.svelte.ts';
 import { strings } from '#lib/strings.ts';
 import type { IconName } from '#lib/ui/icons.ts';
 
-// One backup at a time, asked for here or from Home's Next up; its outcome shows under the badge. `failed`: the
-// last one didn't pass its check, so the next is a Try again.
-export const backing = $state({ busy: false, message: '', failed: false });
+// One backup at a time, asked for here or from Home's Next up; its outcome shows under the badge of `project`, the
+// project it was for. `failed`: the last one didn't pass its check, so the next is a Try again.
+export const backing = $state({ busy: false, message: '', failed: false, project: '' });
 // A backup goes stale after 24 h even on an idle page; the badge keeps this current, Home reads it too.
 export const clock = $state({ now: Date.now() });
 
 export async function backUpNow(session: ProjectSession) {
   backing.busy = true;
   backing.message = '';
+  backing.project = session.projectId;
   const r = await backUp(session).finally(() => (backing.busy = false));
   backing.failed = !r.ok && r.error.code !== 'F003';
   if (!r.ok && r.error.code === 'F003') backing.message = strings.overCap(r.error.detail ?? '');
@@ -22,12 +24,12 @@ export async function backUpNow(session: ProjectSession) {
   else if (r.value.missing) backing.message = strings.filesLeftOut(r.value.missing);
 }
 
-// R14 for one project, here and on Start. A kept file that stopped updating doesn't count as a backup.
-export const levelOf = (projectId: string, now: number, stopped = false) =>
+// R14 for one project, here, on Start and on Home. A kept file that stopped updating doesn't count as a backup.
+export const levelOf = (projectId: string, now: number) =>
   badge({
     persisted: storage.persisted,
     quotaError: quota.exceeded,
-    backup: stopped ? undefined : readBackup(projectId),
+    backup: fileStopped(projectId) ? undefined : readBackup(projectId),
     now,
     evictable: evictable(),
   });
@@ -66,11 +68,12 @@ $effect(() => {
 
 // Re-read after every edit, every minute and every backup.
 const stopped = $derived(!!file.name && (file.state === 'paused' || file.state === 'failed'));
+const failed = $derived(backing.failed && backing.project === session.projectId);
 const level = $derived.by(() => {
   session.version;
   backing.busy;
   file.state;
-  return levelOf(session.projectId, clock.now, stopped);
+  return levelOf(session.projectId, clock.now);
 });
 const why = $derived.by(() => {
   backing.busy;
@@ -91,10 +94,12 @@ async function open(e: Event & { currentTarget: HTMLInputElement }) {
   opening = true;
   const r = await hold(openBackup(picked)).finally(() => (opening = false));
   if (!r.ok) {
+    backing.project = session.projectId;
     backing.message = strings.backupFailed(r.error.code, strings.backupErrors[r.error.code] ?? '');
     return;
   }
   const { title } = await readSummary(r.value.projectId);
+  backing.project = r.value.projectId;
   await goto(`/p/?id=${r.value.projectId}`);
   backing.message = r.value.copy ? strings.openedAsCopy(title) : strings.restored(title);
   if (r.value.missing) backing.message += ` ${strings.filesMissing(r.value.missing)}`;
@@ -110,16 +115,19 @@ async function open(e: Event & { currentTarget: HTMLInputElement }) {
   {/snippet}
   <p class="q-backup__why">{why}</p>
   {#if file.name}
-    <p class="q-backup__file" data-file={file.state}>{strings.fileState[file.state](file.name)}</p>
+    <p class="q-backup__file" data-file={file.state}>{strings.fileState[file.state](file.name)} {file.state === 'failed' ? file.why : ''}</p>
   {/if}
+  {#if file.taken}<p class="q-backup__file" data-file="failed">{strings.fileTaken(file.taken)}</p>{/if}
   <div class="q-backup__actions">
     {#if file.name && file.state === 'paused'}
       <Button variant="primary" size="sm" onclick={resume}>{strings.resume}</Button>
     {:else if file.name && file.state === 'failed'}
       <Button variant="primary" size="sm" onclick={resume}>{strings.tryAgain}</Button>
+      <!-- the file may be gone, or somewhere it can't be written -->
+      <Button size="sm" onclick={() => pickFile(session)}>{strings.chooseAnotherFile}</Button>
     {/if}
     <Button variant="primary" size="sm" disabled={backing.busy} onclick={() => backUpNow(session)}>
-      {backing.busy ? strings.checkingBackup : backing.failed ? strings.tryAgain : strings.backUpNow}
+      {backing.busy ? strings.checkingBackup : failed ? strings.tryAgain : strings.backUpNow}
     </Button>
     <Button variant="ghost" size="sm" icon="upload-simple" disabled={opening} onclick={() => picker?.click()}>
       {opening ? strings.opening : strings.openBackup}
@@ -134,4 +142,4 @@ async function open(e: Event & { currentTarget: HTMLInputElement }) {
     </div>
   {/if}
 </Popover>
-{#if backing.message}<p role="alert">{backing.message}</p>{/if}
+{#if backing.message && backing.project === session.projectId}<p role="alert">{backing.message}</p>{/if}

@@ -139,6 +139,8 @@ export const strings = {
   },
   fileNotWritten: (why: string) => `The browser didn’t write the file (${why}).`,
   resume: 'Resume',
+  chooseAnotherFile: 'Choose another file',
+  fileTaken: (name: string) => `${name} already keeps another project’s backup. Pick a different file.`,
   backupCheckFailed: (code: string) => `This backup didn’t pass its check (${code}). Nothing was downloaded.`,
   backupFailed: (code: string, why: string) => `That didn’t work (${code}): ${why}`,
   backupErrors: {

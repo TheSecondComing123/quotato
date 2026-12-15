@@ -66,10 +66,13 @@ $effect(() => {
 });
 
 let projects: ProjectSummary[] | undefined = $state();
-const now = Date.now();
+// The badges go stale after 24 h on an open Start too.
+let now = $state(Date.now());
 $effect(() => {
   listProjects().then((p) => (projects = p));
   readPersisted();
+  const tick = setInterval(() => (now = Date.now()), 60_000);
+  return () => clearInterval(tick);
 });
 
 // Paste --------------------------------------------------------------------------------------------

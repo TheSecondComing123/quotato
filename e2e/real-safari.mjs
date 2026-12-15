@@ -234,7 +234,9 @@ async function app() {
     await openSource(a);
     out.copyA = await copied(a, `li[data-note="${note.id}"] button`);
     const t0 = Date.now();
-    await a.button('Back up');
+    // The sidebar badge opens a popover with Back up now.
+    await a.click(await a.el('button[data-badge]'));
+    await a.button('Back up now');
     await a.until('return document.querySelector(\'[data-badge="backed-up"]\')', 'backed up', 30_000);
     out.badgeAfter = 'backed-up';
     const dir = `${homedir()}/Downloads`;

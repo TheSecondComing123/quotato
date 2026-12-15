@@ -1,5 +1,4 @@
 <script lang="ts">
-import { badge } from '@quotato/core/file/badge';
 import { MAX_QUESTIONS, type Question } from '@quotato/core/model/types';
 import {
   bibliographyOptions,
@@ -10,7 +9,8 @@ import {
   listQuestions,
   readProject,
 } from '@quotato/core/model/ydoc';
-import { backing, backUpNow, clock } from '#lib/BackupBadge.svelte';
+import { file } from '#lib/autosave.svelte.ts';
+import { backing, backUpNow, clock, levelOf } from '#lib/BackupBadge.svelte';
 import { fixItems, listedOf } from '#lib/fixes.ts';
 import { handoff } from '#lib/handoff.ts';
 import PageBar from '#lib/PageBar.svelte';
@@ -18,8 +18,7 @@ import QuestionSheet from '#lib/QuestionSheet.svelte';
 import { useSession } from '#lib/session.ts';
 import { heading as sourceHeading } from '#lib/sourceRow.ts';
 import { sourceList } from '#lib/sources.svelte.ts';
-import { readBackup, storage } from '#lib/storage/project.svelte.ts';
-import { quota } from '#lib/storage/quota.svelte.ts';
+import { readBackup } from '#lib/storage/project.svelte.ts';
 import { strings } from '#lib/strings.ts';
 import Button from '#lib/ui/Button.svelte';
 import Chip from '#lib/ui/Chip.svelte';
@@ -60,6 +59,7 @@ const questions = $derived.by(() => {
   });
 });
 
+const retry = () => backUpNow(session);
 // Bibliography's Fix panel, but for entries that print nothing: finding those takes rendering the list.
 const fixes = $derived.by(() => {
   if (session.version < 0 || session.mode === 'loading') return 0;
@@ -87,7 +87,8 @@ const next = $derived.by((): Next[] => {
   )[0];
   backing.busy; // the backup record is in localStorage: read again once a backup ends
   const backup = readBackup(session.projectId);
-  const level = badge({ persisted: storage.persisted, quotaError: quota.exceeded, backup, now: clock.now });
+  file.state; // a kept file that stops updating is no backup
+  const level = levelOf(session.projectId, clock.now);
   if (writer && !skipped && questions.length === 0) out.push({ kind: 'questions' });
   if (writer && !sources.length) out.push({ kind: 'first' });
   const bare = sources.filter((s) => !Object.keys(s.blobs).length).length;
@@ -131,7 +132,7 @@ const next = $derived.by((): Next[] => {
         ? strings.notBackedUpSince(new Date(backup.at).toLocaleDateString([], { month: 'short', day: 'numeric' }))
         : strings.onlyHere,
       action: strings.backUpNow,
-      run: () => backUpNow(session),
+      run: retry,
     });
   return out.slice(0, 3);
 });
@@ -219,7 +220,11 @@ let heading: HTMLElement | undefined = $state();
             {#if 'href' in n}
               <a class="q-btn q-btn--secondary q-btn--sm" href={n.href}>{n.action}</a>
             {:else}
-              <Button size="sm" disabled={backing.busy} onclick={n.run}>{backing.busy ? strings.checkingBackup : n.action}</Button>
+              <Button size="sm" disabled={backing.busy} onclick={n.run}>{backing.busy
+                  ? strings.checkingBackup
+                  : n.run === retry && backing.failed && backing.project === session.projectId
+                    ? strings.tryAgain
+                    : n.action}</Button>
             {/if}
           </div>
         {/if}

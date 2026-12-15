@@ -1,5 +1,6 @@
 import { buildBackup, fileName, recordBackup } from './backup.ts';
-import { type ProjectSession, readBackup } from './storage/project.svelte.ts';
+import type { ProjectSession } from './storage/project.svelte.ts';
+import { quotaCheck } from './storage/quota.svelte.ts';
 import { strings } from './strings.ts';
 
 // Autosave to a file (V8, VD5), where the browser has showSaveFilePicker (Chromium). The project's file handle is
@@ -21,6 +22,7 @@ export const file = $state({
   name: '',
   state: 'fresh' as 'fresh' | 'dirty' | 'writing' | 'paused' | 'failed',
   why: '',
+  taken: '', // a file picked that another project keeps
 });
 
 // Not `quotato:…`: Start lists those databases as projects.
@@ -39,6 +41,21 @@ function handles<T>(mode: IDBTransactionMode, run: (s: IDBObjectStore) => IDBReq
   });
 }
 
+// What the kept file is missing, apart from the download record (a download says nothing about the file): `due`, edits
+// it doesn't hold yet; `stopped`, paused or failed, which Start and Home read too.
+type FileRecord = { due: boolean; stopped: boolean };
+const recordKey = (id: string) => `quotato:file:${id}`;
+const readRecord = (id: string): FileRecord | undefined =>
+  JSON.parse(localStorage.getItem(recordKey(id)) ?? 'null') ?? undefined;
+function setRecord(id: string, r: Partial<FileRecord>) {
+  try {
+    localStorage.setItem(recordKey(id), JSON.stringify({ due: true, stopped: false, ...readRecord(id), ...r }));
+  } catch (e) {
+    if (!quotaCheck(e)) throw e;
+  }
+}
+export const fileStopped = (id: string) => readRecord(id)?.stopped ?? false;
+
 let current:
   | { session: ProjectSession; handle?: Handle; timer?: ReturnType<typeof setTimeout>; written: number }
   | undefined;
@@ -52,9 +69,10 @@ export async function attachFile(session: ProjectSession) {
   c.handle = handle;
   file.name = handle.name;
   file.why = '';
-  file.state = (await granted(handle)) ? 'fresh' : 'paused';
+  if (!(await granted(handle))) return pause(session.projectId);
+  file.state = 'fresh';
   // Edits from a session whose writes didn't land (closed early, paused, failed) are due now.
-  if (file.state === 'fresh' && (readBackup(session.projectId)?.edits ?? 1) > 0) write(c);
+  if (readRecord(session.projectId)?.due ?? true) write(c);
 }
 
 export function detachFile(session: ProjectSession) {
@@ -62,12 +80,14 @@ export function detachFile(session: ProjectSession) {
   clearTimeout(current.timer);
   current = undefined;
   file.name = '';
+  file.taken = '';
 }
 
 export function changed(session: ProjectSession) {
   const c = current;
   if (!c?.handle || c.session !== session || session.edits === c.written) return;
   if (file.state === 'fresh') file.state = 'dirty';
+  if (!readRecord(session.projectId)?.due) setRecord(session.projectId, { due: true });
   clearTimeout(c.timer);
   c.timer = setTimeout(() => write(c), IDLE_MS);
 }
@@ -87,7 +107,17 @@ export async function pickFile(session: ProjectSession) {
     if ((e as DOMException).name === 'AbortError') return;
     throw e;
   }
+  // Two projects writing one file would replace each other's backups.
+  const ids = await handles<IDBValidKey[]>('readonly', (s) => s.getAllKeys());
+  const all = await handles<Handle[]>('readonly', (s) => s.getAll());
+  for (const [i, other] of all.entries())
+    if (ids[i] !== session.projectId && (await other.isSameEntry(handle))) {
+      file.taken = handle.name;
+      return;
+    }
+  file.taken = '';
   await handles('readwrite', (s) => s.put(handle, session.projectId));
+  setRecord(session.projectId, { due: true, stopped: false });
   c.handle = handle;
   file.name = handle.name;
   await write(c);
@@ -100,44 +130,51 @@ export async function resume() {
   if ((await c.handle.requestPermission({ mode: 'readwrite' })) === 'granted') await write(c);
 }
 
-function fail(why: string) {
+function fail(id: string, why: string) {
   file.state = 'failed';
   file.why = why;
+  setRecord(id, { stopped: true });
+}
+function pause(id: string) {
+  file.state = 'paused';
+  setRecord(id, { stopped: true });
 }
 
 async function write(c: NonNullable<typeof current>) {
   clearTimeout(c.timer);
   const { session, handle } = c;
   if (!handle) return;
-  await navigator.locks.request(`quotato:file:${session.projectId}`, async () => {
-    if (current !== c || session.mode !== 'writer') return;
-    if (!(await granted(handle))) {
-      file.state = 'paused';
-      return;
-    }
+  const id = session.projectId;
+  // Still the tab that writes this project: one that lost it mid-write leaves the records to the one that has it.
+  const mine = () => current === c && session.mode === 'writer';
+  await navigator.locks.request(`quotato:file:${id}`, async () => {
+    if (!mine()) return;
+    if (!(await granted(handle))) return pause(id);
     file.state = 'writing';
-    const r = await buildBackup(session);
-    if (!r.ok)
-      return fail(
-        r.error.code === 'F003' ? strings.overCap(r.error.detail ?? '') : strings.backupCheckFailed(r.error.code),
-      );
-    // A backup without some of the PDFs would replace one that has them.
-    if (r.value.missing.length) return fail(strings.filesLeftOut(r.value.missing.length));
-    // Another tab may have taken the project while this one built the backup.
-    if (current !== c || session.mode !== 'writer') return;
     let w: FileSystemWritableFileStream | undefined;
     try {
+      const r = await buildBackup(session);
+      if (!r.ok)
+        return fail(
+          id,
+          r.error.code === 'F003' ? strings.overCap(r.error.detail ?? '') : strings.backupCheckFailed(r.error.code),
+        );
+      // A backup without some of the PDFs would replace one that has them.
+      if (r.value.missing.length) return fail(id, strings.filesLeftOut(r.value.missing.length));
+      if (!mine()) return;
       w = await handle.createWritable();
       await w.write(r.value.zip as Uint8Array<ArrayBuffer>);
       await w.close();
+      if (!mine()) return;
+      c.written = r.value.edits;
+      recordBackup(session, r.value.edits);
+      file.why = '';
+      file.state = session.edits === c.written ? 'fresh' : 'dirty';
+      // An edit made meanwhile has its own timer (changed).
+      setRecord(id, { due: file.state === 'dirty', stopped: false });
     } catch (e) {
       await w?.abort().catch(() => {});
-      return fail(strings.fileNotWritten((e as DOMException).name));
+      fail(id, strings.fileNotWritten((e as DOMException).name ?? String(e)));
     }
-    c.written = r.value.edits;
-    recordBackup(session, r.value.edits);
-    file.why = '';
-    file.state = session.edits === c.written ? 'fresh' : 'dirty';
-    if (file.state === 'dirty') c.timer = setTimeout(() => write(c), IDLE_MS);
   });
 }

@@ -314,7 +314,12 @@ test('autosave keeps a file updated after 30 s idle, across a reload and a relau
   await setFile(page, {});
   await page.evaluate(() => (window as unknown as F).__file.release());
   await expect(pop(page)).toContainText('Changes go to Autosave.quotato once you pause for 30 seconds.');
-  await page.clock.fastForward(31_000);
+  // The write waits for 30 s after the last edit, not the one before it.
+  await page.clock.fastForward(20_000);
+  await addSourceByHook(page, 'Third');
+  await page.clock.fastForward(15_000);
+  expect(await writes(page)).toBe(2);
+  await page.clock.fastForward(16_000);
   await expect(pop(page)).toContainText('Kept up to date in Autosave.quotato.');
   expect(await writes(page)).toBe(3);
 
@@ -337,7 +342,7 @@ test('autosave keeps a file updated after 30 s idle, across a reload and a relau
   await b
     .locator('header input[type=file]')
     .setInputFiles({ name: 'Autosave.quotato', mimeType: 'application/octet-stream', buffer });
-  await expect(b.getByRole('link', { name: /Autosave/ })).toContainText('2 sources');
+  await expect(b.getByRole('link', { name: /Autosave/ })).toContainText('3 sources');
   await fresh.close();
 });
 
@@ -347,10 +352,28 @@ test('a revoked permission pauses autosave until Resume; a failed close keeps th
   await keepFile(page);
   const badge = page.locator('button[data-badge]');
 
+  // A download doesn't stand in for the file: left before its write, the file catches up on the next open.
+  await addSourceByHook(page, 'Downloaded');
+  await Promise.all([page.waitForEvent('download'), pop(page).getByRole('button', { name: 'Back up now' }).click()]);
+  await page.reload();
+  await expect.poll(() => writes(page)).toBe(1);
+
   await setFile(page, { query: 'prompt' });
   await addSourceByHook(page, 'Paused');
   await page.clock.fastForward(31_000);
   await expect(badge).toHaveText('Backup paused');
+  // Start and Home say the same as the badge.
+  const start = await page.context().newPage();
+  await start.goto('/');
+  await expect(start.getByRole('link', { name: /Autosave/ })).not.toContainText('Backed up');
+  await start.close();
+  await page.keyboard.press('Escape');
+  await page.getByRole('navigation').getByRole('link', { name: 'Home' }).click();
+  await page.getByRole('button', { name: 'Skip for now' }).click(); // Next up shows three at most
+  await expect(
+    page.getByRole('region', { name: 'Next up' }).getByRole('button', { name: 'Back up now' }),
+  ).toBeVisible();
+  await badge.click();
   await expect(pop(page)).toContainText('Paused: the browser needs your OK to keep updating Autosave.quotato.');
   await pop(page).getByRole('button', { name: 'Resume' }).click();
   await expect(pop(page)).toContainText('Kept up to date in Autosave.quotato.');
@@ -367,6 +390,43 @@ test('a revoked permission pauses autosave until Resume; a failed close keeps th
   await pop(page).getByRole('button', { name: 'Try again' }).click();
   await expect(pop(page)).toContainText('Kept up to date in Autosave.quotato.');
   expect(await fileBytes(page)).not.toEqual(good);
+
+  // Another project can't keep the same file.
+  await page.goto('/');
+  await page.getByRole('button', { name: 'New project' }).click();
+  await page.getByLabel('Project title').fill('Other');
+  await page.getByRole('button', { name: 'Create project' }).click();
+  await expect(page.getByText('Saved', { exact: true })).toBeVisible();
+  await badge.click();
+  await pop(page).getByRole('button', { name: 'Keep a file updated' }).click();
+  await expect(pop(page)).toContainText(
+    'Autosave.quotato already keeps another project’s backup. Pick a different file.',
+  );
+  await expect(pop(page).getByRole('button', { name: 'Keep a file updated' })).toBeVisible();
+});
+
+test('a tab that loses the project mid-write leaves what the file is missing to the tab that has it', async ({
+  page,
+  context,
+}) => {
+  await context.addInitScript(fileStub);
+  await page.clock.install();
+  await keepFile(page);
+  const id = new URL(page.url()).searchParams.get('id');
+  await setFile(page, { holdNext: true });
+  await addSourceByHook(page, 'Held');
+  await page.clock.fastForward(31_000);
+  await expect.poll(() => writes(page)).toBe(2);
+
+  const b = await context.newPage();
+  await b.goto(page.url());
+  await b.getByRole('button', { name: 'Use it here' }).click();
+  await expect(b.getByText('Saved', { exact: true })).toBeVisible();
+  await addSourceByHook(b, 'In the new tab');
+  await page.evaluate(() => (window as unknown as F).__file.release());
+  await expect(page.getByRole('button', { name: 'Use it here' })).toBeVisible();
+  const due = () => b.evaluate((id) => JSON.parse(localStorage.getItem(`quotato:file:${id}`) ?? '{}').due, id);
+  await expect.poll(due).toBe(true);
 });
 
 // VD11: on ChromeOS the sign-out warning stays, download or not, until the student says the backup is in Drive.
@@ -375,9 +435,10 @@ test.describe('on a Chromebook', () => {
     userAgent:
       'Mozilla/5.0 (X11; CrOS x86_64 16181.61.0) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36',
   });
-  test('the sign-out warning stays after a download, until My backup is in my Google Drive, per project', async ({
+  test('the sign-out warning stays after a download and a kept file, until My backup is in my Google Drive, per project', async ({
     page,
   }) => {
+    await page.addInitScript(fileStub);
     const warning = page
       .getByRole('status')
       .filter({ hasText: 'This Chromebook may clear your work when you sign out' });
@@ -394,6 +455,8 @@ test.describe('on a Chromebook', () => {
     const backup = page.getByRole('dialog', { name: 'Backup' });
     await expect(backup).toContainText('Pick a file in your Google Drive folder');
     await Promise.all([page.waitForEvent('download'), backup.getByRole('button', { name: 'Back up now' }).click()]);
+    await backup.getByRole('button', { name: 'Keep a file updated' }).click();
+    await expect(backup).toContainText('Kept up to date in Autosave.quotato.');
     await page.keyboard.press('Escape');
     await expect(warning).toBeVisible();
 
