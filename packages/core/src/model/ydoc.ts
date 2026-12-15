@@ -567,11 +567,10 @@ function changes(base: string, text: string) {
   return out;
 }
 
-// An annotation as an editor opened it. Saving applies only the runs the editor changed, at positions tied to the
+// A text as an editor opened it. Saving applies only the runs the editor changed, at positions tied to the
 // characters it opened with, so an edit another device made meanwhile anywhere outside those runs stays. The
 // positions name characters, not offsets, so they hold in a session's document reopened after a takeover.
-export function editAnnotation(doc: Y.Doc, sourceId: ID) {
-  const text = (d: Y.Doc) => record(sources(d), sourceId).get('annotation') as Y.Text;
+function editText(doc: Y.Doc, text: (d: Y.Doc) => Y.Text) {
   const t = text(doc);
   const base = t.toString();
   // before[i] sits just before base character i; after[i] just after character i - 1.
@@ -579,18 +578,43 @@ export function editAnnotation(doc: Y.Doc, sourceId: ID) {
   const after = Array.from({ length: base.length + 1 }, (_, i) => Y.createRelativePositionFromTypeIndex(t, i, -1));
   return {
     base,
+    // Call inside a transaction.
     save(d: Y.Doc, next: string) {
       const t2 = text(d);
       const at = (p: Y.RelativePosition | undefined) =>
         (p && Y.createAbsolutePositionFromRelativePosition(p, d)?.index) ?? t2.length;
+      for (const c of changes(base, next).reverse()) {
+        // a replacement takes the place of what it deletes; an insertion sits after the character before it
+        const from = c.to > c.from || !c.from ? at(before[c.from]) : at(after[c.from]);
+        if (c.to > c.from) t2.delete(from, Math.max(0, at(after[c.to]) - from));
+        if (c.insert) t2.insert(from, c.insert);
+      }
+    },
+  };
+}
+
+export function editAnnotation(doc: Y.Doc, sourceId: ID) {
+  const e = editText(doc, (d) => record(sources(d), sourceId).get('annotation') as Y.Text);
+  return {
+    base: e.base,
+    save(d: Y.Doc, next: string) {
       d.transact(() => {
-        for (const c of changes(base, next).reverse()) {
-          // a replacement takes the place of what it deletes; an insertion sits after the character before it
-          const from = c.to > c.from || !c.from ? at(before[c.from]) : at(after[c.from]);
-          if (c.to > c.from) t2.delete(from, Math.max(0, at(after[c.to]) - from));
-          if (c.insert) t2.insert(from, c.insert);
-        }
+        e.save(d, next);
         setLeaf(record(sources(d), sourceId), 'updatedAt', now());
+      }, USER);
+    },
+  };
+}
+
+// A note's thinking, edited as an annotation is; its kind and blind flag are set with it.
+export function editThinking(doc: Y.Doc, noteId: ID) {
+  const e = editText(doc, (d) => record(notes(d), noteId).get('thinkingText') as Y.Text);
+  return {
+    base: e.base,
+    save(d: Y.Doc, next: string, kind: 'paraphrase' | 'idea', blind: boolean) {
+      d.transact(() => {
+        e.save(d, next);
+        setLeaves(record(notes(d), noteId), { thinking: { kind, blind }, updatedAt: now() });
       }, USER);
     },
   };

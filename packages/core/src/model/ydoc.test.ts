@@ -16,6 +16,7 @@ import {
   createSource,
   deleteQuestion,
   editAnnotation,
+  editThinking,
   filedUnder,
   fileNote,
   inBibliography,
@@ -518,6 +519,26 @@ describe('bibliography', () => {
     const editor = editAnnotation(a, id);
     editor.save(b, 'red pepper');
     expect([readSource(a, id)?.annotation, readSource(b, id)?.annotation]).toEqual(['red salt', 'red pepper']);
+  });
+
+  it('thinking is edited the same way, and its kind and blind flag are set with it', () => {
+    const { a, b, sync } = pair();
+    const sourceId = createSource(a, { csl: book });
+    const id = createNote(a, { sourceId, evidence: { quote: 'Iodized salt came in 1924.', selectors: [] } });
+    expect(readNote(a, id)?.thinking).toBeUndefined();
+    editThinking(a, id).save(a, 'Salt got iodine', 'paraphrase', true);
+    sync();
+    const editor = editThinking(a, id);
+    editThinking(b, id).save(b, 'Salt got iodine in 1924', 'paraphrase', true);
+    sync();
+    editor.save(a, 'Table salt got iodine', 'paraphrase', false);
+    sync();
+    for (const doc of [a, b])
+      expect(readNote(doc, id)?.thinking).toEqual({
+        kind: 'paraphrase',
+        blind: false,
+        text: 'Table salt got iodine in 1924',
+      });
   });
 });
 

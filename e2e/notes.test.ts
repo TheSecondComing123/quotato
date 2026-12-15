@@ -212,3 +212,57 @@ test('Move down on the last card shown keeps it in view, with focus on its menu'
   await expect(cards(page, `Q1: ${Q1}`)).toHaveText([/One/, /Two/, /Three/, /Four/, /Five/, /Seven/, /Six/]);
   await expect(actions).toBeFocused();
 });
+
+// V9 item 2: blind paraphrase, per note and off by default; Peek always works; shared words underlined, no score.
+test('a paraphrase can be written with its quote hidden, and the words it shares with the quote are marked', async ({
+  page,
+}) => {
+  const QUOTE = 'In 1924 Michigan added iodine to table salt, and goiter rates fell within a decade.';
+  await board(page, [QUOTE, 'Bravo quote.', 'Charlie quote.', 'Delta quote.']);
+  const think = async (quote: string) => {
+    await card(page, quote).getByRole('button', { name: 'Note actions' }).click();
+    await page.getByRole('menuitem', { name: /your thinking/ }).click();
+    return page.getByRole('dialog', { name: 'Your thinking' });
+  };
+  // Three paraphrases written in the open, then blind is offered.
+  for (const q of ['Bravo quote.', 'Charlie quote.', 'Delta quote.']) {
+    const s = await think(q);
+    await s.getByRole('button', { name: 'Paraphrase' }).click();
+    await expect(s.getByLabel('Hide the quote while I write')).not.toBeChecked();
+    await s.getByLabel('In your own words').fill(`My words for ${q}`);
+    await s.getByRole('button', { name: 'Save' }).click();
+    await expect(card(page, q)).toContainText(`My words for ${q}`);
+  }
+  const sheet = await think(QUOTE);
+  await expect(sheet.getByRole('blockquote')).toContainText('added iodine');
+  await sheet.getByRole('button', { name: 'Paraphrase' }).click();
+  await expect(sheet).toContainText('Three paraphrases in.');
+  await sheet.getByLabel('Hide the quote while I write').check();
+  await expect(sheet.getByRole('blockquote')).toHaveCount(0);
+  await expect(sheet).toContainText('The quote is hidden while you write.');
+  await sheet.getByRole('button', { name: 'Peek' }).click();
+  await expect(sheet.getByRole('blockquote')).toContainText('added iodine');
+  await sheet.getByRole('button', { name: 'Hide it again' }).click();
+  await expect(sheet.getByRole('blockquote')).toHaveCount(0);
+
+  await sheet
+    .getByLabel('In your own words')
+    .fill('In 1924 Michigan officials added iodine to table salt so fewer people got sick.');
+  const shared = sheet.getByRole('region', { name: 'Words from the quote' });
+  await expect(shared.locator('mark')).toHaveText(['added iodine to table salt']);
+  await sheet.getByLabel('In your own words').fill('By 1934 thyroid swelling had dropped across the state.');
+  await expect(shared).toHaveCount(0);
+  await sheet.getByRole('button', { name: 'Save' }).click();
+  await expect(card(page, QUOTE)).toContainText('By 1934 thyroid swelling had dropped across the state.');
+
+  // Blind is the note's own setting, kept after a reload; other notes stay open.
+  await expect(page.getByText('Saved', { exact: true })).toBeVisible();
+  await page.reload();
+  const again = await think(QUOTE);
+  await expect(again.getByLabel('Hide the quote while I write')).toBeChecked();
+  await expect(again.getByRole('blockquote')).toHaveCount(0);
+  await again.getByRole('button', { name: 'Cancel' }).click();
+  const other = await think('Bravo quote.');
+  await expect(other.getByLabel('Hide the quote while I write')).not.toBeChecked();
+  await expect(other.getByRole('blockquote')).toBeVisible();
+});

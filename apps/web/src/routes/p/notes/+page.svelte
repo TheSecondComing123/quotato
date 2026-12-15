@@ -22,6 +22,7 @@ import { useSession } from '#lib/session.ts';
 import { heading, noteCite } from '#lib/sourceRow.ts';
 import { sourceList } from '#lib/sources.svelte.ts';
 import { strings } from '#lib/strings.ts';
+import ThinkingSheet from '#lib/ThinkingSheet.svelte';
 import Button from '#lib/ui/Button.svelte';
 import Chip from '#lib/ui/Chip.svelte';
 import Menu from '#lib/ui/Menu.svelte';
@@ -40,6 +41,7 @@ const SHOWN = 6;
 
 let group = $state<'question' | 'source'>('question');
 let expanded = $state<string[]>([]);
+let thinking = $state<Note>();
 
 type Col = { key: string; question?: Question; source?: Source; notes: Note[] };
 const board = $derived.by(() => {
@@ -301,6 +303,11 @@ function saveNote(e: SubmitEvent) {
                       ]
                     : []),
                   'separator' as const,
+                  {
+                    label: n.thinking?.text ? strings.editThinking : strings.addThinking,
+                    disabled: !writer,
+                    onselect: () => (thinking = n),
+                  },
                   // Chicago offers both notes on every copy (V6).
                   ...(list.style === 'mla-9' ? [undefined] : [true, false]).map((full) => ({
                     label: full === undefined ? strings.copyWithCitation : full ? strings.copyFullNote : strings.copyShortNote,
@@ -382,6 +389,7 @@ function saveNote(e: SubmitEvent) {
     </form>
   {/if}
 </Sheet>
+<ThinkingSheet {session} bind:note={thinking} />
 
 <style>
   .actions { display: flex; align-items: center; gap: var(--space-3); }
