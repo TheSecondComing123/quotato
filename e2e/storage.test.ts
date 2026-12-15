@@ -227,7 +227,14 @@ test('files picked at once can’t take room only some of them have, and removin
 // V8 autosave to a file (lib/autosave). An OPFS file stands in for the picker's: the same createWritable, which
 // commits only on close(). Its permission, a held write and a failed close are switched through __file.
 function fileStub() {
-  const f = { query: 'granted' as PermissionState, closeFails: false, holdNext: false, writes: 0, release: () => {} };
+  const f = {
+    query: 'granted' as PermissionState,
+    closeFails: false,
+    holdNext: false,
+    writes: 0,
+    closes: 0,
+    release: () => {},
+  };
   Object.assign(window, { __file: f });
   const proto = FileSystemHandle.prototype as unknown as Record<string, (...a: unknown[]) => Promise<unknown>>;
   const query = proto.queryPermission as (...a: unknown[]) => Promise<PermissionState>;
@@ -246,7 +253,12 @@ function fileStub() {
       f.holdNext = false;
       await new Promise<void>((r) => (f.release = r));
     }
-    if (f.closeFails) w.close = () => Promise.reject(new DOMException('refused', 'InvalidStateError'));
+    const close = w.close.bind(w);
+    w.close = async () => {
+      if (f.closeFails) throw new DOMException('refused', 'InvalidStateError');
+      await close();
+      f.closes++;
+    };
     return w;
   };
   Object.assign(window, {
@@ -255,7 +267,14 @@ function fileStub() {
   });
 }
 type F = {
-  __file: { query: PermissionState; closeFails: boolean; holdNext: boolean; writes: number; release(): void };
+  __file: {
+    query: PermissionState;
+    closeFails: boolean;
+    holdNext: boolean;
+    writes: number;
+    closes: number;
+    release(): void;
+  };
 };
 type S = {
   quotato: { session: { write(f: (doc: unknown) => void): void }; createSource(d: unknown, i: object): string };
@@ -383,7 +402,10 @@ test('a revoked permission pauses autosave until Resume; a failed close keeps th
   await setFile(page, { closeFails: true });
   await addSourceByHook(page, 'Not written');
   await page.clock.fastForward(31_000);
-  await expect(pop(page)).toContainText('Autosave.quotato wasn’t updated, so it still holds the last backup that was.');
+  await expect(pop(page)).toContainText(
+    'Autosave.quotato wasn’t updated. The browser didn’t write the file (InvalidStateError).',
+  );
+  await expect(pop(page).getByRole('button', { name: 'Choose another file' })).toBeVisible();
   await expect(badge).not.toHaveAttribute('data-badge', 'backed-up');
   expect(await fileBytes(page)).toEqual(good);
   await setFile(page, { closeFails: false });
@@ -420,13 +442,34 @@ test('a tab that loses the project mid-write leaves what the file is missing to 
 
   const b = await context.newPage();
   await b.goto(page.url());
+  await setFile(b, { holdNext: true }); // the new tab's catch-up write waits until the old one has finished
   await b.getByRole('button', { name: 'Use it here' }).click();
   await expect(b.getByText('Saved', { exact: true })).toBeVisible();
   await addSourceByHook(b, 'In the new tab');
+  const closes = (p: Page) => p.evaluate(() => (window as unknown as F).__file.closes);
   await page.evaluate(() => (window as unknown as F).__file.release());
-  await expect(page.getByRole('button', { name: 'Use it here' })).toBeVisible();
+  await expect.poll(() => closes(page)).toBe(2);
   const due = () => b.evaluate((id) => JSON.parse(localStorage.getItem(`quotato:file:${id}`) ?? '{}').due, id);
-  await expect.poll(due).toBe(true);
+  expect(await due()).toBe(true);
+  await expect.poll(() => writes(b)).toBe(1);
+  await b.evaluate(() => (window as unknown as F).__file.release());
+  await expect.poll(() => closes(b)).toBe(1);
+  await expect.poll(due).toBe(false);
+});
+
+test('an open Start drops Backed up once a backup is a day old', async ({ page }) => {
+  await page.clock.install();
+  await page.goto('/');
+  await page.getByRole('button', { name: 'New project' }).click();
+  await page.getByLabel('Project title').fill('Day old');
+  await page.getByRole('button', { name: 'Create project' }).click();
+  await expect(page.getByText('Saved', { exact: true })).toBeVisible();
+  await Promise.all([page.waitForEvent('download'), backUp(page)]);
+  await page.goto('/');
+  const row = page.getByRole('link', { name: /Day old/ });
+  await expect(row).toContainText('Backed up');
+  await page.clock.fastForward('25:00:00');
+  await expect(row).not.toContainText('Backed up');
 });
 
 // VD11: on ChromeOS the sign-out warning stays, download or not, until the student says the backup is in Drive.

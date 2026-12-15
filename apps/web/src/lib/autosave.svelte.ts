@@ -57,22 +57,30 @@ function setRecord(id: string, r: Partial<FileRecord>) {
 export const fileStopped = (id: string) => readRecord(id)?.stopped ?? false;
 
 let current:
-  | { session: ProjectSession; handle?: Handle; timer?: ReturnType<typeof setTimeout>; written: number }
+  | {
+      session: ProjectSession;
+      handle?: Handle;
+      timer?: ReturnType<typeof setTimeout>;
+      written: number;
+      lastEdit: number;
+    }
   | undefined;
 const granted = async (h: Handle) => (await h.queryPermission({ mode: 'readwrite' })) === 'granted';
+const reason = (e: unknown) => strings.fileNotWritten((e as DOMException).name ?? String(e));
 
 export async function attachFile(session: ProjectSession) {
-  const c: NonNullable<typeof current> = { session, written: session.edits };
+  const c: NonNullable<typeof current> = { session, written: session.edits, lastEdit: 0 };
   current = c;
   const handle = await handles<Handle | undefined>('readonly', (s) => s.get(session.projectId));
   if (current !== c || !handle) return;
   c.handle = handle;
   file.name = handle.name;
   file.why = '';
-  if (!(await granted(handle))) return pause(session.projectId);
   file.state = 'fresh';
-  // Edits from a session whose writes didn't land (closed early, paused, failed) are due now.
-  if (readRecord(session.projectId)?.due ?? true) write(c);
+  const r = readRecord(session.projectId);
+  // Due: edits from a session whose writes didn't land, or made while the handle loaded. Stopped: write once to
+  // find out whether it still is.
+  if ((r?.due ?? true) || r?.stopped || session.edits !== c.written) write(c);
 }
 
 export function detachFile(session: ProjectSession) {
@@ -88,8 +96,9 @@ export function changed(session: ProjectSession) {
   if (!c?.handle || c.session !== session || session.edits === c.written) return;
   if (file.state === 'fresh') file.state = 'dirty';
   if (!readRecord(session.projectId)?.due) setRecord(session.projectId, { due: true });
+  c.lastEdit = Date.now();
   clearTimeout(c.timer);
-  c.timer = setTimeout(() => write(c), IDLE_MS);
+  c.timer = setTimeout(() => write(c, true), IDLE_MS);
 }
 
 // On a click: the picker, then the first write.
@@ -105,18 +114,23 @@ export async function pickFile(session: ProjectSession) {
     });
   } catch (e) {
     if ((e as DOMException).name === 'AbortError') return;
-    throw e;
+    return fail(session.projectId, reason(e));
   }
-  // Two projects writing one file would replace each other's backups.
-  const ids = await handles<IDBValidKey[]>('readonly', (s) => s.getAllKeys());
-  const all = await handles<Handle[]>('readonly', (s) => s.getAll());
-  for (const [i, other] of all.entries())
-    if (ids[i] !== session.projectId && (await other.isSameEntry(handle))) {
-      file.taken = handle.name;
-      return;
-    }
-  file.taken = '';
-  await handles('readwrite', (s) => s.put(handle, session.projectId));
+  try {
+    // Two projects writing one file would replace each other's backups: check and claim it under one lock.
+    const taken = await navigator.locks.request('quotato:handles', async () => {
+      const ids = await handles<IDBValidKey[]>('readonly', (s) => s.getAllKeys());
+      const all = await handles<Handle[]>('readonly', (s) => s.getAll());
+      for (const [i, other] of all.entries())
+        if (ids[i] !== session.projectId && (await other.isSameEntry(handle))) return true;
+      await handles('readwrite', (s) => s.put(handle, session.projectId));
+      return false;
+    });
+    file.taken = taken ? handle.name : '';
+    if (taken) return;
+  } catch (e) {
+    return fail(session.projectId, reason(e));
+  }
   setRecord(session.projectId, { due: true, stopped: false });
   c.handle = handle;
   file.name = handle.name;
@@ -127,7 +141,11 @@ export async function pickFile(session: ProjectSession) {
 export async function resume() {
   const c = current;
   if (!c?.handle) return;
-  if ((await c.handle.requestPermission({ mode: 'readwrite' })) === 'granted') await write(c);
+  try {
+    if ((await c.handle.requestPermission({ mode: 'readwrite' })) === 'granted') await write(c);
+  } catch (e) {
+    fail(c.session.projectId, reason(e));
+  }
 }
 
 function fail(id: string, why: string) {
@@ -140,7 +158,9 @@ function pause(id: string) {
   setRecord(id, { stopped: true });
 }
 
-async function write(c: NonNullable<typeof current>) {
+// `idle`: started by an edit's timer, so it waits for 30 s after the last edit, which a write ahead of it may have
+// pushed back.
+async function write(c: NonNullable<typeof current>, idle = false) {
   clearTimeout(c.timer);
   const { session, handle } = c;
   if (!handle) return;
@@ -148,20 +168,20 @@ async function write(c: NonNullable<typeof current>) {
   // Still the tab that writes this project: one that lost it mid-write leaves the records to the one that has it.
   const mine = () => current === c && session.mode === 'writer';
   await navigator.locks.request(`quotato:file:${id}`, async () => {
-    if (!mine()) return;
-    if (!(await granted(handle))) return pause(id);
-    file.state = 'writing';
+    if (!mine() || (idle && Date.now() - c.lastEdit < IDLE_MS)) return;
     let w: FileSystemWritableFileStream | undefined;
     try {
+      if (!(await granted(handle))) return mine() && pause(id);
+      file.state = 'writing';
       const r = await buildBackup(session);
+      if (!mine()) return;
       if (!r.ok)
         return fail(
           id,
-          r.error.code === 'F003' ? strings.overCap(r.error.detail ?? '') : strings.backupCheckFailed(r.error.code),
+          r.error.code === 'F003' ? strings.overCap(r.error.detail ?? '') : strings.fileCheckFailed(r.error.code),
         );
       // A backup without some of the PDFs would replace one that has them.
       if (r.value.missing.length) return fail(id, strings.filesLeftOut(r.value.missing.length));
-      if (!mine()) return;
       w = await handle.createWritable();
       await w.write(r.value.zip as Uint8Array<ArrayBuffer>);
       await w.close();
@@ -174,7 +194,7 @@ async function write(c: NonNullable<typeof current>) {
       setRecord(id, { due: file.state === 'dirty', stopped: false });
     } catch (e) {
       await w?.abort().catch(() => {});
-      fail(id, strings.fileNotWritten((e as DOMException).name ?? String(e)));
+      if (mine()) fail(id, reason(e));
     }
   });
 }

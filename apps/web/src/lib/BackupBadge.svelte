@@ -95,11 +95,13 @@ async function open(e: Event & { currentTarget: HTMLInputElement }) {
   const r = await hold(openBackup(picked)).finally(() => (opening = false));
   if (!r.ok) {
     backing.project = session.projectId;
+    backing.failed = false; // a restore's outcome, not a download's: no Try again
     backing.message = strings.backupFailed(r.error.code, strings.backupErrors[r.error.code] ?? '');
     return;
   }
   const { title } = await readSummary(r.value.projectId);
   backing.project = r.value.projectId;
+  backing.failed = false;
   await goto(`/p/?id=${r.value.projectId}`);
   backing.message = r.value.copy ? strings.openedAsCopy(title) : strings.restored(title);
   if (r.value.missing) backing.message += ` ${strings.filesMissing(r.value.missing)}`;
