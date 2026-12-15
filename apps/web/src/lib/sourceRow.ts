@@ -1,4 +1,5 @@
-import type { Source } from '@quotato/core/model/types';
+import type { Note, Source } from '@quotato/core/model/types';
+import { unescapeText } from '@quotato/core/sources/sanitize';
 import { strings } from './strings.ts';
 import type { IconName } from './ui/icons.ts';
 
@@ -55,4 +56,19 @@ export function status(s: Source, notes: number, needsFix: boolean): Status {
   if (needsFix) return { text: strings.needsFix, icon: 'warning', tone: 'warn' };
   if (notes === 0 && Object.keys(s.blobs).length > 0) return { text: strings.notRead, icon: 'file-pdf' };
   return { text: strings.sourceNotes(notes) };
+}
+
+// "Hale 2019, p. 47": the first author's family name (else the paper or site it ran in, else the title), the year,
+// and where in the source. Notes and Print.
+export function noteCite(n: Note, s: Source | undefined) {
+  const c = s?.csl as
+    | { author?: Name[]; editor?: Name[]; 'container-title'?: string; issued?: { 'date-parts'?: number[][] } }
+    | undefined;
+  const p = c?.author?.[0] ?? c?.editor?.[0];
+  const name = p?.family ?? p?.literal ?? c?.['container-title'] ?? (s ? heading(s) : strings.untitledSource);
+  const by = [name, c?.issued?.['date-parts']?.[0]?.[0]].filter(Boolean).join(' ');
+  const l = n.evidence?.locator;
+  const at = l && (l.label === 'page' ? `p. ${l.value}` : `${l.label} ${l.value}`);
+  const full = [by, at].filter(Boolean).join(', ');
+  return n.speaker ? strings.quotedIn(unescapeText(n.speaker.name), full) : full;
 }

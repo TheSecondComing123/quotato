@@ -32,6 +32,7 @@ import Empty from '#lib/ui/Empty.svelte';
 import Icon from '#lib/ui/Icon.svelte';
 import Menu from '#lib/ui/Menu.svelte';
 import Seg from '#lib/ui/Seg.svelte';
+import { goto } from '$app/navigation';
 
 const session = useSession();
 const list = sourceList(() => session);
@@ -200,12 +201,15 @@ async function exportAs(format: Format, entries: Entry[]) {
     <Menu
       label={strings.exportLabel}
       align="end"
-      items={(['html', 'rtf', 'txt', 'json', 'ris'] as const).map((f) => ({
-        label: strings.exportFormats[f],
-        // the sources go out whether or not the style prints them
-        disabled: f === 'json' || f === 'ris' ? !list.sources.length : !shown?.length,
-        onselect: () => exportAs(f, shown ?? []),
-      }))}
+      items={[
+        ...(['html', 'rtf', 'txt', 'json', 'ris'] as const).map((f) => ({
+          label: strings.exportFormats[f],
+          // the sources go out whether or not the style prints them
+          disabled: f === 'json' || f === 'ris' ? !list.sources.length : !shown?.length,
+          onselect: () => exportAs(f, shown ?? []),
+        })),
+        { label: strings.pdfViaPrint, disabled: !shown?.length, onselect: () => goto(`/p/print/?id=${session.projectId}`) },
+      ]}
     >
       {#snippet trigger(props)}
         <Button {...props} icon="download-simple">{strings.exportLabel}</Button>

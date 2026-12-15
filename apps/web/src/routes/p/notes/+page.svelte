@@ -16,11 +16,10 @@ import {
   tombstone,
   unfileNote,
 } from '@quotato/core/model/ydoc';
-import { unescapeText } from '@quotato/core/sources/sanitize';
 import PageBar from '#lib/PageBar.svelte';
 import SpeakerFields from '#lib/SpeakerFields.svelte';
 import { useSession } from '#lib/session.ts';
-import { heading } from '#lib/sourceRow.ts';
+import { heading, noteCite } from '#lib/sourceRow.ts';
 import { sourceList } from '#lib/sources.svelte.ts';
 import { strings } from '#lib/strings.ts';
 import Button from '#lib/ui/Button.svelte';
@@ -86,22 +85,7 @@ $effect(() => {
   el.scrollIntoView({ block: 'nearest', inline: 'nearest' });
 });
 
-type Name = { family?: string; literal?: string };
-// "Hale 2019, p. 47": the first author's family name (else the paper or site it ran in, else the title), the year,
-// and where in the source.
-function cite(n: Note) {
-  const s = board?.sources.get(n.sourceId);
-  const c = s?.csl as
-    | { author?: Name[]; editor?: Name[]; 'container-title'?: string; issued?: { 'date-parts'?: number[][] } }
-    | undefined;
-  const p = c?.author?.[0] ?? c?.editor?.[0];
-  const name = p?.family ?? p?.literal ?? c?.['container-title'] ?? (s ? heading(s) : strings.untitledSource);
-  const by = [name, c?.issued?.['date-parts']?.[0]?.[0]].filter(Boolean).join(' ');
-  const l = n.evidence?.locator;
-  const at = l && (l.label === 'page' ? `p. ${l.value}` : `${l.label} ${l.value}`);
-  const full = [by, at].filter(Boolean).join(', ');
-  return n.speaker ? strings.quotedIn(unescapeText(n.speaker.name), full) : full;
-}
+const cite = (n: Note) => noteCite(n, board?.sources.get(n.sourceId));
 
 const tone = (n: Note) => {
   const c = n.primaryQuestionId && readQuestion(session.doc, n.primaryQuestionId)?.colour;

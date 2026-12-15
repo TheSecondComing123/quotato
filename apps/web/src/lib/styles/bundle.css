@@ -440,3 +440,12 @@ a.q-btn { text-decoration: none; }
 .q-next__text small { display: block; font: var(--text-caption); color: var(--ink-2); }
 
 @media (prefers-reduced-motion: reduce) { .q-btn, .q-pop, .q-sheet, .q-sheet::backdrop { transition: none; } .q-btn:active { transform: none; } }
+
+/* Print (/p/print): the page is the document. Letter with 1 inch margins, the page number at the foot (Chromium
+   draws margin boxes), and the app's surfaces left off paper. */
+/* stylelint-disable-next-line -- raw: a paper margin, set in inches */
+@page { size: letter; margin: 1in; @bottom-center { content: counter(page); } }
+@media print {
+  .q-root { background: none; }
+  .q-content { display: block; min-height: 0; margin: 0; padding: 0; background: none; box-shadow: none; border-radius: 0; }
+}

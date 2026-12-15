@@ -313,6 +313,7 @@ const here = (route: string, q?: string) =>
   .shell { display: grid; grid-template-columns: var(--sidebar-w) minmax(0, 1fr); min-height: 100dvh; }
   .shell--rail { grid-template-columns: var(--rail-w) minmax(0, 1fr); }
   .shell--bare { display: block; }
+  @media print { .banner, .rail-save { display: none; } }
   .sidebar {
     position: sticky; top: 0; height: 100dvh; overflow-y: auto;
     display: flex; flex-direction: column; gap: 2px;

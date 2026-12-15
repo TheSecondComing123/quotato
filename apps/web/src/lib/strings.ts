@@ -85,6 +85,8 @@ export const strings = {
   checkFailed: 'The check didn’t finish, so suggestions may be missing.',
   suggestions: (n: number) => (n === 1 ? '1 suggestion' : `${n || 'No'} suggestions`),
   printEmpty: 'Nothing to print yet.',
+  printOrSave: 'Print or save as PDF',
+  pdfViaPrint: 'PDF, through Print',
   pickFile: 'Pick a file to read from Sources.',
   noProjectId: 'That link is missing its project.',
   otherTab: 'This project is open in another tab. Use it here?',
