@@ -31,7 +31,7 @@ import QuestionSheet from '#lib/QuestionSheet.svelte';
 import SaveStatus from '#lib/SaveStatus.svelte';
 import { askBeforeLeaving, provideSession } from '#lib/session.ts';
 import { attachBlob } from '#lib/storage/files.ts';
-import { ProjectSession } from '#lib/storage/project.svelte.ts';
+import { chromeOS, ProjectSession } from '#lib/storage/project.svelte.ts';
 import { quota, watchQuota } from '#lib/storage/quota.svelte.ts';
 import { strings } from '#lib/strings.ts';
 import Button from '#lib/ui/Button.svelte';
@@ -59,6 +59,18 @@ const rail = $derived(page.route.id === '/p/read' && narrow.current && !pinned);
 const bare = $derived(page.route.id === '/p/print');
 
 provideSession(() => session as ProjectSession);
+
+// The Chromebook warning's answer, kept per project in this browser.
+const driveKey = (id: string) => `quotato:in-drive:${id}`;
+let inDrive = $state(false);
+$effect(() => {
+  inDrive = !!session && localStorage.getItem(driveKey(session.projectId)) === 'yes';
+});
+function confirmDrive() {
+  if (!session) return;
+  localStorage.setItem(driveKey(session.projectId), 'yes');
+  inDrive = true;
+}
 
 // Autosave to a file, in the tab that can write the project (lib/autosave).
 $effect(() => {
@@ -272,6 +284,17 @@ const here = (route: string, q?: string) =>
           <Finding title={strings.otherTab}>
             {#snippet actions()}
               <Button size="sm" onclick={() => session?.takeOver()}>{strings.useHere}</Button>
+            {/snippet}
+          </Finding>
+        </div>
+      {/if}
+      {#if chromeOS() && !inDrive}
+        <!-- VD11: a managed sign-out can't be detected and can clear Downloads too, so only the student can say the
+             backup is safe: it stays until they do, autosave or not. -->
+        <div class="banner" role="status">
+          <Finding title={strings.chromebookWarning} why={strings.chromebookWhy}>
+            {#snippet actions()}
+              <label class="q-check"><input type="checkbox" onchange={confirmDrive} />{strings.inMyDrive}</label>
             {/snippet}
           </Finding>
         </div>

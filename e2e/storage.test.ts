@@ -368,3 +368,47 @@ test('a revoked permission pauses autosave until Resume; a failed close keeps th
   await expect(pop(page)).toContainText('Kept up to date in Autosave.quotato.');
   expect(await fileBytes(page)).not.toEqual(good);
 });
+
+// VD11: on ChromeOS the sign-out warning stays, download or not, until the student says the backup is in Drive.
+test.describe('on a Chromebook', () => {
+  test.use({
+    userAgent:
+      'Mozilla/5.0 (X11; CrOS x86_64 16181.61.0) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36',
+  });
+  test('the sign-out warning stays after a download, until My backup is in my Google Drive, per project', async ({
+    page,
+  }) => {
+    const warning = page
+      .getByRole('status')
+      .filter({ hasText: 'This Chromebook may clear your work when you sign out' });
+    const create = async (title: string) => {
+      await page.goto('/');
+      await page.getByRole('button', { name: 'New project' }).click();
+      await page.getByLabel('Project title').fill(title);
+      await page.getByRole('button', { name: 'Create project' }).click();
+      await expect(page.getByText('Saved', { exact: true })).toBeVisible();
+    };
+    await create('Drive');
+    await expect(warning).toBeVisible();
+    await page.locator('button[data-badge]').click();
+    const backup = page.getByRole('dialog', { name: 'Backup' });
+    await expect(backup).toContainText('Pick a file in your Google Drive folder');
+    await Promise.all([page.waitForEvent('download'), backup.getByRole('button', { name: 'Back up now' }).click()]);
+    await page.keyboard.press('Escape');
+    await expect(warning).toBeVisible();
+
+    // Ticking it takes the warning away, box and all.
+    await warning.getByRole('checkbox', { name: 'My backup is in my Google Drive' }).click();
+    await expect(warning).toHaveCount(0);
+    const url = page.url();
+    await page.reload();
+    await expect(page.getByText('Saved', { exact: true })).toBeVisible();
+    await expect(warning).toHaveCount(0);
+
+    await create('Another');
+    await expect(warning).toBeVisible();
+    await page.goto(url);
+    await expect(page.getByText('Saved', { exact: true })).toBeVisible();
+    await expect(warning).toHaveCount(0);
+  });
+});

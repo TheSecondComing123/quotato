@@ -121,6 +121,10 @@ export const strings = {
       'Safari deletes a site’s data after 7 days without a visit. Add Quotato to the Dock (File › Add to Dock), or to the Home Screen on an iPad, and back up.',
   },
   checkingBackup: 'Checking your backup…',
+  chromebookWarning: 'This Chromebook may clear your work when you sign out',
+  chromebookWhy:
+    'School Chromebooks can erase this browser and the Downloads folder. Keep a backup in your Google Drive folder: from the backup button, save or keep a file updated there.',
+  inMyDrive: 'My backup is in my Google Drive',
   keepFile: 'Keep a file updated',
   keepFileWhy: 'Pick where to save it. Quotato updates that file 30 seconds after you stop making changes.',
   keepFileDrive: 'Pick a file in your Google Drive folder: a sign-out can clear this Chromebook, Downloads included.',
