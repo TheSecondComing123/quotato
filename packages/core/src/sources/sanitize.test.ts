@@ -30,6 +30,7 @@ describe('sanitize', () => {
     ['hex entities', '&#x3c;i&#x3E;x', '&lt;i&gt;x'],
     ['bad code points', '&#0;&#xD800;&#x110000;', '���'],
     ['unknown entity', 'a &bogus; b', 'a &amp;bogus; b'],
+    ['entity named like an Object property', 'a &constructor; b', 'a &amp;constructor; b'],
     ['bare ampersand and brackets', 'p < 0.05 & q > 1', 'p &lt; 0.05 &amp; q &gt; 1'],
     ['unclosed tag', '<i>Night', '<i>Night</i>'],
     ['nested unclosed', '<b><i>x', '<b><i>x</i></b>'],
