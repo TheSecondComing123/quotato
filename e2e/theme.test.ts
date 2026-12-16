@@ -179,6 +179,9 @@ for (const theme of ['light', 'dark', 'contrast'] as const) {
       if (name === 'sources') await openSource(page, 'The Salt Box');
       if (name === 'bibliography') await expect(page.locator('[data-entry]').first()).toBeVisible();
       await page.screenshot({ path: test.info().outputPath(`${theme}-${name}.png`) });
+      // The ring check below must have something to look at.
+      if (name === 'sources') await expect(page.locator('.q-source.is-current')).toHaveCount(1);
+      if (name === 'home') await expect(page.locator('.q-btn--secondary:not(:disabled)').first()).toBeVisible();
       const m = await measure(page);
       if (m.length) found[name as string] = m;
     }
