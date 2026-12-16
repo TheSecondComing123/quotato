@@ -1,0 +1,293 @@
+{
+  "about": "APA 7 reference-list and in-text goldens (v1 plan V9 item 1). apastyle.apa.org's pages answer scripts with an Incapsula bot wall that Quotato's tools don't get past, so NO case was copied from a page. `status: recalled` cases are APA's own sample references written from the Publication Manual's well-known samples (their `check` page holds the original); `status: derived` cases come from the rules and are made-up works. Every case is therefore unverified against the Style's own pages until someone with a browser compares each `bibliography` with its `check` page. Titles are entered in sentence case (VD7); APA's style prints them as stored. HTML is citeproc's, in the app's markup (italics as <i>, an ampersand as &#38;); plain text is the HTML with tags removed. In text: `inText.locator` is the note's locator, absent when the case shows none.",
+  "cases": [
+    {
+      "id": "apa-grady-journal-article",
+      "check": "https://apastyle.apa.org/style-grammar-guidelines/references/examples/journal-article-references",
+      "status": "recalled",
+      "input": {
+        "id": "grady",
+        "type": "article-journal",
+        "author": [
+          {
+            "family": "Grady",
+            "given": "Jennifer S."
+          },
+          {
+            "family": "Her",
+            "given": "Moua"
+          },
+          {
+            "family": "Moreno",
+            "given": "Gabriela"
+          },
+          {
+            "family": "Perez",
+            "given": "Chiara"
+          },
+          {
+            "family": "Yelinek",
+            "given": "Jaclyn"
+          }
+        ],
+        "title": "Emotions in storybooks: A comparison of storybooks that represent ethnic and racial groups in the United States",
+        "container-title": "Psychology of Popular Media Culture",
+        "volume": "8",
+        "issue": "3",
+        "page": "207-217",
+        "DOI": "10.1037/ppm0000185",
+        "issued": {
+          "date-parts": [
+            [
+              2019
+            ]
+          ]
+        }
+      },
+      "bibliography": "Grady, J. S., Her, M., Moreno, G., Perez, C., &#38; Yelinek, J. (2019). Emotions in storybooks: A comparison of storybooks that represent ethnic and racial groups in the United States. <i>Psychology of Popular Media Culture</i>, <i>8</i>(3), 207–217. https://doi.org/10.1037/ppm0000185",
+      "inText": {
+        "locator": {
+          "label": "page",
+          "value": "210"
+        },
+        "html": "(Grady et al., 2019, p. 210)"
+      },
+      "derived": [
+        "the reference as the APA Style page's sample prints it, written from the Publication Manual's well-known sample, not read from the page (the site blocks scripts); compare it with the page in `check`",
+        "in-text: three or more authors give the first and 'et al.'"
+      ]
+    },
+    {
+      "id": "apa-jackson-book-edition",
+      "check": "https://apastyle.apa.org/style-grammar-guidelines/references/examples/book-references",
+      "status": "recalled",
+      "input": {
+        "id": "jackson",
+        "type": "book",
+        "author": [
+          {
+            "family": "Jackson",
+            "given": "Lynne M."
+          }
+        ],
+        "title": "The psychology of prejudice: From attitudes to social action",
+        "edition": "2",
+        "publisher": "American Psychological Association",
+        "DOI": "10.1037/0000168-000",
+        "issued": {
+          "date-parts": [
+            [
+              2019
+            ]
+          ]
+        }
+      },
+      "bibliography": "Jackson, L. M. (2019). <i>The psychology of prejudice: From attitudes to social action</i> (2nd ed.). American Psychological Association. https://doi.org/10.1037/0000168-000",
+      "inText": {
+        "locator": {
+          "label": "page",
+          "value": "5"
+        },
+        "html": "(Jackson, 2019, p. 5)"
+      },
+      "derived": [
+        "the reference as the APA Style page's sample prints it, written from the Publication Manual's well-known sample, not read from the page (the site blocks scripts); compare it with the page in `check`"
+      ]
+    },
+    {
+      "id": "apa-aron-chapter-edited-book",
+      "check": "https://apastyle.apa.org/style-grammar-guidelines/references/examples/edited-book-chapter-references",
+      "status": "recalled",
+      "input": {
+        "id": "aron",
+        "type": "chapter",
+        "author": [
+          {
+            "family": "Aron",
+            "given": "Lauren"
+          },
+          {
+            "family": "Botella",
+            "given": "Marion"
+          },
+          {
+            "family": "Lubart",
+            "given": "Todd"
+          }
+        ],
+        "title": "Culinary arts: Talent and their development",
+        "editor": [
+          {
+            "family": "Subotnik",
+            "given": "Rena F."
+          },
+          {
+            "family": "Olszewski-Kubilius",
+            "given": "Paula"
+          },
+          {
+            "family": "Worrell",
+            "given": "Frank C."
+          }
+        ],
+        "container-title": "The psychology of high performance: Developing human potential into domain-specific talent",
+        "page": "345-359",
+        "publisher": "American Psychological Association",
+        "DOI": "10.1037/0000120-016",
+        "issued": {
+          "date-parts": [
+            [
+              2019
+            ]
+          ]
+        }
+      },
+      "bibliography": "Aron, L., Botella, M., &#38; Lubart, T. (2019). Culinary arts: Talent and their development. In R. F. Subotnik, P. Olszewski-Kubilius, &#38; F. C. Worrell (Eds.), <i>The psychology of high performance: Developing human potential into domain-specific talent</i> (pp. 345–359). American Psychological Association. https://doi.org/10.1037/0000120-016",
+      "inText": {
+        "html": "(Aron et al., 2019)"
+      },
+      "derived": [
+        "the reference as the APA Style page's sample prints it, written from the Publication Manual's well-known sample, not read from the page (the site blocks scripts); compare it with the page in `check`"
+      ]
+    },
+    {
+      "id": "apa-who-webpage-group-author",
+      "check": "https://apastyle.apa.org/style-grammar-guidelines/references/examples/webpage-website-references",
+      "status": "recalled",
+      "input": {
+        "id": "who",
+        "type": "webpage",
+        "author": [
+          {
+            "literal": "World Health Organization"
+          }
+        ],
+        "title": "The top 10 causes of death",
+        "URL": "https://www.who.int/news-room/fact-sheets/detail/the-top-10-causes-of-death",
+        "issued": {
+          "date-parts": [
+            [
+              2018,
+              5,
+              24
+            ]
+          ]
+        }
+      },
+      "bibliography": "World Health Organization. (2018, May 24). <i>The top 10 causes of death</i>. https://www.who.int/news-room/fact-sheets/detail/the-top-10-causes-of-death",
+      "inText": {
+        "html": "(World Health Organization, 2018)"
+      },
+      "derived": [
+        "the reference as the APA Style page's sample prints it, written from the Publication Manual's well-known sample, not read from the page (the site blocks scripts); compare it with the page in `check`",
+        "the website's name is left out because it is the author"
+      ]
+    },
+    {
+      "id": "apa-guarino-newspaper-print",
+      "check": "https://apastyle.apa.org/style-grammar-guidelines/references/examples/newspaper-article-references",
+      "status": "derived",
+      "input": {
+        "id": "guarino",
+        "type": "article-newspaper",
+        "author": [
+          {
+            "family": "Guarino",
+            "given": "Ben"
+          }
+        ],
+        "title": "How will humanity react to alien life? Psychologists have some predictions",
+        "container-title": "The Washington Post",
+        "issued": {
+          "date-parts": [
+            [
+              2017,
+              12,
+              4
+            ]
+          ]
+        }
+      },
+      "bibliography": "Guarino, B. (2017, December 4). How will humanity react to alien life? Psychologists have some predictions. <i>The Washington Post</i>.",
+      "inText": {
+        "html": "(Guarino, 2017)"
+      },
+      "derived": [
+        "the page's example has a URL; this is its print form, from the rule: author, full date, title, newspaper in italics"
+      ]
+    },
+    {
+      "id": "apa-two-authors-book",
+      "check": "https://apastyle.apa.org/style-grammar-guidelines/references/examples/book-references",
+      "status": "derived",
+      "input": {
+        "id": "twoauth",
+        "type": "book",
+        "author": [
+          {
+            "family": "Smith",
+            "given": "Ann"
+          },
+          {
+            "family": "Jones",
+            "given": "Robert"
+          }
+        ],
+        "title": "A history of the harbor",
+        "publisher": "Beacon Press",
+        "issued": {
+          "date-parts": [
+            [
+              2010
+            ]
+          ]
+        }
+      },
+      "bibliography": "Smith, A., &#38; Jones, R. (2010). <i>A history of the harbor</i>. Beacon Press.",
+      "inText": {
+        "locator": {
+          "label": "page",
+          "value": "33"
+        },
+        "html": "(Smith &#38; Jones, 2010, p. 33)"
+      },
+      "derived": [
+        "from the rule: two authors joined by &, in text too; the work is made up for the test"
+      ]
+    },
+    {
+      "id": "apa-undated-webpage",
+      "check": "https://apastyle.apa.org/style-grammar-guidelines/references/examples/webpage-website-references",
+      "status": "derived",
+      "input": {
+        "id": "undated",
+        "type": "webpage",
+        "author": [
+          {
+            "family": "Dyson",
+            "given": "Anna"
+          }
+        ],
+        "title": "Mill girls of Lowell",
+        "container-title": "Lowell History Project",
+        "URL": "https://example.org/mill-girls",
+        "accessed": {
+          "date-parts": [
+            [
+              2026,
+              12,
+              10
+            ]
+          ]
+        }
+      },
+      "bibliography": "Dyson, A. (n.d.). <i>Mill girls of Lowell</i>. Lowell History Project. Retrieved December 10, 2026, from https://example.org/mill-girls",
+      "inText": {
+        "html": "(Dyson, n.d.)"
+      },
+      "derived": [
+        "from the rule: n.d. in place of the date, and a retrieval date because the page can change; the page is made up for the test"
+      ]
+    }
+  ]
+}
