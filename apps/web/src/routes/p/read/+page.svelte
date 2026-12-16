@@ -437,7 +437,8 @@ function dropClip() {
 }
 
 // A crop arrives from the frame, which has left clipping. It goes no further when the backup has no room for it.
-function onClipped(p: number, rect: [number, number, number, number], png: ArrayBuffer) {
+async function onClipped(p: number, rect: [number, number, number, number], png: ArrayBuffer) {
+  if (!clipping || p > total) return; // not asked for, or a page the file doesn't have
   clipping = false;
   dropClip();
   return inLine(async () => {
