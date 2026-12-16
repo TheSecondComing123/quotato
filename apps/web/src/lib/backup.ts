@@ -204,8 +204,10 @@ export async function checkMerged(
   incoming: Pick<Incoming, 'manifest' | 'pagetext'>,
 ): Promise<Result<Map<string, BlobRef[]>>> {
   // The schema validators are 150 kB, so they load only when a merge needs them.
-  const { checkDoc } = await import('@quotato/core/file/check');
-  const refs = checkDoc(merged, incoming.manifest);
+  // A deploy can remove the chunk a tab still points at: the merge is refused, not thrown.
+  const check = await import('@quotato/core/file/check').catch(() => undefined);
+  if (!check) return err('F015', 'the checks did not load');
+  const refs = check.checkDoc(merged, incoming.manifest);
   if (!refs.ok) return refs;
   const pagetext: PageText[] = [...incoming.pagetext];
   for (const [sha, rs] of refs.value)
