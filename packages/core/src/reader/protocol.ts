@@ -1,3 +1,5 @@
+import { CLIP_SCALE, pngSize } from './clip';
+
 // Messages over the reader's MessageChannel (R7, decision 0005). The reader runs PDF.js on untrusted files,
 // so everything it sends is checked here before the app uses it.
 
@@ -25,6 +27,8 @@ export type ToReader =
   | { type: 'zoom'; scale: number }
   // Pages follow the app's theme (UI plan, Dark pages); `white` keeps every page white.
   | { type: 'look'; dark: boolean; white: boolean }
+  // Clipping on: a drag over a page crops that region (V9). The reader leaves clipping after one crop or when told off.
+  | { type: 'clip'; on: boolean }
   | { type: 'password'; password: string }; // for a locked file, after the reader asked
 
 export interface Rect {
@@ -68,8 +72,12 @@ export type FromReader =
   | { type: 'key'; key: ReaderKey }
   | { type: 'password'; wrong: boolean } // the file is locked; `wrong`: the last password didn't open it
   | { type: 'unreadable' } // damaged, or not really a PDF
-  // A selection that ran past its page's end was stopped there; one longer than MAX_QUOTE wasn't sent.
-  | { type: 'notice'; kind: 'clamped' | 'long'; page: number }
+  // A selection that ran past its page's end was stopped there; one longer than MAX_QUOTE wasn't sent. `clip`: a
+  // drag that couldn't be cropped (too large at CLIP_SCALE, or the page wouldn't draw).
+  | { type: 'notice'; kind: 'clamped' | 'long' | 'clip'; page: number }
+  // A crop of the dragged region, drawn at CLIP_SCALE pixels a PDF unit. `rect` is [left, top, right, bottom] in
+  // PDF units from the page's top left, as the page shows (its rotation applied).
+  | { type: 'clipped'; page: number; rect: [number, number, number, number]; png: ArrayBuffer }
   | { type: 'error'; message: string };
 
 export interface Range {
@@ -172,8 +180,22 @@ export function parseFromReader(m: unknown): FromReader | null {
       return typeof m.wrong === 'boolean' ? { type: 'password', wrong: m.wrong } : null;
     case 'unreadable':
       return { type: 'unreadable' };
+    case 'clipped': {
+      const r = m.rect;
+      if (!int(m.page, 1, MAX_PAGES) || !Array.isArray(r) || r.length !== 4 || !r.every((v) => num(v, 0, MAX_COORD)))
+        return null;
+      const [left, top, right, bottom] = r as [number, number, number, number];
+      if (right <= left || bottom <= top || !(m.png instanceof ArrayBuffer)) return null;
+      const size = pngSize(new Uint8Array(m.png));
+      // The picture is the size of the region at the stated resolution, give or take a rounded pixel.
+      return size &&
+        Math.abs(size.width - (right - left) * CLIP_SCALE) <= 1 &&
+        Math.abs(size.height - (bottom - top) * CLIP_SCALE) <= 1
+        ? { type: 'clipped', page: m.page, rect: [left, top, right, bottom], png: m.png }
+        : null;
+    }
     case 'notice':
-      return (m.kind === 'clamped' || m.kind === 'long') && int(m.page, 1, MAX_PAGES)
+      return (m.kind === 'clamped' || m.kind === 'long' || m.kind === 'clip') && int(m.page, 1, MAX_PAGES)
         ? { type: 'notice', kind: m.kind, page: m.page }
         : null;
     case 'error':

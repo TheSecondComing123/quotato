@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { canonicalPage, itemAt, readingOrder, selection, toCanon, toRaw } from './canonical';
+import { CLIP_SCALE, MAX_CLIP_SIDE } from './clip';
+import { png } from './png.testing';
 import { checkSelection, parseFromReader } from './protocol';
 
 describe('extractor v1b', () => {
@@ -172,8 +174,57 @@ describe('reader messages', () => {
     });
     expect(parseFromReader({ type: 'unreadable', message: 'x' })).toEqual({ type: 'unreadable' });
     expect(parseFromReader({ type: 'scale', scale: 1.06 })).toEqual({ type: 'scale', scale: 1.06 });
-    for (const kind of ['clamped', 'long'])
+    for (const kind of ['clamped', 'long', 'clip'])
       expect(parseFromReader({ type: 'notice', kind, page: 47 })).toEqual({ type: 'notice', kind, page: 47 });
+  });
+});
+
+describe('a clip from the reader (V9)', () => {
+  // A region 60 by 40 PDF units, so 120 by 80 pixels at CLIP_SCALE.
+  const rect = [10, 20, 70, 60];
+  const buf = (b: Uint8Array) => b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength) as ArrayBuffer;
+  const clipped = (over: object = {}) => ({ type: 'clipped', page: 3, rect, png: buf(png(120, 80)), ...over });
+
+  it('accepts a PNG the size of its region at the stated resolution', () => {
+    expect(CLIP_SCALE).toBe(2);
+    const m = clipped();
+    expect(parseFromReader(m)).toEqual(m);
+    expect(parseFromReader(clipped({ png: buf(png(121, 79)) }))).not.toBeNull(); // a rounded pixel
+  });
+
+  it('refuses bytes that are not a PNG, or not bytes at all', () => {
+    expect(
+      parseFromReader(clipped({ png: buf(new TextEncoder().encode('<svg onload=alert(1)>'.repeat(5))) })),
+    ).toBeNull();
+    expect(parseFromReader(clipped({ png: png(120, 80) }))).toBeNull(); // a view, not the transferred buffer
+    expect(parseFromReader(clipped({ png: 'iVBORw0KGgo=' }))).toBeNull();
+    expect(parseFromReader(clipped({ png: undefined }))).toBeNull();
+  });
+
+  it('refuses a picture whose size isn’t its region’s, or past the caps', () => {
+    expect(parseFromReader(clipped({ png: buf(png(123, 80)) }))).toBeNull();
+    expect(parseFromReader(clipped({ png: buf(png(120, 83)) }))).toBeNull();
+    const wide = { rect: [0, 0, MAX_CLIP_SIDE / CLIP_SCALE + 1, 10] };
+    expect(parseFromReader(clipped({ ...wide, png: buf(png(MAX_CLIP_SIDE + 2, 20)) }))).toBeNull();
+    const edge = { rect: [0, 0, MAX_CLIP_SIDE / CLIP_SCALE, 10] };
+    expect(parseFromReader(clipped({ ...edge, png: buf(png(MAX_CLIP_SIDE, 20)) }))).not.toBeNull();
+  });
+
+  it('refuses a rectangle that is backwards, empty, short, off the page’s top left or not numbers', () => {
+    for (const bad of [
+      [70, 20, 10, 60],
+      [10, 60, 70, 20],
+      [10, 20, 10, 60],
+      [10, 20, 70],
+      [-1, 20, 69, 60],
+      [10, 20, 70, Number.NaN],
+      ['10', 20, 70, 60],
+    ])
+      expect(parseFromReader(clipped({ rect: bad }))).toBeNull();
+  });
+
+  it('refuses a page that isn’t a whole number from 1', () => {
+    for (const page of [0, 1.5, '3', -1, 10_001]) expect(parseFromReader(clipped({ page }))).toBeNull();
   });
 });
 
