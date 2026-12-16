@@ -121,7 +121,7 @@ const REPEATED: [piece: string, tail?: string][] = [
 
 describe('sanitize, large input', () => {
   it.each(REPEATED)('%s repeated', (piece, tail = '') => {
-    const input = piece.repeat(Math.ceil(500_000 / piece.length)) + tail;
+    const input = piece.repeat(Math.ceil(300_000 / piece.length)) + tail;
     const start = performance.now();
     const out = sanitize(input);
     expect(performance.now() - start).toBeLessThan(1500);

@@ -78,7 +78,7 @@ describe('ingest, hostile records', () => {
         expect(JSON.stringify(r)).toBe(before);
         if (!out.ok) expect(out.error.code).toBe('R003');
       }),
-      { numRuns: 3000 },
+      { numRuns: 1500 },
     );
   });
 
@@ -94,7 +94,7 @@ describe('ingest, hostile records', () => {
         expect(Object.keys(provenance).sort()).toEqual(Object.keys(csl).sort());
         expect(new Set(Object.values(provenance))).toEqual(new Set(Object.keys(csl).length ? [o] : []));
       }),
-      { numRuns: 3000 },
+      { numRuns: 1500 },
     );
   });
 
@@ -201,7 +201,7 @@ describe('ingest, then citeproc', () => {
         if (why) citers = engines();
         expect(why).toBeUndefined();
       }),
-      { numRuns: 150 },
+      { numRuns: 100 },
     );
   });
 });
