@@ -230,7 +230,7 @@ test('a paraphrase can be written with its quote hidden, and the words it shares
     await s.getByRole('button', { name: 'Paraphrase' }).click();
     await expect(s.getByLabel('Hide the quote while I write')).not.toBeChecked();
     await s.getByLabel('In your own words').fill(`My words for ${q}`);
-    await s.getByRole('button', { name: 'Save' }).click();
+    await s.getByRole('button', { name: 'Save thinking' }).click();
     await expect(card(page, q)).toContainText(`My words for ${q}`);
   }
   const sheet = await think(QUOTE);
@@ -252,7 +252,7 @@ test('a paraphrase can be written with its quote hidden, and the words it shares
   await expect(shared.locator('mark')).toHaveText(['added iodine to table salt']);
   await sheet.getByLabel('In your own words').fill('By 1934 thyroid swelling had dropped across the state.');
   await expect(shared).toHaveCount(0);
-  await sheet.getByRole('button', { name: 'Save' }).click();
+  await sheet.getByRole('button', { name: 'Save thinking' }).click();
   await expect(card(page, QUOTE)).toContainText('By 1934 thyroid swelling had dropped across the state.');
 
   // Blind is the note's own setting, kept after a reload; other notes stay open.

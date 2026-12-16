@@ -174,7 +174,7 @@ let heading: HTMLElement | undefined = $state();
 
 {#if session.version >= 0 && session.mode !== 'loading'}
   <section class="section" aria-labelledby="next-up">
-    <h2 id="next-up" class="heading">{strings.nextUp}</h2>
+    <h2 id="next-up" class="heading lead">{strings.nextUp}</h2>
     <div class="q-card next">
       {#each next as n (n.kind === 'item' ? n.text : n.kind)}
         {#if n.kind === 'questions'}
@@ -334,7 +334,9 @@ let heading: HTMLElement | undefined = $state();
   .q-row > :global(.q-chip) { align-self: start; }
   .drafts { display: grid; gap: var(--space-2); margin-top: var(--space-3); }
   .acts { display: flex; gap: var(--space-2); margin-top: var(--space-3); }
-  .heading { margin: 0; font: var(--text-headline); }
+  /* Next up is what the screen is for, so it leads; the other sections step down one size. */
+  .heading { margin: 0; font: var(--text-heading); }
+  .lead { font: var(--text-title); letter-spacing: var(--tracking-title); }
   .empty { margin: 0; color: var(--ink-2); max-width: var(--measure); }
   .thesis { display: grid; gap: var(--space-2); }
   .thesis p, .thesis ul { margin: 0; }

@@ -190,7 +190,6 @@
 
 /* Cards -------------------------------------------------------------- */
 .q-card { background: var(--surface); border-radius: var(--radius-md); box-shadow: var(--ring); padding: var(--space-4); }
-.q-card.is-current { box-shadow: var(--ring), 0 0 0 2px var(--focus); }
 
 /* Note card: the source's words in serif, your thinking in sans ------ */
 .q-note { display: grid; gap: var(--space-3); max-width: var(--measure); }
@@ -271,12 +270,12 @@
 .q-menu__item[disabled] { color: var(--ink-3); background: none; }
 .q-menu__sep { height: 1px; margin: var(--space-1) 0; background: var(--separator); }
 
-/* Sheets: a modal dialog, centred ------------------------------------- */
+/* Sheets: a modal dialog, centred, that grows from what opened it (Sheet.svelte sets --from-x and --from-y) --- */
 .q-sheet {
   width: 480px; max-width: calc(100vw - var(--space-8)); max-height: calc(100dvh - var(--space-12));
   margin: auto; border: 0; padding: var(--space-6);
   background: var(--surface); color: var(--ink-1); border-radius: var(--radius-lg); box-shadow: var(--popover);
-  opacity: 0; transform: scale(0.98);
+  opacity: 0; transform: scale(0.98); transform-origin: calc(50% + var(--from-x)) calc(50% + var(--from-y));
   transition-property: opacity, transform, display, overlay;
   transition-duration: var(--dur-sheet-exit); transition-timing-function: var(--ease-out);
   transition-behavior: allow-discrete;
@@ -349,7 +348,6 @@
 .q-selmenu__sep { width: 1px; height: 20px; background: var(--separator); margin: 0 2px; }
 
 /* Panels: side rails ------------------------------------------------- */
-.q-panel { background: var(--surface); border-radius: var(--radius-md); box-shadow: var(--ring); padding: var(--space-4); display: flex; flex-direction: column; gap: var(--space-3); min-width: 0; }
 /* Holds a small button's height, so the head doesn't jump when its button goes. */
 .q-panel__head { display: flex; align-items: center; gap: var(--space-2); min-height: var(--control-h-sm); }
 .q-panel__title { margin: 0; flex: 1; font: var(--text-headline); color: var(--ink-1); }
@@ -469,7 +467,7 @@ a.q-btn { text-decoration: none; }
    highlights and selected states. Edges come back as outlines (no layout shift); selection as a Highlight outline;
    highlights as Mark with a MarkText underline (CanvasText can be white on a yellow Mark). */
 @media (forced-colors: active) {
-  .q-card, .q-panel, .q-paper, .q-pop, .q-sheet, .q-palette, .q-selmenu, .q-update, .q-dot, .q-chip, .q-marker,
+  .q-card, .q-paper, .q-pop, .q-sheet, .q-palette, .q-selmenu, .q-update, .q-dot, .q-chip, .q-marker,
   .q-btn:not(.q-btn--ghost), .q-field,
   .q-root :where(input:not([type=checkbox], [type=radio], [type=file]), select, textarea) { outline: 1px solid CanvasText; outline-offset: -1px; }
   .q-root :is([aria-pressed="true"], [aria-selected="true"], [aria-current]:not([aria-current="false"])):not(:focus-visible) { outline: 2px solid Highlight; outline-offset: -2px; }

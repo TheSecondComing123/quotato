@@ -462,7 +462,7 @@ test('a question gets a how / why nudge as it is written, and the working thesis
   await settings.getByRole('checkbox', { name: 'This is a National History Day project' }).check();
   await settings.getByRole('combobox', { name: 'Category' }).selectOption('Website');
   await settings.getByLabel('Theme words').fill('innovation, impact,  influence, change,');
-  await settings.getByRole('button', { name: 'Save' }).click();
+  await settings.getByRole('button', { name: 'Save settings' }).click();
   await expect(settings).toBeHidden();
   await main.getByRole('button', { name: 'Write a working thesis' }).click();
   const sheet = page.getByRole('dialog', { name: 'Your working thesis' });
@@ -471,7 +471,7 @@ test('a question gets a how / why nudge as it is written, and the working thesis
   await sheet.getByRole('textbox', { name: 'Reason 1' }).fill('Goiter rates fell, a public health impact.');
   await sheet.getByLabel('Significance').fill('It influenced how states think about food.');
   await expect(sheet.getByRole('status')).toHaveText('Your thesis uses every theme word.');
-  await sheet.getByRole('button', { name: 'Save' }).click();
+  await sheet.getByRole('button', { name: 'Save thesis' }).click();
   const thesis = page.getByRole('region', { name: 'Working thesis' });
   await expect(thesis).toContainText('Iodized salt was an innovation that changed Michigan.');
   await expect(thesis.getByRole('listitem')).toHaveText(['Goiter rates fell, a public health impact.']);
@@ -480,7 +480,7 @@ test('a question gets a how / why nudge as it is written, and the working thesis
   await thesis.getByRole('button', { name: 'Edit' }).click();
   await expect(sheet.getByLabel('Claim')).toHaveValue('Iodized salt was an innovation that changed Michigan.');
   await sheet.getByLabel('Claim').fill('Iodized salt was a quiet innovation that changed Michigan.');
-  await sheet.getByRole('button', { name: 'Save' }).click();
+  await sheet.getByRole('button', { name: 'Save thesis' }).click();
   await expect(thesis).toContainText('a quiet innovation');
   await expect(page.getByText('Saved', { exact: true })).toBeVisible();
   await page.reload();

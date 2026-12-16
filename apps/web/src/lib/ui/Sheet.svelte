@@ -18,6 +18,11 @@ let opener: Element | null = null;
 $effect(() => {
   if (open && !el.open) {
     opener = document.activeElement;
+    // It grows from what opened it: the opener's centre, measured from the viewport's centre, where the sheet sits.
+    const at = opener === document.body ? undefined : opener?.getBoundingClientRect();
+    const { clientWidth, clientHeight } = document.documentElement;
+    el.style.setProperty('--from-x', at ? `${at.left + at.width / 2 - clientWidth / 2}px` : '0px');
+    el.style.setProperty('--from-y', at ? `${at.top + at.height / 2 - clientHeight / 2}px` : '0px');
     el.showModal();
   } else if (!open && el.open) {
     el.close();

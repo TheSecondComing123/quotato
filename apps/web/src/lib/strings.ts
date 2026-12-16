@@ -11,6 +11,7 @@ export const strings = {
   allProjects: 'All projects',
   projectMenu: 'Switch project',
   projectSettings: 'Project settings',
+  saveSettings: 'Save settings',
   nhdProject: 'This is a National History Day project',
   nhdWhy:
     'NHD asks for an annotated bibliography with primary and secondary sources apart, and a thesis that uses the theme.',
@@ -64,6 +65,7 @@ export const strings = {
   thesis: 'Working thesis',
   workingThesis: 'Your working thesis',
   writeThesis: 'Write a working thesis',
+  saveThesis: 'Save thesis',
   thesisWhy: 'One sentence your notes back up. It can change as you read.',
   thesisClaim: 'Claim',
   thesisClaimHint: 'What you argue happened, and why it matters.',
@@ -465,6 +467,7 @@ export const strings = {
   sharedWordsWhy: 'Three or more words in a row from the quote are underlined. Names, dates and numbers don’t count.',
   source: 'Source',
   yourThinking: 'Your thinking',
+  saveThinking: 'Save thinking',
   quotedIn: (who: string, cite: string) => `${who}, quoted in ${cite}`,
   moveTo: (q: string) => `Move to ${q}`,
   copyWithCitation: 'Copy with citation',

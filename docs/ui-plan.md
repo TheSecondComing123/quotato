@@ -394,7 +394,7 @@ Both are SIL Open Font License 1.1 with no Reserved Font Name, so subsetting and
 | `quote` | 16/26 serif | 400 | A source's words |
 | `quote-compact` | 14/22 serif | 400 | Quotes on cards and in lists |
 
-- **Hierarchy:** each step down a screen drops size or weight, never both at once and never back up. Since v3 the screen title lives in the top bar: top bar title (14/600) → section head (14/600) → row title (13/500) → metadata (12). Row titles are never larger than the section head above them. Chrome (sidebar items, rows, buttons, menus) is 13 px; what a student reads or writes (quotes, notes, fields) keeps 14 to 16.
+- **Hierarchy:** each step down a screen drops size or weight, never both at once and never back up. Since v3 the screen title lives in the top bar: top bar title (14/600) → section head (14/600; on Home, Next up is `title` 20/26 and the other heads `heading` 16/22, so the screen has a lead) → row title (13/500) → metadata (12). Row titles are never larger than the section head above them. Chrome (sidebar items, rows, buttons, menus) is 13 px; what a student reads or writes (quotes, notes, fields) keeps 14 to 16.
 
 ## Design system changes
 
@@ -439,7 +439,7 @@ Motion confirms what happened, nothing more. Every animation is 250 ms or less a
 | Hover | Buttons: background and colour over `--dur-hover` (120 ms), `--ease-hover`. List rows, sidebar items and menu items change instantly, so a pointer sweeping a list leaves no trail. Hover never moves anything |
 | Press | `scale(0.97)` over `--dur-press` (120 ms), `--ease-out`. Disabled buttons don't move |
 | Menus and popovers | `--dur-menu` (180 ms), `--ease-out` = `cubic-bezier(0.23, 1, 0.32, 1)`. Opacity plus scale from 0.97, growing from the trigger (`transform-origin` at the trigger's edge), never from `scale(0)`. Exit in 120 ms. Opened by a key: no animation |
-| Sheets (Add source, Add a quote) | `--dur-sheet` (200 ms), opacity plus scale from 0.98, centred. Exit in 140 ms |
+| Sheets (Add source, Add a quote) | `--dur-sheet` (200 ms), opacity plus scale from 0.98, growing from the control that opened it (`--from-x`/`--from-y`; centred when nothing had focus). Exit in 140 ms |
 | Selection menu | Opacity only, 120 ms, no movement: it sits on the text being read |
 | A highlight is saved | Its rail card's ring is a pseudo-element that fades out over 240 ms. It is a transition, not keyframes, so a quick second save picks up from where the first left off. The "Saved" badge stays 2 s |
 | Note dragged to a question | Pick up: the card takes the `popover` shadow and scales to 1.02 in 120 ms, then follows the pointer 1:1. Drop: it settles into the slot in 200 ms (`--ease-out`), and the cards around it move with transforms (FLIP), never by animating height. Filed by menu or key: no animation |

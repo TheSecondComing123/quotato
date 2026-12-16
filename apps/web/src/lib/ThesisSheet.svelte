@@ -59,7 +59,7 @@ function save(e: SubmitEvent) {
     {/if}
     <div class="q-form__actions">
       <Button variant="ghost" onclick={() => (open = false)}>{strings.cancel}</Button>
-      <Button variant="primary" type="submit" disabled={session.mode !== 'writer'}>{strings.save}</Button>
+      <Button variant="primary" type="submit" disabled={session.mode !== 'writer'}>{strings.saveThesis}</Button>
     </div>
   </form>
 </Sheet>
