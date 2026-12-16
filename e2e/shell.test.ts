@@ -170,7 +170,9 @@ test('the storage badge: where the project is, Open a backup, and the same state
   const pop = page.getByRole('dialog', { name: 'Where this project is' });
   const words = browserName === 'webkit' ? 'This browser may delete it' : 'In this browser';
   await expect(badge).toHaveText(words);
-  expect((await page.getByText('Saved', { exact: true }).boundingBox())?.height).toBe(1); // announced, not shown
+  const saved = page.getByText('Saved', { exact: true });
+  expect((await saved.boundingBox())?.height).toBe(1); // announced, not shown
+  await expect(saved).toHaveCSS('clip-path', /inset\(50%\)/);
   await badge.click();
   await expect(pop).toContainText(
     browserName === 'webkit'
@@ -222,6 +224,27 @@ test('a project storage refuses to open shows how to get it back', async ({ page
   await expect(page.getByRole('button', { name: 'Open a backup' })).toBeVisible();
   // Start still lists it
   await expect(page.getByRole('link', { name: /A project this browser can’t read/ })).toBeVisible();
+});
+
+test('typing never changes the storage badge', async ({ page }) => {
+  await newProject(page, 'Typing');
+  const badge = page.locator('button[data-badge]');
+  const words = await badge.innerText();
+  await badge.evaluate((el) => {
+    const seen = new Set([el.textContent]);
+    new MutationObserver(() => seen.add(el.textContent)).observe(el, {
+      subtree: true,
+      childList: true,
+      characterData: true,
+    });
+    (window as unknown as { badgeWords: Set<string | null> }).badgeWords = seen;
+  });
+  await page.getByRole('main').getByRole('button', { name: 'Add a question' }).click();
+  await field(page, 'Add a question').pressSequentially('Why did the boycott last so long?');
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('main').getByRole('region', { name: 'Questions' }).getByRole('listitem')).toHaveCount(1);
+  const seen = await page.evaluate(() => [...(window as unknown as { badgeWords: Set<string> }).badgeWords]);
+  expect(seen.map((w) => w.trim())).toEqual([words.trim()]);
 });
 
 test('questions: add, rename and delete through the sheet and the ⋯ menu, by keyboard', async ({ page }) => {

@@ -204,6 +204,7 @@ test('a revoked permission keeps edits in the browser until Reconnect; leaving t
   await expect(badge).toHaveText('Saved to your folder');
   // The browser's own "Saved" is announced, not shown: with a folder the badge says it once.
   expect((await page.getByText('Saved', { exact: true }).boundingBox())?.height).toBe(1);
+  await expect(page.getByText('Saved', { exact: true })).toHaveCSS('clip-path', /inset\(50%\)/);
 
   // Leaving right after an edit, before the 3 s save: the write goes out anyway.
   await addSource(page, 'Left quickly');
