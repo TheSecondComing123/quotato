@@ -55,7 +55,11 @@ importers:
         specifier: ^8.4.2
         version: 8.4.2
 
-  apps/server: {}
+  apps/server:
+    devDependencies:
+      fast-check:
+        specifier: 4.11.0
+        version: 4.11.0
 
   apps/web:
     dependencies:
