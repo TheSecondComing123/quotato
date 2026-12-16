@@ -300,7 +300,7 @@ async function exportAs(format: Format, entries: Entry[]) {
       {/each}
     </article>
 
-    <aside class="q-panel" aria-labelledby="to-fix">
+    <aside class="fixes" aria-labelledby="to-fix">
       <div class="q-panel__head">
         <h2 class="q-panel__title" id="to-fix">{strings.toFix(count)}</h2>
         {#if !asked}<Button size="sm" onclick={ask}>{strings.checkBibliography}</Button>
@@ -353,7 +353,7 @@ async function exportAs(format: Format, entries: Entry[]) {
   .by-hand__title { text-align: center; }
   .by-hand__entry { padding-left: var(--space-8); text-indent: calc(-1 * var(--space-8)); }
   .by-hand__note { padding-left: var(--space-8); }
-  .layout { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: var(--space-6); align-items: start; }
+  .layout { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: var(--space-8); align-items: start; }
   @media (max-width: 1100px) { .layout { grid-template-columns: minmax(0, 1fr); } }
   .sheet { background: var(--surface); border-radius: var(--radius-md); box-shadow: var(--ring); padding: var(--space-6) var(--space-8); min-width: 0; }
   @media (forced-colors: active) { .sheet, .annotate textarea { outline: 1px solid CanvasText; outline-offset: -1px; } }
@@ -369,12 +369,15 @@ async function exportAs(format: Format, entries: Entry[]) {
   .annotate__actions { display: flex; justify-content: flex-end; gap: var(--space-2); }
   .chips { margin: 0; padding-left: var(--space-8); display: flex; align-items: center; gap: var(--space-1); }
   .missing { margin-top: var(--space-4); }
-  .group { display: grid; gap: var(--space-2); }
-  .group + .group { padding-top: var(--space-3); border-top: 1px solid var(--separator); }
-  /* a later quote starts its own block, away from the finding above it */
-  .quote ~ .quote { margin-top: var(--space-2); }
+  /* A plain column beside the paper, like Sources' details: its findings are the only boxes. */
+  .fixes { display: grid; align-content: start; min-width: 0; }
+  .fixes > .q-caption { margin-top: var(--space-1); }
+  .group { display: grid; gap: var(--space-2); margin-top: var(--space-6); }
+  .group + .group { margin-top: var(--space-4); padding-top: var(--space-4); border-top: 1px solid var(--separator); }
+  /* a quote or the suggestions after a finding start their own block, away from the finding above */
+  .group > :is(.quote, h4) { margin-top: var(--space-2); }
+  .group > h3 + :is(.quote, h4) { margin-top: 0; }
   .group h3 { margin: 0; font: var(--text-headline); color: var(--ink-1); }
-  .group h4 { margin: var(--space-1) 0 0; }
   .add { padding-left: var(--space-8); }
   .quote { margin: 0; font: var(--text-quote-compact); color: var(--ink-1); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
 </style>
