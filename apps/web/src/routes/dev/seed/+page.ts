@@ -1,2 +1,2 @@
-// Dev only: a build leaves this page out (nothing else links to it).
-export const prerender = import.meta.env.DEV;
+// kit's static adapter needs every route prerendered, so a build still emits this page; its body is empty there.
+export const prerender = true;

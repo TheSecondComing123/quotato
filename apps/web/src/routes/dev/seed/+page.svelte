@@ -24,6 +24,7 @@ async function run() {
 }
 </script>
 
+{#if import.meta.env.DEV}
 <main>
   <h1>Seed projects</h1>
   <p>Builds a set of sample projects in this browser: a large history one, a science one, edge cases, sources with no questions, and an empty one. Run it again for a second set.</p>
@@ -38,3 +39,4 @@ async function run() {
     <p><a href="/">Back to Start</a></p>
   {/if}
 </main>
+{/if}
