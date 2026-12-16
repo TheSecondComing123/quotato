@@ -129,6 +129,10 @@ function ris(text: string): unknown[] {
     });
 }
 
+// The tags whose repeats the plugin reads as a list: names, keywords and ISSNs or ISBNs. It stops on a repeat of a
+// date or a DOI, which would refuse the file, so the first one stands for any other tag.
+const LISTS = /^(?:AU|A[1-4]|C4|TA|KW|SN)$/;
+
 // A record's fields by tag, a repeated tag as a list. The plugin reads the lines itself, but it glues a line that
 // isn't a tag to the last value, which turns a list (AU, AU) into one string, and it cuts a value at any "  - "
 // inside it.
@@ -150,7 +154,9 @@ function fields(body: string): Record<string, string | string[]> {
     found.set(tag, last);
     last.push(tag === 'TY' ? value.toUpperCase().replace(/^JOURN$/, 'JOUR') : value);
   }
-  return Object.fromEntries([...found].map(([tag, v]) => [tag, v.length === 1 ? (v[0] as string) : v]));
+  return Object.fromEntries(
+    [...found].map(([tag, v]) => [tag, v.length === 1 || !LISTS.test(tag) ? (v[0] as string) : v]),
+  );
 }
 
 // Year, month and day by position, up to the first one missing, zero or impossible ("2020/00/00/" is a

@@ -293,3 +293,10 @@ it('a newspaper article in RIS keeps its byline as the author', () => {
     ],
   });
 });
+
+it('a repeated DOI or date line in an RIS record is read once, not a reason to refuse the file', () => {
+  const r = readImport(
+    'TY  - JOUR\nTI  - A\nDO  - 10.1234/x\nDO  - 10.1234/x\nPY  - 2020\nPY  - 2021\nDA  - 2020/05/06/\nDA  - 2021/01/01/\nER  - \n',
+  );
+  expect(r.ok && r.value[0]?.csl).toMatchObject({ DOI: '10.1234/x', issued: { 'date-parts': [[2020, 5, 6]] } });
+});
