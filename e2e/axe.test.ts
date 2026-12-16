@@ -30,7 +30,8 @@ const settle = (page: Page) =>
     ),
   );
 
-// Each test collects its own violations: scan() everywhere on the page (the reader's frame too), overlay() opens
+// Each test collects its own violations: scan() the page and its frames (axe reaches into the reader's opaque-origin
+// iframe too: a planted <img> without alt in it was reported), overlay() opens
 // something, checks it is really up, scans it and checks Escape closes it.
 function audit(page: Page) {
   const found: string[] = [];
