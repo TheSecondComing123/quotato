@@ -85,15 +85,15 @@ test('Start lists projects most recently opened first, with their source and not
   const projects = page.getByRole('complementary', { name: 'Your projects' }).getByRole('link');
   const today = new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
   await expect(projects).toHaveText([
-    new RegExp(`Newer\\s*0 sources · 0 notes · ${today}`),
-    /Older\s*1 source · 1 note · Nov 3/,
+    new RegExp(`Newer\\s*Nothing added yet, opened ${today}`),
+    /Older\s*1 source, 1 note, opened Nov 3/,
   ]);
   await projects.filter({ hasText: 'Older' }).click();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Older');
   await page.goto('/');
   await expect(projects).toHaveText([
-    new RegExp(`Older\\s*1 source · 1 note · ${today}`),
-    new RegExp(`Newer\\s*0 sources · 0 notes · ${today}`),
+    new RegExp(`Older\\s*1 source, 1 note, opened ${today}`),
+    new RegExp(`Newer\\s*Nothing added yet, opened ${today}`),
   ]);
 });
 

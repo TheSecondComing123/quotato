@@ -340,7 +340,7 @@ const day = (ms: number) => new Date(ms).toLocaleDateString('en-US', { month: 's
                 {:else}
                   <div class="src">
                     <span class="q-kind"><Icon name={kindOf(s).icon} /></span>
-                    <span class="q-caption">{kindOf(s).label} · {how(s)}</span>
+                    <span class="q-caption">{strings.kindHow(kindOf(s).label, how(s))}</span>
                     {#if existing === s.id}<span class="q-caption here" role="status">{strings.alreadyHave}</span>{/if}
                   </div>
                   <p class="q-cite cite-text" data-mode={main}>

@@ -1,3 +1,12 @@
+// A project's counts in plain words, leaving out what is zero.
+const projectCounts = (sources: number, notes: number) =>
+  [
+    sources && `${sources} ${sources === 1 ? 'source' : 'sources'}`,
+    notes && `${notes} ${notes === 1 ? 'note' : 'notes'}`,
+  ]
+    .filter(Boolean)
+    .join(', ') || 'Nothing added yet';
+
 // Every UI string lives here (no i18n framework yet).
 export const strings = {
   appName: 'Quotato',
@@ -94,7 +103,6 @@ export const strings = {
   checkIt: 'Check bibliography',
   unread: (title: string) => `You attached ${title} but haven’t read it`,
   caughtUp: 'You’re caught up. Add a source or keep reading.',
-  fromPrimary: (n: number) => `${n} from primary sources`,
   questionMeta: (notes: number, primary: number) =>
     `${notes} ${notes === 1 ? 'note' : 'notes'}${primary ? `, ${primary} from primary sources` : ''}`,
   openNotes: 'Open notes',
@@ -642,6 +650,7 @@ export const strings = {
   lookedUpBy: (by: string) => `looked up by ${by}`,
   readFromPage: 'read from the page',
   filledByHand: 'filled in by hand',
+  kindHow: (kind: string, how: string) => `${kind}, ${how}`,
   copyCitation: 'Copy citation',
   copyInText: 'Copy in-text',
   copyFootnote: 'Copy note',
@@ -656,10 +665,8 @@ export const strings = {
   save: 'Save',
   unreadableProject: 'A project this browser can’t read',
   projectNotStored: 'The browser refused to store the new project, so your citations are still here. Try again?',
-  projectMeta: (sources: number, notes: number, opened: string) =>
-    `${sources} ${sources === 1 ? 'source' : 'sources'} · ${notes} ${notes === 1 ? 'note' : 'notes'} · ${opened}`,
-  projectCounts: (sources: number, notes: number) =>
-    `${sources} ${sources === 1 ? 'source' : 'sources'} · ${notes} ${notes === 1 ? 'note' : 'notes'}`,
+  projectCounts,
+  projectMeta: (sources: number, notes: number, opened: string) => `${projectCounts(sources, notes)}, opened ${opened}`,
   inYourFolder: 'In your folder',
   yourFolder: 'Your folder',
   folderIs: (name: string) => `Projects are saved in ${name}.`,
