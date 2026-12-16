@@ -1,5 +1,5 @@
 import type { CslItem } from '../model/types';
-import { parseDate, parseName } from './ingest';
+import { parseDate, parseName } from './parse';
 import { decodeEntities, sanitize } from './sanitize';
 
 // Plan V3: a pasted Works Cited or Bibliography, split into one review-queue item per entry. Each keeps

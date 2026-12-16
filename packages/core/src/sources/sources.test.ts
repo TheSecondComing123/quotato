@@ -3,8 +3,9 @@ import derived from '../../../fixtures/golden/derived.json';
 import { createCiter } from '../cite/render';
 import { detect, type Identifier } from './detect';
 import { asItem } from './hostile';
-import { ingest, parseDate, parseName } from './ingest';
+import { ingest } from './ingest';
 import { lookup } from './lookup';
+import { parseDate, parseName } from './parse';
 import { type Recording, replay } from './replay';
 
 // Vite's glob import; core's tsconfig has no Node or Vite types.

@@ -1,6 +1,6 @@
 import type * as Y from 'yjs';
 import { detect, findIsbn } from '../sources/detect';
-import { parseName } from '../sources/ingest';
+import { parseName } from '../sources/parse';
 import { escapeText, sanitize, unescapeText } from '../sources/sanitize';
 import type { CslItem, ID, Note, Origin, Source } from './types';
 import { createSource, readSource, setCsl, setSourceFields, USER } from './ydoc';
