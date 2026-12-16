@@ -45,7 +45,7 @@ export function meta(s: Source): string {
   };
   const by = name(c.author?.[0]) || name(c.editor?.[0]) || c['container-title'];
   const year = c.issued?.['date-parts']?.[0]?.[0];
-  return [by, kindOf(s).label, year, s.role && strings.roles[s.role]].filter(Boolean).join(' · ');
+  return strings.sourceMeta(by, [kindOf(s).label, year, s.role && strings.roles[s.role]].filter(Boolean).join(', '));
 }
 
 export type Status = { text: string; icon?: IconName; tone?: 'warn' | 'busy' };

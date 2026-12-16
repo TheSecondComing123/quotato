@@ -234,7 +234,7 @@ const byQuestion = $derived.by(() => {
     <div class="head">
       <h3>{strings.notes}</h3>
       {#each byQuestion as [colour, n] (colour ?? 0)}
-        <Chip {colour}>{colour ? `Q${colour}` : strings.unsorted} · {n}</Chip>
+        <Chip {colour}>{strings.chipCount(colour ? `Q${colour}` : strings.unsorted, n)}</Chip>
       {/each}
     </div>
     <ul class="notes">

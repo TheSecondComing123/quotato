@@ -54,6 +54,7 @@ export const strings = {
     n === 0
       ? 'It has no notes.'
       : `Its ${n === 1 ? 'note goes' : `${n} notes go`} back to Unsorted, unless filed under another question too.`,
+  chipCount: (label: string, n: number) => `${label} (${n})`,
   noteCount: (n: number) => `${n} ${n === 1 ? 'note' : 'notes'}`,
   questionsWhy: 'Every note you take gets filed under one.',
   newVersion: 'A new version of Quotato is ready.',
@@ -562,7 +563,6 @@ export const strings = {
   reviewTitle: 'Check your list',
   reviewLede: (n: number) =>
     `${n === 1 ? 'One entry' : `${n} entries`} from what you pasted. Check what we read, untick any you don’t want, then add them. You can fix details after.`,
-  weRead: 'We read:',
   addChosen: (n: number) => `Add ${n} ${n === 1 ? 'source' : 'sources'}`,
   editDetails: 'Edit details',
   cantEditKind: 'This kind of source can’t be edited here yet.',
@@ -571,6 +571,9 @@ export const strings = {
   all: 'All',
   answers: 'Answers',
   roles: { primary: 'Primary', secondary: 'Secondary' },
+  sourceMeta: (by: string | undefined, details: string) => (by ? `${by} (${details.toLowerCase()})` : details),
+  weReadLine: (title: string, meta: string) => `We read: ${title}; ${meta}`,
+  readByline: (meta: string, file: string) => `${meta}, ${file}`,
   role: 'Primary or secondary',
   noneMatch: 'No sources match these filters.',
   lookingItUp: 'Looking it up…',

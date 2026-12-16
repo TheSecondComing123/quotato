@@ -29,7 +29,7 @@ test('a pasted Works Cited opens a review queue, and the ticked entries are adde
   const items = sheet.locator('.review li');
   await expect(items).toHaveCount(mla.entries.length);
   await expect(items.nth(1)).toContainText('Ball, Lucille. Love, Lucy. Berkley, 1996.');
-  await expect(items.nth(1)).toContainText('We read: Love, Lucy · Ball, Lucille · Book · 1996');
+  await expect(items.nth(1)).toContainText('We read: Love, Lucy; Ball, Lucille (book, 1996)');
   await items.nth(0).getByRole('checkbox').uncheck();
   await sheet.getByRole('button', { name: `Add ${mla.entries.length - 1} sources` }).click();
   await expect(titles(page)).toHaveCount(mla.entries.length - 1);

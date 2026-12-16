@@ -353,7 +353,7 @@ const toggle = (q: ID) => (answers = answers.includes(q) ? answers.filter((x) =>
               <input type="checkbox" bind:checked={e.take} />
               <span>{e.text}</span>
             </label>
-            <span class="q-caption">{strings.weRead} {heading(read)} · {meta(read)}</span>
+            <span class="q-caption">{strings.weReadLine(heading(read), meta(read))}</span>
           </li>
         {/each}
       </ul>

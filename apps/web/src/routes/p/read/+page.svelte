@@ -695,8 +695,10 @@ $effect(() => {
   };
 });
 
+const unsortedOnPage = $derived(onPage.filter((p) => toneOf(p.note) === 'unsorted').length);
+
 // The board's line under the title: who, what kind, when, and the file.
-const byline = $derived(source ? [meta(source), ref?.name].filter(Boolean).join(' · ') : '');
+const byline = $derived(source ? (ref ? strings.readByline(meta(source), ref.name) : meta(source)) : '');
 </script>
 
 <svelte:head><title>{strings.screenTitle(strings.read)}</title></svelte:head>
@@ -866,9 +868,10 @@ const byline = $derived(source ? [meta(source), ref?.name].filter(Boolean).join(
       {#if onPage.length}
         <div class="counts">
           {#each pens as q (q.id)}
-            <Chip colour={q.colour}>{questionLabel(q)} · {onPage.filter((p) => p.note.primaryQuestionId === q.id).length}</Chip>
+            {@const n = onPage.filter((p) => p.note.primaryQuestionId === q.id).length}
+            {#if n}<Chip colour={q.colour}>{strings.chipCount(questionLabel(q), n)}</Chip>{/if}
           {/each}
-          <Chip>{strings.unsorted} · {onPage.filter((p) => toneOf(p.note) === 'unsorted').length}</Chip>
+          {#if unsortedOnPage}<Chip>{strings.chipCount(strings.unsorted, unsortedOnPage)}</Chip>{/if}
         </div>
       {/if}
       <div class="side-list">
