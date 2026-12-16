@@ -170,6 +170,7 @@ test('the storage badge: where the project is, Open a backup, and the same state
   const pop = page.getByRole('dialog', { name: 'Where this project is' });
   const words = browserName === 'webkit' ? 'This browser may delete it' : 'In this browser';
   await expect(badge).toHaveText(words);
+  expect((await page.getByText('Saved', { exact: true }).boundingBox())?.width).toBe(1); // announced, not shown
   await badge.click();
   await expect(pop).toContainText(
     browserName === 'webkit'
