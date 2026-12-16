@@ -80,6 +80,8 @@
 .q-btn--primary:hover { background: var(--primary-hover); }
 .q-btn--secondary { background: var(--control); color: var(--ink-1); }
 .q-btn--secondary:hover { background: var(--control-hover); }
+/* Increased contrast: the fill sits too close to its ground to be an edge, so the button gets the ring that cards have. */
+[data-theme="contrast"] .q-btn--secondary { box-shadow: var(--ring); }
 .q-btn--ghost { background: none; color: var(--ink-2); }
 .q-btn--ghost:hover { background: var(--control-hover); color: var(--ink-1); }
 .q-btn--danger { background: var(--danger); color: var(--on-primary); }
@@ -351,7 +353,7 @@
 /* Sources: one row per source, fixed columns so chips and statuses line up down the list, the details beside --- */
 .q-source { display: flex; align-items: center; gap: var(--space-1); padding-right: var(--space-2); border-radius: var(--radius-sm); }
 .q-source:hover { background: var(--row-hover); }
-.q-source.is-current { background: var(--control); }
+.q-source.is-current { background: var(--control); box-shadow: var(--ring); }
 .q-source__select {
   all: unset; box-sizing: border-box; flex: 1; min-width: 0; min-height: 56px; cursor: pointer;
   display: grid; grid-template-columns: 28px minmax(0, 1fr) 96px 120px; gap: var(--space-3); align-items: center;
