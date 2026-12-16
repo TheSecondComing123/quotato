@@ -188,15 +188,19 @@ export async function folderProjects() {
   }
 }
 
-// A project only in the folder opens through restore, merged from every browser's file.
-export async function openFromFolder(id: string): Promise<Result<{ projectId: string; missing: number }>> {
+// A project only in the folder opens through restore, merged from every browser's file. `copy` opens it under a new id,
+// for a project this browser has, and leaves that one alone.
+export async function openFromFolder(
+  id: string,
+  copy = false,
+): Promise<Result<{ projectId: string; missing: number }>> {
   if (!dir) return err('F015', 'no folder');
   const p = (await scan(dir)).get(id);
   if (!p) return err('F001', 'not in the folder');
   const refs = await checkMerged(id, p.doc, { manifest: p.manifest, pagetext: [] });
   if (!refs.ok) return refs;
   const files = await attachments(dir, refs.value);
-  return restore({ manifest: p.manifest, update: Y.encodeStateAsUpdateV2(p.doc), ...files }, false);
+  return restore({ manifest: p.manifest, update: Y.encodeStateAsUpdateV2(p.doc), ...files }, copy);
 }
 
 // On open and whenever the tab gets focus, what other browsers wrote to the folder goes into the open project, and
