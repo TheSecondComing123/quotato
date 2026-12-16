@@ -29,13 +29,14 @@ import { anchorOf, reanchor, selectorsAt } from '@quotato/core/reader/anchor';
 import { CONTEXT, EXTRACTOR } from '@quotato/core/reader/canonical';
 import { checkSelection, type FromReader, type Highlight, type Tone } from '@quotato/core/reader/protocol';
 import { tick } from 'svelte';
-import { backupRoom } from '#lib/backup.ts';
+import { backupRoom, inLine } from '#lib/backup.ts';
+import ClipImage from '#lib/ClipImage.svelte';
 import { type Reader, startReader } from '#lib/reader.ts';
 import { useSession } from '#lib/session.ts';
 import SpeakerFields from '#lib/SpeakerFields.svelte';
 import { heading, meta } from '#lib/sourceRow.ts';
 import { sourceList } from '#lib/sources.svelte.ts';
-import { attachBlob, getBytes, getPageText, putPageText, sha256 } from '#lib/storage/files.ts';
+import { attachBlob, getBytes, getPageText, putBlob, putPageText, sha256 } from '#lib/storage/files.ts';
 import { strings } from '#lib/strings.ts';
 import Button from '#lib/ui/Button.svelte';
 import Chip from '#lib/ui/Chip.svelte';
@@ -75,6 +76,11 @@ let notice = $state(''); // a 2 s line over the page
 let noticeTimer: ReturnType<typeof setTimeout> | undefined;
 let typing = $state<number>(); // the scanned page a typed quote was started on
 let typedQuote = $state('');
+let clipping = $state(false); // the frame is waiting for a drag
+// A crop the frame sent, its PNG kept here until the student has typed what it says and saved the note.
+let clip = $state<{ page: number; rect: [number, number, number, number]; png: ArrayBuffer; url: string }>();
+let clipText = $state('');
+let clipProblem = $state('');
 let labels: string[] | null = $state(null); // the PDF's own page labels, when it has them
 let received = false; // one complete page-text result per open, claimed before any await
 // A file chosen in place of one that won't open takes its notes once it opens; one that doesn't open changes nothing.
@@ -411,6 +417,72 @@ function saveTyped(e: SubmitEvent) {
   show(strings.savedTo(strings.unsorted));
 }
 
+const megabytes = (left: number) => `${Math.max(0, left / 2 ** 20).toFixed(1)} MB`;
+
+function startClip() {
+  clipProblem = '';
+  clipping = true;
+  reader?.clip(true);
+}
+
+function stopClip() {
+  clipping = false;
+  reader?.clip(false);
+}
+
+function dropClip() {
+  if (clip) URL.revokeObjectURL(clip.url);
+  clip = undefined;
+  clipText = '';
+}
+
+// A crop arrives from the frame, which has left clipping. It goes no further when the backup has no room for it.
+function onClipped(p: number, rect: [number, number, number, number], png: ArrayBuffer) {
+  clipping = false;
+  dropClip();
+  return inLine(async () => {
+    const { left } = await backupRoom(session);
+    // The reference adds a little to the project data too.
+    if (png.byteLength + 4096 > left) return void (clipProblem = strings.noRoomClip(megabytes(left)));
+    clip = { page: p, rect, png, url: URL.createObjectURL(new Blob([png], { type: 'image/png' })) };
+  });
+}
+
+// The picture is stored before the note that refers to it. The quote is what the student typed the clip says, so copies
+// and the bibliography use it as for any note.
+function saveClip(e: SubmitEvent) {
+  e.preventDefault();
+  const c = clip;
+  const quote = clipText.trim();
+  if (!c || !quote || session.mode !== 'writer') return;
+  return inLine(async () => {
+    const { left } = await backupRoom(session);
+    if (c.png.byteLength + 4096 > left) {
+      dropClip();
+      return void (clipProblem = strings.noRoomClip(megabytes(left)));
+    }
+    await session.track(async () => {
+      const image = await putBlob(projectId, c.png, 'image/png', strings.clipFile(printedOf(c.page)));
+      // Left the project mid-store: the bytes stay, unreferenced, and nothing is written.
+      if (session.closed) return;
+      session.write((doc) =>
+        createNote(doc, {
+          sourceId,
+          evidence: {
+            quote,
+            selectors: [{ type: 'PageSelector', page: c.page, extractor: EXTRACTOR }],
+            locator: { label: 'page', value: printedOf(c.page) },
+            blob: sha,
+            clip: { page: c.page, rect: c.rect, image },
+          },
+        }),
+      );
+    });
+    dropClip();
+    show(strings.savedTo(strings.unsorted));
+  });
+}
+
 function unlock(e: SubmitEvent) {
   e.preventDefault();
   if (!passwordField) return;
@@ -491,7 +563,8 @@ function onKey(key: string) {
     openMenu(pending);
     tick().then(() => menuEl?.querySelector<HTMLElement>('button')?.focus());
   } else if (key === 'Escape') {
-    if (menu) backToReader();
+    if (clipping) stopClip();
+    else if (menu) backToReader();
     else if (refinding) refinding = undefined;
     else pen = 'ask';
   } else {
@@ -598,7 +671,11 @@ $effect(() => {
         locked = { wrong };
       },
       unreadable: () => (unreadable = true),
-      notice: (kind, p) => show(kind === 'long' ? strings.longQuote : strings.stoppedAt(printedOf(p))),
+      notice: (kind, p) => {
+        if (kind === 'clip') clipping = false; // the frame leaves clipping when a crop fails
+        show(kind === 'long' ? strings.longQuote : kind === 'clip' ? strings.clipFailed : strings.stoppedAt(printedOf(p)));
+      },
+      clipped: (p, rect, png) => void onClipped(p, rect, png).catch((e: unknown) => (problem = e instanceof Error ? e.message : String(e))),
       error: (m) => (problem = m),
     });
     if (stopped) return r.destroy();
@@ -700,7 +777,8 @@ const byline = $derived(source ? [meta(source), ref?.name].filter(Boolean).join(
         <div class="bar" role="status">
           <Icon name="image" />
           <span>{strings.scanned}</span>
-          {#if session.mode === 'writer' && !typing}
+          {#if session.mode === 'writer' && !typing && !clipping && !clip}
+            <Button size="sm" variant="secondary" onclick={startClip}>{strings.clipRegion}</Button>
             <Button size="sm" variant="secondary" onclick={() => (typing = view)}>{strings.typeNote}</Button>
           {/if}
         </div>
@@ -715,6 +793,26 @@ const byline = $derived(source ? [meta(source), ref?.name].filter(Boolean).join(
             </div>
           </form>
         {/if}
+      {/if}
+      {#if clipping}
+        <div class="bar" role="status">
+          <Icon name="image" />
+          <span>{strings.clipHelp}</span>
+          <Button size="sm" variant="ghost" onclick={stopClip}>{strings.cancel}</Button>
+        </div>
+      {/if}
+      {#if clipProblem}<p class="banner" role="alert">{clipProblem}</p>{/if}
+      {#if clip}
+        <form class="typed-note" onsubmit={saveClip}>
+          <img class="preview" src={clip.url} alt={strings.clipAlt(printedOf(clip.page))} />
+          <!-- svelte-ignore a11y_autofocus -->
+          <textarea rows="3" aria-label={strings.typedQuote} placeholder={strings.typedQuote} bind:value={clipText} autofocus required></textarea>
+          <div class="row">
+            <span class="cap">p. {printedOf(clip.page)}</span>
+            <Button variant="ghost" size="sm" onclick={dropClip}>{strings.cancel}</Button>
+            <Button size="sm" type="submit">{strings.saveTyped}</Button>
+          </div>
+        </form>
       {/if}
       <div class="stage">
         {#if ref}<div class="reader-host" bind:this={host}></div>{/if}
@@ -860,6 +958,9 @@ const byline = $derived(source ? [meta(source), ref?.name].filter(Boolean).join(
                 {/snippet}
               </Menu>
             </div>
+            {#if n.evidence?.clip}
+              <ClipImage projectId={projectId} sha={n.evidence.clip.image.sha256} alt={strings.clipAlt(n.evidence.locator?.value ?? String(p))} />
+            {/if}
             <button type="button" class="quote" title={strings.showOnPage} onclick={() => showNote(n, p)}>
               “{n.evidence?.quote}”
             </button>
@@ -969,6 +1070,7 @@ const byline = $derived(source ? [meta(source), ref?.name].filter(Boolean).join(
   .bar > :global(.q-icon) { color: var(--finding); }
   .why { margin: 0; padding: 0 var(--space-3) var(--space-3); background: var(--surface); font: var(--text-small); color: var(--ink-2); border-bottom: 1px solid var(--separator); }
   .typed-note { display: grid; gap: var(--space-2); padding: var(--space-3); background: var(--surface); border-bottom: 1px solid var(--separator); }
+  .typed-note .preview { display: block; max-width: 100%; max-height: 160px; justify-self: start; background: var(--paper); border-radius: var(--radius-xs); box-shadow: var(--ring); }
   .typed-note .row, .msg .row, .lost .row { display: flex; align-items: center; gap: var(--space-2); }
   .typed-note .cap { flex: 1; }
   .msg { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 280px; background: var(--surface); border-radius: var(--radius-md); box-shadow: var(--ring); padding: var(--space-4); display: grid; gap: var(--space-2); }
