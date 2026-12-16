@@ -327,3 +327,10 @@ it('a file of blank lines is refused in a moment', () => {
   expect(readImport(`${' \n'.repeat(40000)}x`).ok).toBe(false);
   expect(performance.now() - t0).toBeLessThan(500);
 });
+
+it('a title of nothing but "<" is read in a moment', () => {
+  const t0 = performance.now();
+  const r = readImport(`TY  - JOUR\nTI  - ${'<'.repeat(400000)}\nER  - \n`);
+  expect(r.ok && r.value[0]?.csl.title).toBe('&lt;'.repeat(400000));
+  expect(performance.now() - t0).toBeLessThan(2000);
+});
