@@ -24,16 +24,24 @@ import {
 import { untrack } from 'svelte';
 import { MediaQuery } from 'svelte/reactivity';
 import { summaryOf } from '#lib/backup.ts';
-import { brought, connectFolder, folder, folderChanged, folderState, watchFolder } from '#lib/folder.svelte.ts';
+import {
+  brought,
+  connectFolder,
+  folder,
+  folderChanged,
+  folderState,
+  openFromFolder,
+  watchFolder,
+} from '#lib/folder.svelte.ts';
 import MergeSheet from '#lib/MergeSheet.svelte';
 import ProjectSettingsSheet from '#lib/ProjectSettingsSheet.svelte';
 import { listProjects, markOpened } from '#lib/projects.ts';
 import QuestionSheet from '#lib/QuestionSheet.svelte';
 import SaveStatus from '#lib/SaveStatus.svelte';
-import StorageBadge, { downloadCopy } from '#lib/StorageBadge.svelte';
+import StorageBadge, { backing, downloadCopy } from '#lib/StorageBadge.svelte';
 import { askBeforeLeaving, provideSession } from '#lib/session.ts';
 import { attachBlob } from '#lib/storage/files.ts';
-import { chromeOS, ProjectSession } from '#lib/storage/project.svelte.ts';
+import { chromeOS, ProjectSession, readSummary } from '#lib/storage/project.svelte.ts';
 import { quota, watchQuota } from '#lib/storage/quota.svelte.ts';
 import { strings } from '#lib/strings.ts';
 import Button from '#lib/ui/Button.svelte';
@@ -43,6 +51,7 @@ import Icon from '#lib/ui/Icon.svelte';
 import type { IconName } from '#lib/ui/icons.ts';
 import Menu from '#lib/ui/Menu.svelte';
 import { tooltip } from '#lib/ui/tooltip.ts';
+import { hold } from '#lib/update.svelte.ts';
 import { goto } from '$app/navigation';
 import { page } from '$app/state';
 
@@ -75,6 +84,29 @@ function confirmDrive() {
 const driveSafe = $derived(
   !!session && folder.state !== 'none' && inDrive && folderState(session.projectId) !== 'failed',
 );
+
+// A merge that failed its checks: the folder's version opens as a copy, and this project stays as it is.
+let copying = $state(false);
+async function openCopy() {
+  if (!session) return;
+  copying = true;
+  brought.why = '';
+  try {
+    const r = await hold(openFromFolder(session.projectId, true));
+    if (!r.ok) {
+      brought.why = strings.backupFailed(r.error.code, strings.backupErrors[r.error.code] ?? '');
+      return;
+    }
+    const { title } = await readSummary(r.value.projectId);
+    backing.project = r.value.projectId;
+    backing.failed = false;
+    await goto(`/p/?id=${r.value.projectId}`);
+    backing.message = strings.restored(title);
+    if (r.value.missing) backing.message += ` ${strings.filesMissing(r.value.missing)}`;
+  } finally {
+    copying = false;
+  }
+}
 
 // Folder storage (decision 0018): what other browsers wrote, merged in by the tab that writes the project.
 $effect(() => {
@@ -317,8 +349,11 @@ const here = (route: string, q?: string) =>
       {/if}
       {#if brought.text && brought.projectId === session.projectId}
         <div class="banner" role="status">
-          <Finding title={brought.text}>
+          <Finding title={brought.text} why={brought.why}>
             {#snippet actions()}
+              {#if brought.copy}
+                <Button size="sm" disabled={copying} onclick={openCopy}>{strings.openAsCopy}</Button>
+              {/if}
               <Button size="sm" onclick={() => (brought.text = '')}>{strings.gotIt}</Button>
             {/snippet}
           </Finding>
