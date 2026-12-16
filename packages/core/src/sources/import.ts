@@ -81,7 +81,7 @@ function fromFile(item: unknown) {
   if (rest.ISSN) rest.ISSN = ids(rest.ISSN).join(', ');
   if (rest.ISBN) rest.ISBN = ids(rest.ISBN)[0];
   // RIS files a newspaper article's AU as "reporter", which CSL has no name variable for.
-  if (rest.reporter) rest.author ??= rest.reporter;
+  if (rest.reporter) rest.author ??= [rest.reporter].flat();
   delete rest.reporter;
   if (rest.type === 'article-journal') {
     delete rest.publisher;
