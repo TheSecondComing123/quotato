@@ -1,18 +1,16 @@
 import { strToU8, type Zippable, zipSync } from 'fflate';
 import * as Y from 'yjs';
 import { err, ok, type Result } from '../errors';
-import { validateNote, validateProject, validateQuestion, validateSource } from '../model/gen/validate.js';
-import { validKey } from '../model/order';
 import type { BlobRef, Source } from '../model/types';
 import { listNotes, listSources, readNote, readProject, readSource } from '../model/ydoc';
 import { MAX_CLIP_BYTES, pngSize } from '../reader/clip';
-import { sanitize } from '../sources/sanitize';
+import { checkDoc } from './check';
+import { APP_VERSION, newerThanApp } from './version';
 import { readZip } from './zip';
 
 // The `.quotato` file (design doc, "Yjs schema and .quotato file"). Every entry is stored, not deflated: the
 // big ones (PDFs) don't shrink, and a stored file can never trip the importer's ratio cap.
 export const FORMAT_VERSION = 1;
-export const APP_VERSION = '0.1.0';
 const MB = 1024 * 1024;
 export const LIMITS = { total: 300 * MB, doc: 50 * MB, entries: 5000, ratio: 20 };
 
@@ -58,19 +56,6 @@ export const sha256 = async (data: Uint8Array) =>
 const utf8 = (data: Uint8Array) => new TextDecoder('utf-8', { fatal: true }).decode(data);
 const json = (v: unknown) => strToU8(JSON.stringify(v, null, 2));
 
-const VERSION = /^(\d+)\.(\d+)\.(\d+)$/;
-// undefined when the version is malformed.
-function newerThanApp(v: unknown): boolean | undefined {
-  const m = typeof v === 'string' ? VERSION.exec(v) : null;
-  if (!m) return undefined;
-  const ours = APP_VERSION.split('.').map(Number);
-  for (let i = 0; i < 3; i++) {
-    const d = Number(m[i + 1]) - (ours[i] as number);
-    if (d) return d > 0;
-  }
-  return false;
-}
-
 const UUID7 = /^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 
 function checkManifest(m: unknown): Result<Manifest> {
@@ -87,33 +72,6 @@ function checkManifest(m: unknown): Result<Manifest> {
   return ok(m as Manifest);
 }
 
-// A record as the app writes it: these keys hold these Y types, every other key holds plain JSON.
-type YType = typeof Y.Map | typeof Y.Text;
-function shaped(m: unknown, ytypes: Record<string, YType>, required: string[]): m is Y.Map<unknown> {
-  if (!(m instanceof Y.Map)) return false;
-  for (const [k, v] of m.entries()) {
-    const want = ytypes[k];
-    if (want ? !(v instanceof want) : v instanceof Y.AbstractType) return false;
-  }
-  return required.every((k) => m.get(k) instanceof (ytypes[k] as YType));
-}
-
-const why = (v: { errors?: { instancePath: string; message?: string }[] | null }) =>
-  `${v.errors?.[0]?.instancePath} ${v.errors?.[0]?.message}`;
-
-// R4: every CSL string is already what sanitize() makes of it, as every ingest path stores it.
-function unsafeString(v: unknown): string | undefined {
-  if (typeof v === 'string') return sanitize(v) === v ? undefined : v;
-  if (Array.isArray(v)) {
-    for (const x of v) {
-      const u = unsafeString(x);
-      if (u !== undefined) return u;
-    }
-    return undefined;
-  }
-  return v && typeof v === 'object' ? unsafeString(Object.values(v)) : undefined;
-}
-
 // Every file the doc refers to: each source's, and the picture of each clipped note. Tombstoned records count (a
 // backup is the exact snapshot).
 export function refsOf(doc: Y.Doc): BlobRef[] {
@@ -126,81 +84,6 @@ export function refsOf(doc: Y.Doc): BlobRef[] {
     if (image) add(image);
   }
   return [...out.values()];
-}
-
-// The structural walk, then the JSON Schemas on each record as the app reads it, then the markup rule.
-// Returns every blob reference, by hash.
-export function checkDoc(doc: Y.Doc, manifest: Manifest): Result<Map<string, BlobRef[]>> {
-  const bad = (detail: string) => err<Map<string, BlobRef[]>>('F012', detail);
-  if (!shaped(doc.getMap('meta'), {}, [])) return bad('meta');
-  const sources = doc.getMap<unknown>('sources');
-  const notes = doc.getMap<unknown>('notes');
-  for (const [id, m] of sources.entries()) {
-    const ytypes = { csl: Y.Map, provenance: Y.Map, blobs: Y.Map, annotation: Y.Text };
-    if (!shaped(m, ytypes, ['csl', 'provenance', 'blobs'])) return bad(`source ${id}`);
-    if (!['csl', 'provenance', 'blobs'].every((k) => shaped(m.get(k), {}, []))) return bad(`source ${id}`);
-    if (m.get('id') !== id || (m.get('csl') as Y.Map<unknown>).get('id') !== id) return bad(`source ${id}: id`);
-  }
-  const questions = doc.getMap<unknown>('questions');
-  for (const [id, m] of questions.entries()) {
-    if (!shaped(m, {}, []) || m.get('id') !== id) return bad(`question ${id}`);
-  }
-  for (const [id, m] of notes.entries()) {
-    if (!shaped(m, { questions: Y.Map, thinkingText: Y.Text }, ['questions'])) return bad(`note ${id}`);
-    const filed = m.get('questions') as Y.Map<unknown>;
-    if (!shaped(filed, {}, [])) return bad(`note ${id}`);
-    if (m.get('id') !== id || !sources.has(m.get('sourceId') as string)) return bad(`note ${id}: ids`);
-    if (![...filed.keys()].every((q) => questions.has(q))) return bad(`note ${id}: questions`);
-    const keys = [m.get('order'), ...[...filed.values()].map((f) => (f as { order?: unknown } | null)?.order)];
-    if (!keys.every((k) => typeof k !== 'string' || validKey(k))) return bad(`note ${id}: order`);
-  }
-  // Order keys placeAt will read: one it can't makes every later move in that column throw.
-  for (const [k, v] of doc.getMap<unknown>('orders').entries()) {
-    if (typeof v !== 'string' || !validKey(v)) return bad(`order ${k}`);
-  }
-  for (const [k, v] of doc.getMap<unknown>('copies').entries()) {
-    const c = v as { text?: unknown; at?: unknown } | null;
-    if (typeof c?.text !== 'string' || typeof c.at !== 'string') return bad(`copy ${k}`);
-  }
-  for (const [k, v] of doc.getMap<unknown>('dismissed').entries()) {
-    if (typeof (v as { fingerprint?: unknown } | null)?.fingerprint !== 'string') return bad(`dismissed ${k}`);
-  }
-
-  const project = readProject(doc);
-  if (!validateProject(project)) return bad(`project${why(validateProject)}`);
-  if (project.id !== manifest.projectId) return bad('project id differs from the manifest');
-  const newer = newerThanApp(project.minClientVersion);
-  if (newer === undefined) return bad('minClientVersion');
-  if (newer) return err('F009', 'made by a newer Quotato');
-
-  const refs = new Map<string, BlobRef[]>();
-  for (const id of sources.keys()) {
-    const s = readSource(doc, id) as Source; // the key exists
-    if (!validateSource(s)) return bad(`source ${id}${why(validateSource)}`);
-    for (const [k, ref] of Object.entries(s.blobs)) {
-      if (ref.sha256 !== k) return bad(`source ${id}: blob ${k}`);
-      refs.set(k, [...(refs.get(k) ?? []), ref]);
-    }
-    const markup = unsafeString(s.csl);
-    if (markup !== undefined) return err('F013', `source ${id}: ${JSON.stringify(markup.slice(0, 80))}`);
-  }
-  for (const id of notes.keys()) {
-    const n = readNote(doc, id);
-    if (!validateNote(n)) return bad(`note ${id}${why(validateNote)}`);
-    const markup = unsafeString(n?.speaker);
-    if (markup !== undefined) return err('F013', `note ${id}: ${JSON.stringify(markup.slice(0, 80))}`);
-    const image = n?.evidence?.clip?.image;
-    if (image) {
-      if (image.bytes > MAX_CLIP_BYTES) return bad(`note ${id}: clip`);
-      refs.set(image.sha256, [...(refs.get(image.sha256) ?? []), image]);
-    }
-  }
-  for (const id of questions.keys()) {
-    // The stored record: a read gives the effective colour, 0 for a question past the eighth.
-    const q = { order: id, ...(questions.get(id) as Y.Map<unknown>).toJSON() };
-    if (!validateQuestion(q)) return bad(`question ${id}${why(validateQuestion)}`);
-  }
-  return ok(refs);
 }
 
 // A `blobs/` or `pagetext/` entry checked against the project's references to it: it must match its hash and stated

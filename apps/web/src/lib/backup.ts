@@ -1,14 +1,6 @@
 import { err, ok, type Result } from '@quotato/core/errors';
-import {
-  backupSize,
-  checkDoc,
-  type Files,
-  type Imported,
-  LIMITS,
-  type PageText,
-  refsOf,
-  summarize,
-} from '@quotato/core/file/backup';
+import { backupSize, type Files, type Imported, LIMITS, type PageText,
+  refsOf, summarize } from '@quotato/core/file/backup';
 import { type MergePreview, mergePreview } from '@quotato/core/file/merge';
 import { uuidv7 } from '@quotato/core/model/id';
 import type { BlobRef } from '@quotato/core/model/types';
@@ -211,6 +203,8 @@ export async function checkMerged(
   merged: Y.Doc,
   incoming: Pick<Incoming, 'manifest' | 'pagetext'>,
 ): Promise<Result<Map<string, BlobRef[]>>> {
+  // The schema validators are 150 kB, so they load only when a merge needs them.
+  const { checkDoc } = await import('@quotato/core/file/check');
   const refs = checkDoc(merged, incoming.manifest);
   if (!refs.ok) return refs;
   const pagetext: PageText[] = [...incoming.pagetext];
