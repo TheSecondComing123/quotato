@@ -458,7 +458,7 @@ function saveClip(e: SubmitEvent) {
   if (!c || !quote || session.mode !== 'writer') return;
   return inLine(async () => {
     const { left } = await backupRoom(session);
-    if (c.png.byteLength + 4096 > left) {
+    if (c.png.byteLength + new TextEncoder().encode(quote).length + 4096 > left) {
       dropClip();
       return void (clipProblem = strings.noRoomClip(megabytes(left)));
     }
