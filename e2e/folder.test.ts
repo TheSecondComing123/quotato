@@ -107,6 +107,9 @@ async function connect(page: Page) {
   await expect(page.getByRole('group', { name: 'Your folder' })).toContainText('Projects are saved in Quotato.');
 }
 const folderSays = (page: Page) => page.getByRole('group', { name: 'Your folder' });
+// Writes to the folder fail with this error until it's '' again.
+const failWrites = (page: Page, error: string) =>
+  page.evaluate((error) => Object.assign((window as unknown as { __folder: object }).__folder, { fail: error }), error);
 
 test('a project goes into the folder and opens equal on another computer; edits on both end up in each, and a deletion is announced', async ({
   page,
@@ -226,6 +229,51 @@ test('a revoked permission keeps edits in the browser until Reconnect; leaving t
   await folderSays(page).getByRole('button', { name: 'Reconnect' }).click();
   await expect.poll(text).toContain('While away');
   await expect(row).toContainText('Saved to your folder');
+});
+
+test('a write the folder refuses shows Not saved to your folder here and on Start until Try again writes it', async ({
+  page,
+}) => {
+  await page.context().addInitScript(folderStub);
+  await page.goto('/');
+  await connect(page);
+  await page.getByRole('button', { name: 'New project' }).click();
+  await page.getByLabel('Project title').fill('Refused');
+  await page.getByRole('button', { name: 'Create project' }).click();
+  await expect(page).toHaveURL(/\/p\/\?id=/);
+  const dev = await deviceOf(page);
+  const badge = page.locator('button[data-badge]');
+  await expect(badge).toHaveText('Saved to your folder');
+  const text = async () =>
+    new TextDecoder().decode(new Uint8Array((await tree(page))[`Refused/${dev}.quotato`]?.data ?? []));
+  const why = page.getByRole('dialog', { name: 'Where this project is' });
+
+  await failWrites(page, 'NoModificationAllowedError');
+  await addSource(page, 'Refused once');
+  await expect(badge).toHaveText('Not saved to your folder'); // 3 s after the edit
+  await badge.click();
+  await expect(why).toContainText('The browser didn’t write the file (NoModificationAllowedError).');
+  await page.keyboard.press('Escape');
+  expect(await text()).not.toContain('Refused once');
+
+  // Leaving tries once more; Start says the same.
+  await page.goBack();
+  const row = page.getByRole('link', { name: /Refused/ });
+  await expect(row).toContainText('Not saved to your folder');
+
+  // A full disk reads the same: a failed write to the folder isn't the browser's own storage running out.
+  await failWrites(page, 'QuotaExceededError');
+  await row.click();
+  await expect(page).toHaveURL(/\/p\/\?id=/);
+  await expect(badge).toHaveText('Not saved to your folder');
+  await badge.click();
+  await expect(why).toContainText('(QuotaExceededError)');
+  await expect(page.getByRole('alert').filter({ hasText: 'out of storage space' })).toHaveCount(0);
+
+  await failWrites(page, '');
+  await why.getByRole('button', { name: 'Try again' }).click();
+  await expect(badge).toHaveText('Saved to your folder');
+  await expect.poll(text).toContain('Refused once');
 });
 
 // VD11: a managed sign-out can clear a Chromebook, Downloads included. The warning offers a folder, then stays until
