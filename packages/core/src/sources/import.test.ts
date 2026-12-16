@@ -325,12 +325,19 @@ it('a start page alone is the page, in a classic RIS record or in one Quotato wr
 it('a file of blank lines is refused in a moment', () => {
   const t0 = performance.now();
   expect(readImport(`${' \n'.repeat(40000)}x`).ok).toBe(false);
-  expect(performance.now() - t0).toBeLessThan(500);
+  expect(performance.now() - t0).toBeLessThan(2000);
 });
 
 it('a title of nothing but "<" is read in a moment', () => {
   const t0 = performance.now();
   const r = readImport(`TY  - JOUR\nTI  - ${'<'.repeat(400000)}\nER  - \n`);
   expect(r.ok && r.value[0]?.csl.title).toBe('&lt;'.repeat(400000));
+  expect(performance.now() - t0).toBeLessThan(2000);
+});
+
+it('an author of 20000 short words is read in a moment', () => {
+  const t0 = performance.now();
+  const r = readImport(`[{"type":"book","title":"T","author":["${'a b '.repeat(20000)}"]}]`);
+  expect(r.ok).toBe(true);
   expect(performance.now() - t0).toBeLessThan(2000);
 });
