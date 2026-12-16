@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { dropPublisherAuthor, personalInterview, shortenPress, stripUrlScheme } from './postprocess';
+import { dropPublisherAuthor, inTextOnly, personalInterview, shortenPress, stripUrlScheme } from './postprocess';
 
 describe('dropPublisherAuthor', () => {
   const org = { literal: 'Chicago Natural History Museum' };
@@ -92,6 +92,15 @@ describe('personalInterview', () => {
     const item = by([{ literal: 'author' }]);
     expect(personalInterview(item)).toEqual({ ...item, type: 'personal_communication' });
     expect(item.type).toBe('interview');
+  });
+
+  test('only an APA project leaves it out of the list', () => {
+    const item = by([{ literal: 'author' }]);
+    expect([inTextOnly('apa-7', item), inTextOnly('mla-9', item), inTextOnly('apa-7', by([]))]).toEqual([
+      true,
+      false,
+      false,
+    ]);
   });
 
   test('an interview someone else did stays a source', () => {

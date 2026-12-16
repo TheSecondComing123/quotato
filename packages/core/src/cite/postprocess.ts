@@ -1,7 +1,7 @@
 // MLA steps CSL can't express (D16). The string steps take the value exactly as it appears in the
 // output (html-escaped for html) and change only its last occurrence outside tags: MLA puts the
 // publisher and URL after the title, and attributes such as href are never touched.
-import type { CslItem } from '../model/types';
+import type { CslItem, StyleId } from '../model/types';
 
 // Before rendering: an organization author that is also the publisher is left out, so the entry and
 // the in-text citation start with the title.
@@ -23,6 +23,10 @@ export function personalInterview(item: CslItem): CslItem {
   const mine = Array.isArray(by) && by.some((n: { literal?: unknown }) => n.literal === 'author');
   return item.type === 'interview' && mine ? { ...item, type: 'personal_communication' } : item;
 }
+
+// A source APA leaves out of the reference list on purpose, so an empty entry for it is no fault.
+export const inTextOnly = (style: StyleId, item: CslItem) =>
+  style === 'apa-7' && personalInterview(item).type === 'personal_communication';
 
 function replaceLastInText(out: string, find: string, replace: string): string {
   if (!find || find === replace) return out;

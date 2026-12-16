@@ -7,11 +7,12 @@ const src = (id: string, role?: Source['role'], annotation = '') => ({ id, role,
 const entry = (id: string) => ({ id, html: `<i>${id}</i>`, text: id });
 
 test('the title follows the style, and annotated is NHD’s', () => {
-  expect([listTitle('mla-9', false), listTitle('chicago-17-notes', false), listTitle('mla-9', true)]).toEqual([
-    'Works Cited',
-    'Bibliography',
-    'Annotated Bibliography',
-  ]);
+  expect([
+    listTitle('mla-9', false),
+    listTitle('chicago-17-notes', false),
+    listTitle('apa-7', false),
+    listTitle('mla-9', true),
+  ]).toEqual(['Works Cited', 'Bibliography', 'References', 'Annotated Bibliography']);
 });
 
 test('split puts primary, then secondary, then any not marked, each in the style’s order; empty sections go', () => {

@@ -6,7 +6,13 @@ export type Section = { heading?: string; entries: (Entry & { annotation?: strin
 const escapeHtml = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
 export const listTitle = (style: Project['style'], annotated: boolean) =>
-  annotated ? 'Annotated Bibliography' : style === 'mla-9' ? 'Works Cited' : 'Bibliography';
+  annotated
+    ? 'Annotated Bibliography'
+    : style === 'mla-9'
+      ? 'Works Cited'
+      : style === 'apa-7'
+        ? 'References'
+        : 'Bibliography';
 
 // NHD's split. A source not yet marked either way gets its own heading, so the paste shows it rather than filing
 // it under a guess.

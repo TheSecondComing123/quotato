@@ -10,6 +10,9 @@ export interface CslItem {
 
 export type StyleId = 'mla-9' | 'chicago-17-notes' | 'apa-7'; // D14: Chicago 17 in the PoC; APA 7 is V9's
 
+// MLA and APA cite in the text with a parenthetical; Chicago cites in notes, a Full one or a Short one.
+export const parenthetical = (style: StyleId) => style !== 'chicago-17-notes';
+
 export interface Project {
   schemaVersion: number;
   minClientVersion: string;
