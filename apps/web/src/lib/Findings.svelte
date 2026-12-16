@@ -1,6 +1,6 @@
 <script lang="ts">
 import { applyFix, dismiss, type Finding as Found, snapshot } from '@quotato/core/checks/engine';
-import { confirmedFix } from '@quotato/core/checks/rules';
+import { confirmedFix } from '@quotato/core/checks/sentence';
 import type { ProjectSession } from './storage/project.svelte.ts';
 import { strings } from './strings.ts';
 import Button from './ui/Button.svelte';

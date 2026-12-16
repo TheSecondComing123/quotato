@@ -10,7 +10,8 @@ import { createNote, createProject, createSource, setCsl, setSourceFields, tombs
 import { detect, type Identifier } from '../sources/detect';
 import { sanitize, unescapeText } from '../sources/sanitize';
 import { applyFix, CHECKFIX, dismiss, type Snapshot, snapshot } from './engine';
-import { check, confirmedFix, properNouns, sentenceCase, titleCase } from './rules';
+import { check, titleCase } from './rules';
+import { confirmedFix, properNouns, sentenceCase } from './sentence';
 
 function project(style: 'mla-9' | 'chicago-17-notes' | 'apa-7' = 'mla-9') {
   const doc = new Y.Doc();

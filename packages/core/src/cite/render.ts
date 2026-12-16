@@ -135,9 +135,10 @@ export function createCiter(style: StyleId, stub = false): Citer {
         engine.setOutputFormat('text');
         const first = engine.makeBibliography({ include });
         if (first && first[1].length !== first[0].entry_ids.length)
-          include = include.filter(
-            ({ value }) => engine.makeBibliography({ select: [{ field: 'id', value }] })?.[1].length,
-          );
+          include = include.filter(({ value }) => {
+            const one = engine.makeBibliography({ select: [{ field: 'id', value }] });
+            return !!one && one[1].length > 0;
+          });
         const run = (format: 'quotato' | 'text') => {
           engine.setOutputFormat(format);
           const bib = engine.makeBibliography({ include });
