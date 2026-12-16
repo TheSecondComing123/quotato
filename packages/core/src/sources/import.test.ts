@@ -312,3 +312,12 @@ it('a byte order mark at the start of a file is not part of its first record', (
   const json = readImport('\uFEFF[{"type":"book","title":"A"}]');
   expect(json.ok && json.value[0]?.csl.title).toBe('A');
 });
+
+it('a start page alone is the page, in a classic RIS record or in one Quotato wrote', () => {
+  const classic = readImport('TY  - JOUR\nA1  - Lee, Ann\nT1  - A\nJO  - Journal\nY1  - 2020///\nSP  - 12\nER  - \n');
+  expect(classic.ok && classic.value[0]?.csl).toMatchObject({ page: '12' });
+  const own = readImport('TY  - JOUR\nID  - a\nSP  - 1-501\nTI  - A\nER  - \n');
+  expect(own.ok && own.value[0]?.csl).toMatchObject({ page: '1-501' });
+  const both = readImport('TY  - JOUR\nTI  - A\nSP  - 12\nEP  - 30\nER  - \n');
+  expect(both.ok && both.value[0]?.csl).toEqual({ type: 'article-journal', title: 'A', page: '12-30' });
+});

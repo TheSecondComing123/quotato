@@ -82,6 +82,10 @@ function fromFile(item: unknown) {
     Array.isArray(v) ? v.flatMap(ids) : typeof v === 'string' ? v.split(/[\s,]+/).filter(Boolean) : [];
   if (rest.ISSN) rest.ISSN = ids(rest.ISSN).join(', ');
   if (rest.ISBN) rest.ISBN = ids(rest.ISBN)[0];
+  // A start page alone is all some RIS records give: the plugin's old spec (picked by tags like ID, A1 or T1) reads
+  // SP as page-first and makes a page only of SP with EP. CSL's page-first is derived from page, so it isn't kept.
+  if (rest['page-first']) rest.page ??= rest['page-first'];
+  delete rest['page-first'];
   // RIS files a newspaper article's AU as "reporter", which CSL has no name variable for.
   if (rest.reporter) rest.author ??= [rest.reporter].flat();
   delete rest.reporter;
