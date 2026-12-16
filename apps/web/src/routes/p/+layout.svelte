@@ -103,6 +103,8 @@ async function openCopy() {
     await goto(`/p/?id=${r.value.projectId}`);
     backing.message = strings.restored(title);
     if (r.value.missing) backing.message += ` ${strings.filesMissing(r.value.missing)}`;
+  } catch (e) {
+    brought.why = strings.folderNotRead(folder.name, (e as DOMException).name ?? String(e));
   } finally {
     copying = false;
   }
