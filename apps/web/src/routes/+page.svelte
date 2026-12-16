@@ -23,6 +23,7 @@ import SaveStatus from '#lib/SaveStatus.svelte';
 import SourceForm from '#lib/SourceForm.svelte';
 import StaleCopies from '#lib/StaleCopies.svelte';
 import { badgeIcon, badgeTone, levelOf } from '#lib/StorageBadge.svelte';
+import { openSample } from '#lib/sample.ts';
 import { askBeforeLeaving } from '#lib/session.ts';
 import { kindOf } from '#lib/sourceRow.ts';
 import { sourceList } from '#lib/sources.svelte.ts';
@@ -208,6 +209,18 @@ async function open(e: Event & { currentTarget: HTMLInputElement }) {
   const title = projects?.find((p) => p.id === r.value.projectId)?.title ?? '';
   opened = [strings.restored(title)];
   if (r.value.missing) opened.push(strings.filesMissing(r.value.missing));
+}
+
+let sampling = $state(false);
+async function exploreSample() {
+  sampling = true;
+  opened = [];
+  try {
+    goto(`/p/?id=${await hold(openSample((projects ?? []).map((p) => p.id)))}`);
+  } catch {
+    opened = [strings.sampleFailed];
+  }
+  sampling = false;
 }
 
 async function openFolderProject(id: string) {
@@ -404,6 +417,7 @@ const day = (ms: number) => new Date(ms).toLocaleDateString('en-US', { month: 's
         </ul>
       {/if}
       <Button icon="plus" onclick={() => projectSheet(false)}>{strings.newProject}</Button>
+      <Button variant="ghost" icon="book-open-text" disabled={sampling || !projects} onclick={exploreSample}>{strings.exploreSample}</Button>
       {#if canUseFolder()}
         <div class="folder" aria-label={strings.yourFolder} role="group">
           {#if folder.state === 'ready'}
