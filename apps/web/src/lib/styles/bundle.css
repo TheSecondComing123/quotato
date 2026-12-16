@@ -164,7 +164,7 @@
 /* Mark: a project's first letter on the brand teal ------------------- */
 .q-mark { width: 20px; height: 20px; flex: none; display: grid; place-items: center; border-radius: var(--radius-xs); background: var(--primary); color: var(--on-primary); font: var(--text-locator); }
 
-/* Backup badge: icon and words, never colour alone (ui-plan.md, Backup badge) --- */
+/* Storage badge: icon and words, never colour alone (decision 0018) --- */
 .q-backup { all: unset; box-sizing: border-box; display: grid; grid-template-columns: 16px 1fr; gap: var(--space-2); align-items: start; width: 100%; padding: var(--space-2) var(--space-3); border-radius: var(--radius-sm); background: var(--surface); box-shadow: var(--ring); cursor: default; }
 .q-backup:hover { background: var(--row-hover); }
 .q-backup:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
@@ -172,15 +172,11 @@
 .q-update { position: fixed; inset-inline-end: var(--space-4); inset-block-end: var(--space-4); z-index: 2; display: flex; align-items: center; gap: var(--space-3); padding: var(--space-2) var(--space-2) var(--space-2) var(--space-4); border-radius: var(--radius-md); background: var(--surface); box-shadow: var(--popover); }
 .q-update p { margin: 0; font: var(--text-body); color: var(--ink-1); }
 .q-backup > .q-icon { margin-top: 1px; color: var(--ink-2); }
-.q-backup[data-badge="at-risk"] > .q-icon { color: var(--caution); }
-.q-backup[data-badge="backed-up"] > .q-icon { color: var(--verified); }
+.q-backup:is([data-badge="at-risk"], [data-badge="folder-failed"]) > .q-icon { color: var(--caution); }
+.q-backup[data-badge="folder"] > .q-icon { color: var(--verified); }
 .q-backup__text { margin: 0; font: var(--text-caption); color: var(--ink-2); text-wrap: pretty; }
 .q-backup__why { margin: 0; font: var(--text-small); color: var(--ink-1); text-wrap: pretty; }
 .q-backup__actions { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-top: var(--space-3); }
-.q-backup__file { margin: var(--space-2) 0 0; font: var(--text-small); color: var(--ink-2); text-wrap: pretty; }
-.q-backup__file[data-file="paused"], .q-backup__file[data-file="failed"] { color: var(--caution); }
-.q-backup__keep { display: grid; justify-items: start; gap: var(--space-1); margin-top: var(--space-3); padding-top: var(--space-3); box-shadow: inset 0 1px var(--separator); }
-.q-backup__keep .q-caption { margin: 0; }
 
 /* Empty state: a mark, one sentence, and the action if there is one ---- */
 .q-empty { display: grid; justify-items: start; gap: var(--space-3); max-width: var(--measure); padding: var(--space-4) 0; }

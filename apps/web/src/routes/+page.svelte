@@ -3,7 +3,6 @@ import { emptyForm, type FormFields, isFormKind, saveForm, sourceToForm } from '
 import { uuidv7 } from '@quotato/core/model/id';
 import type { ID, Source, StyleId } from '@quotato/core/model/types';
 import { listSources, setProjectStyle, tombstone } from '@quotato/core/model/ydoc';
-import { badgeIcon, badgeWords, levelOf } from '#lib/BackupBadge.svelte';
 import { openBackup } from '#lib/backup.ts';
 import Findings from '#lib/Findings.svelte';
 import {
@@ -11,6 +10,8 @@ import {
   connectFolder,
   folder,
   folderProjects,
+  install,
+  installApp,
   loadFolder,
   openFromFolder,
   reconnect,
@@ -21,10 +22,11 @@ import SafeCitationHtml from '#lib/SafeCitationHtml.svelte';
 import SaveStatus from '#lib/SaveStatus.svelte';
 import SourceForm from '#lib/SourceForm.svelte';
 import StaleCopies from '#lib/StaleCopies.svelte';
+import { badgeIcon, badgeTone, levelOf } from '#lib/StorageBadge.svelte';
 import { askBeforeLeaving } from '#lib/session.ts';
 import { kindOf } from '#lib/sourceRow.ts';
 import { sourceList } from '#lib/sources.svelte.ts';
-import { ProjectSession, readPersisted } from '#lib/storage/project.svelte.ts';
+import { ProjectSession } from '#lib/storage/project.svelte.ts';
 import { quota, watchQuota } from '#lib/storage/quota.svelte.ts';
 import { strings } from '#lib/strings.ts';
 import Badge from '#lib/ui/Badge.svelte';
@@ -86,13 +88,8 @@ const folderAction = (run: () => Promise<void>) => async () => {
   await run();
   await refresh();
 };
-// The badges go stale after 24 h on an open Start too.
-let now = $state(Date.now());
 $effect(() => {
   loadFolder().then(refresh);
-  readPersisted();
-  const tick = setInterval(() => (now = Date.now()), 60_000);
-  return () => clearInterval(tick);
 });
 
 // Paste --------------------------------------------------------------------------------------------
@@ -383,11 +380,9 @@ const day = (ms: number) => new Date(ms).toLocaleDateString('en-US', { month: 's
                   <span class="q-row__title">{p.title}</span>
                   <span class="q-row__meta">{p.unreadable ? day(p.opened) : strings.projectMeta(p.sources, p.notes, day(p.opened))}</span>
                   {#if !p.unreadable}
-                    {@const level = levelOf(p.id, now)}
+                    {@const level = levelOf(p.id)}
                     <span data-badge={level}>
-                      <Badge tone={level === 'backed-up' ? 'verified' : level === 'at-risk' ? 'caution' : undefined} icon={badgeIcon(level)}>
-                        {badgeWords(level, p.id)}
-                      </Badge>
+                      <Badge tone={badgeTone(level)} icon={badgeIcon(level)}>{strings.storage[level]}</Badge>
                     </span>
                   {/if}
                 </span>
@@ -423,9 +418,14 @@ const day = (ms: number) => new Date(ms).toLocaleDateString('en-US', { month: 's
           {/if}
           {#if folder.why}<p class="q-hint" role="alert">{folder.why}</p>{/if}
           {#if folder.unreadable.length}<p class="q-hint">{strings.unreadableFiles(folder.unreadable)}</p>{/if}
+          {#if install.prompt && folder.state !== 'none'}
+            <p class="q-caption">{strings.installWhy}</p>
+            <Button size="sm" variant="ghost" onclick={installApp}>{strings.installApp}</Button>
+          {/if}
         </div>
+      {:else}
+        <p class="q-caption keep"><Icon name="hard-drives" />{strings.savedHere}</p>
       {/if}
-      <p class="q-caption keep"><Icon name="hard-drives" />{strings.savedHere}</p>
     </aside>
   </div>
 </div>

@@ -92,9 +92,6 @@ export const strings = {
   needFix: (n: number) => (n === 1 ? '1 citation needs a fix' : `${n} citations need a fix`),
   checkIt: 'Check bibliography',
   unread: (title: string) => `You attached ${title} but haven’t read it`,
-  onlyHere: 'This project is only in this browser',
-  notBackedUpSince: (date: string) => `Not backed up since ${date}`,
-  backUpNow: 'Back up now',
   caughtUp: 'You’re caught up. Add a source or keep reading.',
   fromPrimary: (n: number) => `${n} from primary sources`,
   openNotes: 'Open notes',
@@ -178,45 +175,44 @@ export const strings = {
   filesMissing: (n: number) =>
     `${n} ${n === 1 ? 'file isn’t' : 'files aren’t'} in the backup. Attach ${n === 1 ? 'it' : 'them'} again from the source list.`,
   filesLeftOut: (n: number) =>
-    `${n} ${n === 1 ? 'file isn’t' : 'files aren’t'} on this device, so the backup doesn’t include ${n === 1 ? 'it' : 'them'}.`,
-  badge: {
-    'device-only': 'Only on this device',
-    'backed-up': (on: string) => `Backed up · ${on}`,
+    `${n} ${n === 1 ? 'file isn’t' : 'files aren’t'} on this device, so the copy doesn’t include ${n === 1 ? 'it' : 'them'}.`,
+  storage: {
+    folder: 'Saved to your folder',
+    'folder-due': 'Not in your folder yet',
+    'folder-failed': 'Not saved to your folder',
+    browser: 'In this browser',
     'at-risk': 'This browser may delete it',
+    saving: 'Saving to your folder…',
   },
-  backupStatus: 'Backup',
-  badgeWhy: {
-    'device-only': 'Your work is saved in this browser only. A backup file is a copy you can open anywhere.',
-    'backed-up': (at: string) =>
-      `Your backup from ${at} was checked before it downloaded. After a day or 50 edits, back up again.`,
-    'at-risk': 'This browser may clear Quotato’s data to make room. Back up so you have a copy.',
-    quota: 'This browser is out of space, so new changes may not save. Back up now.',
+  storageStatus: 'Where this project is',
+  storageWhy: {
+    folder: (name: string) => `Saved to ${name}. Connect that folder on another computer to open it there.`,
+    due: (name: string) => `Your changes go to ${name} a few seconds after you stop.`,
+    reconnect: (name: string) =>
+      `The browser needs your OK before Quotato writes to ${name} again. Until then your changes are kept in this browser.`,
+    failed: (name: string, why: string) =>
+      `The last save to ${name} didn’t work. ${why} Your changes are kept in this browser.`,
+    browser: 'Saved in this browser. To move it to another computer, use Download a copy from the project menu.',
+    browserFolder:
+      'Saved in this browser. Connect a folder, like one in Google Drive, so it’s safe and opens on any computer.',
+    quota: 'This browser is out of space, so new changes may not save. Download a copy from the project menu.',
     safari:
-      'Safari deletes a site’s data after 7 days without a visit. Add Quotato to the Dock (File › Add to Dock), or to the Home Screen on an iPad, and back up.',
+      'Safari deletes a site’s data after 7 days without a visit. To keep it, use Download a copy from the project menu, add Quotato to the Dock (File › Add to Dock) or Home Screen, then open the copy there: the added app starts empty.',
   },
-  checkingBackup: 'Checking your backup…',
+  downloadCopy: 'Download a copy',
   chromebookWarning: 'This Chromebook may clear your work when you sign out',
   chromebookWhy:
-    'School Chromebooks can erase this browser and the Downloads folder. Keep a backup in your Google Drive folder: from the backup button, save or keep a file updated there.',
-  inMyDrive: 'My backup is in my Google Drive',
-  keepFile: 'Keep a file updated',
-  keepFileWhy: 'Pick where to save it. Quotato updates that file 30 seconds after you stop making changes.',
-  keepFileDrive: 'Pick a file in your Google Drive folder: a sign-out can clear this Chromebook, Downloads included.',
-  backupFileType: 'Quotato backup',
-  backupPaused: 'Backup paused',
-  fileState: {
-    fresh: (name: string) => `Kept up to date in ${name}.`,
-    dirty: (name: string) => `Changes go to ${name} once you pause for 30 seconds.`,
-    writing: (name: string) => `Saving to ${name}…`,
-    paused: (name: string) => `Paused: the browser needs your OK to keep updating ${name}.`,
-    failed: (name: string) => `${name} wasn’t updated.`,
-  },
+    'School Chromebooks can erase this browser and the Downloads folder. Connect a folder in your Google Drive from the start page, and Quotato saves every project there.',
+  chromebookConfirm:
+    'Is your folder in Google Drive? A folder anywhere else can be cleared with the rest of this Chromebook. Let Drive finish syncing before you sign out.',
+  folderInDrive: 'My folder is in Google Drive',
+  chromebookNotSaved:
+    'The last save to your folder didn’t work, so this project is only on this Chromebook. Open the button at the bottom of the sidebar to try again.',
+  installApp: 'Install Quotato',
+  installWhy: 'Installed, Quotato keeps using your folder without asking each time you open it.',
   fileNotWritten: (why: string) => `The browser didn’t write the file (${why}).`,
-  fileCheckFailed: (code: string) => `The backup didn’t pass its check (${code}), so the file was left as it was.`,
-  resume: 'Resume',
-  chooseAnotherFile: 'Choose another file',
-  fileTaken: (name: string) => `${name} already keeps another project’s backup. Pick a different file.`,
-  backupCheckFailed: (code: string) => `This backup didn’t pass its check (${code}). Nothing was downloaded.`,
+  fileCheckFailed: (code: string) => `The file didn’t pass its check (${code}), so it was left as it was.`,
+  backupCheckFailed: (code: string) => `This copy didn’t pass its check (${code}). Nothing was downloaded.`,
   backupFailed: (code: string, why: string) => `That didn’t work (${code}): ${why}`,
   backupErrors: {
     F001: 'this isn’t a Quotato backup.',
@@ -377,7 +373,7 @@ export const strings = {
   noRoom: (left: string) =>
     `There isn’t room for this file in the project’s backup, which holds 300 MB: ${left} left. Remove a file to make room.`,
   overCap: (files: string) =>
-    `This project is over the 300 MB a backup holds, so your last backup stays as it was. Remove a file from its source’s Files to make room: ${files}.`,
+    `This project is over the 300 MB a copy holds, so it can’t download as one file. Remove a file from its source’s Files to make room: ${files}.`,
   files: 'Files',
   notes: 'Notes',
   unsorted: 'Unsorted',
@@ -621,8 +617,7 @@ export const strings = {
   chooseFolder: 'Choose another folder',
   reconnect: 'Reconnect',
   unreadableFiles: (names: string[]) => `Couldn’t read ${names.join(', ')}.`,
-  savedHere:
-    'Saved in this browser. Back up a project to a file from its menu so you can move it to another Chromebook.',
+  savedHere: 'Saved in this browser. To move a project to another computer, use Download a copy from its menu.',
   pasteHere: 'Paste a DOI, ISBN or web address',
   notAnIdentifier: "That doesn't look like a DOI, ISBN or web address.",
   lookingUp: (id: string) => `Looking up ${id}…`,

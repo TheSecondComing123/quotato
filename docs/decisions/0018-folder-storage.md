@@ -1,6 +1,6 @@
 # 0018 Folder storage
 
-Status: proposed 2026-12-15, revised after a Codex critique (20 points, 19 taken, 1 in part; `.runs/2026-12-15-folder-storage/decisions.md`). Supersedes VD5 and the download half of R14 once built.
+Status: built 2026-12-15, except FileSystemObserver (deferred), Open as a copy when a folder merge fails its checks, and the owner's check on a managed Chromebook (VS step 1). Revised after a Codex critique (20 points, 19 taken, 1 in part; `.runs/2026-12-15-folder-storage/decisions.md`). Supersedes VD5 and the download half of R14.
 
 ## Why
 

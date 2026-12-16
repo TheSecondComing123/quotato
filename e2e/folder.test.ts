@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { type BrowserContext, expect, type Page, test } from '@playwright/test';
 import { frameOf, openInReader, saved, saveSelection, selectQuote } from './anchor';
-import { titles } from './sources';
+import { backUp, titles } from './sources';
 
 // Folder storage (decision 0018). Each context's OPFS stands in for the folder the student picks; `sync` copies one
 // browser's files into another's folder, as Drive does: its own file and any attachment the other lacks.
@@ -190,6 +190,8 @@ test('a revoked permission keeps edits in the browser until Reconnect; leaving t
   await expect(page.getByText('Saved', { exact: true })).toBeVisible();
   const dev = await deviceOf(page);
   await expect.poll(async () => deviceFiles(await tree(page), dev)).toEqual([`Away/${dev}.quotato`]);
+  const badge = page.locator('button[data-badge]');
+  await expect(badge).toHaveText('Saved to your folder');
 
   // Leaving right after an edit, before the 3 s save: the write goes out anyway.
   await addSource(page, 'Left quickly');
@@ -208,10 +210,54 @@ test('a revoked permission keeps edits in the browser until Reconnect; leaving t
   await page.waitForTimeout(4_000);
   expect(await text()).not.toContain('While away');
   await expect(page.getByText('Saved', { exact: true })).toBeVisible(); // in the browser, not yet the folder
+  await expect(badge).toHaveText('Not in your folder yet');
+  await badge.click();
+  await expect(page.getByRole('dialog', { name: 'Where this project is' })).toContainText('needs your OK');
+  await page.keyboard.press('Escape');
   await page.goBack();
+  const row = page.getByRole('link', { name: /Away/ });
+  await expect(row).toContainText('Not in your folder yet');
   await expect(folderSays(page)).toContainText('Quotato needs your OK to keep using Quotato.');
   await folderSays(page).getByRole('button', { name: 'Reconnect' }).click();
   await expect.poll(text).toContain('While away');
+  await expect(row).toContainText('Saved to your folder');
+});
+
+// VD11: a managed sign-out can clear a Chromebook, Downloads included. The warning offers a folder, then stays until
+// the student says that folder is in Drive; the answer holds for every project.
+test.describe('on a Chromebook', () => {
+  test.use({
+    userAgent:
+      'Mozilla/5.0 (X11; CrOS x86_64 16181.61.0) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36',
+  });
+  test('the sign-out warning offers a folder and stays until it’s in Google Drive', async ({ page }) => {
+    await page.context().addInitScript(folderStub);
+    const warning = page
+      .getByRole('status')
+      .filter({ hasText: 'This Chromebook may clear your work when you sign out' });
+    const create = async (title: string) => {
+      await page.goto('/');
+      await page.getByRole('button', { name: 'New project' }).click();
+      await page.getByLabel('Project title').fill(title);
+      await page.getByRole('button', { name: 'Create project' }).click();
+      await expect(page.getByText('Saved', { exact: true })).toBeVisible();
+    };
+    await create('Drive');
+    await expect(warning).toContainText('Connect a folder in your Google Drive');
+    await Promise.all([page.waitForEvent('download'), backUp(page)]);
+    await expect(warning).toBeVisible(); // a download lands in Downloads, which a sign-out clears too
+    await warning.getByRole('button', { name: 'Connect a folder' }).click();
+    await expect(warning).toContainText('Is your folder in Google Drive?');
+    await expect(page.locator('button[data-badge]')).toHaveText('Saved to your folder');
+
+    await warning.getByRole('checkbox', { name: 'My folder is in Google Drive' }).click();
+    await expect(warning).toHaveCount(0);
+    await page.reload();
+    await expect(page.getByText('Saved', { exact: true })).toBeVisible();
+    await expect(warning).toHaveCount(0);
+    await create('Another');
+    await expect(warning).toHaveCount(0);
+  });
 });
 
 test('two projects with one title get two folders; one browser’s file alone won’t open as a backup', async ({

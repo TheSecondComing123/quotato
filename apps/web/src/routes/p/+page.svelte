@@ -10,8 +10,6 @@ import {
   listQuestions,
   readProject,
 } from '@quotato/core/model/ydoc';
-import { file } from '#lib/autosave.svelte.ts';
-import { backing, backUpNow, clock, levelOf } from '#lib/BackupBadge.svelte';
 import { fixItems, listedOf } from '#lib/fixes.ts';
 import { handoff } from '#lib/handoff.svelte.ts';
 import PageBar from '#lib/PageBar.svelte';
@@ -20,7 +18,6 @@ import QuestionSheet from '#lib/QuestionSheet.svelte';
 import { useSession } from '#lib/session.ts';
 import { heading as sourceHeading } from '#lib/sourceRow.ts';
 import { sourceList } from '#lib/sources.svelte.ts';
-import { readBackup } from '#lib/storage/project.svelte.ts';
 import { strings } from '#lib/strings.ts';
 import ThesisSheet from '#lib/ThesisSheet.svelte';
 import Button from '#lib/ui/Button.svelte';
@@ -65,7 +62,6 @@ const questions = $derived.by(() => {
   });
 });
 
-const retry = () => backUpNow(session);
 // Bibliography's Fix panel, but for entries that print nothing: finding those takes rendering the list.
 const fixes = $derived.by(() => {
   if (session.version < 0 || session.mode === 'loading') return 0;
@@ -77,7 +73,7 @@ const fixes = $derived.by(() => {
 type Next =
   | { kind: 'questions' }
   | { kind: 'first' }
-  | ({ kind: 'item'; icon: IconName; text: string; action: string } & ({ href: string } | { run: () => void }));
+  | { kind: 'item'; icon: IconName; text: string; action: string; href: string };
 // At most three, in the plan's order. A new project starts with its questions, then its first source.
 const next = $derived.by((): Next[] => {
   if (session.version < 0 || session.mode === 'loading') return [];
@@ -91,10 +87,6 @@ const next = $derived.by((): Next[] => {
       .filter((sha) => !read.has(`${s.id} ${sha}`))
       .map((sha) => ({ s, sha })),
   )[0];
-  backing.busy; // the backup record is in localStorage: read again once a backup ends
-  const backup = readBackup(session.projectId);
-  file.state; // a kept file that stops updating is no backup
-  const level = levelOf(session.projectId, clock.now);
   if (writer && !skipped && questions.length === 0) out.push({ kind: 'questions' });
   if (writer && !sources.length) out.push({ kind: 'first' });
   const bare = sources.filter((s) => !Object.keys(s.blobs).length).length;
@@ -129,16 +121,6 @@ const next = $derived.by((): Next[] => {
       text: strings.unread(sourceHeading(unread.s)),
       action: strings.read,
       href: href('/p/read/', `&source=${unread.s.id}&file=${unread.sha}`),
-    });
-  if (writer && level !== 'backed-up')
-    out.push({
-      kind: 'item',
-      icon: 'hard-drives',
-      text: backup
-        ? strings.notBackedUpSince(new Date(backup.at).toLocaleDateString([], { month: 'short', day: 'numeric' }))
-        : strings.onlyHere,
-      action: strings.backUpNow,
-      run: retry,
     });
   return out.slice(0, 3);
 });
@@ -226,15 +208,7 @@ let heading: HTMLElement | undefined = $state();
           <div class="q-next">
             <span class="q-next__icon"><Icon name={n.icon} /></span>
             <p class="q-next__text">{n.text}</p>
-            {#if 'href' in n}
-              <a class="q-btn q-btn--secondary q-btn--sm" href={n.href}>{n.action}</a>
-            {:else}
-              <Button size="sm" disabled={backing.busy} onclick={n.run}>{backing.busy
-                  ? strings.checkingBackup
-                  : n.run === retry && backing.failed && backing.project === session.projectId
-                    ? strings.tryAgain
-                    : n.action}</Button>
-            {/if}
+            <a class="q-btn q-btn--secondary q-btn--sm" href={n.href}>{n.action}</a>
           </div>
         {/if}
       {:else}

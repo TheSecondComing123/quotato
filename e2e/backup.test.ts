@@ -53,7 +53,6 @@ test('a backup restores exactly in an empty browser, highlights over the same wo
   const [download] = await Promise.all([page.waitForEvent('download'), backUp(page)]);
   expect(download.suggestedFilename()).toBe('Reading.quotato');
   const file = await download.path();
-  await expect(page.locator('[data-badge="backed-up"]')).toBeVisible();
   const before = await summary(page);
 
   const fresh = await browser.newContext();

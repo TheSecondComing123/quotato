@@ -1,8 +1,8 @@
 <script lang="ts">
 import { goto } from '$app/navigation';
-import { backing } from './BackupBadge.svelte';
 import { commitMerge, fileName, type Prepared, prepareMerge, restore } from './backup.ts';
 import { handoff } from './handoff.svelte.ts';
+import { backing } from './StorageBadge.svelte';
 import { type ProjectSession, readSummary } from './storage/project.svelte.ts';
 import { strings } from './strings.ts';
 import Button from './ui/Button.svelte';

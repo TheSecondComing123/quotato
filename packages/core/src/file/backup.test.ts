@@ -37,7 +37,7 @@ import {
   sha256,
   summarize,
 } from './backup';
-import { badge, STALE_EDITS, STALE_MS } from './badge';
+import { badge } from './badge';
 
 const notesOf = (doc: Y.Doc, id: string) => doc.getMap<Y.Map<unknown>>('notes').get(id) as Y.Map<unknown>;
 const blob = (b: Uint8Array) => new Blob([b as Uint8Array<ArrayBuffer>]);
@@ -497,35 +497,19 @@ describe('caps (R13)', () => {
   });
 });
 
-describe('badge (R14)', () => {
-  const now = 1_000 * STALE_MS;
-  const fresh = { at: now - 1000, edits: 0 };
-  it('a fresh backup is Backed up, even with persistence denied', () => {
-    expect(badge({ persisted: true, quotaError: false, backup: fresh, now })).toBe('backed-up');
-    expect(badge({ persisted: false, quotaError: false, backup: fresh, now })).toBe('backed-up');
+describe('badge (decision 0018)', () => {
+  const at = (folder: 'saved' | 'due' | 'failed' | undefined, evictable = false, quotaError = false) =>
+    badge({ folder, quotaError, evictable });
+  it('says where the project is, and whether the folder has every edit', () => {
+    expect(at('saved')).toBe('folder');
+    expect(at('due')).toBe('folder-due');
+    expect(at('failed')).toBe('folder-failed');
+    expect(at(undefined)).toBe('browser');
   });
-  it('edits after a backup: 49 still count as backed up, 50 do not', () => {
-    const at = (edits: number, persisted: boolean) =>
-      badge({ persisted, quotaError: false, backup: { ...fresh, edits }, now });
-    expect(at(STALE_EDITS - 1, true)).toBe('backed-up');
-    expect(at(STALE_EDITS, true)).toBe('device-only');
-    expect(at(STALE_EDITS, false)).toBe('at-risk');
-  });
-  it('a backup expires after 24 hours', () => {
-    const at = (age: number) => badge({ persisted: true, quotaError: false, backup: { at: now - age, edits: 0 }, now });
-    expect(at(STALE_MS - 1)).toBe('backed-up');
-    expect(at(STALE_MS)).toBe('device-only');
-  });
-  it('denied persist() is At risk until a backup exists; unknown is Device only', () => {
-    expect(badge({ persisted: false, quotaError: false, now })).toBe('at-risk');
-    expect(badge({ persisted: undefined, quotaError: false, now })).toBe('device-only');
-  });
-  it('storage the browser deletes on its own (Safari not installed) is At risk until a backup, persisted or not', () => {
-    expect(badge({ persisted: true, quotaError: false, now, evictable: true })).toBe('at-risk');
-    expect(badge({ persisted: true, quotaError: false, backup: fresh, now, evictable: true })).toBe('backed-up');
-  });
-  it('a quota error is At risk even right after a backup', () => {
-    expect(badge({ persisted: true, quotaError: true, backup: fresh, now })).toBe('at-risk');
+  it('warns only for a real risk: Safari not installed, or a quota error even with a folder', () => {
+    expect(at(undefined, true)).toBe('at-risk');
+    expect(at('saved', true)).toBe('folder');
+    expect(at('saved', false, true)).toBe('at-risk');
   });
 });
 

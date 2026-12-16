@@ -1,4 +1,3 @@
-import type { Backup } from '@quotato/core/file/badge';
 import { createProject, listNotes, listSources, readProject } from '@quotato/core/model/ydoc';
 import { IndexeddbPersistence } from 'y-indexeddb';
 import * as Y from 'yjs';
@@ -64,28 +63,13 @@ export function summaryOf(doc: Y.Doc) {
   };
 }
 
-// R14: the last verified backup of a project and the edits made here since, kept on this device.
-const backupKey = (projectId: string) => `quotato:backup:${projectId}`;
-export function readBackup(projectId: string): Backup | undefined {
-  const v = localStorage.getItem(backupKey(projectId));
-  return v ? (JSON.parse(v) as Backup) : undefined;
-}
-export const writeBackup = (projectId: string, b: Backup) =>
-  localStorage.setItem(backupKey(projectId), JSON.stringify(b));
-
-// R14: ask once, on the first save, for storage the browser won't clear on its own; the answer is kept.
-// `persisted` is what the badge shows, so a grant on this page updates it in place.
-export const storage = $state<{ persisted: boolean | undefined }>({ persisted: undefined });
+// Ask once, on the first save, for storage the browser won't clear on its own; the answer is kept. The badge doesn't
+// show it: Chrome decides without asking and denies most sites (decision 0018).
 let persistAsked = false;
-let decided = false; // persist() answered on this page; a status read started before it is stale
 export function askPersist() {
   if (persistAsked || localStorage.getItem('quotato:persist') !== null) return;
   persistAsked = true;
-  navigator.storage?.persist?.().then((granted) => {
-    decided = true;
-    storage.persisted = granted;
-    localStorage.setItem('quotato:persist', String(granted));
-  });
+  navigator.storage?.persist?.().then((granted) => localStorage.setItem('quotato:persist', String(granted)));
 }
 // Safari, not added to the Dock or Home Screen (core/file/badge).
 export const evictable = () =>
@@ -94,12 +78,6 @@ export const evictable = () =>
   !matchMedia('(display-mode: standalone)').matches;
 // A Chromebook, where a managed sign-out can clear the browser and its Downloads folder (VD11).
 export const chromeOS = () => /\bCrOS\b/.test(navigator.userAgent);
-export function readPersisted() {
-  navigator.storage?.persisted?.().then((p) => {
-    if (!decided) storage.persisted = p;
-  });
-}
-
 const sameBytes = (a: unknown, b: Uint8Array) =>
   a instanceof Uint8Array && a.length === b.length && a.every((x, i) => x === b[i]);
 
@@ -242,8 +220,6 @@ export class ProjectSession {
       };
       // After the save is tracked, so a refused localStorage write can't leave it pending.
       try {
-        const backup = readBackup(this.projectId);
-        if (backup) writeBackup(this.projectId, { ...backup, edits: backup.edits + 1 });
         askPersist();
       } catch (e) {
         if (!quotaCheck(e)) throw e;
@@ -286,13 +262,6 @@ export class ProjectSession {
     });
     Y.applyUpdate(this.doc, update, this.provider);
     this.edits++;
-    // The merge stands from here: a failure to count it is reported, not thrown, so no caller takes it back.
-    try {
-      const backup = readBackup(this.projectId);
-      if (backup) writeBackup(this.projectId, { ...backup, edits: backup.edits + 1 });
-    } catch (e) {
-      if (!quotaCheck(e)) reportError(e);
-    }
   }
 
   // Another tab stole the lock: stop accepting edits now; destroy() closes the database only after

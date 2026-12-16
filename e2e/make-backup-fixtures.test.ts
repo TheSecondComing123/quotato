@@ -64,7 +64,6 @@ async function make(page: Page, name: string, style: 'mla-9' | 'chicago-17-notes
   await expect(page.getByText('Saved', { exact: true })).toBeVisible();
 
   const [download] = await Promise.all([page.waitForEvent('download'), backUp(page)]);
-  await expect(page.locator('[data-badge="backed-up"]')).toBeVisible();
   mkdirSync(out, { recursive: true });
   copyFileSync(await download.path(), `${out}/${style}.quotato`);
   writeFileSync(`${out}/${style}.summary.json`, `${JSON.stringify(await summary(page), null, 2)}\n`);

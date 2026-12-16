@@ -127,7 +127,6 @@ test('the done-when flow: cite, project, 20 highlights, copies, back up, restore
   // 5. Back up, and restore in a new, empty browser context through Open a backup.
   const [download] = await Promise.all([page.waitForEvent('download'), backUp(page)]);
   const file = await download.path();
-  await expect(page.locator('[data-badge="backed-up"]')).toBeVisible();
   const before = await page.evaluate(() => (window as unknown as W).quotato.summary());
 
   const fresh = await browser.newContext();

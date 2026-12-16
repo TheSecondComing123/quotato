@@ -23,15 +23,14 @@ import {
 } from '@quotato/core/model/ydoc';
 import { untrack } from 'svelte';
 import { MediaQuery } from 'svelte/reactivity';
-import { attachFile, changed, detachFile } from '#lib/autosave.svelte.ts';
-import BackupBadge from '#lib/BackupBadge.svelte';
 import { summaryOf } from '#lib/backup.ts';
-import { brought, folderChanged, watchFolder } from '#lib/folder.svelte.ts';
+import { brought, connectFolder, folder, folderChanged, folderState, watchFolder } from '#lib/folder.svelte.ts';
 import MergeSheet from '#lib/MergeSheet.svelte';
 import ProjectSettingsSheet from '#lib/ProjectSettingsSheet.svelte';
 import { listProjects, markOpened } from '#lib/projects.ts';
 import QuestionSheet from '#lib/QuestionSheet.svelte';
 import SaveStatus from '#lib/SaveStatus.svelte';
+import StorageBadge, { downloadCopy } from '#lib/StorageBadge.svelte';
 import { askBeforeLeaving, provideSession } from '#lib/session.ts';
 import { attachBlob } from '#lib/storage/files.ts';
 import { chromeOS, ProjectSession } from '#lib/storage/project.svelte.ts';
@@ -64,25 +63,19 @@ const bare = $derived(page.route.id === '/p/print');
 
 provideSession(() => session as ProjectSession);
 
-// The Chromebook warning's answer, kept per project in this browser.
-const driveKey = (id: string) => `quotato:in-drive:${id}`;
-let inDrive = $state(false);
-$effect(() => {
-  inDrive = !!session && localStorage.getItem(driveKey(session.projectId)) === 'yes';
-});
+// VD11, decision 0018: a handle has no path, so only the student can say the folder is in Drive. The answer is kept
+// in this browser, for the folder.
+const DRIVE_KEY = 'quotato:folder-in-drive';
+let inDrive = $state(localStorage.getItem(DRIVE_KEY) === 'yes');
 function confirmDrive() {
-  if (!session) return;
-  localStorage.setItem(driveKey(session.projectId), 'yes');
+  localStorage.setItem(DRIVE_KEY, 'yes');
   inDrive = true;
 }
+// A failed save brings the warning back: the project is only in this browser again.
+const driveSafe = $derived(
+  !!session && folder.state !== 'none' && inDrive && folderState(session.projectId) !== 'failed',
+);
 
-// Autosave to a file, in the tab that can write the project (lib/autosave).
-$effect(() => {
-  const s = session;
-  if (s?.mode !== 'writer') return;
-  attachFile(s);
-  return () => detachFile(s);
-});
 // Folder storage (decision 0018): what other browsers wrote, merged in by the tab that writes the project.
 $effect(() => {
   const s = session;
@@ -92,10 +85,7 @@ $effect(() => {
   const s = session;
   if (s?.mode !== 'writer') return;
   s.version;
-  untrack(() => {
-    changed(s);
-    folderChanged(s);
-  });
+  untrack(() => folderChanged(s));
 });
 
 $effect(() => {
@@ -202,6 +192,9 @@ const here = (route: string, q?: string) =>
               ...projects.map((p) => ({ label: p.title, onselect: () => goto(`/p/?id=${p.id}`) })),
               'separator' as const,
               { label: strings.projectSettings, icon: 'gear' as const, onselect: () => (settings = true) },
+              ...(session?.mode === 'writer'
+                ? [{ label: strings.downloadCopy, icon: 'download-simple' as const, onselect: () => session && downloadCopy(session) }]
+                : []),
               { label: strings.allProjects, icon: 'house' as const, onselect: () => goto('/') },
             ]}
           >
@@ -270,7 +263,7 @@ const here = (route: string, q?: string) =>
         {#if session && session.mode !== 'loading'}
           <div class="foot">
             <SaveStatus {session} />
-            {#if session.mode === 'writer'}<BackupBadge {session} />{/if}
+            {#if session.mode === 'writer'}<StorageBadge {session} />{/if}
           </div>
         {/if}
       {/if}
@@ -301,15 +294,25 @@ const here = (route: string, q?: string) =>
           </Finding>
         </div>
       {/if}
-      {#if chromeOS() && !inDrive}
-        <!-- VD11: a managed sign-out can't be detected and can clear Downloads too, so only the student can say the
-             backup is safe: it stays until they do, autosave or not. -->
+      {#if chromeOS() && !driveSafe}
+        <!-- VD11: a managed sign-out can't be detected and can clear Downloads too. The warning stays until the project
+             is in a folder the student says is in Drive. -->
         <div class="banner" role="status">
-          <Finding title={strings.chromebookWarning} why={strings.chromebookWhy}>
-            {#snippet actions()}
-              <label class="q-check"><input type="checkbox" onchange={confirmDrive} />{strings.inMyDrive}</label>
-            {/snippet}
-          </Finding>
+          {#if folder.state === 'none'}
+            <Finding title={strings.chromebookWarning} why={strings.chromebookWhy}>
+              {#snippet actions()}
+                <Button size="sm" icon="folder-open" onclick={connectFolder}>{strings.connectFolder}</Button>
+              {/snippet}
+            </Finding>
+          {:else if !inDrive}
+            <Finding title={strings.chromebookWarning} why={strings.chromebookConfirm}>
+              {#snippet actions()}
+                <label class="q-check"><input type="checkbox" onchange={confirmDrive} />{strings.folderInDrive}</label>
+              {/snippet}
+            </Finding>
+          {:else}
+            <Finding title={strings.chromebookWarning} why={strings.chromebookNotSaved} />
+          {/if}
         </div>
       {/if}
       {#if brought.text && brought.projectId === session.projectId}

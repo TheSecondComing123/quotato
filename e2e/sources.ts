@@ -52,8 +52,8 @@ export async function attach(page: Page, pdf: Parameters<Locator['setInputFiles'
 export const setStyle = (page: Page, name: 'MLA 9' | 'Chicago 17 notes') =>
   page.getByRole('group', { name: 'Style' }).getByRole('button', { name }).click();
 
-// The sidebar badge opens a popover with Back up now.
+// Download a copy, from the project menu.
 export async function backUp(page: Page) {
-  await page.locator('button[data-badge]').click();
-  await page.getByRole('dialog', { name: 'Backup' }).getByRole('button', { name: 'Back up now' }).click();
+  await page.locator('.project button[aria-haspopup="menu"]').click();
+  await page.getByRole('menuitem', { name: 'Download a copy' }).click();
 }

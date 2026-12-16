@@ -76,7 +76,6 @@ test('Home: Next up takes a new project from its questions to its first source, 
   const next = main.getByRole('region', { name: 'Next up' });
   await expect(next.getByText('Write the questions your paper answers', { exact: true })).toBeVisible();
   await expect(next.getByText('Add your first source', { exact: true })).toBeVisible();
-  await expect(next.getByText('This project is only in this browser')).toBeVisible();
 
   await next.getByRole('textbox', { name: 'Question 1' }).fill('Why did the boycott last?');
   await next.getByRole('textbox', { name: 'Question 3' }).fill('What changed after?');
@@ -119,12 +118,7 @@ test('Home: Next up takes a new project from its questions to its first source, 
   await expect(next.getByRole('link', { name: 'File notes' })).toHaveAttribute('href', /q=unsorted/);
   await expect(questions.first()).toContainText('1 note · 1 from primary sources');
 
-  const [download] = await Promise.all([
-    page.waitForEvent('download'),
-    next.getByRole('button', { name: 'Back up now' }).click(),
-  ]);
-  expect(download.suggestedFilename()).toBe('Next.quotato');
-  await expect(next.getByText('This project is only in this browser')).toHaveCount(0);
+  await expect(next.getByText(/back up|only in this browser/i)).toHaveCount(0);
 
   // What Bibliography asks for counts too: an annotated list wants each entry's annotation.
   await expect(next.getByText(/needs? a fix/)).toHaveCount(0);
@@ -164,28 +158,32 @@ test('Home: Next up takes a new project from its questions to its first source, 
   await expect(next.getByRole('link', { name: 'Read' })).toHaveAttribute('href', new RegExp(`file=${b}$`));
 });
 
-// V8: the badge's popover says what its state means and has Back up now and Open a backup; Start shows the same state.
-test('the backup badge: what it means, Back up now, Open a backup, and the same state on Start', async ({
+// Decision 0018: the badge says where the project is and warns only on a real risk; its popover says why and has Open
+// a backup. Start shows the same state. With no folder: Chromium offers one, WebKit is Safari not added to the Dock.
+test('the storage badge: where the project is, Open a backup, and the same state on Start', async ({
   page,
   browserName,
 }) => {
   await newProject(page, 'Badge');
   const first = page.url();
   const badge = page.locator('button[data-badge]');
-  const pop = page.getByRole('dialog', { name: 'Backup' });
-  // Headless browsers deny persist(); WebKit's user agent is also Safari, not added to the Dock (core/file/badge).
-  await expect(badge).toHaveText('This browser may delete it');
+  const pop = page.getByRole('dialog', { name: 'Where this project is' });
+  const words = browserName === 'webkit' ? 'This browser may delete it' : 'In this browser';
+  await expect(badge).toHaveText(words);
   await badge.click();
-  await expect(pop).toContainText(browserName === 'webkit' ? 'Add Quotato to the Dock' : 'may clear Quotato’s data');
-
-  const [download] = await Promise.all([
-    page.waitForEvent('download'),
-    pop.getByRole('button', { name: 'Back up now' }).click(),
-  ]);
-  await expect(badge).toHaveAttribute('data-badge', 'backed-up');
-  await expect(badge).toContainText('Backed up ·');
+  await expect(pop).toContainText(
+    browserName === 'webkit'
+      ? 'then open the copy there'
+      : browserName === 'chromium'
+        ? 'Connect a folder'
+        : 'Download a copy',
+  );
+  await expect(pop.getByRole('button', { name: 'Connect a folder' })).toHaveCount(browserName === 'chromium' ? 1 : 0);
+  await page.keyboard.press('Escape');
 
   // A backup of a project that's here offers merge or a copy; Open as a copy goes to the copy.
+  const [download] = await Promise.all([page.waitForEvent('download'), backUp(page)]);
+  await badge.click();
   await pop.locator('input[type=file]').setInputFiles((await download.path()) as string);
   await page
     .getByRole('dialog', { name: 'A backup of this project' })
@@ -196,7 +194,10 @@ test('the backup badge: what it means, Back up now, Open a backup, and the same 
   await page.goto('/');
   const rows = page.getByRole('link', { name: /Badge/ });
   await expect(rows).toHaveCount(2);
-  await expect(rows.filter({ hasText: 'Backed up ·' })).toHaveCount(1);
+  await expect(rows.filter({ hasText: words })).toHaveCount(2);
+  // Only Chromium can keep a folder; elsewhere Start says the projects are in this browser.
+  await expect(page.getByRole('group', { name: 'Your folder' })).toHaveCount(browserName === 'chromium' ? 1 : 0);
+  if (browserName !== 'chromium') await expect(page.getByText('use Download a copy from its menu')).toBeVisible();
 });
 
 // V8: a project the browser's storage won't open says so and points to Open a backup, instead of loading forever.

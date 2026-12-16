@@ -12,11 +12,11 @@ import type { BlobRef } from '@quotato/core/model/types';
 import { readProject } from '@quotato/core/model/ydoc';
 import { strToU8 } from 'fflate';
 import * as Y from 'yjs';
-import { handles } from './autosave.svelte.ts';
 import { checkMerged, newStaged, readBackupFile, refsOf, restore, safeName, stage, takeBack } from './backup.ts';
 import { listProjects } from './projects.ts';
 import { getBytes, getPageText, hasBytes } from './storage/files.ts';
 import { dbName, type ProjectSession, readSnapshot, summaryOf } from './storage/project.svelte.ts';
+import { quotaCheck } from './storage/quota.svelte.ts';
 import { strings } from './strings.ts';
 
 // Folder storage, the read side (decision 0018). On Chromium the student picks a folder once. It holds a subfolder
@@ -31,7 +31,23 @@ type Dir = FileSystemDirectoryHandle & {
 type Picker = (o: object) => Promise<Dir>;
 const picker = () => (window as unknown as { showDirectoryPicker?: Picker }).showDirectoryPicker;
 export const canUseFolder = () => !!picker();
-const KEY = 'folder'; // in quotato-handles, beside autosave's file handles
+const KEY = 'folder';
+
+// The folder's handle, kept in IndexedDB. Not `quotato:…`: Start lists those databases as projects.
+function handles<T>(mode: IDBTransactionMode, run: (s: IDBObjectStore) => IDBRequest<T>): Promise<T> {
+  return new Promise((resolve, reject) => {
+    const open = indexedDB.open('quotato-handles');
+    open.onupgradeneeded = () => open.result.createObjectStore('handles');
+    open.onerror = () => reject(open.error);
+    open.onsuccess = () => {
+      const db = open.result;
+      const req = run(db.transaction('handles', mode).objectStore('handles'));
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => reject(req.error);
+      req.transaction?.addEventListener('complete', () => db.close());
+    };
+  });
+}
 
 // none: no folder picked; ready: the app may read it; reconnect: the browser wants a click before it lets the app
 // read it again. `unreadable`: files the last scan couldn't read. `why`: the folder itself couldn't be read.
@@ -45,6 +61,19 @@ export const folder = $state({
 export const brought = $state({ projectId: '', text: '' });
 
 let dir: Dir | undefined;
+
+// Chrome keeps an installed app's folder permission without asking each visit, so the app offers Install. The event
+// comes once per page, when Chrome finds the app installable and not installed.
+type InstallPrompt = Event & { prompt(): Promise<unknown> };
+export const install = $state({ prompt: undefined as InstallPrompt | undefined });
+addEventListener('beforeinstallprompt', (e) => {
+  e.preventDefault();
+  install.prompt = e as InstallPrompt;
+});
+export async function installApp() {
+  await install.prompt?.prompt();
+  install.prompt = undefined; // Chrome allows one prompt per event
+}
 
 export async function loadFolder() {
   if (!canUseFolder()) return;
@@ -187,6 +216,7 @@ export function watchFolder(session: ProjectSession) {
     removeEventListener('focus', run);
     clearTimeout(c.timer);
     if (current === c) current = undefined;
+    if (save.projectId === session.projectId) save.projectId = ''; // closed: Start reads its record
   };
 }
 
@@ -249,6 +279,32 @@ type Snapshot = { update: Uint8Array; refs: BlobRef[]; title: string };
 
 // The open project's file. due: edits the folder doesn't have yet; failed: the last write didn't land (`why`).
 export const save = $state({ projectId: '', state: 'saved' as 'saved' | 'due' | 'saving' | 'failed', why: '' });
+
+// What each project's file is missing, kept here so Start can show it for projects that aren't open: due or failed;
+// none is saved. Best effort: a full localStorage costs Start the warning, never the write.
+const recordKey = (id: string) => `quotato:folder:${id}`;
+function record(id: string, state: 'saved' | 'due' | 'failed') {
+  try {
+    if (state === 'saved') localStorage.removeItem(recordKey(id));
+    else localStorage.setItem(recordKey(id), state);
+  } catch (e) {
+    if (!quotaCheck(e)) throw e;
+  }
+}
+function setSave(id: string, state: typeof save.state, why = '') {
+  save.projectId = id;
+  save.state = state;
+  save.why = why;
+  record(id, state === 'saving' ? 'due' : state);
+}
+
+// A project's file, for the badge: undefined while there's no folder. Waiting on a click to reconnect is due.
+export function folderState(id: string): 'saved' | 'due' | 'failed' | undefined {
+  if (folder.state === 'none') return undefined;
+  if (save.projectId === id) return save.state === 'saving' ? 'due' : save.state;
+  const r = localStorage.getItem(recordKey(id));
+  return r === 'due' || r === 'failed' ? r : 'saved';
+}
 let current: Open | undefined;
 const where = new Map<string, string>(); // project id -> its subfolder, from the last scan or write
 
@@ -345,23 +401,19 @@ async function writeOpen(c: Open, idle = false) {
   if (!d) return;
   const edits = session.edits;
   const snap = snapshot(session.doc);
-  save.projectId = id;
   await navigator.locks.request(`quotato:file:${id}`, async () => {
     if (idle && Date.now() - c.lastEdit < SAVE_MS) return; // a later edit has its own timer
     if ((await d.queryPermission({ mode: 'readwrite' })) !== 'granted') {
       folder.state = 'reconnect';
-      save.state = 'due';
-      return;
+      return setSave(id, 'due');
     }
-    save.state = 'saving';
+    setSave(id, 'saving');
     try {
       await writeProject(d, id, snap);
       c.written = edits;
-      save.why = '';
-      save.state = session.edits === edits ? 'saved' : 'due';
+      setSave(id, session.edits === edits ? 'saved' : 'due');
     } catch (e) {
-      save.state = 'failed';
-      save.why = strings.fileNotWritten((e as DOMException).name ?? String(e));
+      setSave(id, 'failed', strings.fileNotWritten((e as DOMException).name ?? String(e)));
     }
   });
 }
@@ -370,8 +422,7 @@ async function writeOpen(c: Open, idle = false) {
 export function folderChanged(session: ProjectSession) {
   const c = current;
   if (!dir || c?.session !== session || session.edits === c.written) return;
-  save.projectId = session.projectId;
-  if (save.state === 'saved') save.state = 'due';
+  if (save.projectId !== session.projectId || save.state === 'saved') setSave(session.projectId, 'due');
   c.lastEdit = Date.now();
   clearTimeout(c.timer);
   c.timer = setTimeout(() => writeOpen(c, true), SAVE_MS);
@@ -383,6 +434,11 @@ export const folderDue = (session: ProjectSession) =>
   !!dir && current?.session === session && current.lastEdit > 0 && session.edits !== current.written;
 export function flushFolder(session: ProjectSession) {
   if (current && folderDue(session)) void writeOpen(current);
+}
+
+// On a click: Try again after a failed write.
+export function retryFolder() {
+  if (current) void writeOpen(current);
 }
 
 // A folder just picked or reconnected: every project in this browser goes in. One another tab has open is written by
@@ -402,6 +458,7 @@ async function writeAll() {
         const doc = new Y.Doc();
         await readSnapshot(p.id, doc);
         await navigator.locks.request(`quotato:file:${p.id}`, () => writeProject(d, p.id, snapshot(doc)));
+        record(p.id, 'saved');
       });
     }
   } catch (e) {
