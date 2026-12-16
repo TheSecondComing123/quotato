@@ -106,3 +106,8 @@ it('reads a plain-text title only before an imprint, and a city with a comma', (
     expect(['Drawing', 'Digital collection']).not.toContain(e?.csl.title);
   }
 });
+
+it('reads clipboard HTML whose numeric entities name no character', () => {
+  const [e] = splitBibliography('', '<p>Ball, Lucille. A &#a; B &#99999999999; C &#x110000; D &#xD800;.</p>');
+  expect(e?.text).toBe('Ball, Lucille. A &#a; B � C � D �.');
+});

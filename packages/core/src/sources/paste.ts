@@ -1,6 +1,6 @@
 import type { CslItem } from '../model/types';
 import { parseDate, parseName } from './ingest';
-import { sanitize } from './sanitize';
+import { decodeEntities, sanitize } from './sanitize';
 
 // Plan V3: a pasted Works Cited or Bibliography, split into one review-queue item per entry. Each keeps
 // the text as pasted; `csl` is a first reading of MLA 9 or Chicago 17 the student checks before adding.
@@ -10,19 +10,11 @@ const I = '\uE000'; // italics start
 const J = '\uE001'; // italics end
 const HEADING = /^(annotated )?(works cited|works consulted|bibliography|references|(primary|secondary) sources)$/i;
 
-const ENTITIES: Record<string, string> = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ' };
-const decode = (s: string) =>
-  s.replace(/&(#x?[0-9a-f]+|[a-z]+);/gi, (m, e: string) =>
-    e[0] === '#'
-      ? String.fromCodePoint(Number.parseInt(e.slice(e[1] === 'x' ? 2 : 1), e[1] === 'x' ? 16 : 10))
-      : (ENTITIES[e.toLowerCase()] ?? m),
-  );
-
 // The clipboard's HTML (one block per entry, italics kept) or, without it, its plain text (one line per
 // entry). Only italics survive from the HTML, as marks; nothing of it is ever rendered.
 export function splitBibliography(text: string, html?: string): PastedEntry[] {
   const marked = html
-    ? decode(
+    ? decodeEntities(
         html
           .replace(/<(script|style)[\s\S]*?<\/\1>/gi, '')
           .replace(/<span[^>]*font-style:\s*italic[^>]*>([^<]*)<\/span>/gi, `${I}$1${J}`)

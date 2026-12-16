@@ -84,11 +84,16 @@ export const unescapeText = (s: string) => s.replace(/&lt;/g, '<').replace(/&gt;
 
 const NAMED: Record<string, string> = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ' };
 
-function text(s: string): string {
-  const decoded = s.replace(/&(?:#(\d+)|#x([0-9a-f]+)|([a-z]+));/gi, (whole, dec, hex, name) => {
+// Each named or numeric entity as the character it stands for. One that names no character stays as written,
+// and a number that is no code point becomes U+FFFD.
+export function decodeEntities(s: string): string {
+  return s.replace(/&(?:#(\d+)|#x([0-9a-f]+)|([a-z]+));/gi, (whole, dec, hex, name) => {
     if (name) return NAMED[name.toLowerCase()] ?? whole;
     const cp = dec ? Number.parseInt(dec, 10) : Number.parseInt(hex, 16);
     return cp > 0 && cp <= 0x10ffff && (cp < 0xd800 || cp > 0xdfff) ? String.fromCodePoint(cp) : '�';
   });
-  return decoded.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}
+
+function text(s: string): string {
+  return decodeEntities(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 }
