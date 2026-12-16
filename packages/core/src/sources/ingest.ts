@@ -267,7 +267,7 @@ function cleanDate(value: unknown): CslDate | undefined {
     )
     .filter((p) => p.length > 0);
   if (dateParts.length) {
-    const date: CslDate = { 'date-parts': dateParts };
+    const date: CslDate = { 'date-parts': atOnePrecision(dateParts) };
     const word = first(value.season);
     const season = typeof value.season === 'number' ? value.season : (SEASONS.get(word?.toLowerCase() ?? '') ?? word);
     if (season) date.season = season;
@@ -276,6 +276,12 @@ function cleanDate(value: unknown): CslDate | undefined {
   }
   const text = first(value.raw) ?? first(value.literal);
   return text ? parseDate(text) : undefined;
+}
+
+// citeproc throws on a range whose ends differ in precision ([[2020], [2021, 3]]): both keep what the shorter has.
+function atOnePrecision(parts: number[][]): number[][] {
+  const keep = Math.min(...parts.map((p) => p.length));
+  return parts.map((p) => p.slice(0, keep));
 }
 
 const MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
@@ -311,7 +317,7 @@ export function parseDate(input: string): CslDate | undefined {
     // "1947–65": the end year borrows the start's century.
     const end = b && /^\d{2}$/.test(b) && from ? `${String(from.parts[0]).slice(0, 2)}${b}` : b;
     const to = end ? single(end) : undefined;
-    if (from && to && (to.parts[0] ?? 0) >= (from.parts[0] ?? 0)) dateParts = [from.parts, to.parts];
+    if (from && to && (to.parts[0] ?? 0) >= (from.parts[0] ?? 0)) dateParts = atOnePrecision([from.parts, to.parts]);
   }
   if (!dateParts) return { literal: sanitize(input.trim()) };
   return {

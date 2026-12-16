@@ -1,6 +1,7 @@
 // Test-only generators of hostile outside input for the sources/ property tests.
 import fc from 'fast-check';
 import { validateSource } from '../model/gen/validate.js';
+import type { CslItem } from '../model/types';
 
 // What sanitize, detect and the readers care about, so a random join of them hits the odd cases that
 // random characters almost never reach.
@@ -180,7 +181,7 @@ export const looseJson: fc.Arbitrary<unknown> = fc.letrec((tie) => ({
     fc.double({ noNaN: true, noDefaultInfinity: true }),
     fc.constantFrom(null, true, false, 0, -1, 1e21, ''),
     fc.array(tie('value'), { maxLength: 4 }),
-    fc.dictionary(key, tie('value'), { maxKeys: 5 }),
+    fc.dictionary(key, tie('value'), { maxKeys: 5, noNullPrototype: true }),
   ),
 })).value;
 
@@ -251,7 +252,9 @@ export const hostileCsl: fc.Arbitrary<Record<string, unknown>> = fc
     { requiredKeys: [] },
   )
   .chain((base) =>
-    fc.dictionary(key, looseJson, { maxKeys: 4 }).map((extra) => ({ ...extra, ...base }) as Record<string, unknown>),
+    fc
+      .dictionary(key, looseJson, { maxKeys: 4, noNullPrototype: true })
+      .map((extra) => ({ ...extra, ...base }) as Record<string, unknown>),
   );
 
 // Why a record's csl would not pass the schema a backup is read against, or undefined when it passes.
@@ -280,3 +283,6 @@ export const strings = (v: unknown): string[] =>
       : v && typeof v === 'object'
         ? Object.values(v).flatMap(strings)
         : [];
+
+// What a source's csl is to citeproc: ingest leaves out the id.
+export const asItem = (csl: Omit<CslItem, 'id'>) => ({ ...csl, id: 'a' }) as CslItem;

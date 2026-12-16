@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import derived from '../../../fixtures/golden/derived.json';
 import { createCiter } from '../cite/render';
 import { detect, type Identifier } from './detect';
+import { asItem } from './hostile';
 import { ingest, parseDate, parseName } from './ingest';
 import { lookup } from './lookup';
 import { type Recording, replay } from './replay';
@@ -186,6 +187,15 @@ describe('ingest', () => {
     expect(r.ok && r.value.csl.issued).toEqual({ 'date-parts': [[2020], [2021]] });
   });
 
+  it('a range typed or imported is at one precision too, and a free-text one', () => {
+    const r = ingest({ type: 'article-journal', issued: { 'date-parts': [[2020, 3], [2021]] } }, 'csljson');
+    expect(r.ok && r.value.csl.issued).toEqual({ 'date-parts': [[2020], [2021]] });
+    expect(parseDate('March 2020 – 2021')).toEqual({ 'date-parts': [[2020], [2021]] });
+    const citer = createCiter('mla-9');
+    citer.setItems([asItem(r.ok ? r.value.csl : { type: 'x' })]);
+    expect(citer.render('a', 'entry').ok).toBe(true);
+  });
+
   it('sanitizes every string, names and dates included', () => {
     const r = ingest(
       {
@@ -237,7 +247,7 @@ describe('ingest', () => {
     const r = ingest({ type: 'article-journal', title: 'T', volume: 3, issue: 1.5, DOI: 5 }, 'csljson');
     expect(r.ok && r.value.csl).toMatchObject({ volume: '3', issue: '1.5', DOI: '5' });
     const citer = createCiter('chicago-17-notes');
-    citer.setItems([{ ...(r.ok ? r.value.csl : { type: 'x' }), id: 'a' }]);
+    citer.setItems([asItem(r.ok ? r.value.csl : { type: 'x' })]);
     expect(citer.render('a', 'noteFull').ok).toBe(true);
   });
 
