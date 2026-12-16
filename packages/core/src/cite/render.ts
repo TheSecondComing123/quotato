@@ -6,7 +6,7 @@ import apa from './gen/apa-7.json';
 import chicago from './gen/chicago-17-notes.json';
 import enUS from './gen/en-US.json';
 import mla from './gen/mla-9.json';
-import { dropPublisherAuthor, shortenPress, stripUrlScheme } from './postprocess';
+import { dropPublisherAuthor, personalInterview, shortenPress, stripUrlScheme } from './postprocess';
 
 export type Mode = 'entry' | 'intext' | 'bibliography' | 'noteFull' | 'noteShort';
 export type Locator = { label: string; value: string };
@@ -85,8 +85,10 @@ export function createCiter(style: StyleId, stub = false): Citer {
     // given, so it gets copies (unescapeText builds new objects).
     setItems(next: CslItem[]): void {
       items.clear();
-      for (const item of next)
-        items.set(item.id, unescapeText(style === 'mla-9' ? dropPublisherAuthor(item) : item) as CslItem);
+      for (const item of next) {
+        const read = style === 'mla-9' ? dropPublisherAuthor(item) : style === 'apa-7' ? personalInterview(item) : item;
+        items.set(item.id, unescapeText(read) as CslItem);
+      }
       // citeproc keeps an item it already registered, even with new fields; emptying the registry first
       // makes it read every item again, so an edited source re-renders.
       engine.updateItems([]);
@@ -98,7 +100,13 @@ export function createCiter(style: StyleId, stub = false): Citer {
     render(id: string, mode: Mode, locator?: Locator, speaker?: Speaker): Result<Rendered> {
       const item = items.get(id);
       if (!item) return err('C001', id);
-      const prefix = speaker && mode === 'intext' ? `${unescapeText(speaker.name)} qtd. in ` : undefined;
+      // A personal communication has no page to give.
+      if (item.type === 'personal_communication') locator = undefined;
+      let prefix: string | undefined;
+      if (speaker && mode === 'intext') {
+        if (style === 'apa-7') prefix = `${citedOriginal(speaker)}, as cited in `;
+        else prefix = `${unescapeText(speaker.name)} qtd. in `;
+      }
       let html: string;
       let text: string;
       try {
@@ -143,6 +151,19 @@ export function createCiter(style: StyleId, stub = false): Citer {
       }
     },
   };
+
+  // APA names the original as its in-text citation does, author and year, before "as cited in": the year only when
+  // the stub has one. Its author is the stub's, else the speaker's last name.
+  function citedOriginal(speaker: Speaker): string {
+    const o = speaker.original;
+    const family = (o?.author[0] as { family?: string } | undefined)?.family;
+    if (!o?.author.length || o.issued === undefined)
+      return (unescapeText(family ?? speaker.name.trim().split(/\s+/).pop() ?? '') as string).trim();
+    originals ??= createCiter(style, true);
+    originals.setItems([{ id: 'original', type: 'document', author: o.author, issued: o.issued } as CslItem]);
+    const r = originals.render('original', 'intext');
+    return r.ok ? r.value.text.replace(/^\(|\)$/g, '') : '';
+  }
 
   // The original's citation, from the stub alone and in an engine of its own, so it never disambiguates against the
   // project's sources. A stub that names only the person cites the person.
