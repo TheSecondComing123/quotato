@@ -104,7 +104,9 @@ function ris(text: string): unknown[] {
       const body = end ? r.slice(0, end.index) : r;
       if (end && /^[A-Z][A-Z0-9] {2}-/m.test(r.slice(end.index + end[0].length)))
         throw new Error(`a field after record ${i + 1}'s end`);
-      const items = plugins.input.chain(`${body}\nER  - \n`, as('@ris/file'));
+      const rec = fields(body);
+      if (Object.keys(rec).length < 2) throw new Error(`record ${i + 1} has no fields`);
+      const items = plugins.input.chain(rec, { generateGraph: false } as Parameters<typeof plugins.input.chain>[1]);
       if (items.length !== 1) throw new Error(`record ${i + 1} isn't one source`);
       const item: Record<string, unknown> = { ...items[0] };
       for (const [k, v] of Object.entries(item)) {
@@ -122,6 +124,30 @@ function ris(text: string): unknown[] {
       const issued = note && published(note, item.issued);
       return issued ? { ...item, issued } : item;
     });
+}
+
+// A record's fields by tag, a repeated tag as a list. The plugin reads the lines itself, but it glues a line that
+// isn't a tag to the last value, which turns a list (AU, AU) into one string, and it cuts a value at any "  - "
+// inside it.
+function fields(body: string): Record<string, string | string[]> {
+  const found = new Map<string, string[]>();
+  let last: string[] | undefined;
+  for (const line of body.split('\n').map((l) => l.trim())) {
+    const m = /^([A-Z][A-Z0-9]) {2}-(?: (.*))?$/.exec(line);
+    if (!m) {
+      if (last && line) last[last.length - 1] += ` ${line}`;
+      continue;
+    }
+    const [, tag = '', value = ''] = m;
+    if (!value.trim()) {
+      last = undefined;
+      continue;
+    }
+    last = found.get(tag) ?? [];
+    found.set(tag, last);
+    last.push(tag === 'TY' ? value.toUpperCase().replace(/^JOURN$/, 'JOUR') : value);
+  }
+  return Object.fromEntries([...found].map(([tag, v]) => [tag, v.length === 1 ? (v[0] as string) : v]));
 }
 
 // Year, month and day by position, up to the first one missing, zero or impossible ("2020/00/00/" is a

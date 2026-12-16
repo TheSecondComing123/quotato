@@ -257,3 +257,26 @@ it('several ISSNs or ISBNs in an RIS record are kept wherever the SN lines fall'
   const isbn = readImport('TY  - BOOK\nTI  - A\nSN  - 9780226309958\nSN  - 0226309959\nPY  - 2020\nER  - \n');
   expect(isbn.ok && isbn.value[0]?.csl.ISBN).toBe('9780226309958');
 });
+
+it('an RIS record keeps every author past a blank line or at its end, and a title keeps a "  - " in it', () => {
+  const r = readImport(
+    'TY  - JOUR\nTI  - Salt  - a history\nAU  - Lee, Ann\nAU  - Ng, Bo\n\nPY  - 2020\nER  - \n' +
+      'TY  - BOOK\nTI  - Salt and\n  sugar\nAU  - Lee, Ann\nAU  - Ng, Bo\nER  - \n',
+  );
+  expect(r.ok && r.value.map((x) => [x.csl.title, x.csl.author])).toEqual([
+    [
+      'Salt  - a history',
+      [
+        { family: 'Lee', given: 'Ann' },
+        { family: 'Ng', given: 'Bo' },
+      ],
+    ],
+    [
+      'Salt and sugar',
+      [
+        { family: 'Lee', given: 'Ann' },
+        { family: 'Ng', given: 'Bo' },
+      ],
+    ],
+  ]);
+});
