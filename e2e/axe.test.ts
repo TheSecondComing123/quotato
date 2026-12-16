@@ -77,6 +77,8 @@ async function overlay(page: Page, where: string, open: () => Promise<unknown>) 
   await page.keyboard.press('Escape');
 }
 
+test.use({ actionTimeout: 15_000 });
+
 for (const theme of ['light', 'dark', 'contrast'] as const) {
   test(`${theme}: no axe violations at WCAG 2.2 AA on any screen or overlay`, async ({ page }) => {
     test.setTimeout(240_000);
@@ -123,7 +125,7 @@ for (const theme of ['light', 'dark', 'contrast'] as const) {
     await page.getByRole('button', { name: 'By source' }).click();
     await scan(page, 'notes: by source');
     await page.getByRole('button', { name: 'By question' }).click();
-    const card = page.locator('li', { hasText: 'Quote 1 about salt.' }).first();
+    const card = page.locator('article[data-note]', { hasText: 'Quote 1 about salt.' });
     await overlay(page, 'notes: note actions menu', () => card.getByRole('button', { name: 'Note actions' }).click());
     await overlay(page, 'notes: your thinking', async () => {
       await card.getByRole('button', { name: 'Note actions' }).click();
