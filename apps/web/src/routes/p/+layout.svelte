@@ -111,7 +111,7 @@ async function openCopy() {
 // Folder storage (decision 0018): what other browsers wrote, merged in by the tab that writes the project.
 $effect(() => {
   const s = session;
-  if (s?.mode === 'writer') return watchFolder(s);
+  if (s?.mode === 'writer') return untrack(() => watchFolder(s));
 });
 $effect(() => {
   const s = session;
