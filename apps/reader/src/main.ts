@@ -8,7 +8,7 @@ import {
   type TextItemLike,
   toRaw,
 } from '@quotato/core/reader/canonical';
-import { CLIP_SCALE, MAX_CLIP_SIDE } from '@quotato/core/reader/clip';
+import { CLIP_SCALE, MAX_CLIP_BYTES, MAX_CLIP_SIDE } from '@quotato/core/reader/clip';
 import {
   type FromReader,
   type Highlight,
@@ -648,6 +648,7 @@ async function crop(ps: PageState, at: { left: number; top: number; right: numbe
   canvas.width = canvas.height = 0;
   if (!blob) throw new Error('no picture');
   const png = await blob.arrayBuffer();
+  if (png.byteLength > MAX_CLIP_BYTES) return send({ type: 'notice', kind: 'clip', page: ps.n });
   send({ type: 'clipped', page: ps.n, rect, png }, [png]);
 }
 
