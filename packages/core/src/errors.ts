@@ -7,7 +7,8 @@
 // absolute, duplicate, unknown), F009 made by a newer Quotato, F010 a file that doesn't match its hash or
 // size, F011 project data that can't be read or lacks what it builds on, F012 project data in the wrong
 // shape, F013 markup outside citeproc's subset (R4), F014 took too long, F015 couldn't be saved here,
-// F016 the project changed before a merge committed.
+// F016 the project changed before a merge committed, F017 one browser's file from a project folder, which holds no
+// PDFs (decision 0018).
 type Digit = '0' | '1' | '2' | '3' | '4' | '5' | '6' | '7' | '8' | '9';
 export type QErrorCode = `${'R' | 'F' | 'A' | 'C'}0${Digit}${Digit}`;
 

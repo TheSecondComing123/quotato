@@ -26,7 +26,7 @@ export const file = $state({
 });
 
 // Not `quotato:…`: Start lists those databases as projects.
-function handles<T>(mode: IDBTransactionMode, run: (s: IDBObjectStore) => IDBRequest<T>): Promise<T> {
+export function handles<T>(mode: IDBTransactionMode, run: (s: IDBObjectStore) => IDBRequest<T>): Promise<T> {
   return new Promise((resolve, reject) => {
     const open = indexedDB.open('quotato-handles');
     open.onupgradeneeded = () => open.result.createObjectStore('handles');

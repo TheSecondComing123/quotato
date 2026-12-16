@@ -142,6 +142,13 @@ export const strings = {
   yourProjects: 'Your projects',
   noProjects: 'No projects yet.',
   openBackup: 'Open a backup',
+  folderRefused: (why: string) =>
+    `This browser won’t let Quotato use a folder (${why}), so projects stay in the browser.`,
+  folderNotRead: (name: string, why: string) =>
+    `Couldn’t read ${name} (${why}). Reconnect it, or choose another folder.`,
+  folderNotMerged: (code: string, reason: string) =>
+    `Changes from another computer weren’t brought in (${code}): ${reason} Both copies are unchanged.`,
+  broughtIn: (removed: string[]) => `Brought in changes from another computer. Removed there: ${removed.join('; ')}.`,
   couldNotOpen: 'This project couldn’t be opened from this browser’s storage. Open a backup of it from the start page.',
   backUp: 'Back up',
   backingUp: 'Backing up…',
@@ -228,6 +235,7 @@ export const strings = {
     F014: 'reading it took too long.',
     F015: 'this browser couldn’t finish. Check that it has storage space, then try again.',
     F016: 'the project changed first. Try again.',
+    F017: 'it’s one part of a Quotato folder and doesn’t hold the PDFs. In Chrome or Edge, connect that folder from Start instead.',
   } as Record<string, string>,
   saveAsProject: 'Save as a project',
   edit: 'Edit',
@@ -601,6 +609,18 @@ export const strings = {
   projectNotStored: 'The browser refused to store the new project, so your citations are still here. Try again?',
   projectMeta: (sources: number, notes: number, opened: string) =>
     `${sources} ${sources === 1 ? 'source' : 'sources'} · ${notes} ${notes === 1 ? 'note' : 'notes'} · ${opened}`,
+  projectCounts: (sources: number, notes: number) =>
+    `${sources} ${sources === 1 ? 'source' : 'sources'} · ${notes} ${notes === 1 ? 'note' : 'notes'}`,
+  inYourFolder: 'In your folder',
+  yourFolder: 'Your folder',
+  folderIs: (name: string) => `Projects are saved in ${name}.`,
+  folderNeedsOk: (name: string) => `Quotato needs your OK to keep using ${name}.`,
+  folderOffer: 'Keep your projects in a folder, like one in Google Drive, so they’re safe and open on any computer.',
+  connectFolder: 'Connect a folder',
+  gotIt: 'Got it',
+  chooseFolder: 'Choose another folder',
+  reconnect: 'Reconnect',
+  unreadableFiles: (names: string[]) => `Couldn’t read ${names.join(', ')}.`,
   savedHere:
     'Saved in this browser. Back up a project to a file from its menu so you can move it to another Chromebook.',
   pasteHere: 'Paste a DOI, ISBN or web address',

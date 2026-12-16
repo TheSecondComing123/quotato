@@ -30,6 +30,7 @@ export interface Manifest {
   projectId: string;
   title: string;
   exportedAt: string;
+  storage?: 'folder'; // one browser's file in a project folder (decision 0018): no blobs/ or pagetext/
 }
 
 export interface PageText {
@@ -182,6 +183,37 @@ export function checkDoc(doc: Y.Doc, manifest: Manifest): Result<Map<string, Blo
   return ok(refs);
 }
 
+// A `blobs/` or `pagetext/` entry checked against the project's references to it: it must match its hash and stated
+// size. Undefined for an entry no reference points at, which is dropped.
+export async function checkFile(
+  name: string,
+  data: Uint8Array,
+  refs: Map<string, BlobRef[]>,
+): Promise<Result<{ sha: string; data: Uint8Array } | PageText | undefined>> {
+  const b = BLOB.exec(name);
+  if (b) {
+    const rs = refs.get(b[1] as string);
+    if (!rs) return ok(undefined);
+    if ((await sha256(data)) !== b[1] || rs.some((r) => r.bytes !== data.length)) return err('F010', name);
+    return ok({ sha: b[1] as string, data });
+  }
+  const t = PAGETEXT.exec(name);
+  if (!t) return ok(undefined);
+  const extractor = Number(t[2]);
+  const rs = (refs.get(t[1] as string) ?? []).filter((r) => r.pageText?.extractor === extractor);
+  if (!rs.length) return ok(undefined);
+  const hash = await sha256(data);
+  let pages: unknown;
+  try {
+    pages = JSON.parse(utf8(data));
+  } catch {
+    return err('F010', name);
+  }
+  if (rs.some((r) => r.pageText?.sha256 !== hash) || !Array.isArray(pages) || pages.some((p) => typeof p !== 'string'))
+    return err('F010', name);
+  return ok({ sha: t[1] as string, extractor, pages });
+}
+
 // R13. `applying` runs just before the update is applied, so the caller can start its watchdog.
 export async function importBackup(file: Blob, applying?: () => void, limits = LIMITS): Promise<Result<Imported>> {
   const zip = await readZip(
@@ -216,37 +248,13 @@ export async function importBackup(file: Blob, applying?: () => void, limits = L
   const refs = checkDoc(doc, manifest.value);
   if (!refs.ok) return refs;
 
-  // Files no reference points at are dropped; a referenced file must match its hash and stated size.
   const blobs = new Map<string, Uint8Array>();
   const pagetext: PageText[] = [];
   for (const [name, data] of files) {
-    const b = BLOB.exec(name);
-    const rs = b && refs.value.get(b[1] as string);
-    if (!b || !rs) continue;
-    if ((await sha256(data)) !== b[1] || rs.some((r) => r.bytes !== data.length)) return err('F010', name);
-    blobs.set(b[1] as string, data);
-  }
-  for (const [name, data] of files) {
-    const t = PAGETEXT.exec(name);
-    if (!t) continue;
-    const extractor = Number(t[2]);
-    const rs = (refs.value.get(t[1] as string) ?? []).filter((r) => r.pageText?.extractor === extractor);
-    if (!rs.length) continue;
-    const hash = await sha256(data);
-    let pages: unknown;
-    try {
-      pages = JSON.parse(utf8(data));
-    } catch {
-      return err('F010', name);
-    }
-    if (
-      rs.some((r) => r.pageText?.sha256 !== hash) ||
-      !Array.isArray(pages) ||
-      pages.some((p) => typeof p !== 'string')
-    ) {
-      return err('F010', name);
-    }
-    pagetext.push({ sha: t[1] as string, extractor, pages });
+    const f = await checkFile(name, data, refs.value);
+    if (!f.ok) return f;
+    if (f.value && 'pages' in f.value) pagetext.push(f.value);
+    else if (f.value) blobs.set(f.value.sha, f.value.data);
   }
   const missing = [...refs.value.keys()].filter((s) => !blobs.has(s));
   return ok({ manifest: manifest.value, update, doc, blobs, pagetext, missing });
@@ -257,6 +265,15 @@ const README = `This is a Quotato backup. Open it with "Open a backup" on Quotat
 export.csl.json lists the sources as CSL-JSON and notes.json lists the notes, for reading or for other tools.
 Quotato restores from doc.yjs, blobs/ and pagetext/ and ignores those two files.
 `;
+
+const FOLDER_README = `This is one browser's copy of a Quotato project, in a folder Quotato keeps its projects in. The PDFs are
+in the folder's attachments/. To open it, connect this folder from Quotato's home screen in Chrome or Edge.
+`;
+
+// Decision 0018: one browser's file in a project folder, the doc without its files.
+export function buildFolderFile(update: Uint8Array, exportedAt: string): Uint8Array {
+  return zipSync(parts(update, [], exportedAt, 'folder'), { level: 0 });
+}
 
 export function buildBackup(update: Uint8Array, files: Files, exportedAt: string): Uint8Array {
   const entries = parts(update, files.pagetext, exportedAt);
@@ -273,7 +290,7 @@ export function backupSize(update: Uint8Array, blobBytes: number[], pagetext: Pa
 }
 
 // Every entry but the files' bytes.
-function parts(update: Uint8Array, pagetext: PageText[], exportedAt: string): Zippable {
+function parts(update: Uint8Array, pagetext: PageText[], exportedAt: string, storage?: 'folder'): Zippable {
   const doc = new Y.Doc();
   Y.applyUpdateV2(doc, update);
   const project = readProject(doc);
@@ -286,13 +303,14 @@ function parts(update: Uint8Array, pagetext: PageText[], exportedAt: string): Zi
     projectId: project.id,
     title: project.title,
     exportedAt,
+    ...(storage && { storage }),
   };
   const sources = listSources(doc);
   const entries: Zippable = { 'manifest.json': json(manifest), 'doc.yjs': update };
   for (const t of pagetext) entries[`pagetext/${t.sha}.e${t.extractor}.json`] = strToU8(JSON.stringify(t.pages));
   entries['export.csl.json'] = json(sources.map((s) => s.csl));
   entries['notes.json'] = json(sources.flatMap((s) => listNotes(doc, s.id)));
-  entries['README.txt'] = strToU8(README);
+  entries['README.txt'] = strToU8(storage ? FOLDER_README : README);
   return entries;
 }
 

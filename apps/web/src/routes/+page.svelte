@@ -6,6 +6,15 @@ import { listSources, setProjectStyle, tombstone } from '@quotato/core/model/ydo
 import { badgeIcon, badgeWords, levelOf } from '#lib/BackupBadge.svelte';
 import { openBackup } from '#lib/backup.ts';
 import Findings from '#lib/Findings.svelte';
+import {
+  canUseFolder,
+  connectFolder,
+  folder,
+  folderProjects,
+  loadFolder,
+  openFromFolder,
+  reconnect,
+} from '#lib/folder.svelte.ts';
 import { listProjects, newProject, type ProjectSummary, QUICK_CITE_KEY } from '#lib/projects.ts';
 import { paste } from '#lib/quickcite.svelte.ts';
 import SafeCitationHtml from '#lib/SafeCitationHtml.svelte';
@@ -66,10 +75,21 @@ $effect(() => {
 });
 
 let projects: ProjectSummary[] | undefined = $state();
+// Projects in the folder (decision 0018) that this browser doesn't have yet.
+let inFolder: Awaited<ReturnType<typeof folderProjects>> = $state([]);
+async function refresh() {
+  const [here, there] = await Promise.all([listProjects(), folderProjects()]);
+  projects = here;
+  inFolder = there.filter((p) => !here.some((h) => h.id === p.id));
+}
+const folderAction = (run: () => Promise<void>) => async () => {
+  await run();
+  await refresh();
+};
 // The badges go stale after 24 h on an open Start too.
 let now = $state(Date.now());
 $effect(() => {
-  listProjects().then((p) => (projects = p));
+  loadFolder().then(refresh);
   readPersisted();
   const tick = setInterval(() => (now = Date.now()), 60_000);
   return () => clearInterval(tick);
@@ -187,10 +207,22 @@ async function open(e: Event & { currentTarget: HTMLInputElement }) {
     return;
   }
   if (r.value.merge) return goto(`/p/?id=${r.value.projectId}`);
-  projects = await listProjects();
-  const title = projects.find((p) => p.id === r.value.projectId)?.title ?? '';
+  await refresh();
+  const title = projects?.find((p) => p.id === r.value.projectId)?.title ?? '';
   opened = [strings.restored(title)];
   if (r.value.missing) opened.push(strings.filesMissing(r.value.missing));
+}
+
+async function openFolderProject(id: string) {
+  opening = true;
+  opened = [];
+  const r = await hold(openFromFolder(id));
+  opening = false;
+  if (!r.ok) {
+    opened = [strings.backupFailed(r.error.code, strings.backupErrors[r.error.code] ?? '')];
+    return;
+  }
+  goto(`/p/?id=${id}`);
 }
 
 const styles = Object.entries(strings.styleNames).map(([value, label]) => ({ value: value as StyleId, label }));
@@ -339,7 +371,7 @@ const day = (ms: number) => new Date(ms).toLocaleDateString('en-US', { month: 's
 
     <aside class="side" aria-label={strings.yourProjects}>
       <h2 class="heading">{strings.yourProjects}</h2>
-      {#if projects?.length === 0}
+      {#if projects?.length === 0 && !inFolder.length}
         <p class="q-caption">{strings.noProjects}</p>
       {:else if projects}
         <ul class="q-card projects">
@@ -362,9 +394,37 @@ const day = (ms: number) => new Date(ms).toLocaleDateString('en-US', { month: 's
               </a>
             </li>
           {/each}
+          {#each inFolder as p (p.id)}
+            <li>
+              <button class="q-row" disabled={opening} onclick={() => openFolderProject(p.id)}>
+                <span class="q-mark" aria-hidden="true">{p.title.trim().charAt(0).toUpperCase()}</span>
+                <span class="q-row__main">
+                  <span class="q-row__title">{p.title}</span>
+                  <span class="q-row__meta">{strings.projectCounts(p.sources, p.notes)}</span>
+                  <Badge icon="folder-open">{strings.inYourFolder}</Badge>
+                </span>
+              </button>
+            </li>
+          {/each}
         </ul>
       {/if}
       <Button icon="plus" onclick={() => projectSheet(false)}>{strings.newProject}</Button>
+      {#if canUseFolder()}
+        <div class="folder" aria-label={strings.yourFolder} role="group">
+          {#if folder.state === 'ready'}
+            <p class="q-caption keep"><Icon name="folder-open" />{strings.folderIs(folder.name)}</p>
+            <Button size="sm" variant="ghost" onclick={folderAction(connectFolder)}>{strings.chooseFolder}</Button>
+          {:else if folder.state === 'reconnect'}
+            <p class="q-caption keep"><Icon name="folder-open" />{strings.folderNeedsOk(folder.name)}</p>
+            <Button size="sm" onclick={folderAction(reconnect)}>{strings.reconnect}</Button>
+          {:else}
+            <p class="q-caption keep"><Icon name="folder-open" />{strings.folderOffer}</p>
+            <Button size="sm" onclick={folderAction(connectFolder)}>{strings.connectFolder}</Button>
+          {/if}
+          {#if folder.why}<p class="q-hint" role="alert">{folder.why}</p>{/if}
+          {#if folder.unreadable.length}<p class="q-hint">{strings.unreadableFiles(folder.unreadable)}</p>{/if}
+        </div>
+      {/if}
       <p class="q-caption keep"><Icon name="hard-drives" />{strings.savedHere}</p>
     </aside>
   </div>
@@ -430,6 +490,8 @@ const day = (ms: number) => new Date(ms).toLocaleDateString('en-US', { month: 's
   .projects { list-style: none; margin: 0; padding: var(--space-1); width: 100%; }
   .projects .q-row { align-items: start; color: var(--ink-1); text-decoration: none; }
   .projects .q-row__main { display: grid; justify-items: start; gap: var(--space-1); }
+  .projects button.q-row { width: 100%; border: 0; background: none; font: inherit; color: inherit; text-align: start; }
+  .folder { display: grid; gap: var(--space-2); justify-items: start; }
   .keep { display: flex; gap: var(--space-2); margin-top: var(--space-3); }
   .keep :global(.q-icon) { flex: none; margin-top: 2px; color: var(--ink-3); }
 </style>

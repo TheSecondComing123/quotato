@@ -26,6 +26,7 @@ import { MediaQuery } from 'svelte/reactivity';
 import { attachFile, changed, detachFile } from '#lib/autosave.svelte.ts';
 import BackupBadge from '#lib/BackupBadge.svelte';
 import { summaryOf } from '#lib/backup.ts';
+import { brought, folderChanged, watchFolder } from '#lib/folder.svelte.ts';
 import MergeSheet from '#lib/MergeSheet.svelte';
 import ProjectSettingsSheet from '#lib/ProjectSettingsSheet.svelte';
 import { listProjects, markOpened } from '#lib/projects.ts';
@@ -82,11 +83,19 @@ $effect(() => {
   attachFile(s);
   return () => detachFile(s);
 });
+// Folder storage (decision 0018): what other browsers wrote, merged in by the tab that writes the project.
+$effect(() => {
+  const s = session;
+  if (s?.mode === 'writer') return watchFolder(s);
+});
 $effect(() => {
   const s = session;
   if (s?.mode !== 'writer') return;
   s.version;
-  untrack(() => changed(s));
+  untrack(() => {
+    changed(s);
+    folderChanged(s);
+  });
 });
 
 $effect(() => {
@@ -299,6 +308,15 @@ const here = (route: string, q?: string) =>
           <Finding title={strings.chromebookWarning} why={strings.chromebookWhy}>
             {#snippet actions()}
               <label class="q-check"><input type="checkbox" onchange={confirmDrive} />{strings.inMyDrive}</label>
+            {/snippet}
+          </Finding>
+        </div>
+      {/if}
+      {#if brought.text && brought.projectId === session.projectId}
+        <div class="banner" role="status">
+          <Finding title={brought.text}>
+            {#snippet actions()}
+              <Button size="sm" onclick={() => (brought.text = '')}>{strings.gotIt}</Button>
             {/snippet}
           </Finding>
         </div>

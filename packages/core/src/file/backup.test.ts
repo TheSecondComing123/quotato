@@ -1,3 +1,4 @@
+import fc from 'fast-check';
 import { strToU8, unzipSync, type Zippable, zipSync } from 'fflate';
 import { describe, expect, it } from 'vitest';
 import * as Y from 'yjs';
@@ -27,6 +28,7 @@ import {
 import {
   backupSize,
   buildBackup,
+  buildFolderFile,
   canonical,
   exportBackup,
   type Files,
@@ -535,4 +537,52 @@ it('backupSize is the unpacked size the importer counts', async () => {
   const unpacked = Object.values(entries).reduce((n, e) => n + e.length, 0);
   const sizes = [...files.blobs.values()].map((b) => b.length);
   expect(backupSize(update, sizes, files.pagetext, at)).toBe(unpacked);
+});
+
+// Decision 0018: each browser writes its own doc-only file; any order of reading them gives every browser's edits.
+describe('folder files', () => {
+  it('are refused nothing by the importer, say what they are, and hold no files', async () => {
+    const doc = new Y.Doc();
+    createProject(doc, { id: uuidv7(), title: 'Folder', style: 'mla-9' });
+    const r = await importBackup(
+      new Blob([buildFolderFile(Y.encodeStateAsUpdateV2(doc), 'now') as Uint8Array<ArrayBuffer>]),
+    );
+    expect(r.ok && r.value.manifest.storage).toBe('folder');
+    expect(Object.keys(unzipSync(buildFolderFile(Y.encodeStateAsUpdateV2(doc), 'now')))).not.toContain('blobs/');
+  });
+
+  it('merged in any order hold every browser’s edits', async () => {
+    const base = new Y.Doc();
+    createProject(base, { id: uuidv7(), title: 'Folder', style: 'mla-9' });
+    const start = Y.encodeStateAsUpdate(base);
+    await fc.assert(
+      fc.asyncProperty(
+        fc.array(fc.array(fc.stringMatching(/^[a-z ]{0,8}$/), { maxLength: 4 }), { minLength: 1, maxLength: 4 }),
+        fc.func(fc.integer()),
+        async (devices, key) => {
+          const files: Uint8Array[] = [];
+          const titles: string[] = [];
+          for (const added of devices) {
+            const doc = new Y.Doc();
+            Y.applyUpdate(doc, start);
+            for (const title of added) createSource(doc, { csl: { type: 'book', title } });
+            titles.push(...added);
+            files.push(buildFolderFile(Y.encodeStateAsUpdateV2(doc), 'now'));
+          }
+          const merged = new Y.Doc();
+          for (const f of [...files].sort((a, b) => key(a.length) - key(b.length))) {
+            const r = await importBackup(new Blob([f as Uint8Array<ArrayBuffer>]));
+            if (!r.ok) throw new Error(r.error.code);
+            Y.applyUpdateV2(merged, r.value.update);
+          }
+          expect(
+            listSources(merged)
+              .map((s) => s.csl.title)
+              .sort(),
+          ).toEqual(titles.sort());
+        },
+      ),
+      { numRuns: 50 },
+    );
+  });
 });

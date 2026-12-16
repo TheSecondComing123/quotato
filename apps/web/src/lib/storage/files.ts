@@ -70,6 +70,9 @@ export async function getBytes(projectId: ID, sha: string): Promise<ArrayBuffer 
   return v instanceof Blob ? v.arrayBuffer() : v;
 }
 
+export const hasBytes = async (projectId: ID, sha: string) =>
+  (await run('blobs', 'readonly', (s) => s.count(`${projectId}:${sha}`))) > 0;
+
 export const putPageText = (projectId: ID, sha: string, extractor: number, pages: string[]) =>
   run('pagetext', 'readwrite', (s) => s.put(pages, `${projectId}:${sha}:${extractor}`));
 

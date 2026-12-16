@@ -14,7 +14,7 @@ import type { BlobRef } from '@quotato/core/model/types';
 import { IMPORT, readSource } from '@quotato/core/model/ydoc';
 import * as Y from 'yjs';
 import { handoff } from './handoff.svelte.ts';
-import { forgetFiles, forgetStaged, getBytes, getPageText, putBytes, putPageText } from './storage/files.ts';
+import { forgetFiles, forgetStaged, getBytes, getPageText, hasBytes, putBytes, putPageText } from './storage/files.ts';
 import { askPersist, dbName, type ProjectSession, readSnapshot, writeBackup } from './storage/project.svelte.ts';
 import { quotaCheck } from './storage/quota.svelte.ts';
 import type { Req } from './workers/backup.worker.ts';
@@ -42,7 +42,7 @@ function job<T>(req: Req, transfer: Transferable[] = []): Promise<Result<T>> {
 }
 
 // Every file the doc refers to, tombstoned sources included (a backup is the exact snapshot).
-function refsOf(doc: Y.Doc): BlobRef[] {
+export function refsOf(doc: Y.Doc): BlobRef[] {
   const out = new Map<string, BlobRef>();
   for (const id of doc.getMap('sources').keys()) {
     for (const ref of Object.values(readSource(doc, id)?.blobs ?? {}))
@@ -97,8 +97,8 @@ export async function backupRoom(session: ProjectSession) {
 }
 
 // A file name from a title: letters, digits, spaces, _ and - only.
-export const fileName = (title: string, ext: string) =>
-  `${title.replace(/[^\p{L}\p{N} _-]+/gu, '').trim() || 'project'}.${ext}`;
+export const safeName = (title: string) => title.replace(/[^\p{L}\p{N} _-]+/gu, '').trim() || 'project';
+export const fileName = (title: string, ext: string) => `${safeName(title)}.${ext}`;
 
 export function saveFile(name: string, blob: Blob) {
   const url = URL.createObjectURL(blob);
@@ -219,10 +219,32 @@ export async function restore(incoming: Incoming, copy: boolean): Promise<Result
 export async function openBackup(file: File): Promise<Result<Opened & { merge?: true }>> {
   const r = await readBackupFile(file);
   if (!r.ok) return r;
+  // Restored alone it would look whole without its PDFs, which live in the folder's attachments/.
+  if (r.value.manifest.storage === 'folder') return err('F017');
   const { projectId } = r.value.manifest;
   if (!r.value.here) return restore(r.value, false);
   handoff.merge = { projectId, incoming: r.value };
   return ok({ projectId, missing: 0, merge: true });
+}
+
+// A merged doc must pass the import checks and fit a backup. Page text comes from what's arriving, else this project.
+export async function checkMerged(
+  projectId: string,
+  merged: Y.Doc,
+  incoming: Pick<Incoming, 'manifest' | 'pagetext'>,
+): Promise<Result<Map<string, BlobRef[]>>> {
+  const refs = checkDoc(merged, incoming.manifest);
+  if (!refs.ok) return refs;
+  const pagetext: PageText[] = [...incoming.pagetext];
+  for (const [sha, rs] of refs.value)
+    for (const ex of new Set(rs.flatMap((r) => (r.pageText ? [r.pageText.extractor] : []))))
+      if (!pagetext.some((t) => t.sha === sha && t.extractor === ex)) {
+        const pages = await getPageText(projectId, sha, ex);
+        if (pages) pagetext.push({ sha, extractor: ex, pages });
+      }
+  const bytes = [...refs.value.values()].map((rs) => (rs[0] as BlobRef).bytes);
+  const size = backupSize(Y.encodeStateAsUpdateV2(merged), bytes, pagetext, new Date().toISOString());
+  return size > LIMITS.total ? err('F003') : refs;
 }
 
 export type Prepared = { preview: MergePreview; safety: Uint8Array; version: number };
@@ -238,18 +260,8 @@ export async function prepareMerge(session: ProjectSession, incoming: Incoming):
   const theirs = new Y.Doc();
   Y.applyUpdateV2(theirs, incoming.update);
   const preview = mergePreview(session.doc, theirs);
-  const refs = checkDoc(preview.merged, incoming.manifest);
+  const refs = await checkMerged(session.projectId, preview.merged, incoming);
   if (!refs.ok) return refs;
-  const pagetext: PageText[] = [...incoming.pagetext];
-  for (const [sha, rs] of refs.value)
-    for (const ex of new Set(rs.flatMap((r) => (r.pageText ? [r.pageText.extractor] : []))))
-      if (!pagetext.some((t) => t.sha === sha && t.extractor === ex)) {
-        const pages = await getPageText(session.projectId, sha, ex);
-        if (pages) pagetext.push({ sha, extractor: ex, pages });
-      }
-  const bytes = [...refs.value.values()].map((rs) => (rs[0] as BlobRef).bytes);
-  const size = backupSize(Y.encodeStateAsUpdateV2(preview.merged), bytes, pagetext, new Date().toISOString());
-  if (size > LIMITS.total) return err('F003');
   // Files and page text the project refers to but doesn't hold, which the backup brings: a merge restores them
   // even when the documents already match. Files already new to the project are in the preview's adds.
   const here = new Set(refsOf(session.doc).map((r) => r.sha256));
@@ -280,41 +292,49 @@ export async function commitMerge(session: ProjectSession, incoming: Incoming, p
   if (session.mode !== 'writer' || session.closed || session.version !== p.version) return err('F016');
   const name = fileName(`${session.title} before merge`, 'quotato');
   saveFile(name, new Blob([p.safety as Uint8Array<ArrayBuffer>], { type: 'application/octet-stream' }));
-  const id = session.projectId;
-  const shas: string[] = [];
-  const texts: [string, number][] = [];
-  // Taking back what was staged spares any key the project has come to use meanwhile (the same PDF attached).
-  const takeBack = () => {
-    const live = new Set(refsOf(session.doc).map((r) => r.sha256));
-    return forgetStaged(
-      id,
-      shas.filter((s) => !live.has(s)),
-      texts.filter(([s]) => !live.has(s)),
-    ).catch(() => undefined);
-  };
+  const staged = newStaged();
   try {
-    for (const [sha, data] of incoming.blobs)
-      if (!(await getBytes(id, sha))) {
-        shas.push(sha);
-        await putBytes(id, sha, data.buffer as ArrayBuffer);
-      }
-    for (const t of incoming.pagetext)
-      if (!(await getPageText(id, t.sha, t.extractor))) {
-        texts.push([t.sha, t.extractor]);
-        await putPageText(id, t.sha, t.extractor, t.pages);
-      }
+    await stage(session.projectId, incoming, staged);
     // An edit while the files staged: the student approved, and the safety backup holds, an older project.
     if (session.version !== p.version) {
-      await takeBack();
+      await takeBack(session, staged);
       return err('F016');
     }
     // Throws only when the merge's row didn't commit.
     await session.merge(p.preview.update);
   } catch (e) {
-    await takeBack();
+    await takeBack(session, staged);
     return err('F015', String(e));
   }
   return ok(name);
+}
+
+// What a merge stored before its doc commits, so a failure can take it back.
+type Staged = { shas: string[]; texts: [string, number][] };
+export const newStaged = (): Staged => ({ shas: [], texts: [] });
+
+// The files and page text the project lacks, stored before the doc that refers to them.
+export async function stage(projectId: string, files: Files, staged: Staged) {
+  for (const [sha, data] of files.blobs)
+    if (!(await hasBytes(projectId, sha))) {
+      staged.shas.push(sha);
+      await putBytes(projectId, sha, data.buffer as ArrayBuffer);
+    }
+  for (const t of files.pagetext)
+    if (!(await getPageText(projectId, t.sha, t.extractor))) {
+      staged.texts.push([t.sha, t.extractor]);
+      await putPageText(projectId, t.sha, t.extractor, t.pages);
+    }
+}
+
+// Taking back what was staged spares any key the project has come to use meanwhile (the same PDF attached).
+export function takeBack(session: ProjectSession, staged: Staged) {
+  const live = new Set(refsOf(session.doc).map((r) => r.sha256));
+  return forgetStaged(
+    session.projectId,
+    staged.shas.filter((s) => !live.has(s)),
+    staged.texts.filter(([s]) => !live.has(s)),
+  ).catch(() => undefined);
 }
 
 // Test hook for the H4 gate: what a restore must reproduce, from what this device holds.

@@ -1,0 +1,280 @@
+import { readFileSync } from 'node:fs';
+import { type BrowserContext, expect, type Page, test } from '@playwright/test';
+import { frameOf, openInReader, saved, saveSelection, selectQuote } from './anchor';
+import { titles } from './sources';
+
+// Folder storage (decision 0018). Each context's OPFS stands in for the folder the student picks; `sync` copies one
+// browser's files into another's folder, as Drive does: its own file and any attachment the other lacks.
+type Passage = { pdf: string; page: number; quote: string };
+const { passages } = JSON.parse(readFileSync('packages/fixtures/passages.json', 'utf8')) as { passages: Passage[] };
+const JOULE = 'arxiv-2410.24217-joule-expansion-quantum-gas.pdf';
+const chosen = passages.filter((p) => p.pdf === JOULE).slice(0, 2);
+
+function folderStub() {
+  const f = { query: 'granted' as PermissionState };
+  Object.assign(window, {
+    __folder: f,
+    showDirectoryPicker: async () =>
+      (await navigator.storage.getDirectory()).getDirectoryHandle('Quotato', { create: true }),
+  });
+  const proto = FileSystemHandle.prototype as unknown as Record<string, (...a: unknown[]) => Promise<unknown>>;
+  const query = proto.queryPermission as (...a: unknown[]) => Promise<PermissionState>;
+  proto.queryPermission = function (this: FileSystemHandle, ...a: unknown[]) {
+    return f.query === 'granted' ? query.apply(this, a) : Promise.resolve(f.query);
+  };
+  proto.requestPermission = async () => {
+    f.query = 'granted';
+    return 'granted';
+  };
+}
+
+async function browserWithFolder(ctx: BrowserContext) {
+  await ctx.addInitScript(folderStub);
+  return ctx.newPage();
+}
+
+type Tree = Record<string, { data: number[]; modified: number }>;
+// Every file in the folder, by path.
+const tree = (page: Page) =>
+  page.evaluate(async () => {
+    const out: Record<string, { data: number[]; modified: number }> = {};
+    const walk = async (d: FileSystemDirectoryHandle, path: string) => {
+      for await (const [name, h] of d as unknown as AsyncIterable<[string, FileSystemHandle]>) {
+        if (h.kind === 'directory') await walk(h as FileSystemDirectoryHandle, `${path}${name}/`);
+        else {
+          const file = await (h as FileSystemFileHandle).getFile();
+          out[`${path}${name}`] = { data: [...new Uint8Array(await file.arrayBuffer())], modified: file.lastModified };
+        }
+      }
+    };
+    await walk(await (await navigator.storage.getDirectory()).getDirectoryHandle('Quotato', { create: true }), '');
+    return out;
+  });
+const device = (page: Page) => page.evaluate(() => localStorage.getItem('quotato:device'));
+// Set by this browser's first write.
+async function deviceOf(page: Page) {
+  await expect.poll(() => device(page)).not.toBeNull();
+  return (await device(page)) as string;
+}
+const deviceFiles = (t: Tree, dev: string | null) => Object.keys(t).filter((p) => p.endsWith(`/${dev}.quotato`));
+
+async function plant(page: Page, files: Record<string, number[]>) {
+  await page.evaluate(async (files) => {
+    const root = await (await navigator.storage.getDirectory()).getDirectoryHandle('Quotato', { create: true });
+    for (const [path, data] of Object.entries(files)) {
+      const parts = path.split('/');
+      let d = root;
+      for (const p of parts.slice(0, -1)) d = await d.getDirectoryHandle(p, { create: true });
+      const w = await (await d.getFileHandle(parts.at(-1) as string, { create: true })).createWritable();
+      await w.write(new Uint8Array(data));
+      await w.close();
+    }
+  }, files);
+}
+
+async function sync(from: Page, to: Page, { attachments = true } = {}) {
+  const [a, b, dev] = await Promise.all([tree(from), tree(to), device(from)]);
+  const files: Record<string, number[]> = {};
+  for (const [path, f] of Object.entries(a))
+    if (path.endsWith(`/${dev}.quotato`) || (attachments && path.startsWith('attachments/') && !b[path]))
+      files[path] = f.data;
+  await plant(to, files);
+}
+
+const summary = (page: Page) =>
+  page.evaluate(() => (window as unknown as { quotato: { summary(): Promise<unknown> } }).quotato.summary());
+type Hook = {
+  quotato: {
+    session: { write(f: (doc: unknown) => void): void };
+    createSource(d: unknown, i: object): string;
+    tombstone(d: unknown, kind: string, id: string): void;
+    listNotes(d: unknown, sourceId?: string): { id: string }[];
+  };
+};
+const addSource = (page: Page, title: string) =>
+  page.evaluate((title) => {
+    const h = (window as unknown as Hook).quotato;
+    h.session.write((doc) => h.createSource(doc, { csl: { type: 'book', title } }));
+  }, title);
+const focus = (page: Page) => page.evaluate(() => dispatchEvent(new Event('focus')));
+async function connect(page: Page) {
+  await page.getByRole('group', { name: 'Your folder' }).getByRole('button', { name: 'Connect a folder' }).click();
+  await expect(page.getByRole('group', { name: 'Your folder' })).toContainText('Projects are saved in Quotato.');
+}
+const folderSays = (page: Page) => page.getByRole('group', { name: 'Your folder' });
+
+test('a project goes into the folder and opens equal on another computer; edits on both end up in each, and a deletion is announced', async ({
+  page,
+  browser,
+}) => {
+  test.setTimeout(240_000);
+  await page.context().addInitScript(folderStub);
+  expect(await openInReader(page, `packages/fixtures/pdfs/${JOULE}`)).toEqual({ pages: 6 });
+  for (const p of chosen) {
+    expect(await selectQuote(frameOf(page), p.page, p.quote)).toBe(true);
+    await saveSelection(page);
+  }
+  await saved(page);
+  const projectUrl = page.url();
+
+  // Picking a folder writes every project in this browser: the PDF and its page text once, then this browser's file.
+  await page.goto('/');
+  await connect(page);
+  await expect(folderSays(page)).toContainText('Projects are saved in Quotato.');
+  await expect
+    .poll(async () => deviceFiles(await tree(page), await deviceOf(page)))
+    .toEqual([`Reading/${await deviceOf(page)}.quotato`]);
+  const written = await tree(page);
+  expect(Object.keys(written).filter((p) => p.startsWith('attachments/'))).toHaveLength(2); // the PDF, its page text
+  await page.goto(projectUrl);
+  await expect(page.getByText('Saved', { exact: true })).toBeVisible();
+  const before = await summary(page);
+
+  // A computer that never had it: connect the same folder, and the project is on Start.
+  const other = await browser.newContext();
+  const b = await browserWithFolder(other);
+  await b.goto('/');
+  await sync(page, b);
+  await connect(b);
+  const row = b.getByRole('button', { name: /Reading/ });
+  await expect(row).toContainText('In your folder');
+  await row.click();
+  await expect(b).toHaveURL(/\/p\/\?id=/);
+  await expect(b.getByText('Saved', { exact: true })).toBeVisible();
+  expect(await summary(b)).toEqual(before);
+  await b.getByRole('link', { name: /^Sources/ }).click();
+  await expect.poll(async () => deviceFiles(await tree(b), await device(b))).toHaveLength(1);
+
+  // Edits on both, whichever is written first: each ends with both.
+  await addSource(page, 'From the laptop');
+  await addSource(b, 'From the Chromebook');
+  await page.waitForTimeout(4_000); // past the 3 s save, in both
+  await sync(b, page);
+  await sync(page, b);
+  await focus(page);
+  await focus(b);
+  await page.getByRole('link', { name: /^Sources/ }).click();
+  for (const p of [page, b])
+    for (const t of ['From the laptop', 'From the Chromebook'])
+      await expect(titles(p).filter({ hasText: t })).toHaveCount(1);
+
+  // The rewrite after those edits left the attachments as they were.
+  const after = await tree(page);
+  for (const path of Object.keys(written).filter((p) => p.startsWith('attachments/')))
+    expect(after[path]?.modified).toBe(written[path]?.modified);
+
+  // A note deleted on one computer is gone on the other, which says so.
+  await page.evaluate(() => {
+    const h = (window as unknown as Hook).quotato;
+    h.session.write((doc) => h.tombstone(doc, 'note', (h.listNotes(doc)[0] as { id: string }).id));
+  });
+  await page.waitForTimeout(4_000);
+  await sync(page, b);
+  await focus(b);
+  await expect(
+    b.getByRole('status').filter({ hasText: 'Brought in changes from another computer. Removed there: 1 note.' }),
+  ).toBeVisible();
+  await other.close();
+});
+
+test('a revoked permission keeps edits in the browser until Reconnect; leaving the project writes what was due', async ({
+  page,
+}) => {
+  await page.context().addInitScript(folderStub);
+  await page.goto('/');
+  await connect(page);
+  await page.getByRole('button', { name: 'New project' }).click();
+  await page.getByLabel('Project title').fill('Away');
+  await page.getByRole('button', { name: 'Create project' }).click();
+  await expect(page).toHaveURL(/\/p\/\?id=/);
+  await expect(page.getByText('Saved', { exact: true })).toBeVisible();
+  const dev = await deviceOf(page);
+  await expect.poll(async () => deviceFiles(await tree(page), dev)).toEqual([`Away/${dev}.quotato`]);
+
+  // Leaving right after an edit, before the 3 s save: the write goes out anyway.
+  await addSource(page, 'Left quickly');
+  await expect(page.getByText('Saved', { exact: true })).toBeVisible(); // in the browser, not yet the folder
+  await page.goBack();
+  await expect(page).toHaveURL(/\/$/);
+  const text = async () =>
+    new TextDecoder().decode(new Uint8Array((await tree(page))[`Away/${dev}.quotato`]?.data ?? []));
+  await expect.poll(text).toContain('Left quickly');
+
+  await page.evaluate(() => Object.assign((window as unknown as { __folder: object }).__folder, { query: 'prompt' }));
+  await page.getByRole('link', { name: /Away/ }).click();
+  await expect(page).toHaveURL(/\/p\/\?id=/);
+  await expect(page.getByText('Saved', { exact: true })).toBeVisible();
+  await addSource(page, 'While away');
+  await page.waitForTimeout(4_000);
+  expect(await text()).not.toContain('While away');
+  await expect(page.getByText('Saved', { exact: true })).toBeVisible(); // in the browser, not yet the folder
+  await page.goBack();
+  await expect(folderSays(page)).toContainText('Quotato needs your OK to keep using Quotato.');
+  await folderSays(page).getByRole('button', { name: 'Reconnect' }).click();
+  await expect.poll(text).toContain('While away');
+});
+
+test('two projects with one title get two folders; one browser’s file alone won’t open as a backup', async ({
+  page,
+}) => {
+  await page.context().addInitScript(folderStub);
+  await page.goto('/');
+  await connect(page);
+  for (let i = 0; i < 2; i++) {
+    await page.goto('/');
+    await page.getByRole('button', { name: 'New project' }).click();
+    await page.getByLabel('Project title').fill('Same');
+    await page.getByRole('button', { name: 'Create project' }).click();
+    await expect(page).toHaveURL(/\/p\/\?id=/);
+    await expect(page.getByText('Saved', { exact: true })).toBeVisible();
+    await expect.poll(async () => deviceFiles(await tree(page), await device(page)).length).toBe(i + 1);
+  }
+  const dev = await deviceOf(page);
+  const paths = deviceFiles(await tree(page), dev);
+  expect(new Set(paths.map((p) => p.split('/')[0])).size).toBe(2);
+
+  await page.goto('/');
+  const [chooser] = await Promise.all([
+    page.waitForEvent('filechooser'),
+    page.getByRole('button', { name: 'Open a backup' }).click(),
+  ]);
+  await chooser.setFiles({
+    name: 'Same.quotato',
+    mimeType: 'application/octet-stream',
+    buffer: Buffer.from((await tree(page))[paths[0] as string]?.data ?? []),
+  });
+  await expect(page.getByText('it’s one part of a Quotato folder', { exact: false })).toBeVisible();
+});
+
+test('a project whose PDF hasn’t synced yet opens without it, and the PDF comes in once it arrives', async ({
+  page,
+  browser,
+}) => {
+  test.setTimeout(120_000);
+  await page.context().addInitScript(folderStub);
+  expect(await openInReader(page, `packages/fixtures/pdfs/${JOULE}`)).toEqual({ pages: 6 });
+  await page.goto('/');
+  await connect(page);
+  await expect
+    .poll(async () => Object.keys(await tree(page)).filter((p) => p.startsWith('attachments/')))
+    .toHaveLength(2);
+
+  const other = await browser.newContext();
+  const b = await browserWithFolder(other);
+  await b.goto('/');
+  await sync(page, b, { attachments: false });
+  // Drive keeps a "[Conflict]" copy when one computer writes twice faster than it syncs: read like any other file.
+  const dev = await deviceOf(page);
+  const t = await tree(page);
+  await plant(b, { [`Reading/${dev} [Conflict].quotato`]: t[`Reading/${dev}.quotato`]?.data ?? [] });
+  await connect(b);
+  await b.getByRole('button', { name: /Reading/ }).click();
+  await expect(b).toHaveURL(/\/p\/\?id=/);
+  await expect(b.getByText('Saved', { exact: true })).toBeVisible();
+  const files = async () => Object.keys(((await summary(b)) as { blobs: object }).blobs);
+  expect(await files()).toEqual([]);
+  await sync(page, b);
+  await focus(b);
+  await expect.poll(files).toHaveLength(1);
+  await other.close();
+});

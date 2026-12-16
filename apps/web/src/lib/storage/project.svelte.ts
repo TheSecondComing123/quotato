@@ -52,6 +52,10 @@ export function readSnapshot(projectId: string, doc: Y.Doc): Promise<void> {
 export async function readSummary(projectId: string) {
   const doc = new Y.Doc();
   await readSnapshot(projectId, doc);
+  return summaryOf(doc);
+}
+
+export function summaryOf(doc: Y.Doc) {
   const live = new Set(listSources(doc).map((s) => s.id));
   return {
     title: readProject(doc).title ?? strings.untitledProject,
