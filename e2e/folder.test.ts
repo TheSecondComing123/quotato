@@ -409,3 +409,143 @@ test('a project whose PDF hasn’t synced yet opens without it, and the PDF come
   await expect.poll(files).toHaveLength(1);
   await other.close();
 });
+
+// A merge whose result fails the importer's checks (decision 0018). Two computers each attach a PDF that fits a backup
+// alone and not with the other's. The size check counts what the project says each file weighs, so the files needn't exist.
+type Claims = {
+  quotato: {
+    session: { write(f: (doc: unknown) => void): void; doc: unknown };
+    listSources(d: unknown): { id: string; csl: { title: string }; blobs: Record<string, { name: string }> }[];
+    addBlobRef(d: unknown, sourceId: string, ref: object): void;
+  };
+};
+const claimFile = (page: Page, name: string, sha: string) =>
+  page.evaluate(
+    ({ name, sha }) => {
+      const h = (window as unknown as Claims).quotato;
+      h.session.write((doc) => {
+        const s = h.listSources(doc).find((s) => s.csl.title === 'Papers') as { id: string };
+        h.addBlobRef(doc, s.id, { sha256: sha, mime: 'application/pdf', bytes: 200 * 1024 * 1024, name });
+      });
+    },
+    { name, sha },
+  );
+type YMap = { get(k: string): YMap; delete(k: string): void };
+const unclaimFile = (page: Page, sha: string) =>
+  page.evaluate((sha) => {
+    const h = (window as unknown as Claims).quotato;
+    h.session.write((doc) => {
+      const s = h.listSources(doc).find((s) => s.csl.title === 'Papers') as { id: string };
+      (doc as { getMap(n: string): YMap }).getMap('sources').get(s.id).get('blobs').delete(sha);
+    });
+  }, sha);
+const claimed = (page: Page) =>
+  page.evaluate(() => {
+    const h = (window as unknown as Claims).quotato;
+    return h.listSources(h.session.doc).flatMap((s) => Object.values(s.blobs).map((b) => b.name));
+  });
+const fileText = async (page: Page, path: string) =>
+  new TextDecoder().decode(new Uint8Array((await tree(page))[path]?.data ?? []));
+
+// This browser's project has one such PDF and the folder holds another computer's with the other: the merge fails on
+// the open project's next focus.
+async function failedMerge(page: Page, browser: { newContext(): Promise<BrowserContext> }) {
+  await page.context().addInitScript(folderStub);
+  await page.goto('/');
+  await connect(page);
+  await page.getByRole('button', { name: 'New project' }).click();
+  await page.getByLabel('Project title').fill('Two big');
+  await page.getByRole('button', { name: 'Create project' }).click();
+  await expect(page).toHaveURL(/\/p\/\?id=/);
+  await expect(page.getByText('Saved', { exact: true })).toBeVisible();
+  const projectUrl = page.url();
+  await addSource(page, 'Papers');
+  const own = `Two big/${await deviceOf(page)}.quotato`;
+  await expect.poll(() => fileText(page, own)).toContain('Papers');
+
+  const other = await browser.newContext();
+  const b = await browserWithFolder(other);
+  await b.goto('/');
+  await sync(page, b);
+  await connect(b);
+  await b.getByRole('button', { name: /Two big/ }).click();
+  await expect(b).toHaveURL(/\/p\/\?id=/);
+  await expect(b.getByText('Saved', { exact: true })).toBeVisible();
+  await claimFile(b, 'from-b.pdf', 'b'.repeat(64));
+  await expect.poll(async () => fileText(b, `Two big/${await deviceOf(b)}.quotato`)).toContain('from-b.pdf');
+  await sync(b, page);
+
+  await claimFile(page, 'from-a.pdf', 'a'.repeat(64));
+  await expect.poll(() => fileText(page, own)).toContain('from-a.pdf');
+  await focus(page);
+  const banner = page.getByRole('status').filter({ hasText: 'weren’t brought in' });
+  await expect(banner).toContainText('it unpacks to more than 300 MB');
+  return { banner, b, other, own, projectUrl };
+}
+
+test('a merge that fails its checks offers what the other computer wrote as a copy, and leaves the project and the folder as they were', async ({
+  page,
+  browser,
+}) => {
+  test.setTimeout(120_000);
+  const { banner, b, other, own, projectUrl } = await failedMerge(page, browser);
+  await expect(banner.getByRole('button', { name: 'Open as a copy' })).toBeVisible();
+
+  // Opened again, the project finds the failure again; its own file is rewritten as it opens, so the folder is read after.
+  const wrote = (await tree(page))[own]?.modified as number;
+  await page.reload();
+  await expect(banner.getByRole('button', { name: 'Open as a copy' })).toBeVisible();
+  await expect.poll(async () => (await tree(page))[own]?.modified).toBeGreaterThan(wrote);
+  const folderBefore = await tree(page);
+  const mine = await summary(page);
+  expect(await claimed(page)).toEqual(['from-a.pdf']);
+
+  await banner.getByRole('button', { name: 'Open as a copy' }).click();
+  await expect.poll(() => page.url()).not.toBe(projectUrl);
+  await expect(page).toHaveURL(/\/p\/\?id=/);
+  await expect(page.getByRole('alert').filter({ hasText: 'Restored “Two big”.' })).toBeVisible();
+  await expect(banner).toHaveCount(0);
+  // The copy holds what the other computer has, which is all that computer's project holds.
+  await page.getByRole('link', { name: /^Sources/ }).click();
+  await expect(titles(page).filter({ hasText: 'Papers' })).toHaveCount(1);
+  expect(await claimed(page)).toEqual(['from-b.pdf']);
+  const records = async (p: Page) => {
+    const { meta, ...rest } = ((await summary(p)) as { records: Record<string, unknown> }).records;
+    return rest;
+  };
+  expect(await records(page)).toEqual(await records(b));
+
+  // No file that was in the folder has changed.
+  const folderAfter = await tree(page);
+  for (const [path, f] of Object.entries(folderBefore)) expect(folderAfter[path]?.data, path).toEqual(f.data);
+
+  // The open project is as it was, and the copy is a project of its own on Start.
+  await page.goto('/');
+  await expect(page.getByRole('link', { name: /Two big/ })).toHaveCount(2);
+  await page.goto(projectUrl);
+  await expect(banner).toBeVisible();
+  expect(await summary(page)).toEqual(mine);
+  await other.close();
+});
+
+test('a failed merge is told once each time the project opens, tried again on every focus, and clears once it passes', async ({
+  page,
+  browser,
+}) => {
+  test.setTimeout(120_000);
+  const { banner, other } = await failedMerge(page, browser);
+
+  await banner.getByRole('button', { name: 'Got it' }).click();
+  await focus(page);
+  await page.waitForTimeout(1_000); // the check on that focus has run
+  await expect(banner).toHaveCount(0);
+  await page.reload();
+  await expect(banner).toBeVisible();
+
+  // Without its own PDF the project merges with the other computer's: the same focus that tried before now brings it in.
+  await unclaimFile(page, 'a'.repeat(64));
+  await focus(page);
+  await expect(banner).toHaveCount(0);
+  await expect.poll(() => claimed(page)).toEqual(['from-b.pdf']);
+  await other.close();
+});
