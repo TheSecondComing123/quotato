@@ -132,7 +132,7 @@ const byQuestion = $derived.by(() => {
       {#each MODES[list.style] as mode}
         {#if mode !== (list.isShort(source.id) ? 'noteFull' : 'noteShort')}
           <div class="q-cite-row" data-mode={mode}>
-            <span class="q-cite-row__label">{strings.modeNames[mode]}</span>
+            <span class="q-cite-row__label">{mode === 'bibliography' && list.style === 'apa-7' ? strings.modeNames.reference : strings.modeNames[mode]}</span>
             <div class="q-cite">
               {#if list.rendered[source.id]?.[mode]}<SafeCitationHtml html={list.rendered[source.id]![mode]!.html} />{/if}
             </div>

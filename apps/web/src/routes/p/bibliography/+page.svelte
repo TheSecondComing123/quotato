@@ -1,5 +1,6 @@
 <script lang="ts">
 import { arrange, listCopy, listGroups, listTitle, type Section } from '@quotato/core/cite/list';
+import { inTextOnly } from '@quotato/core/cite/postprocess';
 import type { ID, Source, StyleId } from '@quotato/core/model/types';
 import {
   bibliographyOptions,
@@ -68,8 +69,13 @@ $effect(() => {
 });
 const shown = $derived(entries?.key === want ? entries.entries : undefined);
 const sections = $derived(shown ? arrange(shown, list.sources, options) : []);
-// A source the style prints nothing for shows its findings in its place.
-const unrendered = $derived(shown ? listed.filter((s) => !shown.some((e) => e.id === s.id && e.text.trim())) : []);
+// A source the style prints nothing for shows its findings in its place, unless it leaves it out on purpose (APA's
+// personal interviews are cited in text only).
+const unrendered = $derived(
+  shown
+    ? listed.filter((s) => !inTextOnly(list.style, s.csl) && !shown.some((e) => e.id === s.id && e.text.trim()))
+    : [],
+);
 
 const byId = $derived(new Map(list.sources.map((s) => [s.id, s])));
 const questions = $derived(session.version >= 0 && ready ? listQuestions(session.doc) : []);
@@ -197,7 +203,7 @@ async function exportAs(format: Format, entries: Entry[]) {
       label={strings.styleLabel}
       bind:value={() => list.style, (v: StyleId) => session.write((doc) => setProjectStyle(doc, v))}
       disabled={!writer}
-      options={(['mla-9', 'chicago-17-notes'] as const).map((v) => ({ value: v, label: strings.styleNames[v] }))}
+      options={(['mla-9', 'chicago-17-notes', 'apa-7'] as const).map((v) => ({ value: v, label: strings.styleNames[v] }))}
     />
     <Menu
       label={strings.exportLabel}
@@ -217,7 +223,7 @@ async function exportAs(format: Format, entries: Entry[]) {
       {/snippet}
     </Menu>
     <Button variant="primary" icon="copy" disabled={!shown?.length} onclick={copyList}>
-      {copyState === 'copied' ? strings.copied : list.style === 'mla-9' ? strings.copyWorksCited : strings.copyBibliography}
+      {copyState === 'copied' ? strings.copied : list.style === 'mla-9' ? strings.copyWorksCited : list.style === 'apa-7' ? strings.copyReferences : strings.copyBibliography}
     </Button>
   </div>
 </PageBar>
