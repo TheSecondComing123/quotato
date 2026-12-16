@@ -105,6 +105,8 @@
   --popover: 0 0 0 1px rgba(15, 22, 23, 0.08), 0 12px 32px rgba(15, 22, 23, 0.12);
 }
 
+/* Paper is white whatever the screen's theme, so print keeps the light values. */
+@media screen {
 :root[data-theme="dark"] {
   --bg: #0d1112;
   --surface: #14191a;
@@ -196,4 +198,5 @@
   --unsorted-ink: #5d696a;
   --on-highlight: #0f1617;
   --selection: #bcc7c7;
+}
 }

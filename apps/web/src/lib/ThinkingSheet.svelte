@@ -81,7 +81,7 @@ function save(e: SubmitEvent) {
       {:else}
         <blockquote class="q-note__quote">“{quote}”</blockquote>
         {#if checking && blind}
-          <Button size="sm" variant="ghost" onclick={() => (peek = false)}>{strings.hideAgain}</Button>
+          <Button size="sm" variant="ghost" flush onclick={() => (peek = false)}>{strings.hideAgain}</Button>
         {/if}
       {/if}
       {#if kind === 'paraphrase'}
@@ -94,7 +94,7 @@ function save(e: SubmitEvent) {
     {/if}
     <label>
       {kind === 'paraphrase' ? strings.inYourWords : strings.yourThinking}
-      <textarea rows="4" bind:value={text}></textarea>
+      <textarea class="q-form__thinking" rows="4" bind:value={text}></textarea>
     </label>
     {#if parts.length}
       <section aria-label={strings.sharedWords}>
@@ -104,8 +104,8 @@ function save(e: SubmitEvent) {
         </p>
       </section>
     {/if}
-    <div class="actions">
-      <Button onclick={() => (open = false)}>{strings.cancel}</Button>
+    <div class="q-form__actions">
+      <Button variant="ghost" onclick={() => (open = false)}>{strings.cancel}</Button>
       <Button variant="primary" type="submit" disabled={session.mode !== 'writer'}>{strings.save}</Button>
     </div>
   </form>
@@ -115,7 +115,6 @@ function save(e: SubmitEvent) {
   .hidden { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); padding: var(--space-3); border-radius: var(--radius-sm); background: var(--surface-sunken); }
   .hidden p { margin: 0; }
   blockquote { margin: 0; }
-  .actions { display: flex; justify-content: end; gap: var(--space-2); }
   section { display: grid; gap: var(--space-1); }
   section p { margin: 0; }
   mark { background: none; color: inherit; text-decoration-line: underline; text-decoration-color: var(--caution); text-decoration-thickness: 2px; text-underline-offset: 3px; }

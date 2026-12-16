@@ -94,16 +94,16 @@ async function copy() {
 </script>
 
 <Sheet bind:open title={strings.backupOf}>
-<div class="body">
+<div class="q-form">
   {#if message}<p class="q-hint" role={step === 'done' ? 'status' : 'alert'}>{message}</p>{/if}
   {#if step === 'choose' && pending}
     <p>{strings.backupHere(pending.incoming.manifest.title)}</p>
     {#if session.mode !== 'writer'}
       <p class="q-caption">{session.mode === 'reader' ? strings.mergeElsewhere : strings.mergeUnreadable}</p>
     {/if}
-    <div class="actions">
-      <Button variant="primary" onclick={check} disabled={session.mode !== 'writer'}>{strings.mergeInto}</Button>
+    <div class="q-form__actions">
       <Button onclick={copy}>{strings.openAsCopy}</Button>
+      <Button variant="primary" onclick={check} disabled={session.mode !== 'writer'}>{strings.mergeInto}</Button>
     </div>
   {:else if step === 'checking'}
     <p role="status">{strings.checkingMerge}</p>
@@ -111,7 +111,7 @@ async function copy() {
     {@const { adds, removes, edited, same } = prepared.preview}
     {#if same}
       <p>{strings.mergeSame}</p>
-      <div class="actions"><Button onclick={() => (open = false)}>{strings.close}</Button></div>
+      <div class="q-form__actions"><Button onclick={() => (open = false)}>{strings.close}</Button></div>
     {:else}
       {#each [[strings.mergeAdds, adds], [strings.mergeRemoves, removes]] as const as [label, c]}
         {#if c.sources.length || c.notes || c.questions.length || c.files.length}
@@ -128,20 +128,18 @@ async function copy() {
       {/each}
       {#if edited}<p>{strings.mergeEdits(edited)}</p>{/if}
       <p class="q-caption">{strings.mergeSafety(fileName(`${session.title} before merge`, 'quotato'))}</p>
-      <div class="actions">
+      <div class="q-form__actions">
+        <Button variant="ghost" onclick={() => (open = false)}>{strings.cancel}</Button>
         <Button variant="primary" onclick={merge}>{strings.merge}</Button>
-        <Button onclick={() => (open = false)}>{strings.cancel}</Button>
       </div>
     {/if}
   {:else if step === 'done'}
-    <div class="actions"><Button onclick={() => (open = false)}>{strings.close}</Button></div>
+    <div class="q-form__actions"><Button onclick={() => (open = false)}>{strings.close}</Button></div>
   {/if}
 </div>
 </Sheet>
 
 <style>
-  .body { display: grid; gap: var(--space-4); }
-  .actions { display: flex; justify-content: end; gap: var(--space-2); }
   ul { margin: 0; padding-left: var(--space-4); }
   p { margin: 0; }
 </style>

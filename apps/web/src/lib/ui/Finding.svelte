@@ -2,7 +2,7 @@
 import type { Snippet } from 'svelte';
 import Icon from './Icon.svelte';
 
-let { title, why, actions }: { title: string; why?: string; actions?: Snippet } = $props();
+let { title, why, actions }: { title: string; why?: string; actions?: Snippet | undefined } = $props();
 </script>
 
 <div class="q-finding">

@@ -45,9 +45,9 @@ function save(e: SubmitEvent) {
 </script>
 
 <Sheet bind:open title={strings.workingThesis}>
-  <form class="form" onsubmit={save}>
+  <form class="q-form" onsubmit={save}>
     <Field label={strings.thesisClaim} hint={strings.thesisClaimHint} placeholder={strings.thesisClaimExample} bind:value={claim} autofocus required />
-    <fieldset>
+    <fieldset class="reasons">
       <legend class="q-label">{strings.thesisReasons}</legend>
       {#each reasons as _, i}
         <Field label="{strings.thesisReason} {i + 1}" hideLabel placeholder={strings.thesisReasonExamples[i]} bind:value={reasons[i]} />
@@ -57,7 +57,7 @@ function save(e: SubmitEvent) {
     {#if terms.length}
       <p class="q-caption" role="status">{missing.length ? strings.thesisMissing(missing) : strings.thesisHasTerms}</p>
     {/if}
-    <div class="actions">
+    <div class="q-form__actions">
       <Button variant="ghost" onclick={() => (open = false)}>{strings.cancel}</Button>
       <Button variant="primary" type="submit" disabled={session.mode !== 'writer'}>{strings.save}</Button>
     </div>
@@ -65,7 +65,5 @@ function save(e: SubmitEvent) {
 </Sheet>
 
 <style>
-  .form { display: grid; gap: var(--space-4); }
-  fieldset { display: grid; gap: var(--space-2); margin: 0; padding: 0; border: 0; }
-  .actions { display: flex; justify-content: end; gap: var(--space-2); }
+  .reasons { grid-template-columns: 1fr; gap: var(--space-2); }
 </style>

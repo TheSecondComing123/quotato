@@ -36,7 +36,7 @@ function save(e: SubmitEvent) {
 </script>
 
 <Sheet bind:open title={question ? strings.renameQuestion : strings.addQuestion} {fallback}>
-  <form class="form" onsubmit={save}>
+  <form class="q-form" onsubmit={save}>
     <Field
       label={strings.question}
       hint={strings.questionHint}
@@ -46,14 +46,10 @@ function save(e: SubmitEvent) {
       required
     />
     <QuestionHints {text} />
-    <div class="actions">
+    <div class="q-form__actions">
       <Button variant="ghost" onclick={() => (open = false)}>{strings.cancel}</Button>
       <Button variant="primary" type="submit" disabled={session.mode !== 'writer'}>{strings.saveQuestion}</Button>
     </div>
   </form>
 </Sheet>
 
-<style>
-  .form { display: grid; gap: var(--space-6); }
-  .actions { display: flex; justify-content: end; gap: var(--space-2); }
-</style>

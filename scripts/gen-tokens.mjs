@@ -53,12 +53,15 @@ ${vars(colours('light'))}
 ${vars(shadows('light'))}
 }
 
+/* Paper is white whatever the screen's theme, so print keeps the light values. */
+@media screen {
 ${THEMES.slice(1)
   .map((theme) => `:root[data-theme="${theme}"] {\n${vars(colours(theme))}\n${vars(shadows(theme))}\n}`)
   .join('\n\n')}
 
 :root[data-theme="dark"] .q-paper--white {
 ${vars(WHITE_PAPER.map((k) => [k, light[k]]))}
+}
 }
 `;
 writeFileSync(new URL('tokens.css', dir), css);

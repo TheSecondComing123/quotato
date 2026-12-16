@@ -38,8 +38,8 @@
   font-variant-numeric: tabular-nums;
   font-optical-sizing: auto;
 }
-/* Native controls (a checkbox's face, scrollbars) follow the theme. */
-:root[data-theme="dark"] { color-scheme: dark; }
+/* Native controls (a checkbox's face, scrollbars) follow the theme; paper stays light (tokens.css). */
+@media screen { :root[data-theme="dark"] { color-scheme: dark; } }
 .q-root ::selection { background: var(--selection); color: var(--ink-1); }
 .q-root :where(h1, h2, h3) { text-wrap: balance; }
 /* One focus ring for everything, including controls built with all: unset. */
@@ -87,7 +87,10 @@
 /* Ghost button that starts a line of text: pull it back so its icon lines up with the text above. */
 .q-btn--flush { margin-inline-start: calc(-1 * var(--space-3)); }
 .q-btn--sm.q-btn--flush { margin-inline-start: calc(-1 * var(--space-2)); }
-.q-btn--icon { width: var(--control-h-sm); padding: 0; }
+/* Ghost button that ends a row: pushed out so its label ends level with the column's edge. */
+:is(.q-mini-note__meta, .q-details__section > div, .q-sheet__head) > .q-btn--ghost.q-btn--sm:last-child { margin-inline-end: calc(-1 * var(--space-2)); }
+.q-btn--icon { width: var(--control-h); padding: 0; }
+.q-btn--sm.q-btn--icon { width: var(--control-h-sm); }
 .q-btn[disabled] { opacity: .45; cursor: default; transform: none; }
 
 /* Fields ------------------------------------------------------------- */
@@ -106,8 +109,8 @@
 /* The field draws the ring, so its input doesn't draw a second one inside it. */
 .q-root .q-field input:focus-visible { outline: none; }
 .q-field .q-icon { color: var(--ink-3); }
-.q-label { display: block; font: var(--text-locator); color: var(--ink-2); margin-bottom: var(--space-1); }
-.q-hint { font: var(--text-caption); color: var(--ink-2); margin-top: var(--space-1); }
+.q-label { display: block; font: var(--text-label); color: var(--ink-2); margin: 0 0 var(--space-1); padding: 0; }
+.q-hint { font: var(--text-caption); color: var(--ink-2); margin: var(--space-1) 0 0; }
 
 /* Kbd: shown beside a menu item, never as the only way in ------------- */
 .q-kbd {
@@ -141,7 +144,7 @@
 .q-content > * { grid-column: 2; }
 .q-content > .q-topbar { grid-column: 1 / -1; }
 /* A screen that is one working surface (Read): edge to edge, exactly the window's height. */
-.q-content--fill { display: flex; flex-direction: column; height: calc(100dvh - 2 * var(--space-2)); padding-bottom: 0; overflow: hidden; }
+.q-content--fill { display: flex; flex-direction: column; gap: 0; height: calc(100dvh - 2 * var(--space-2)); padding-bottom: 0; overflow: hidden; }
 .q-content--fill > * { flex: none; }
 
 /* Top bar: where you are, and the screen's own actions on the right --- */
@@ -228,6 +231,9 @@
 .q-finding__title { font: var(--text-body-medium); color: var(--ink-1); }
 .q-finding__why { font: var(--text-caption); color: var(--ink-2); margin-top: 2px; }
 .q-finding__actions { grid-column: 2; display: flex; flex-wrap: wrap; gap: var(--space-2); margin-inline-start: calc(-1 * var(--space-2)); }
+/* The tinted card leaves the control fill no edge, so secondary buttons sit on the surface with a ring. */
+.q-finding__actions .q-btn--secondary { background: var(--surface); box-shadow: var(--ring); }
+.q-finding__actions .q-btn--secondary:hover { background: var(--control-hover); }
 
 /* Command palette ---------------------------------------------------- */
 .q-palette { width: 560px; max-width: 100%; background: var(--surface); border-radius: var(--radius-md); box-shadow: var(--popover); overflow: hidden; }
@@ -344,7 +350,8 @@
 
 /* Panels: side rails ------------------------------------------------- */
 .q-panel { background: var(--surface); border-radius: var(--radius-md); box-shadow: var(--ring); padding: var(--space-4); display: flex; flex-direction: column; gap: var(--space-3); min-width: 0; }
-.q-panel__head { display: flex; align-items: center; gap: var(--space-2); }
+/* Holds a small button's height, so the head doesn't jump when its button goes. */
+.q-panel__head { display: flex; align-items: center; gap: var(--space-2); min-height: var(--control-h-sm); }
 .q-panel__title { margin: 0; flex: 1; font: var(--text-headline); color: var(--ink-1); }
 
 /* Sources: one row per source, fixed columns so chips and statuses line up down the list, the details beside --- */
@@ -373,7 +380,7 @@
 .q-details {
   position: sticky; top: calc(var(--bar-h) + var(--space-4)); max-height: calc(100dvh - var(--bar-h) - var(--space-8));
   overflow-y: auto; display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-6); align-content: start; min-width: 0;
-  padding: var(--space-2) 0 var(--space-4) var(--space-6); border-left: 1px solid var(--separator);
+  padding: var(--space-2) var(--space-3) var(--space-4) var(--space-6); margin-inline-end: calc(-1 * var(--space-3)); border-left: 1px solid var(--separator);
 }
 .q-details__head { display: grid; gap: var(--space-1); }
 .q-details__head .q-row__meta { margin: 0; white-space: normal; }
@@ -386,11 +393,13 @@
 .q-cite-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--space-1) var(--space-3); align-items: center; }
 .q-cite-row__label { font: var(--text-caption); color: var(--ink-2); }
 .q-cite-row > .q-btn { grid-area: 1 / 2; }
-.q-cite { grid-column: 1 / -1; font: var(--text-body); color: var(--ink-1); padding-left: var(--space-6); text-indent: calc(-1 * var(--space-6)); overflow-wrap: anywhere; }
+.q-cite { grid-column: 1 / -1; font: var(--text-body); color: var(--ink-1); overflow-wrap: anywhere; }
+/* Reference-list entries hang; in-text and note citations are plain text. */
+:is([data-mode="entry"], [data-mode="bibliography"]) > .q-cite, .q-cite:is([data-mode="entry"], [data-mode="bibliography"]) { padding-left: var(--space-6); text-indent: calc(-1 * var(--space-6)); }
 .q-fields { display: grid; grid-template-columns: 72px minmax(0, 1fr); align-items: baseline; gap: 6px var(--space-3); margin: 0; font: var(--text-small); }
 .q-fields dt { font: var(--text-caption); color: var(--ink-2); }
-.q-fields dd { margin: 0; display: flex; flex-wrap: wrap; gap: 0 var(--space-2); align-items: baseline; justify-content: space-between; color: var(--ink-1); overflow-wrap: anywhere; }
-.q-fields__from { flex: none; font: var(--text-caption); color: var(--ink-3); }
+.q-fields dd { margin: 0; display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: var(--space-2); align-items: baseline; color: var(--ink-1); overflow-wrap: anywhere; }
+.q-fields__from { font: var(--text-caption); color: var(--ink-3); }
 .q-file { display: flex; align-items: center; gap: var(--space-2); padding: var(--space-2) var(--space-2) var(--space-2) var(--space-3); border-radius: var(--radius-sm); background: var(--surface-sunken); }
 .q-file > .q-icon { color: var(--ink-2); }
 .q-file__name { flex: 1; min-width: 0; font: var(--text-label); color: var(--ink-1); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -404,39 +413,45 @@ a.q-btn { text-decoration: none; }
 .q-mini-note__quote { font: var(--text-quote-compact); color: var(--ink-1); }
 .q-mini-note__thought { margin: 0; font: var(--text-small); color: var(--ink-2); }
 .q-mini-note__meta { display: flex; align-items: center; gap: var(--space-1); font: var(--text-caption); color: var(--ink-2); }
-.q-mini-note__meta > span { margin-right: auto; }
+.q-mini-note__meta > .q-btn:first-of-type { margin-inline-start: auto; }
 .q-check { display: inline-flex; align-items: center; gap: var(--space-2); font: var(--text-small); color: var(--ink-1); }
+.q-check input { margin: 0; }
 
 /* Forms: a label over each control, for sheets with many fields ------- */
 .q-form { display: grid; gap: var(--space-4); }
 .q-form label:not(.q-check) { display: grid; gap: var(--space-1); font: var(--text-label); color: var(--ink-2); }
 .q-form fieldset { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-3); margin: 0; padding: 0; border: 0; }
 .q-form legend { padding: 0; margin-bottom: var(--space-1); font: var(--text-label); color: var(--ink-2); }
-.q-form :is(input:not([type="checkbox"]), select, textarea) {
+/* A Field draws its own box. :where keeps this at one class and one element, so the per-element rules below win. */
+.q-form :is(input, select, textarea):where(:not([type="checkbox"], .q-field input)) {
   box-sizing: border-box; width: 100%; min-height: var(--control-h); padding: 0 var(--space-3); border: 0;
   border-radius: var(--radius-sm); background: var(--field); color: var(--ink-1); font: var(--text-body);
   box-shadow: inset 0 0 0 1px var(--border-control);
 }
 .q-form textarea { padding: var(--space-2) var(--space-3); font: var(--text-quote-compact); resize: vertical; }
-.q-form :is(input, select, textarea):focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+/* The source's words are serif; the student's own thinking is sans, as on a note card. */
+.q-form textarea.q-form__thinking { font: var(--text-note); }
+/* The menulist draws its own inset before the text, so the select's padding is smaller to line up with inputs. */
+.q-form select { padding-inline-start: var(--space-2); }
+.q-form :is(input, select, textarea):where(:not(.q-field input)):focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .q-form__row { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: var(--space-3); }
 .q-form__actions { display: flex; justify-content: end; gap: var(--space-2); }
 /* In a sheet, a long form's actions stay at its foot while the fields scroll. */
 .q-sheet .q-form > .q-form__actions {
   position: sticky; bottom: calc(-1 * var(--space-6)); z-index: 1;
-  margin: 0 calc(-1 * var(--space-6)) calc(-1 * var(--space-6)); padding: var(--space-3) var(--space-6) var(--space-6);
+  margin: 0 calc(-1 * var(--space-6)) calc(-1 * var(--space-6)); padding: var(--space-4) var(--space-6);
   background: var(--surface); border-top: 1px solid var(--separator);
 }
 .q-form__section { display: grid; gap: var(--space-4); }
 .q-form__section + .q-form__section { padding-top: var(--space-6); border-top: 1px solid var(--separator); }
 .q-form__section h3 { margin: 0; font: var(--text-headline); color: var(--ink-1); }
-:is(.q-form, .q-form__section) > .q-btn { justify-self: start; }
+:is(.q-form, .q-form__section) > :is(.q-btn, .q-seg) { justify-self: start; }
 
 /* Next up: one sentence, one button ---------------------------------- */
-.q-next { display: flex; align-items: center; gap: var(--space-3); min-height: 56px; padding: var(--space-3) var(--space-4); }
+.q-next { display: flex; align-items: center; gap: var(--space-3); min-height: 56px; margin: 0; padding: var(--space-3) var(--space-4); }
 .q-next + .q-next { border-top: 1px solid var(--separator); }
 .q-next__icon { width: 32px; height: 32px; flex: none; display: grid; place-items: center; border-radius: var(--radius-sm); background: var(--surface-sunken); color: var(--ink-2); }
-.q-next__text { flex: 1; min-width: 0; font: var(--text-body); color: var(--ink-1); }
+.q-next__text { flex: 1; min-width: 0; margin: 0; font: var(--text-body); color: var(--ink-1); }
 .q-next__text small { display: block; font: var(--text-caption); color: var(--ink-2); }
 
 @media (prefers-reduced-motion: reduce) { .q-btn, .q-pop, .q-sheet, .q-sheet::backdrop { transition: none; } .q-btn:active { transform: none; } }
