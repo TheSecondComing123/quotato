@@ -1,6 +1,13 @@
 import { err, ok, type Result } from '@quotato/core/errors';
-import { backupSize, type Files, type Imported, LIMITS, type PageText,
-  refsOf, summarize } from '@quotato/core/file/backup';
+import {
+  backupSize,
+  type Files,
+  type Imported,
+  LIMITS,
+  type PageText,
+  refsOf,
+  summarize,
+} from '@quotato/core/file/backup';
 import { type MergePreview, mergePreview } from '@quotato/core/file/merge';
 import { uuidv7 } from '@quotato/core/model/id';
 import type { BlobRef } from '@quotato/core/model/types';

@@ -1,9 +1,9 @@
 import { strToU8, type Zippable, zipSync } from 'fflate';
 import * as Y from 'yjs';
 import { err, ok, type Result } from '../errors';
-import type { BlobRef, Source } from '../model/types';
+import type { BlobRef } from '../model/types';
 import { listNotes, listSources, readNote, readProject, readSource } from '../model/ydoc';
-import { MAX_CLIP_BYTES, pngSize } from '../reader/clip';
+import { pngSize } from '../reader/clip';
 import { checkDoc } from './check';
 import { APP_VERSION, newerThanApp } from './version';
 import { readZip } from './zip';
