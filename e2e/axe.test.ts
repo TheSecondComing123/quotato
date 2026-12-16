@@ -1,6 +1,6 @@
 import { AxeBuilder } from '@axe-core/playwright';
 import { expect, type Page, test } from '@playwright/test';
-import { attach, openSource } from './sources';
+import { attach, openSource, panel } from './sources';
 
 // V10: zero axe violations at WCAG 2.2 AA on every screen and every sheet, menu and popover that matters, in the
 // light, dark and contrast themes. A project with sources, a PDF, filed notes and a thesis, as a student has by
@@ -21,6 +21,8 @@ const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
 
 const found: string[] = [];
 async function scan(page: Page, where: string) {
+  // Sheets and menus fade; axe would measure a half-faded colour.
+  await page.evaluate(() => Promise.all(document.getAnimations().map((a) => a.finished.catch(() => {}))));
   // The reader's frame is a separate sandboxed origin, so axe can't see inside it; the frame element is checked.
   const { violations } = await new AxeBuilder({ page }).withTags(TAGS).analyze();
   for (const v of violations)
@@ -75,6 +77,7 @@ async function overlay(page: Page, where: string, open: () => Promise<unknown>) 
   await open();
   await scan(page, where);
   await page.keyboard.press('Escape');
+  await page.evaluate(() => Promise.all(document.getAnimations().map((a) => a.finished.catch(() => {}))));
 }
 
 test.use({ actionTimeout: 15_000 });
@@ -165,7 +168,7 @@ for (const theme of ['light', 'dark', 'contrast'] as const) {
 
     await at(p('sources/'), () => saved(page));
     await openSource(page, 'The Salt Box');
-    await page.getByRole('link', { name: 'Read', exact: true }).click();
+    await panel(page).getByRole('link', { name: 'Read', exact: true }).click();
     await expect(page.locator('iframe.reader-frame')).toBeVisible();
     await page.frameLocator('iframe.reader-frame').locator('.page[data-page="1"]').waitFor({ timeout: 30_000 });
     await scan(page, 'read');
