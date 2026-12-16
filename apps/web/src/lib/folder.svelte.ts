@@ -253,6 +253,7 @@ async function mergeFolder(session: ProjectSession) {
       const version = session.version;
       const preview = mergePreview(session.doc, p.doc);
       const refs = await checkMerged(id, preview.merged, { manifest: p.manifest, pagetext: [] });
+      if (session.closed) return; // another project's banner isn't this one's to set or clear
       if (!refs.ok) {
         if (told !== id) {
           told = id;
