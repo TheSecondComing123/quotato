@@ -64,10 +64,17 @@ function findUrl(text: string): string | null {
 // The ISBN box reads only ISBNs, even out of a pasted link.
 export function findIsbn(text: string): string | null {
   for (const run of text.match(/[0-9Xx](?:[ -]?[0-9Xx])*/g) ?? []) {
-    // A run can swallow a neighbouring number ("0226309959 2nd"), so also try its space-separated parts.
-    for (const candidate of [run, ...run.split(' ')]) {
-      const digits = candidate.replace(/[ -]/g, '').toUpperCase();
-      if (isbn13(digits)) return digits;
+    // A run can swallow a neighbouring number ("0226309959 2nd", "ISBN-13 978 0 374 50001 6"), so also try each
+    // stretch of its space-separated parts, longest first. No ISBN has over 13 digits, which also bounds the work.
+    const parts = run.split(' ').map((p) => p.replace(/-/g, '').toUpperCase());
+    for (let from = 0; from < parts.length; from++) {
+      const stretches: string[] = [];
+      let digits = '';
+      for (let to = from; to < parts.length && digits.length <= 13; to++) {
+        digits += parts[to];
+        stretches.push(digits);
+      }
+      for (const stretch of stretches.reverse()) if (isbn13(stretch)) return stretch;
     }
   }
   return null;

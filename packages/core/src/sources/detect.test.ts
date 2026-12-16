@@ -32,6 +32,9 @@ describe('detect', () => {
     ['014018998x', '014018998X'],
     ['ISBN: 0226309959 2nd printing', '0226309959'],
     ['979-8-88888-888-9', '9798888888889'],
+    ['978 0 374 50001 6 2nd printing', '9780374500016'],
+    ['ISBN-13 978 0 374 50001 6', '9780374500016'],
+    ['97900845350 00 2nd printing', '9790084535000'],
   ])('ISBN %s', (text, value) => {
     expect(detect(text)).toEqual(value === null ? null : { kind: 'isbn', value });
   });
