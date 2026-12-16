@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import derived from '../../../fixtures/golden/derived.json';
+import { createCiter } from '../cite/render';
 import { detect, type Identifier } from './detect';
 import { ingest, parseDate, parseName } from './ingest';
 import { lookup } from './lookup';
@@ -228,8 +229,16 @@ describe('ingest', () => {
       genre: 'telephone interview',
       medium: 'drawing',
       'archive-place': 'Saint Paul',
-      volume: 3,
+      volume: '3',
     });
+  });
+
+  it('stores a number as a string, which Chicago can cite (citeproc throws on a number volume)', () => {
+    const r = ingest({ type: 'article-journal', title: 'T', volume: 3, issue: 1.5, DOI: 5 }, 'csljson');
+    expect(r.ok && r.value.csl).toMatchObject({ volume: '3', issue: '1.5', DOI: '5' });
+    const citer = createCiter('chicago-17-notes');
+    citer.setItems([{ ...(r.ok ? r.value.csl : { type: 'x' }), id: 'a' }]);
+    expect(citer.render('a', 'noteFull').ok).toBe(true);
   });
 
   it('reads values that are objects with a toString of their own, as if they were not there', () => {

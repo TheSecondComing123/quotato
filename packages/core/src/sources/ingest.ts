@@ -164,7 +164,8 @@ function clean(raw: Obj): Result<Omit<CslItem, 'id'>> {
     let v: unknown;
     if (NAME_VARS.has(key)) v = cleanNames(value);
     else if (DATE_VARS.has(key)) v = cleanDate(value);
-    else if (typeof value === 'number' && Number.isFinite(value)) v = value;
+    else if (typeof value === 'number' && Number.isFinite(value))
+      v = String(value); // citeproc reads strings only
     else v = first(value);
     if (v === undefined) continue;
     // Decision 0003: genre and medium are stored lowercase; the styles capitalize where they need to.
