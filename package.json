@@ -15,6 +15,7 @@
     "holdout": "vitest run packages/core/src/checks/holdout.test.ts --silent=false"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
     "@biomejs/biome": "^2.6.10",
     "@playwright/test": "1.65.2",
     "@size-limit/file": "^14.3.0",
