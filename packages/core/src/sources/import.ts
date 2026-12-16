@@ -76,7 +76,8 @@ function readItems(items: unknown[], origin: Origin): Result<Ingested[]> {
 function fromFile(item: unknown) {
   if (typeof item !== 'object' || item === null) return item;
   const { 'citation-key': _, ...rest } = item as Record<string, unknown>;
-  const ids = (v: unknown) => (typeof v === 'string' ? v.split(/[\s,]+/).filter(Boolean) : []);
+  const ids = (v: unknown): string[] =>
+    Array.isArray(v) ? v.flatMap(ids) : typeof v === 'string' ? v.split(/[\s,]+/).filter(Boolean) : [];
   if (rest.ISSN) rest.ISSN = ids(rest.ISSN).join(', ');
   if (rest.ISBN) rest.ISBN = ids(rest.ISBN)[0];
   if (rest.type === 'article-journal') {

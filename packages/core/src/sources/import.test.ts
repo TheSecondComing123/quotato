@@ -250,3 +250,10 @@ it('an RIS file whose lines end in a lone CR reads as it does with LF', () => {
   expect(r).toEqual(readImport(lf));
   expect(r.ok && r.value.map((x) => x.csl.title)).toEqual(['A', 'B']);
 });
+
+it('several ISSNs or ISBNs in an RIS record are kept wherever the SN lines fall', () => {
+  const issn = readImport('TY  - JOUR\nTI  - A\nSN  - 0003-1224\nSN  - 1939-8271\nPY  - 2020\nER  - \n');
+  expect(issn.ok && issn.value[0]?.csl.ISSN).toBe('0003-1224, 1939-8271');
+  const isbn = readImport('TY  - BOOK\nTI  - A\nSN  - 9780226309958\nSN  - 0226309959\nPY  - 2020\nER  - \n');
+  expect(isbn.ok && isbn.value[0]?.csl.ISBN).toBe('9780226309958');
+});
