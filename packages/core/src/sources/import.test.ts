@@ -346,3 +346,9 @@ it('a title of 100000 nested <math> opens is text, not a stack overflow', () => 
   const r = readImport(`[{"type":"book","title":"x${'<math>'.repeat(100000)}y"}]`);
   expect(r.ok && r.value[0]?.csl.title).toBe('xy');
 });
+
+it('a line separator inside an RIS value stays in it', () => {
+  const r = readImport('TY  - JOUR\nTI  - T\nPY  - 2001\nAB  - foo\u2028bar\nER  - \n');
+  expect(r.ok && r.value[0]?.csl).toMatchObject({ issued: { 'date-parts': [[2001]] } });
+  expect(r.ok && r.value[0]?.csl.abstract).toMatch(/^foo[\s\S]bar$/);
+});

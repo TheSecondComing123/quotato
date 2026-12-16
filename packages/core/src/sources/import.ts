@@ -55,8 +55,9 @@ export function readImport(file: string): Result<Ingested[]> {
   try {
     if (/^[ \t]*TY {2}- /m.test(text)) return readItems(ris(text), 'ris');
     // Blanks but not line ends: with m, \s* here would rescan the rest of a long run of blank lines from each one.
-    if (/^[^\S\n\r\u2028\u2029]*@\w+\s*[{(]/m.test(text))
+    if (/^[^\S\n\r\u2028\u2029]*@\w+\s*[{(]/m.test(text)) {
       return readItems(plugins.input.chain(text, as('@biblatex/text')), 'bibtex');
+    }
   } catch (e) {
     return err('R003', e instanceof Error ? e.message : 'unreadable');
   }
@@ -148,7 +149,7 @@ function fields(body: string): Record<string, string | string[]> {
   const found = new Map<string, string[]>();
   let last: string[] | undefined;
   for (const line of body.split('\n').map((l) => l.trim())) {
-    const m = /^([A-Z][A-Z0-9]) {2}-(?: (.*))?$/.exec(line);
+    const m = /^([A-Z][A-Z0-9]) {2}-(?: (.*))?$/s.exec(line);
     if (!m) {
       if (last && line) last[last.length - 1] += ` ${line}`;
       continue;
