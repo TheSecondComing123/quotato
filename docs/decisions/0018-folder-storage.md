@@ -1,6 +1,6 @@
 # 0018 Folder storage
 
-Status: built 2026-12-15, except FileSystemObserver (deferred), Open as a copy when a folder merge fails its checks, and the owner's check on a managed Chromebook (VS step 1). Revised after a Codex critique (20 points, 19 taken, 1 in part; `.runs/2026-12-15-folder-storage/decisions.md`). Supersedes VD5 and the download half of R14.
+Status: built 2026-12-15, except FileSystemObserver (deferred) and the owner's check on a managed Chromebook (VS step 1). Revised after a Codex critique (20 points, 19 taken, 1 in part; `.runs/2026-12-15-folder-storage/decisions.md`). Supersedes VD5 and the download half of R14.
 
 ## Why
 
@@ -66,7 +66,9 @@ Quotato/
   2. Then write this device's project file through `createWritable` and `close()`.
 
   A project file is never published before the attachments it refers to.
-- **Before the merged document commits,** it goes through the importer's checks and the size cap. One that fails keeps both sides: the cache as it was, every file untouched. It is offered as a copy, as merge-on-import does now.
+- **Before the merged document commits,** it goes through the importer's checks and the size cap. One that fails keeps both sides: the cache as it was, every file untouched. What the other browsers wrote is offered as a copy, as merge-on-import does now.
+  - **This browser's own file is left out of the copy.** It is the project as last saved here, so with it the copy would fail the same checks.
+  - **A failure is told once each time the project opens.** Every focus still checks again, so a failure that clears (a merge that passes) takes its banner with it, and "Got it" holds until the project is opened again.
 - **When a folder is first picked,** every browser project is written to it. Each write takes that project's writer lock with `ifAvailable`, and a project another tab holds is written by that tab.
 
 ## Reading
