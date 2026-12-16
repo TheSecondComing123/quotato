@@ -16,6 +16,14 @@ export function dropPublisherAuthor(item: CslItem): CslItem {
   return kept.length ? { ...rest, author: kept } : rest;
 }
 
+// APA: an interview the student did is a personal communication, cited in text and left out of the reference list
+//; an interview someone else did, broadcast or printed, is a source like any other.
+export function personalInterview(item: CslItem): CslItem {
+  const by = item.interviewer;
+  const mine = Array.isArray(by) && by.some((n: { literal?: unknown }) => n.literal === 'author');
+  return item.type === 'interview' && mine ? { ...item, type: 'personal_communication' } : item;
+}
+
 function replaceLastInText(out: string, find: string, replace: string): string {
   if (!find || find === replace) return out;
   const parts = out.split(/(<[^>]*>)/);

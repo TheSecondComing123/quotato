@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { dropPublisherAuthor, shortenPress, stripUrlScheme } from './postprocess';
+import { dropPublisherAuthor, personalInterview, shortenPress, stripUrlScheme } from './postprocess';
 
 describe('dropPublisherAuthor', () => {
   const org = { literal: 'Chicago Natural History Museum' };
@@ -82,5 +82,23 @@ describe('stripUrlScheme', () => {
     expect(stripUrlScheme('“On https://example.com.” <i>Quartz</i>.', url)).toBe(
       '“On https://example.com.” <i>Quartz</i>.',
     );
+  });
+});
+
+describe('personalInterview', () => {
+  const by = (interviewer: unknown) => ({ id: 'a', type: 'interview', interviewer });
+
+  test('an interview the student did becomes a personal communication, in a copy', () => {
+    const item = by([{ literal: 'author' }]);
+    expect(personalInterview(item)).toEqual({ ...item, type: 'personal_communication' });
+    expect(item.type).toBe('interview');
+  });
+
+  test('an interview someone else did stays a source', () => {
+    const item = by([{ family: 'Terkel', given: 'Studs' }]);
+    expect(personalInterview(item)).toBe(item);
+    expect(personalInterview({ id: 'b', type: 'book', interviewer: [{ literal: 'author' }] })).toMatchObject({
+      type: 'book',
+    });
   });
 });
