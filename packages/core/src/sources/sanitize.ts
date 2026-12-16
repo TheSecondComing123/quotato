@@ -58,8 +58,6 @@ function scan(input: string, textOnly: boolean): string {
     i = gt + 1;
     if (textOnly) continue;
     if (MATH_OPEN.test(tag)) {
-      // Inside MathML only its text is kept, so a <math> in it is one more dropped tag, not a level of recursion.
-      if (textOnly) continue;
       MATH_CLOSE.lastIndex = i;
       const close = MATH_CLOSE.exec(input);
       const end = close ? close.index : input.length;
