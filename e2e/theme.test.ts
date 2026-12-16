@@ -127,6 +127,29 @@ const measure = (page: Page) =>
           `icon in ${el.parentElement?.textContent?.trim().slice(0, 30) || el.parentElement?.getAttribute('aria-label')}`,
         );
     }
+    // Increased contrast: what a fill alone leaves edge-less (secondary buttons, the selected source row) draws a ring
+    // that is 3:1 on the ground it sits on.
+    if (document.documentElement.dataset.theme === 'contrast')
+      for (const el of document.body.querySelectorAll('.q-btn--secondary:not(:disabled), .q-source.is-current')) {
+        if (!el.checkVisibility()) continue;
+        const under = ground(el.parentElement);
+        const shadows = getComputedStyle(el).boxShadow.match(/rgba?\([^)]+\)/g) ?? [];
+        const best = Math.max(
+          0,
+          ...shadows.map((c) => {
+            const top = rgba(c);
+            return top ? ratio(over(top, under), under) : 0;
+          }),
+        );
+        if (best < 3)
+          misses.push({
+            text: `edge of ${(el.textContent ?? '').trim().slice(0, 30)}`,
+            ratio: Math.round(best * 100) / 100,
+            need: 3,
+            fg: getComputedStyle(el).boxShadow,
+            bg: `rgb(${under.slice(0, 3).map(Math.round)})`,
+          });
+      }
     return misses;
   });
 
