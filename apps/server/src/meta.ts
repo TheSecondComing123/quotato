@@ -86,7 +86,7 @@ export function meta(c: Config) {
     });
     if (!csl.ok) return { error: 'failed' };
     const [item] = (await csl.json()) as unknown[];
-    return item && typeof item === 'object' ? { item } : { error: 'not-found' };
+    return item && typeof item === 'object' && !Array.isArray(item) ? { item } : { error: 'not-found' };
   }
 
   async function handle(req: Request, peer: string): Promise<Response> {

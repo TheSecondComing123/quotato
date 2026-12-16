@@ -88,6 +88,9 @@ describe('/meta', () => {
     expect((await answer(501).post('https://a.example/')).status).toBe(422);
     expect((await answer(500).post('https://a.example/')).status).toBe(502);
     expect((await answer(200, []).post('https://a.example/')).status).toBe(422);
+    // An item is one record, not a list nor a bare value.
+    for (const odd of [[[1, 2]], [1], ['x'], [null]])
+      expect((await answer(200, odd).post('https://a.example/')).status).toBe(422);
     const down = setUp(async () => {
       throw new TypeError('fetch failed');
     });
