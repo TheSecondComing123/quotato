@@ -11,7 +11,7 @@ const JOULE = 'arxiv-2410.24217-joule-expansion-quantum-gas.pdf';
 const chosen = passages.filter((p) => p.pdf === JOULE).slice(0, 2);
 
 function folderStub() {
-  const f = { query: 'granted' as PermissionState };
+  const f = { query: 'granted' as PermissionState, fail: '' };
   Object.assign(window, {
     __folder: f,
     showDirectoryPicker: async () =>
@@ -25,6 +25,11 @@ function folderStub() {
   proto.requestPermission = async () => {
     f.query = 'granted';
     return 'granted';
+  };
+  // While `fail` names an error, every write to the folder rejects with it, as when the disk is full or a file is locked.
+  const createWritable = FileSystemFileHandle.prototype.createWritable;
+  FileSystemFileHandle.prototype.createWritable = function (this: FileSystemFileHandle, ...a) {
+    return f.fail ? Promise.reject(new DOMException('write refused', f.fail)) : createWritable.apply(this, a);
   };
 }
 
