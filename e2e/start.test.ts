@@ -391,3 +391,15 @@ test('Not now hides the offer even when the browser can’t store the choice', a
   await offer(page).getByRole('button', { name: 'Not now' }).click();
   await expect(offer(page)).toHaveCount(0);
 });
+
+test('going back to Start from a project screen gives the page Start’s title', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: 'New project' }).click();
+  await page.getByLabel('Project title').fill('Titles');
+  await page.getByRole('button', { name: 'Create project' }).click();
+  await page.getByRole('link', { name: 'Bibliography' }).click();
+  await expect(page).toHaveTitle('Bibliography · Quotato');
+  await page.locator('.project button[aria-haspopup="menu"]').click();
+  await page.getByRole('menuitem', { name: 'All projects' }).click();
+  await expect(page).toHaveTitle('Quotato');
+});

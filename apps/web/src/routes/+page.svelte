@@ -239,6 +239,8 @@ const styles = Object.entries(strings.styleNames).map(([value, label]) => ({ val
 const day = (ms: number) => new Date(ms).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
 </script>
 
+<svelte:head><title>{strings.appName}</title></svelte:head>
+
 <div>
   <header class="top">
     <span class="q-mark" aria-hidden="true">Q</span>
