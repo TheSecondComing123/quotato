@@ -1,5 +1,5 @@
 import { AxeBuilder } from '@axe-core/playwright';
-import { expect, type Page, test } from '@playwright/test';
+import { expect, type Locator, type Page, test } from '@playwright/test';
 import { attach, openSource, panel } from './sources';
 
 // V10: zero axe violations at WCAG 2.2 AA on every screen and every sheet, menu and popover that matters, in the
@@ -19,17 +19,38 @@ type Hook = {
 const JOULE = 'packages/fixtures/pdfs/arxiv-2410.24217-joule-expansion-quantum-gas.pdf';
 const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
 
-const found: string[] = [];
-async function scan(page: Page, where: string) {
-  // Sheets and menus fade; axe would measure a half-faded colour.
-  await page.evaluate(() => Promise.all(document.getAnimations().map((a) => a.finished.catch(() => {}))));
-  // The reader's frame is a separate sandboxed origin, so axe can't see inside it; the frame element is checked.
-  const { violations } = await new AxeBuilder({ page }).withTags(TAGS).analyze();
-  for (const v of violations)
-    for (const n of v.nodes)
-      found.push(
-        `${where}: ${v.id} (${v.impact}) ${n.target.join(' ')} :: ${n.failureSummary?.split('\n')[1]?.trim()}`,
-      );
+// Sheets and menus fade in and out; axe would measure a half-faded colour. Only finite animations: a spinner never ends.
+const settle = (page: Page) =>
+  page.evaluate(() =>
+    Promise.all(
+      document
+        .getAnimations()
+        .filter((a) => Number.isFinite(a.effect?.getComputedTiming().endTime))
+        .map((a) => a.finished.catch(() => {})),
+    ),
+  );
+
+// Each test collects its own violations: scan() everywhere on the page (the reader's frame too), overlay() opens
+// something, checks it is really up, scans it and checks Escape closes it.
+function audit(page: Page) {
+  const found: string[] = [];
+  const scan = async (where: string) => {
+    await settle(page);
+    const { violations } = await new AxeBuilder({ page }).withTags(TAGS).analyze();
+    for (const v of violations)
+      for (const n of v.nodes)
+        found.push(
+          `${where}: ${v.id} (${v.impact}) ${n.target.join(' ')} :: ${n.failureSummary?.split('\n')[1]?.trim()}`,
+        );
+  };
+  const overlay = async (where: string, surface: Locator, open: () => Promise<unknown>) => {
+    await open();
+    await expect(surface).toBeVisible();
+    await scan(where);
+    await page.keyboard.press('Escape');
+    await expect(surface).toBeHidden();
+  };
+  return { scan, overlay, done: () => expect(found.join('\n')).toBe('') };
 }
 
 const saved = (page: Page) => expect(page.getByText('Saved', { exact: true })).toBeVisible();
@@ -72,107 +93,135 @@ async function newProject(page: Page) {
   return new URL(page.url()).searchParams.get('id') as string;
 }
 
-// Opens something, scans it, closes it.
-async function overlay(page: Page, where: string, open: () => Promise<unknown>) {
-  await open();
-  await scan(page, where);
-  await page.keyboard.press('Escape');
-  await page.evaluate(() => Promise.all(document.getAnimations().map((a) => a.finished.catch(() => {}))));
-}
+const projectMenu = (page: Page) => page.locator('.project button[aria-haspopup="menu"]');
+const sheet = (page: Page, name?: string) => (name ? page.getByRole('dialog', { name }) : page.locator('dialog[open]'));
+const where = (page: Page, id: string, screen: string) => page.goto(`/p/${screen}?id=${id}`);
 
-test.use({ actionTimeout: 15_000 });
-
-for (const theme of ['light', 'dark', 'contrast'] as const) {
-  test(`${theme}: no axe violations at WCAG 2.2 AA on any screen or overlay`, async ({ page }) => {
-    test.setTimeout(240_000);
-    found.length = 0;
-    await page.setViewportSize({ width: 1366, height: 768 });
-    if (theme === 'dark') await page.emulateMedia({ colorScheme: 'dark' });
-    if (theme === 'contrast') await page.emulateMedia({ contrast: 'more' });
-
-    await page.goto('/');
+type Group = (page: Page, id: string, a: ReturnType<typeof audit>) => Promise<void>;
+const groups: Record<string, Group> = {
+  home: async (page, id, { scan, overlay }) => {
+    await where(page, id, '');
     await saved(page);
-    await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
-    await scan(page, 'start (empty)');
-
-    const id = await newProject(page);
-    const at = async (path: string, ready: () => Promise<unknown>) => {
-      await page.goto(`${path}?id=${id}`);
-      await ready();
-    };
-    const p = (s: string) => `/p/${s}`;
-
-    await page.goto('/');
-    await saved(page);
-    await scan(page, 'start (projects)');
-
-    await at('/p/', () => saved(page));
-    await scan(page, 'home');
+    await scan('home');
     const main = page.getByRole('main');
-    await overlay(page, 'home: add a question', () => main.getByRole('button', { name: 'Add a question' }).click());
-    await overlay(page, 'home: project menu', () => page.locator('.project button[aria-haspopup="menu"]').click());
-    await overlay(page, 'home: storage badge', () => page.locator('button[data-badge]').click());
-    await overlay(page, 'home: working thesis', () =>
+    await overlay('home: add a question', sheet(page), () =>
+      main.getByRole('button', { name: 'Add a question' }).click(),
+    );
+    await overlay('home: project menu', page.getByRole('menu'), () => projectMenu(page).click());
+    await overlay('home: storage badge', sheet(page, 'Where this project is'), () =>
+      page.locator('button[data-badge]').click(),
+    );
+    await overlay('home: working thesis', sheet(page, 'Your working thesis'), () =>
       main.getByRole('button', { name: 'Write a working thesis' }).click(),
     );
-
-    await at(p('sources/'), () => saved(page));
-    await scan(page, 'sources');
+    await overlay('home: project settings', sheet(page, 'Project settings'), async () => {
+      await projectMenu(page).click();
+      await page.getByRole('menuitem', { name: 'Project settings' }).click();
+    });
+  },
+  sources: async (page, id, { scan, overlay }) => {
+    await where(page, id, 'sources/');
+    await saved(page);
+    await scan('sources');
     await openSource(page, 'The Salt Box');
-    await scan(page, 'sources: a source open');
     await attach(page, JOULE);
-    await overlay(page, 'sources: add a source', () => page.getByRole('button', { name: 'Add source' }).click());
-
-    await at(p('notes/'), () => saved(page));
-    await scan(page, 'notes');
+    await expect(panel(page).getByRole('link', { name: 'Read', exact: true })).toBeVisible();
+    await scan('sources: a source with its PDF open');
+    await overlay('sources: add a source', sheet(page), () => page.getByRole('button', { name: 'Add source' }).click());
+  },
+  notes: async (page, id, { scan, overlay }) => {
+    await where(page, id, 'notes/');
+    await saved(page);
+    await scan('notes');
     await page.getByRole('button', { name: 'By source' }).click();
-    await scan(page, 'notes: by source');
+    await expect(page.getByRole('button', { name: 'By source' })).toHaveAttribute('aria-pressed', 'true');
+    await scan('notes: by source');
     await page.getByRole('button', { name: 'By question' }).click();
+    await expect(page.getByRole('button', { name: 'By question' })).toHaveAttribute('aria-pressed', 'true');
     const card = page.locator('article[data-note]', { hasText: 'Quote 1 about salt.' });
-    await overlay(page, 'notes: note actions menu', () => card.getByRole('button', { name: 'Note actions' }).click());
-    await overlay(page, 'notes: your thinking', async () => {
+    await overlay('notes: note actions menu', page.getByRole('menu'), () =>
+      card.getByRole('button', { name: 'Note actions' }).click(),
+    );
+    await overlay('notes: your thinking', sheet(page, 'Your thinking'), async () => {
       await card.getByRole('button', { name: 'Note actions' }).click();
       await page.getByRole('menuitem', { name: /your thinking/ }).click();
     });
-
-    await at(p('bibliography/'), () => expect(page.locator('[data-entry]').first()).toBeVisible());
-    await scan(page, 'bibliography');
-
-    await at(p('print/'), () => expect(page.getByRole('button', { name: 'Print or save as PDF' })).toBeVisible());
-    await scan(page, 'print');
-
-    await at('/p/', () => saved(page));
-    await overlay(page, 'home: project settings', async () => {
-      await page.locator('.project button[aria-haspopup="menu"]').click();
-      await page.getByRole('menuitem', { name: 'Project settings' }).click();
-    });
-    // A backup of this project offers merge, a copy, or nothing.
+  },
+  'bibliography and print': async (page, id, { scan }) => {
+    await where(page, id, 'bibliography/');
+    await expect(page.locator('[data-entry]').first()).toBeVisible();
+    await scan('bibliography');
+    await where(page, id, 'print/');
+    // Enabled once the list has loaded, not while it is still pending.
+    await expect(page.getByRole('button', { name: 'Print or save as PDF' })).toBeEnabled();
+    await scan('print');
+  },
+  'backup and merge': async (page, id, { scan }) => {
+    await where(page, id, '');
+    await saved(page);
     const [download] = await Promise.all([
       page.waitForEvent('download'),
       (async () => {
-        await page.locator('.project button[aria-haspopup="menu"]').click();
+        await projectMenu(page).click();
         await page.getByRole('menuitem', { name: 'Download a copy' }).click();
       })(),
     ]);
     await page.locator('button[data-badge]').click();
-    await page
-      .getByRole('dialog', { name: 'Where this project is' })
+    await sheet(page, 'Where this project is')
       .locator('input[type=file]')
       .setInputFiles((await download.path()) as string);
-    const sheet = page.getByRole('dialog', { name: 'A backup of this project' });
-    await expect(sheet).toBeVisible();
-    await scan(page, 'backup of this project');
-    await sheet.getByRole('button', { name: 'Merge into this project' }).click();
-    await scan(page, 'merge preview');
+    const backup = sheet(page, 'A backup of this project');
+    await expect(backup).toBeVisible();
+    await scan('backup of this project');
+    await backup.getByRole('button', { name: 'Merge into this project' }).click();
+    await expect(backup.getByRole('region', { name: 'Merging adds' })).toBeVisible();
+    await scan('merge preview');
     await page.keyboard.press('Escape');
-
-    await at(p('sources/'), () => saved(page));
+    await expect(backup).toBeHidden();
+  },
+  read: async (page, id, { scan }) => {
+    await where(page, id, 'sources/');
+    await saved(page);
     await openSource(page, 'The Salt Box');
+    await attach(page, JOULE);
     await panel(page).getByRole('link', { name: 'Read', exact: true }).click();
     await expect(page.locator('iframe.reader-frame')).toBeVisible();
     await page.frameLocator('iframe.reader-frame').locator('.page[data-page="1"]').waitFor({ timeout: 30_000 });
-    await scan(page, 'read');
+    await scan('read');
+  },
+};
 
-    expect(found.join('\n')).toBe('');
+test.use({ actionTimeout: 15_000 });
+
+for (const theme of ['light', 'dark', 'contrast'] as const) {
+  const setUp = async (page: Page) => {
+    await page.setViewportSize({ width: 1366, height: 768 });
+    if (theme === 'dark') await page.emulateMedia({ colorScheme: 'dark' });
+    if (theme === 'contrast') await page.emulateMedia({ contrast: 'more' });
+  };
+
+  test(`${theme}: start, empty and with projects`, async ({ page }) => {
+    await setUp(page);
+    const a = audit(page);
+    await page.goto('/');
+    await saved(page);
+    await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
+    await a.scan('start (empty)');
+    await newProject(page);
+    await page.goto('/');
+    await saved(page);
+    await a.scan('start (projects)');
+    await a.done();
   });
+
+  for (const [name, run] of Object.entries(groups)) {
+    test(`${theme}: ${name}`, async ({ page }) => {
+      test.setTimeout(90_000);
+      await setUp(page);
+      const a = audit(page);
+      const id = await newProject(page);
+      await run(page, id, a);
+      await a.done();
+    });
+  }
 }
