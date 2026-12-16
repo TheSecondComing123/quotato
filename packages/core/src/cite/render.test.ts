@@ -106,3 +106,17 @@ test('a source the style prints nothing for leaves the others under their own id
     ['o', 'Okafor. (2001). Goiter.'],
   ]);
 });
+
+test('APA cites an indirect quote by the speaker’s surname, not a generational suffix', () => {
+  const citer = createCiter('apa-7');
+  citer.setItems([
+    { id: 'h', type: 'book', author: [{ family: 'Hale' }], title: 'Salt', issued: { 'date-parts': [[2001]] } },
+  ]);
+  const said = (name: string) => {
+    const r = citer.render('h', 'intext', undefined, { name });
+    return r.ok ? r.value.text : r.error.code;
+  };
+  expect(said('Martin Luther King Jr.')).toBe('(King, as cited in Hale, 2001)');
+  expect(said('Henry Ford, III')).toBe('(Ford, as cited in Hale, 2001)');
+  expect(said('Alexander Pope')).toBe('(Pope, as cited in Hale, 2001)');
+});

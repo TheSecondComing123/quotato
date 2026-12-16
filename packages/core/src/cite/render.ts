@@ -167,7 +167,19 @@ export function createCiter(style: StyleId, stub = false): Citer {
     const o = speaker.original;
     const family = (o?.author[0] as { family?: string } | undefined)?.family;
     if (!o?.author.length || o.issued === undefined)
-      return (unescapeText(family ?? speaker.name.trim().split(/\s+/).pop() ?? '') as string).trim();
+      return (
+        unescapeText(
+          family ??
+            speaker.name
+              .trim()
+              .split(/\s+/)
+              .filter((w) => !/^(?:jr|sr|ii|iii|iv)\.?,?$/i.test(w))
+              .pop() ??
+            '',
+        ) as string
+      )
+        .trim()
+        .replace(/,$/, '');
     originals ??= createCiter(style, true);
     originals.setItems([{ id: 'original', type: 'document', author: o.author, issued: o.issued } as CslItem]);
     const r = originals.render('original', 'intext');
