@@ -346,6 +346,24 @@ body {
   background: #3a454680;
 }
 /* tones:end */
+/* Clipping a scan (V9): a crosshair over the pages, and the dragged region as a box. */
+.clipping {
+  cursor: crosshair;
+  touch-action: none;
+  user-select: none;
+}
+.clipping .textLayer :is(span, br) {
+  cursor: crosshair;
+  user-select: none;
+}
+.clip-box {
+  position: absolute;
+  z-index: 4;
+  box-sizing: border-box;
+  border: 2px solid #1f6fb2;
+  background: rgb(31 111 178 / 0.15);
+  pointer-events: none;
+}
 /* Forced colours drop the tints: a highlight is Mark with a MarkText underline, a marker keeps an edge. The
    selectors match the tone rules above, light, white and dark, so these win by order. */
 @media (forced-colors: active) {
@@ -368,5 +386,9 @@ body {
   .marker {
     outline: 1px solid CanvasText;
     outline-offset: -1px;
+  }
+  .clip-box {
+    border-color: Highlight;
+    background: transparent;
   }
 }

@@ -8,6 +8,7 @@ import {
   type TextItemLike,
   toRaw,
 } from '@quotato/core/reader/canonical';
+import { CLIP_SCALE, MAX_CLIP_SIDE } from '@quotato/core/reader/clip';
 import {
   type FromReader,
   type Highlight,
@@ -57,7 +58,7 @@ const texts: string[] = [];
 const unread = new Set<number>();
 let labels: string[] | null = null;
 
-const send = (m: FromReader) => port.postMessage(m);
+const send = (m: FromReader, transfer: Transferable[] = []) => port.postMessage(m, transfer);
 
 // CMaps, standard fonts and wasm come from the app over the port; the app allowlists names.
 let reqId = 0;
@@ -600,6 +601,99 @@ document.addEventListener('selectionchange', () => {
   selTimer = setTimeout(() => capture(), 100);
 });
 
+// Clipping (V9): a drag over a page crops that region at CLIP_SCALE and sends it as a PNG, once; then it's reading again.
+const MIN_CLIP = 8; // CSS pixels: a click or a slip of the hand isn't a clip
+let clipping = false;
+let clipDrag: { ps: PageState; x: number; y: number; box: HTMLElement; id: number } | undefined;
+
+function setClipping(on: boolean) {
+  clipping = on;
+  document.body.classList.toggle('clipping', on);
+  clipDrag?.box.remove();
+  clipDrag = undefined;
+  if (on) getSelection()?.removeAllRanges();
+}
+
+// A pointer's place on the page, held inside it.
+function inPage(ps: PageState, e: PointerEvent) {
+  const r = ps.el.getBoundingClientRect();
+  return {
+    x: Math.min(Math.max(e.clientX - r.left, 0), r.width),
+    y: Math.min(Math.max(e.clientY - r.top, 0), r.height),
+  };
+}
+
+// The region drawn again at CLIP_SCALE, whatever the zoom, on white: a page's own pixels at this zoom are neither fixed
+// nor sharp. `at` is the box in CSS pixels on the page; the rectangle sent is in PDF units.
+async function crop(ps: PageState, at: { left: number; top: number; right: number; bottom: number }) {
+  const unit = (v: number) => Math.round((v / scale) * 100) / 100;
+  const rect: [number, number, number, number] = [unit(at.left), unit(at.top), unit(at.right), unit(at.bottom)];
+  const width = Math.round((rect[2] - rect[0]) * CLIP_SCALE);
+  const height = Math.round((rect[3] - rect[1]) * CLIP_SCALE);
+  if (!doc || width < 1 || height < 1 || width > MAX_CLIP_SIDE || height > MAX_CLIP_SIDE)
+    return send({ type: 'notice', kind: 'clip', page: ps.n });
+  const canvas = document.createElement('canvas');
+  canvas.width = width;
+  canvas.height = height;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) throw new Error('no canvas');
+  const page = await doc.getPage(ps.n);
+  await page.render({
+    canvasContext: ctx,
+    canvas: null,
+    viewport: ps.base.clone({ scale: CLIP_SCALE, offsetX: -rect[0] * CLIP_SCALE, offsetY: -rect[1] * CLIP_SCALE }),
+    background: '#ffffff',
+  }).promise;
+  const blob = await new Promise<Blob | null>((done) => canvas.toBlob(done, 'image/png'));
+  canvas.width = canvas.height = 0;
+  if (!blob) throw new Error('no picture');
+  const png = await blob.arrayBuffer();
+  send({ type: 'clipped', page: ps.n, rect, png }, [png]);
+}
+
+// Capture phase and cancelled, so the drag starts no selection and the pen and selection code never see it.
+document.addEventListener(
+  'pointerdown',
+  (e) => {
+    if (!clipping || e.button !== 0 || clipDrag) return;
+    const el = e.target instanceof Element ? e.target.closest<HTMLElement>('.page') : null;
+    const ps = pages[Number(el?.dataset.page) - 1];
+    if (!ps?.rendered) return;
+    e.preventDefault();
+    e.stopPropagation();
+    const box = Object.assign(document.createElement('div'), { className: 'clip-box' });
+    ps.el.append(box);
+    ps.el.setPointerCapture(e.pointerId);
+    clipDrag = { ps, ...inPage(ps, e), box, id: e.pointerId };
+  },
+  true,
+);
+document.addEventListener('mousedown', (e) => clipping && e.preventDefault(), true);
+document.addEventListener('pointermove', (e) => {
+  if (!clipDrag || e.pointerId !== clipDrag.id) return;
+  const { ps, x, y, box } = clipDrag;
+  const p = inPage(ps, e);
+  box.style.left = `${Math.min(x, p.x)}px`;
+  box.style.top = `${Math.min(y, p.y)}px`;
+  box.style.width = `${Math.abs(p.x - x)}px`;
+  box.style.height = `${Math.abs(p.y - y)}px`;
+});
+document.addEventListener('pointerup', (e) => {
+  if (!clipDrag || e.pointerId !== clipDrag.id) return;
+  const { ps, x, y, box } = clipDrag;
+  const p = inPage(ps, e);
+  box.remove();
+  clipDrag = undefined;
+  const at = { left: Math.min(x, p.x), top: Math.min(y, p.y), right: Math.max(x, p.x), bottom: Math.max(y, p.y) };
+  if (at.right - at.left < MIN_CLIP || at.bottom - at.top < MIN_CLIP) return;
+  setClipping(false);
+  crop(ps, at).catch(() => send({ type: 'notice', kind: 'clip', page: ps.n }));
+});
+document.addEventListener('pointercancel', () => {
+  clipDrag?.box.remove();
+  clipDrag = undefined;
+});
+
 // Text that runs left to right, with its boxes: what keyboard selection moves over.
 const horizontal = (ps: PageState) =>
   (ps.divs ?? []).flatMap((d) => {
@@ -704,6 +798,8 @@ function onMessage({ data: m }: MessageEvent<ToReader>) {
     zoom(m.scale);
   } else if (m.type === 'look') {
     document.body.classList.toggle('dark', m.dark && !m.white);
+  } else if (m.type === 'clip') {
+    setClipping(m.on);
   } else if (m.type === 'password') {
     unlock?.(m.password);
   }
