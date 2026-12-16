@@ -142,3 +142,138 @@ it('arbitrary JSON is an error or items the app can store', () => {
     runs(300),
   );
 });
+
+// ---- RIS made from random fields
+
+// Text as a file spells it, and as the project must store it. `stored` is written out by hand, not by sanitize():
+// entities decode and re-escape, tags outside citeproc's subset go and their text stays, a stray bracket is text.
+type Piece = { src: string; stored: string };
+const same = (src: string): Piece => ({ src, stored: src });
+const PIECES: Piece[] = [
+  { src: '&amp;', stored: '&amp;' },
+  { src: '&lt;', stored: '&lt;' },
+  { src: '&gt;', stored: '&gt;' },
+  { src: '&quot;', stored: '"' },
+  { src: '&#169;', stored: '©' },
+  { src: '&#x2014;', stored: '—' },
+  { src: '&constructor;', stored: '&amp;constructor;' },
+  { src: '&copy', stored: '&amp;copy' },
+  { src: 'AT&T', stored: 'AT&amp;T' },
+  { src: 'p < 0.05', stored: 'p &lt; 0.05' },
+  { src: 'a > b', stored: 'a &gt; b' },
+  same('<i>x</i>'),
+  same('<sup>2</sup>'),
+  { src: '<u>x</u>', stored: 'x' },
+  { src: '<script>alert(1)</script>', stored: 'alert(1)' },
+  { src: '<math><mi>x</mi></math>', stored: 'x' },
+  { src: '</i>x', stored: 'x' },
+  same('é'),
+  same('e\u0301'),
+  same('😀'),
+  same('"q"'),
+  same(' - '),
+  same('--'),
+];
+const WORD = fc.stringMatching(/^[A-Za-z0-9]{1,8}$/).map(same);
+const prose = fc
+  .array(fc.oneof({ weight: 5, arbitrary: WORD }, { weight: 2, arbitrary: fc.constantFrom(...PIECES) }), {
+    minLength: 1,
+    maxLength: 8,
+  })
+  .map((ps) => ({ src: ps.map((p) => p.src).join(' '), stored: ps.map((p) => p.stored).join(' ') }))
+  .filter((p) => p.src === p.src.trim());
+
+const FAMILY = fc.oneof(
+  fc.stringMatching(/^[A-Z][a-z]{1,8}$/),
+  fc.constantFrom('Müller', 'Gonçalves', 'Łukasz', 'Nguyễn', 'van Gogh', "O'Brien", 'Smith-Jones', '李'),
+);
+const GIVEN = fc.oneof(fc.stringMatching(/^[A-Z][a-z]{1,8}$/), fc.constantFrom('Ann Marie', 'J.', 'José', 'W. E. B.'));
+const person = fc.record({ family: FAMILY, given: GIVEN });
+type Person = { family: string; given: string };
+
+// Tags that never become the title or an author, and some the plugin has no use for.
+// biome-ignore format: a table
+const OTHER_TAGS = ['PY', 'DA', 'Y1', 'Y2', 'VL', 'IS', 'SP', 'EP', 'SN', 'DO', 'UR', 'PB', 'CY', 'AB', 'N1', 'N2', 'KW', 'LA', 'M3', 'C1', 'DB', 'DP', 'ID', 'AN', 'JO', 'JF', 'T2', 'T3', 'ST', 'XX', 'Q1', 'ZZ'];
+const int = (min: number, max: number) => fc.integer({ min, max });
+const risDate = fc.oneof(
+  int(0, 2100).map(String),
+  fc.tuple(int(0, 2100), int(0, 14), int(0, 40)).map(([y, m, d]) => `${y}/${m}/${d}/`),
+  fc
+    .tuple(int(1900, 2030), int(1, 12), fc.constantFrom('', '/', '//09/', '/00/00/'))
+    .map(([y, m, e]) => `${y}/${m}${e}`),
+  fc.constantFrom(
+    '',
+    'n.d.',
+    '2020/',
+    '/05/',
+    'Full publication date: Fall, 1992',
+    'Full publication date: Jul. - Aug., 1997',
+    'Full publication date: constructor 2020',
+  ),
+  prose.map((p) => p.src),
+);
+const otherField = fc.tuple(
+  fc.constantFrom(...OTHER_TAGS),
+  fc.oneof(
+    { weight: 3, arbitrary: prose.map((p) => p.src) },
+    { weight: 2, arbitrary: risDate },
+    { weight: 1, arbitrary: fc.constantFrom('', ' ', 'LONG') },
+  ),
+);
+
+// Types where TI is the title and AU an author.
+const RIS_TYPES = ['JOUR', 'BOOK', 'CHAP', 'GEN', 'EJOUR', 'EBOOK', 'CONF', 'THES', 'RPRT', 'ELEC', 'MGZN', 'NEWS'];
+type Rec = { type: string; title: Piece; authors: Person[]; fields: [string, string][]; at: number; er: boolean };
+const risRecord = fc.record({
+  type: fc.constantFrom(...RIS_TYPES),
+  title: prose,
+  authors: fc.array(person, { maxLength: 4 }),
+  fields: fc.array(otherField, { maxLength: 8 }),
+  at: fc.nat(),
+  er: fc.boolean(),
+});
+// The record's lines, with TI somewhere among the others.
+function risLines(r: Rec): string[] {
+  const lines = [
+    ...r.authors.map((a) => `AU  - ${a.family}, ${a.given}`),
+    ...r.fields.map(([t, v]) => `${t}  - ${v === 'LONG' ? 'x'.repeat(5000) : v}`),
+  ];
+  lines.splice(r.at % (lines.length + 1), 0, `TI  - ${r.title.src}`);
+  return [`TY  - ${r.type}`, ...lines, ...(r.er ? ['ER  - '] : [])];
+}
+const risFile = (rs: Rec[], eol = '\n') => rs.map((r) => risLines(r).join(eol) + eol).join('');
+
+const risRecords = fc.array(risRecord, { minLength: 1, maxLength: 4 });
+const authorsOf = (r: Rec) => r.authors.map((a) => ({ family: sanitize(a.family), given: sanitize(a.given) }));
+
+it('RIS records from random fields keep their title and authors, one source each, in order', () => {
+  fc.assert(
+    fc.property(risRecords, (rs) => {
+      const r = accepted(risFile(rs));
+      if (!r.ok) throw new Error(r.error.detail);
+      expect(r.value.map((v) => v.csl.title)).toEqual(rs.map((x) => x.title.stored));
+      expect(r.value.map((v) => v.csl.author ?? [])).toEqual(rs.map(authorsOf));
+    }),
+    runs(300),
+  );
+});
+
+// Whatever carries a RIS file to us must not change what it says.
+it('a RIS file reads the same with other line ends, a byte order mark, indented tags or blank lines between', () => {
+  fc.assert(
+    fc.property(risRecords, (rs) => {
+      const file = risFile(rs);
+      const read = readImport(file);
+      const variants = [
+        file.replace(/\n/g, '\r\n'),
+        file.replace(/\n/g, '\r'),
+        `\ufeff${file}`,
+        file.replace(/^/gm, '  '),
+        file.replace(/\n/g, '\n\n'),
+        `${file}\n\n`,
+      ];
+      for (const v of variants) expect(readImport(v)).toEqual(read);
+    }),
+    runs(150),
+  );
+});
