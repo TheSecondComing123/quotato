@@ -119,7 +119,11 @@ function openLibrary(raw: Obj): Result<Omit<CslItem, 'id'>> {
   const subtitle = first(e.subtitle);
   const csl = clean({
     type: 'book',
-    author: names(list(e.authors).map((a) => records[String(a?.key)]?.name)),
+    author: names(
+      list(e.authors).map((a) =>
+        typeof a?.key === 'string' && Object.hasOwn(records, a.key) ? records[a.key]?.name : undefined,
+      ),
+    ),
     translator: names(
       list(e.contributors)
         .filter((c) => c?.role === 'Translator')
@@ -250,7 +254,7 @@ function cleanDate(value: unknown): CslDate | undefined {
     .slice(0, 2)
     .map((p) =>
       (Array.isArray(p) ? p : [])
-        .filter((n) => n !== null && n !== '')
+        .filter((n) => (typeof n === 'number' || typeof n === 'string') && n !== '')
         .map(Number)
         .filter(Number.isInteger)
         .slice(0, 3),
@@ -258,10 +262,8 @@ function cleanDate(value: unknown): CslDate | undefined {
     .filter((p) => p.length > 0);
   if (dateParts.length) {
     const date: CslDate = { 'date-parts': dateParts };
-    const season =
-      typeof value.season === 'number'
-        ? value.season
-        : (SEASONS[String(value.season).toLowerCase()] ?? first(value.season));
+    const word = first(value.season);
+    const season = typeof value.season === 'number' ? value.season : (SEASONS[word?.toLowerCase() ?? ''] ?? word);
     if (season) date.season = season;
     if (value.circa) date.circa = true;
     return date;

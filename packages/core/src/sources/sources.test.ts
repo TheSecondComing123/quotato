@@ -232,6 +232,15 @@ describe('ingest', () => {
     });
   });
 
+  it('reads values that are objects with a toString of their own, as if they were not there', () => {
+    const odd = JSON.parse('{"toString":1}');
+    const r = ingest({ type: 'book', issued: { 'date-parts': [[odd, 2020]], season: odd } }, 'csljson');
+    expect(r.ok && r.value.csl.issued).toEqual({ 'date-parts': [[2020]] });
+    const names = [{ key: odd }, { key: 'constructor' }, 'x'];
+    const ol = ingest({ isbn: '9780374500016', edition: { authors: names }, authors: {} }, 'openlibrary');
+    expect(ol.ok && ol.value.csl.author).toBeUndefined();
+  });
+
   it('rejects a record that is not an object or has no type', () => {
     expect(ingest(null, 'crossref')).toMatchObject({ ok: false, error: { code: 'R003' } });
     expect(ingest({ title: 'x' }, 'crossref')).toMatchObject({ ok: false, error: { code: 'R003' } });
