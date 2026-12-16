@@ -23,7 +23,7 @@ import SaveStatus from '#lib/SaveStatus.svelte';
 import SourceForm from '#lib/SourceForm.svelte';
 import StaleCopies from '#lib/StaleCopies.svelte';
 import { badgeIcon, badgeTone, levelOf } from '#lib/StorageBadge.svelte';
-import { openSample } from '#lib/sample.ts';
+import { openSample, SampleFilesMissing } from '#lib/sample.ts';
 import { askBeforeLeaving } from '#lib/session.ts';
 import { kindOf } from '#lib/sourceRow.ts';
 import { sourceList } from '#lib/sources.svelte.ts';
@@ -217,8 +217,8 @@ async function exploreSample() {
   opened = [];
   try {
     goto(`/p/?id=${await hold(openSample())}`);
-  } catch {
-    opened = [strings.sampleFailed];
+  } catch (e) {
+    opened = [e instanceof SampleFilesMissing ? strings.sampleFailed : strings.sampleNotStored];
   }
   sampling = false;
 }

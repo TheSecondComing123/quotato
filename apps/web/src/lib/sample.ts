@@ -190,6 +190,9 @@ function compose(id: ID, file: BlobRef, pages: string[]) {
   return doc;
 }
 
+// The files didn't come over the network, as against the browser refusing to store them.
+export class SampleFilesMissing extends Error {}
+
 // A second open goes to the copy that's here: opening again never piles up copies, and what the student changed
 // stays. Only when it's gone is it built again. The lock makes two tabs clicking at once build one.
 export function openSample(): Promise<ID> {
@@ -202,7 +205,9 @@ async function build(): Promise<ID> {
   const [pdf, pages] = await Promise.all([
     get(PDF).then((r) => r.arrayBuffer()),
     get(PAGES).then((r) => r.json() as Promise<string[]>),
-  ]);
+  ]).catch(() => {
+    throw new SampleFilesMissing();
+  });
   const id = uuidv7();
   try {
     // Files go in before the document that refers to them, and come out again if it doesn't.

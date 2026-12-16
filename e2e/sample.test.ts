@@ -133,3 +133,23 @@ test('two tabs exploring at once build one sample', async ({ context }) => {
   await c.goto('/');
   await expect(c.locator('.projects li', { hasText: TITLE })).toHaveCount(1);
 });
+
+test('a failed download and a refused store say different things, and neither leaves a project', async ({ page }) => {
+  await page.route('**/sample/brown-v-board.pdf', (r) => r.abort());
+  await page.goto('/');
+  await explore(page).click();
+  await expect(page.getByText('Check your connection')).toBeVisible();
+  await page.unroute('**/sample/brown-v-board.pdf');
+
+  await page.evaluate(() => {
+    const open = indexedDB.open.bind(indexedDB);
+    indexedDB.open = (name, v) => {
+      if (name === 'quotato-files') throw new DOMException('full', 'QuotaExceededError');
+      return open(name, v);
+    };
+  });
+  await explore(page).click();
+  await expect(page.getByText('refused to store the sample project')).toBeVisible();
+  await expect(page.getByText('Check your connection')).toBeHidden();
+  await expect(page.locator('.projects li', { hasText: TITLE })).toHaveCount(0);
+});

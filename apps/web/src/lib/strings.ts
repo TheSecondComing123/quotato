@@ -140,6 +140,7 @@ export const strings = {
   noProjects: 'No projects yet.',
   openBackup: 'Open a backup',
   exploreSample: 'Explore a sample project',
+  sampleNotStored: 'The browser refused to store the sample project. Free up space, then try again.',
   sampleFailed: 'The sample project couldn’t be opened. Check your connection and try again.',
   // What a student wrote in the sample project (lib/sample.ts): questions, a working thesis, notes and annotations.
   sample: {
