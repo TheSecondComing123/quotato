@@ -370,8 +370,27 @@ function draw(ps: PageState) {
     const range = document.createRange();
     range.setStart(...a);
     range.setEnd(...b);
+    // One box a line, not one a text span: span boxes abut or overlap, which breaks the underline between
+    // them and doubles the tint where they cross.
+    const lines: DOMRect[] = [];
     for (const r of range.getClientRects()) {
       if (r.width < 0.5 || r.height < 0.5) continue;
+      const i = lines.findIndex(
+        (l) =>
+          Math.abs(l.top - r.top) <= 1 &&
+          Math.abs(l.bottom - r.bottom) <= 1 &&
+          r.left <= l.right + 2 &&
+          r.right >= l.left - 2,
+      );
+      const l = lines[i];
+      if (!l) {
+        lines.push(r);
+        continue;
+      }
+      const [left, top] = [Math.min(l.left, r.left), Math.min(l.top, r.top)];
+      lines[i] = new DOMRect(left, top, Math.max(l.right, r.right) - left, Math.max(l.bottom, r.bottom) - top);
+    }
+    for (const r of lines) {
       const d = document.createElement('div');
       d.className = h.active ? 'hl active' : 'hl';
       d.dataset.note = h.id;

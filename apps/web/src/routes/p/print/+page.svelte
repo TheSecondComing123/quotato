@@ -108,7 +108,7 @@ const listPending = $derived(listed.length > 0 && !entries);
   {/each}
 
   <!-- Here, not in the bar, so the browser's own Print command shows it too. -->
-  {#if listPending}<p role={listFailed ? 'alert' : 'status'}>{listFailed ? strings.printListFailed : strings.printListLoading}</p>{/if}
+  {#if listPending}<p class="empty" role={listFailed ? 'alert' : 'status'}>{listFailed ? strings.printListFailed : strings.printListLoading}</p>{/if}
   {#if sections.length}
     <section>
       <h2 class="heading">{listTitle(list.style, options.annotated)}</h2>
@@ -146,5 +146,5 @@ const listPending = $derived(listed.length > 0 && !entries);
   .cite-entry { margin: 0; padding-left: var(--space-8); text-indent: calc(-1 * var(--space-8)); }
   .annotation { margin: 0; padding-left: var(--space-8); }
   .actions { display: flex; gap: var(--space-2); }
-  @media print { .bar { display: none; } }
+  @media print { .bar { display: none; } .page { max-width: none; } }
 </style>

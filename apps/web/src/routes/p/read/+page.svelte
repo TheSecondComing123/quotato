@@ -627,7 +627,7 @@ const byline = $derived(source ? [meta(source), ref?.name].filter(Boolean).join(
     </div>
     {#if total}
       <div class="pg" role="group" aria-label={strings.pageGroup}>
-        <Button variant="ghost" icon="caret-up" label={strings.previousPage} disabled={view <= 1} onclick={() => step(-1)} />
+        <Button size="sm" variant="ghost" icon="caret-up" label={strings.previousPage} disabled={view <= 1} onclick={() => step(-1)} />
         <span class="cap">p.</span>
         <input
           aria-label={strings.pageField}
@@ -646,7 +646,7 @@ const byline = $derived(source ? [meta(source), ref?.name].filter(Boolean).join(
           }}
         />
         <span class="cap">{strings.pdfPageOf(view, total)}</span>
-        <Button variant="ghost" icon="caret-down" label={strings.nextPage} disabled={view >= total} onclick={() => step(1)} />
+        <Button size="sm" variant="ghost" icon="caret-down" label={strings.nextPage} disabled={view >= total} onclick={() => step(1)} />
       </div>
       <div class="zoom" role="group" aria-label={strings.zoomGroup}>
         <Button variant="ghost" icon="minus" label={strings.zoomOut} disabled={zoom <= (ZOOMS[0] ?? 0)} onclick={() => zoomBy(-1)} />
@@ -874,7 +874,7 @@ const byline = $derived(source ? [meta(source), ref?.name].filter(Boolean).join(
             {:else if n.speaker}
               <p class="cap">{strings.saidByName(unescapeText(n.speaker.name))}</p>
             {/if}
-            {#if n.thinking?.text}<p class="q-note__thought">{n.thinking.text}</p>{/if}
+            {#if n.thinking?.text}<p class="q-mini-note__thought">{n.thinking.text}</p>{/if}
           </article>
         {:else}
           {#if pages}<p class="cap empty">{strings.noneOnPage}</p>{/if}
@@ -946,7 +946,7 @@ const byline = $derived(source ? [meta(source), ref?.name].filter(Boolean).join(
 
 <style>
   .rd { flex: 1; display: flex; flex-direction: column; min-height: 0; }
-  .tb { display: flex; align-items: center; gap: var(--space-3); height: 56px; padding: 0 var(--space-3) 0 var(--space-4); border-bottom: 1px solid var(--separator); flex: none; }
+  .tb { display: flex; align-items: center; gap: var(--space-3); height: var(--bar-h); padding: 0 var(--space-3) 0 var(--space-4); border-bottom: 1px solid var(--separator); flex: none; }
   .tb-title { flex: 1; min-width: 0; }
   .tb-title h1 { margin: 0; font: var(--text-headline); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .tb-title span { display: block; font: var(--text-caption); color: var(--ink-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -983,8 +983,8 @@ const byline = $derived(source ? [meta(source), ref?.name].filter(Boolean).join(
   .side-head { display: flex; align-items: center; gap: var(--space-2); padding: var(--space-3) var(--space-4) var(--space-2); }
   .side-head h2 { margin: 0; flex: 1; font: var(--text-headline); }
   .counts { display: flex; gap: 6px; padding: 0 var(--space-4) var(--space-3); flex-wrap: wrap; }
-  .side-list { flex: 1; overflow-y: auto; padding: 0 var(--space-3) var(--space-3); display: flex; flex-direction: column; gap: var(--space-2); }
-  .empty { margin: 0; padding: 0 var(--space-1); }
+  .side-list { flex: 1; overflow-y: auto; padding: 0 var(--space-4) var(--space-3); display: flex; flex-direction: column; gap: var(--space-2); }
+  .empty { margin: 0; }
   .hcard { background: var(--surface); border-radius: var(--radius-md); box-shadow: var(--ring); padding: var(--space-3); display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-2); }
   @media (forced-colors: active) { .pg, .pg input, .msg, .lost, .hcard, .typed { outline: 1px solid CanvasText; outline-offset: -1px; } }
   .hcard[aria-current='true'] { box-shadow: 0 0 0 2px var(--primary); }
@@ -999,6 +999,7 @@ const byline = $derived(source ? [meta(source), ref?.name].filter(Boolean).join(
   .typed:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
   .side-foot { border-top: 1px solid var(--separator); padding: var(--space-2) var(--space-4); display: flex; align-items: center; gap: var(--space-2); }
   .side-foot .cap { flex: 1; }
+  .side-foot .q-btn { margin-inline-end: calc(-1 * var(--space-2)); }
   .selmenu { position: fixed; z-index: 10; transform: translate(-50%, -100%); animation: menu-in var(--dur-menu) var(--ease-out); }
   .selmenu.below { transform: translate(-50%, 0); }
   .selmenu :global(.q-chip) { height: 22px; }

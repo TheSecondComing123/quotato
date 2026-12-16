@@ -29,6 +29,7 @@ import { strings } from '#lib/strings.ts';
 import Button from '#lib/ui/Button.svelte';
 import Chip from '#lib/ui/Chip.svelte';
 import Empty from '#lib/ui/Empty.svelte';
+import Finding from '#lib/ui/Finding.svelte';
 import Icon from '#lib/ui/Icon.svelte';
 import Menu from '#lib/ui/Menu.svelte';
 import Seg from '#lib/ui/Seg.svelte';
@@ -278,7 +279,7 @@ async function exportAs(format: Format, entries: Entry[]) {
                 {:else if s.annotation.trim()}
                   <p class="annotation">{s.annotation}{#if writer}<Button size="sm" variant="ghost" onclick={() => edit(s)}>{strings.edit}</Button>{/if}</p>
                 {:else if writer}
-                  <span class="add"><Button size="sm" variant="ghost" icon="pencil-simple" onclick={() => edit(s)}>{strings.addAnnotation}</Button></span>
+                  <span class="add"><Button size="sm" variant="ghost" icon="pencil-simple" flush onclick={() => edit(s)}>{strings.addAnnotation}</Button></span>
                 {/if}
               {/if}
               {#if qs.length}
@@ -313,7 +314,7 @@ async function exportAs(format: Format, entries: Entry[]) {
       {#each toFix as t (t.s.id)}
         <section class="group" aria-label={heading(t.s)}>
           <h3>{heading(t.s)}</h3>
-          {#if t.empty}<p class="todo">{strings.printsNothing}</p>{/if}
+          {#if t.empty}<Finding title={strings.printsNothing} />{/if}
           <StaleCopies stale={t.stale} recopy={list.recopy} />
           <Findings {session} findings={t.findings} checking={list.checking} />
           {#each t.notes as x (x.n.id)}
@@ -323,22 +324,18 @@ async function exportAs(format: Format, entries: Entry[]) {
           {#if t.suggestions.length}<h4 class="q-caption">{strings.suggestionsHeading}</h4>{/if}
           <Findings {session} findings={t.suggestions} checking={list.checking} />
           {#if t.role}
-            <div class="todo">
-              {strings.noRole}
-              {#if writer}
-                <span class="todo__actions">
-                  {#each ['primary', 'secondary'] as const as role (role)}
-                    <Button size="sm" onclick={() => session.write((doc) => setSourceFields(doc, t.s.id, { role }))}>{strings.roles[role]}</Button>
-                  {/each}
-                </span>
-              {/if}
-            </div>
+            {#snippet roles()}
+              {#each ['primary', 'secondary'] as const as role (role)}
+                <Button size="sm" onclick={() => session.write((doc) => setSourceFields(doc, t.s.id, { role }))}>{strings.roles[role]}</Button>
+              {/each}
+            {/snippet}
+            <Finding title={strings.noRole} actions={writer ? roles : undefined} />
           {/if}
           {#if t.annotation}
-            <div class="todo">
-              {strings.noAnnotation}
-              {#if writer}<Button size="sm" onclick={() => edit(t.s)}>{strings.addAnnotation}</Button>{/if}
-            </div>
+            {#snippet annotate()}
+              <Button size="sm" onclick={() => edit(t.s)}>{strings.addAnnotation}</Button>
+            {/snippet}
+            <Finding title={strings.noAnnotation} actions={writer ? annotate : undefined} />
           {/if}
         </section>
       {/each}
@@ -348,7 +345,7 @@ async function exportAs(format: Format, entries: Entry[]) {
 
 <style>
   .actions { display: flex; align-items: center; gap: var(--space-3); }
-  .empty { display: grid; justify-items: center; gap: var(--space-3); }
+  .empty { display: grid; justify-items: start; gap: var(--space-4); }
   .options { display: flex; gap: var(--space-6); }
   .refused { color: var(--finding); margin-bottom: var(--space-3); }
   .by-hand { margin-bottom: var(--space-4); font: var(--text-body); color: var(--ink-1); }
@@ -361,22 +358,23 @@ async function exportAs(format: Format, entries: Entry[]) {
   .sheet { background: var(--surface); border-radius: var(--radius-md); box-shadow: var(--ring); padding: var(--space-6) var(--space-8); min-width: 0; }
   @media (forced-colors: active) { .sheet, .annotate textarea { outline: 1px solid CanvasText; outline-offset: -1px; } }
   .title { margin: 0 0 var(--space-6); text-align: center; font: var(--text-headline); color: var(--ink-1); }
-  .section { margin: var(--space-6) 0 var(--space-3); font: var(--text-label); color: var(--ink-1); }
+  .section { margin: var(--space-6) 0 var(--space-3); font: var(--text-headline); color: var(--ink-1); }
   .entries { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-4); }
   .entry { display: grid; gap: var(--space-2); }
   .cite { position: relative; font: var(--text-body); color: var(--ink-1); padding-left: var(--space-8); text-indent: calc(-1 * var(--space-8)); overflow-wrap: anywhere; }
   .flag { position: absolute; left: calc(-1 * var(--space-6)); top: 2px; text-indent: 0; color: var(--finding); }
   .annotation { margin: 0; padding-left: var(--space-8); font: var(--text-body); color: var(--ink-1); }
   .annotate { display: grid; gap: var(--space-2); padding-left: var(--space-8); }
-  .annotate textarea { font: var(--text-body); padding: var(--space-2) var(--space-3); border-radius: var(--radius-sm); border: 0; box-shadow: var(--ring); background: var(--control); color: var(--ink-1); resize: vertical; }
+  .annotate textarea { resize: vertical; }
   .annotate__actions { display: flex; justify-content: flex-end; gap: var(--space-2); }
   .chips { margin: 0; padding-left: var(--space-8); display: flex; align-items: center; gap: var(--space-1); }
   .missing { margin-top: var(--space-4); }
   .group { display: grid; gap: var(--space-2); }
+  .group + .group { padding-top: var(--space-3); border-top: 1px solid var(--separator); }
+  /* a later quote starts its own block, away from the finding above it */
+  .quote ~ .quote { margin-top: var(--space-2); }
   .group h3 { margin: 0; font: var(--text-headline); color: var(--ink-1); }
   .group h4 { margin: var(--space-1) 0 0; }
   .add { padding-left: var(--space-8); }
-  .todo { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); font: var(--text-small); color: var(--ink-1); }
-  .todo__actions { display: flex; gap: var(--space-1); }
   .quote { margin: 0; font: var(--text-quote-compact); color: var(--ink-1); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
 </style>
