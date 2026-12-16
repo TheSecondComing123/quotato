@@ -676,7 +676,10 @@ $effect(() => {
         show(kind === 'long' ? strings.longQuote : kind === 'clip' ? strings.clipFailed : strings.stoppedAt(printedOf(p)));
       },
       clipped: (p, rect, png) => void onClipped(p, rect, png).catch((e: unknown) => (problem = e instanceof Error ? e.message : String(e))),
-      error: (m) => (problem = m),
+      error: (m) => {
+        clipping = false; // a clip the app refused leaves the frame waiting for none
+        problem = m;
+      },
     });
     if (stopped) return r.destroy();
     reader = r;
