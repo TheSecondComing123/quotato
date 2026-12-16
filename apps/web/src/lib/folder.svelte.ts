@@ -57,8 +57,20 @@ export const folder = $state({
   unreadable: [] as string[],
   why: '',
 });
-// What the last merge into the open project did, for its banner.
-export const brought = $state({ projectId: '', text: '' });
+// What the last merge into the open project did, for its banner. `copy`: it failed its checks, and the folder's version
+// can open as a copy; `why`: it couldn't.
+export const brought = $state({ projectId: '', text: '', copy: false, why: '' });
+// The project whose failed merge the banner has told of. Every focus checks again, but says so once: until a merge
+// passes, or the project is opened again, which finds a failure again.
+let told = '';
+function endFailure() {
+  told = '';
+  if (brought.copy) {
+    brought.text = '';
+    brought.copy = false;
+    brought.why = '';
+  }
+}
 
 let dir: Dir | undefined;
 
@@ -209,6 +221,7 @@ export async function openFromFolder(
 export function watchFolder(session: ProjectSession) {
   const c: Open = { session, written: -1, lastEdit: 0 };
   current = c;
+  endFailure();
   const run = () =>
     void loadFolder()
       .then(() => mergeFolder(session))
@@ -239,10 +252,15 @@ async function mergeFolder(session: ProjectSession) {
       const preview = mergePreview(session.doc, p.doc);
       const refs = await checkMerged(id, preview.merged, { manifest: p.manifest, pagetext: [] });
       if (!refs.ok) {
-        brought.projectId = id;
-        brought.text = strings.folderNotMerged(refs.error.code, strings.backupErrors[refs.error.code] ?? '');
+        if (told !== id) {
+          told = id;
+          brought.projectId = id;
+          brought.text = strings.folderNotMerged(refs.error.code, strings.backupErrors[refs.error.code] ?? '');
+          brought.copy = true;
+        }
         return;
       }
+      endFailure();
       // Files the project lacks come in even when the docs already match: another browser may have attached them.
       const files = await attachments(d, refs.value, id);
       const staged = newStaged();
