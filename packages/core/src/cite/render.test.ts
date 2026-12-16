@@ -85,3 +85,24 @@ test('a list is the entries render gives, in the style’s order', () => {
   expect(mla.list(['z'])).toMatchObject({ ok: true, value: [{ text: expect.stringContaining('U of Chicago P') }] });
   expect(mla.list([])).toEqual({ ok: true, value: [] });
 });
+
+test('a source the style prints nothing for leaves the others under their own ids', () => {
+  const citer = createCiter('apa-7');
+  const year = { 'date-parts': [[2001]] };
+  citer.setItems([
+    { id: 'h', type: 'book', author: [{ family: 'Hale' }], title: 'Salt', issued: year },
+    {
+      id: 'j',
+      type: 'interview',
+      author: [{ family: 'Johnson', given: 'M' }],
+      interviewer: [{ literal: 'author' }],
+      issued: year,
+    },
+    { id: 'o', type: 'book', author: [{ family: 'Okafor' }], title: 'Goiter', issued: year },
+  ]);
+  const list = citer.list(['h', 'j', 'o']);
+  expect(list.ok && list.value.map((e) => [e.id, e.text])).toEqual([
+    ['h', 'Hale. (2001). Salt.'],
+    ['o', 'Okafor. (2001). Goiter.'],
+  ]);
+});

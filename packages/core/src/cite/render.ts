@@ -129,7 +129,15 @@ export function createCiter(style: StyleId, stub = false): Citer {
     list(ids: string[]): Result<Entry[]> {
       if (!ids.length) return ok([]);
       try {
-        const include = ids.map((value) => ({ field: 'id', value }));
+        let include = ids.map((value) => ({ field: 'id', value }));
+        // citeproc leaves an entry the style prints nothing for out of the list but keeps its id in entry_ids, which
+        // would put every later entry under the wrong id; ask again with only the sources that print.
+        engine.setOutputFormat('text');
+        const first = engine.makeBibliography({ include });
+        if (first && first[1].length !== first[0].entry_ids.length)
+          include = include.filter(
+            ({ value }) => engine.makeBibliography({ select: [{ field: 'id', value }] })?.[1].length,
+          );
         const run = (format: 'quotato' | 'text') => {
           engine.setOutputFormat(format);
           const bib = engine.makeBibliography({ include });
