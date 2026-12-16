@@ -47,6 +47,8 @@ export function readCslJson(text: string): Result<Ingested[]> {
   return readItems(Array.isArray(raw) ? raw : [raw], 'csljson');
 }
 
+const LONG_NAME = /(?<![^\s,{}=])(?:(?!and\b)[^\s,{}=]+\s+){1000}/i;
+
 // An import file by what it holds: CSL-JSON, RIS (JSTOR, EBSCO, Zotero, ...) or BibTeX.
 export function readImport(file: string): Result<Ingested[]> {
   // file.text() drops one byte order mark; a doubled one, or another reader's, would end up in the first record.
@@ -56,6 +58,8 @@ export function readImport(file: string): Result<Ingested[]> {
     if (/^[ \t]*TY {2}- /m.test(text)) return readItems(ris(text), 'ris');
     // Blanks but not line ends: with m, \s* here would rescan the rest of a long run of blank lines from each one.
     if (/^[^\S\n\r\u2028\u2029]*@\w+\s*[{(]/m.test(text)) {
+      // The plugin reads a name of many words (no comma, no "and") in quadratic time: 25000 words took 2 s.
+      if (LONG_NAME.test(text)) return err('R003', 'a BibTeX name has too many words to read');
       return readItems(plugins.input.chain(text, as('@biblatex/text')), 'bibtex');
     }
   } catch (e) {

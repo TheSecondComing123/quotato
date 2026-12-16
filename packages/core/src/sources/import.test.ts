@@ -347,6 +347,13 @@ it('a title of 100000 nested <math> opens is text, not a stack overflow', () => 
   expect(r.ok && r.value[0]?.csl.title).toBe('xy');
 });
 
+it('a BibTeX author of 100000 words is refused in a moment', () => {
+  const t0 = performance.now();
+  const r = readImport(`@article{k, title={T}, author={${'a b '.repeat(50000)}}}`);
+  expect(r.ok).toBe(false);
+  expect(performance.now() - t0).toBeLessThan(2000);
+});
+
 it('a line separator inside an RIS value stays in it', () => {
   const r = readImport('TY  - JOUR\nTI  - T\nPY  - 2001\nAB  - foo\u2028bar\nER  - \n');
   expect(r.ok && r.value[0]?.csl).toMatchObject({ issued: { 'date-parts': [[2001]] } });

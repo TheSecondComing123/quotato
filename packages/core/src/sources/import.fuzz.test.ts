@@ -562,8 +562,7 @@ const WRAPS: ((body: string) => string)[] = [
   (b) => `TY  - JOUR\nTI  - T\nAU  - ${b}\nER  - \n`,
   (b) => `TY  - JOUR\nTI  - T\nDA  - ${b}\nER  - \n`,
   (b) => `@article{k, title={${b}}}`,
-  // Cut short: the BibTeX plugin's own name parser is quadratic, and takes seconds on a 100 KB author list.
-  (b) => `@article{k, title={T}, author={${b.slice(0, 20000)}}}`,
+  (b) => `@article{k, title={T}, author={${b}}}`,
   (b) => `@article{k, title={T}, date={${b}}}`,
   (b) => `@article{k, title=${b}}`,
   (b) => JSON.stringify([{ type: 'book', title: b }]),
