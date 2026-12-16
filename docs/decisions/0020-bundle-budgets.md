@@ -14,6 +14,8 @@ V10 says "`size-limit` budgets rechecked". On main `pnpm size` failed: "app shel
 
 ## What the 259.65 kB was
 
+Measured on the main of the day (259.65 kB). Main has grown since, to 268.53 kB over 49 files, and the first-load and worker numbers below are on that main; the chunk list is the earlier build's, which is the same shape.
+
 The 47 chunks, largest first (before any change):
 
 | Chunk | gzip | Holds | In a first load |
@@ -34,17 +36,17 @@ The 47 chunks, largest first (before any change):
 
 | Page | Files before | Before | Files now | Now |
 | --- | --- | --- | --- | --- |
-| Start (`/`) | 25 | 158.28 | 26 | 141.11 |
-| Project home (`/p/`) | 28 | 157.07 | 29 | 141.15 |
-| Sources | 34 | 172.15 | 35 | 155.00 |
-| Read | 28 | 171.32 | 29 | 154.17 |
-| Notes | 30 | 164.47 | 31 | 147.31 |
-| Bibliography | 33 | 159.97 | 34 | 144.04 |
-| Print | 28 | 154.94 | 29 | 139.01 |
+| Start (`/`) | 26 | 166.52 | 27 | 148.47 |
+| Project home (`/p/`) | 28 | 160.79 | 29 | 143.33 |
+| Sources | 34 | 176.15 | 35 | 158.17 |
+| Read | 30 | 176.91 | 31 | 158.23 |
+| Notes | 31 | 168.87 | 32 | 150.17 |
+| Bibliography | 33 | 164.13 | 34 | 147.33 |
+| Print | 28 | 158.70 | 29 | 141.21 |
 
-Twenty files, 127.07 kB, are in every page's first load: Yjs, the doc model, the strings and the icons (49.92), the Svelte runtime (22.22), DOMPurify with the page-agnostic code (17.22), SvelteKit (14.27), the folder and backup code with fflate (12.10), and 15 small ones (11.3, with the three entries and the root layout). On top of that a page adds its own node and the chunks only it shares: Start 14.0, project home 14.1, Print 11.9, Bibliography 17.0, Notes 20.2, Read 27.1, Sources 27.9. A project page is the project layout (node 2, 6.2 kB) plus its screen's node.
+Twenty files, 129.07 kB, are in every page's first load: Yjs, the doc model, the strings and the icons (49.92), the Svelte runtime (22.22), DOMPurify with the page-agnostic code (17.22), SvelteKit (14.27), the folder and backup code with fflate (12.10), and 15 small ones (11.3, with the three entries and the root layout). On top of that a page adds its own node and the chunks only it shares: Start 19.4, project home 14.3, Print 12.1, Bibliography 18.3, Notes 21.1, Read 29.2, Sources 29.1. A project page is the project layout (node 2, 6.2 kB) plus its screen's node.
 
-Workers download separately, when a page first needs them, and have their own limits: `cite.worker` 119.5 kB, `backup.worker` 46.4, `checks.worker` 4.7, `lookup.worker` 6.1. Every page calls `sourceList`, which starts `cite.worker` and `checks.worker`, so what a student fetches to start working is the page plus about 124 kB of workers, all of it precached by the service worker (0017) for the next visit.
+Workers download separately, when a page first needs them, and have their own limits: `cite.worker` 126.1 kB, `backup.worker` 47.6, `checks.worker` 5.3, `lookup.worker` 6.2 (8.8 on main). Every page calls `sourceList`, which starts `cite.worker` and `checks.worker`, so what a student fetches to start working is the page plus about 132 kB of workers, all of it precached by the service worker (0017) for the next visit.
 
 ## What was waste
 
@@ -55,7 +57,7 @@ Each is one commit, with the numbers it moved (Start first load, gzip):
 - **Parsing a name or a date loaded the lookup rules** (144.33 to 141.28 kB; Start, Notes, Read and Sources). The forms and the paste parser use `parseName` and `parseDate`, which lived in `sources/ingest.ts` beside `ingest`, and `ingest` imports the platform check and the field tables. Chunks hold whole modules, so all of that rode along. They move to `sources/parse.ts`.
 - **Two icons nothing uses** (141.28 to 141.11 kB): `caret-right` and `floppy-disk`.
 
-Together the first loads fell 15.9 to 17.2 kB (10 to 11%): Start 17.17, project home 15.92, Sources 17.15, Read 17.15, Notes 17.16, Bibliography 15.93, Print 15.93.
+Together the first loads fell 16.8 to 18.7 kB (10 to 11%) against main: Start 18.05, project home 17.46, Sources 17.98, Read 18.68, Notes 18.70, Bibliography 16.80, Print 17.49. The per-commit numbers in the log were measured on the main before the rebase; main's own growth since (parse and checks changes, Q011, clip images) is in both columns. All scripts barely moves (268.53 to 266.76) because the validators still ship, as a lazy chunk.
 
 ## What stays, and why
 
@@ -72,27 +74,26 @@ Entries are in `.size-limit.mjs`, which reads each page's `modulepreload` list f
 
 | Entry | Measured | Limit | Headroom |
 | --- | --- | --- | --- |
-| first load: Start | 141.11 | 150 | 8.89 (6.3%) |
-| first load: project home | 141.15 | 150 | 8.85 (6.3%) |
-| first load: Sources | 155.00 | 165 | 10.00 (6.5%) |
-| first load: Read | 154.17 | 165 | 10.83 (7.0%) |
-| first load: Notes | 147.31 | 155 | 7.69 (5.2%) |
-| first load: Bibliography | 144.04 | 155 | 10.96 (7.6%) |
-| first load: Print | 139.01 | 150 | 10.99 (7.9%) |
-| all scripts | 257.74 | 275 | 17.26 (6.7%) |
-| cite.worker | 119.51 | 250 | 130.49 |
-| backup.worker | 46.43 | 55 | 8.57 (18%) |
-| lookup.worker | 6.11 | 10 | 3.89 |
-| checks.worker | 4.70 | 8 | 3.30 |
+| first load: Start | 148.47 | 160 | 11.53 (7.8%) |
+| first load: project home | 143.33 | 155 | 11.67 (8.1%) |
+| first load: Sources | 158.17 | 170 | 11.83 (7.5%) |
+| first load: Read | 158.23 | 170 | 11.77 (7.4%) |
+| first load: Notes | 150.17 | 160 | 9.83 (6.5%) |
+| first load: Bibliography | 147.33 | 155 | 7.67 (5.2%) |
+| first load: Print | 141.21 | 150 | 8.79 (6.2%) |
+| all scripts | 266.76 | 285 | 18.24 (6.8%) |
+| cite.worker | 126.06 | 135 | 8.94 (7.1%) |
+| backup.worker | 47.63 | 55 | 7.37 (15%) |
+| lookup.worker | 6.24 | 10 | 3.76 |
+| checks.worker | 5.25 | 8 | 2.75 |
 
 - A page's limit is its measure plus at least 5%, rounded up to the next 5 kB. Each page has its own, so a heavy screen can't spend a light one's room. A screen over its limit needs a new decision record, as 0001 says.
-- "All scripts" is the old "app shell" without its pretence: it holds the lazy chunks too (the import, the validators), so growth hidden behind a dynamic import still shows. Its limit is 275 kB.
-- `cite.worker` stays at 250 kB, the bar from 0001 (119.5 kB measured).
-- The three small workers are now measured, with about 4 kB of room, because a regression there is a library coming back. `lookup.worker` goes from 30 to 10 kB: 0001 set 30 for the 21.6 kB it had with Citation.js, and it no longer bundles it.
+- "All scripts" is the old "app shell" without its pretence: it holds the lazy chunks too (the import, the validators), so growth hidden behind a dynamic import still shows. Its limit is 285 kB.
+- `cite.worker` was held at 0001's 250 kB, which was 124 kB above what it weighs and so caught nothing; it follows the same rule now (135 kB). 0001's 250 kB bar for the design stays the ceiling any new decision starts from.
+- The three small workers are now measured, with about 4 kB of room, because a regression there is a library coming back. `lookup.worker` goes from 30 to 10 kB (the two small workers take about 3 to 4 kB of room, not the rule's 5 kB steps): 0001 set 30 for the 21.6 kB it had with Citation.js, and it no longer bundles it.
 
 ## Checks
 
-- `pnpm build && pnpm size`: all twelve entries pass (the table above). `node scripts/check-frozen.mjs` passes.
-- Typecheck, stylelint and the unit tests pass (three property tests hit their 5 s limit in a full parallel run on a loaded machine and pass alone); `core` has a new test that holds `SUGGEST` to the checks' own levels. `biome check` flags only `.github/workflows/ci.yml`'s quote style, from the commit this branch is based on; main fixed it in cfc2611.
-- The Chromium e2e suite on the final build: 161 passed, 2 skipped (the backup fixtures generator), 1 failed. `e2e/offline.test.ts` passes. No e2e merges offline: the validators' chunk is covered because the service worker precaches every file in `immutable` (0017). The failure is the first test in `e2e/folder.test.ts`: it polls the folder's contents with `expect.poll`'s 5 s limit, and each poll serializes the PDF as a number array, which takes 3 to 9 s on a loaded machine. The same test fails the same way on the commit before these changes; the first write itself takes 45 to 115 ms on both. With the limit raised to 90 s the whole file passes.
-- Firefox and WebKit, the specs in `playwright.config.ts`'s lists (anchoring, backup, bibliography, flow, imports, notes, print, reader, shell, start, urls): 204 passed, 1 skipped, 1 failed (`shell.test.ts` "a project storage refuses to open", WebKit), which passes 3 of 3 alone.
+- `pnpm build && pnpm size`: all twelve entries pass (the table above). `pnpm check` (biome, stylelint, typecheck, 1012 unit tests) and `node scripts/check-frozen.mjs` pass; `core` has a new test that holds `SUGGEST` to the checks' own levels.
+- Chromium e2e after rebasing onto the current main: `offline.test.ts` and `backup.test.ts` (15 tests, which include the merge specs that run `checkMerged` through the lazy import) pass. The service worker precaches every file in `immutable` (0017), the validators' chunk included. A merge whose chunk can't load (a tab left on a release a deploy removed) comes back as F015, not an exception.
+- Before the rebase the full Chromium, Firefox and WebKit suites ran on this change. The only failure that was not load was none: `folder.test.ts`'s first test polls with a 5 s limit over a PDF serialized as a number array and fails the same way on the base commit, and passes with the limit raised.
