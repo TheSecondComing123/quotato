@@ -76,7 +76,7 @@ async function copy(page: Page) {
   await page.evaluate(() => {
     delete (window as unknown as W).quotato.lastCopy;
   });
-  await page.getByRole('button', { name: /^Copy (works cited|bibliography)$/ }).click();
+  await page.getByRole('button', { name: /^Copy (works cited|bibliography|references)$/ }).click();
   await page.waitForFunction(() => (window as unknown as W).quotato.lastCopy);
   return page.evaluate(() => (window as unknown as W).quotato.lastCopy as { html: string; text: string });
 }
@@ -465,3 +465,90 @@ for (const style of ['MLA 9', 'Chicago 17 notes'] as const) {
     await fresh.close();
   });
 }
+
+// V9 item 1: an APA project's own copy path, the interview left out of its list, and the VD13 round trip.
+test('an APA project copies a quote and its citation, leaves a personal interview out of its list, and backs up and restores equal', async ({
+  page,
+  browser,
+  browserName,
+}) => {
+  await project(
+    page,
+    `h.createNote(doc, { sourceId: hale, evidence: { quote: 'Salt is iodized.', selectors: [], locator: { label: 'page', value: '12' } } });
+     h.createNote(doc, { sourceId: hale, evidence: { quote: 'Separate as the fingers.', selectors: [], locator: { label: 'page', value: '42' } }, speaker: { name: 'Booker T. Washington', original: { author: [{ family: 'Washington', given: 'Booker T.' }], title: 'Atlanta Exposition Address', issued: { 'date-parts': [[1895]] } } } });
+     const talk = h.createSource(doc, { csl: { type: 'interview', genre: 'telephone interview', author: [{ family: 'Johnson', given: 'Matthew' }], interviewer: [{ literal: 'author' }], issued: { 'date-parts': [[2012, 5, 1]] } } });
+     h.createNote(doc, { sourceId: talk, evidence: { quote: 'We never locked the doors.', selectors: [] } });`,
+  );
+  await setStyle(page, 'APA 7');
+  await expect(page.getByRole('heading', { level: 2, name: 'References', exact: true })).toBeVisible();
+  await expect(entries(page)).toHaveText([
+    /Hale\. \(2019\)\. The Salt Box\./,
+    /Okafor\. \(n\.d\.\)\. Goiter and the State\./,
+  ]);
+  const list = await copy(page);
+  expect(list.text).toMatch(/^References\n\nHale\. \(2019\)\. The Salt Box\.\n\nOkafor\./);
+  expect(list.text).not.toContain('Johnson');
+  // left out on purpose, so nothing says the style printed nothing for it
+  await expect(page.getByText('The style prints nothing for this source')).toHaveCount(0);
+
+  expect((await copyNote(page, 'Copy with citation', 'Salt is iodized.')).text).toBe(
+    '“Salt is iodized” (Hale, 2019, p. 12).',
+  );
+  expect((await copyNote(page, 'Copy with citation', 'Separate as the fingers.')).text).toBe(
+    '“Separate as the fingers” (Washington, 1895, as cited in Hale, 2019, p. 42).',
+  );
+  expect((await copyNote(page, 'Copy with citation', 'We never locked the doors.')).text).toBe(
+    '“We never locked the doors” (M. Johnson, personal communication, May 1, 2012).',
+  );
+
+  await nav(page, 'Bibliography');
+  const summary = () =>
+    page.evaluate(() => (window as unknown as { quotato: { summary(): Promise<unknown> } }).quotato.summary());
+  const [download] = await Promise.all([page.waitForEvent('download'), backUp(page)]);
+  const file = (await download.path()) as string;
+  const before = await summary();
+  expect(JSON.stringify(before)).toContain('apa-7');
+
+  const fresh = await browser.newContext(
+    browserName === 'chromium' ? { permissions: ['clipboard-read', 'clipboard-write'] } : {},
+  );
+  const b = await fresh.newPage();
+  await b.goto('/');
+  const [chooser] = await Promise.all([
+    b.waitForEvent('filechooser'),
+    b.getByRole('button', { name: 'Open a backup' }).click(),
+  ]);
+  await chooser.setFiles(file);
+  await expect(b.getByText('Restored “Iodized salt”.')).toBeVisible();
+  await b.getByRole('link', { name: 'Iodized salt' }).click();
+  await nav(b, 'Bibliography');
+  await expect(b.getByText('Saved', { exact: true })).toBeVisible();
+  expect(
+    await b.evaluate(() => (window as unknown as { quotato: { summary(): Promise<unknown> } }).quotato.summary()),
+  ).toEqual(before);
+  await expect(b.getByRole('group', { name: 'Style' }).getByRole('button', { name: 'APA 7' })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  expect(await copy(b)).toEqual(list);
+  await fresh.close();
+});
+
+test('an APA title in title case offers sentence case, and the words ticked as names keep their capital', async ({
+  page,
+}) => {
+  await project(
+    page,
+    `h.createSource(doc, { csl: { type: 'book', title: 'The Souls of Black Folk', author: [{ family: 'Du Bois', given: 'W. E. B.' }], publisher: 'McClurg', issued: { 'date-parts': [[1903]] } }, provenance: { title: 'typed' } });`,
+  );
+  await setStyle(page, 'APA 7');
+  await page.getByRole('button', { name: 'Check my bibliography' }).click();
+  const finding = page.locator('[data-finding="Q005"]');
+  await expect(finding).toContainText('Every main word in this title has a capital.');
+  await expect(finding.getByRole('checkbox')).toHaveCount(3); // Souls, Black, Folk
+  await expect(finding.getByRole('group').getByText('Souls', { exact: true })).toBeVisible();
+  await finding.getByLabel('Black').check();
+  await finding.getByRole('button', { name: 'Change to sentence case' }).click();
+  await expect(entries(page).filter({ hasText: 'Du Bois' })).toContainText('The souls of Black folk');
+  await expect(finding).toHaveCount(0);
+});

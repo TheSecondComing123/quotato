@@ -49,7 +49,7 @@ export async function attach(page: Page, pdf: Parameters<Locator['setInputFiles'
   await expect(input).toHaveValue('');
 }
 
-export const setStyle = (page: Page, name: 'MLA 9' | 'Chicago 17 notes') =>
+export const setStyle = (page: Page, name: 'MLA 9' | 'Chicago 17 notes' | 'APA 7') =>
   page.getByRole('group', { name: 'Style' }).getByRole('button', { name }).click();
 
 // Download a copy, from the project menu.
