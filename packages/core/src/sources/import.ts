@@ -80,6 +80,9 @@ function fromFile(item: unknown) {
     Array.isArray(v) ? v.flatMap(ids) : typeof v === 'string' ? v.split(/[\s,]+/).filter(Boolean) : [];
   if (rest.ISSN) rest.ISSN = ids(rest.ISSN).join(', ');
   if (rest.ISBN) rest.ISBN = ids(rest.ISBN)[0];
+  // RIS files a newspaper article's AU as "reporter", which CSL has no name variable for.
+  if (rest.reporter) rest.author ??= rest.reporter;
+  delete rest.reporter;
   if (rest.type === 'article-journal') {
     delete rest.publisher;
     delete rest['publisher-place'];

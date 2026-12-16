@@ -280,3 +280,16 @@ it('an RIS record keeps every author past a blank line or at its end, and a titl
     ],
   ]);
 });
+
+it('a newspaper article in RIS keeps its byline as the author', () => {
+  const r = readImport(
+    'TY  - NEWS\nTI  - Headline\nAU  - Lee, Ann\nAU  - Ng, Bo\nT2  - The Times\nPY  - 2020\nER  - \n',
+  );
+  expect(r.ok && r.value[0]?.csl).toMatchObject({
+    type: 'article-newspaper',
+    author: [
+      { family: 'Lee', given: 'Ann' },
+      { family: 'Ng', given: 'Bo' },
+    ],
+  });
+});
