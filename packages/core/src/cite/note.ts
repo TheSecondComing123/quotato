@@ -15,11 +15,13 @@ export const readingText = (quote: string) =>
     .trim();
 
 // A note copied with its citation (R8, golden/notes.json). MLA: the quote, then the parenthetical, with the
-// quote's closing period moved after it. Chicago: the quote as its own paragraph, then the note.
+// quote's closing period moved after it, and APA the same with its author-date parenthetical. Chicago: the quote as its
+// own paragraph, then the note. ponytail: APA sets a quote of 40 words or more as an indented block, citation after the
+// period; add when a project's quotes run that long.
 // ponytail: double quotes inside the quote stay as typed; nested-quote conversion can come with v1's editor.
 export function noteCopy(style: StyleId, quote: string, citation: Rendered): Rendered {
   const q = readingText(quote);
-  if (style === 'mla-9') {
+  if (style !== 'chicago-17-notes') {
     const body = q.endsWith('.') ? q.slice(0, -1) : q;
     return {
       html: `“${escapeHtml(body)}” ${citation.html}.`,
