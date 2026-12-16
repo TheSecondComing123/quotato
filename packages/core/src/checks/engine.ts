@@ -43,6 +43,7 @@ export interface Finding {
   detail?: string; // the value at fault, as written (Q003's platform name)
   related?: ID; // Q009: the source this one repeats
   reason?: string; // which of a check's rules fired, when its words differ (Q005, Q006)
+  queue?: string[]; // Q005, Q011 in APA: the words a sentence-case fix lowercases that might be proper nouns (VD7)
   fix?: Patch[];
 }
 

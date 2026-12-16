@@ -259,39 +259,59 @@ function quoted(t: string, start: number, end: number): boolean {
   return false;
 }
 
-// Q005: a typed title in capitals or all lowercase. MLA and Chicago set titles in title case themselves, so only
-// what title case can't recover is flagged; a one-word title may be an acronym or meant that way. The fix is a
-// conversion the student confirms (VD7). ponytail: MLA and Chicago only; APA (V9) flags title case instead.
+// Q005: a typed title in the wrong case for the style. MLA and Chicago set titles in title case themselves, so only
+// what title case can't recover is flagged; a one-word title may be an acronym or meant that way. APA prints a title
+// as stored and wants sentence case, so a typed title in title case is flagged too. The fix is a conversion the
+// student confirms (VD7); for APA it carries the words a conversion lowercased that might be proper nouns, for the
+// student to confirm one by one.
 const Q005: Check = {
   code: 'Q005',
   level: 'suggest',
   scope: 'source',
-  run(_, s) {
-    const t = s.csl.title;
-    if (s.provenance.title !== 'typed' || typeof t !== 'string') return [];
-    const reason = wrongCase(t);
-    if (!reason) return [];
-    // A short title the form cut from the title (the part before its subtitle) follows the fixed title, as the
-    // form's own edit makes it; one the student typed is theirs.
-    const short = s.csl['title-short'];
-    const fixed = titleCase(t);
-    const cut = (title: string) => (title.includes(': ') ? title.slice(0, title.indexOf(': ')) : undefined);
-    return [
-      {
-        code: 'Q005',
-        targetId: s.id,
-        field: 'title',
-        reason,
-        fix: [
-          { sourceId: s.id, variable: 'title', value: fixed },
-          ...(short !== undefined && short === cut(t)
-            ? [{ sourceId: s.id, variable: 'title-short', value: cut(fixed) }]
-            : []),
-        ],
-      },
-    ];
+  run(ctx, s) {
+    return s.provenance.title === 'typed' ? wrongTitle('Q005', ctx, s) : [];
   },
 };
+
+// Q011: the same for a title that came from a lookup or an import, which Crossref and the catalogs set in title case.
+// Q005's fixtures keep it to typed titles (VD7), and only APA minds a title in title case, so this is APA's alone.
+const Q011: Check = {
+  code: 'Q011',
+  level: 'suggest',
+  scope: 'source',
+  run(ctx, s) {
+    return ctx.style === 'apa-7' && s.provenance.title !== 'typed' ? wrongTitle('Q011', ctx, s) : [];
+  },
+};
+
+function wrongTitle(code: 'Q005' | 'Q011', ctx: CheckContext, s: Source): Finding[] {
+  const t = s.csl.title;
+  if (typeof t !== 'string') return [];
+  const apa = ctx.style === 'apa-7';
+  const reason = wrongCase(t) ?? (apa && titleCased(t) ? 'title' : undefined);
+  if (!reason || (code === 'Q011' && reason !== 'title')) return [];
+  // A short title the form cut from the title (the part before its subtitle) follows the fixed title, as the
+  // form's own edit makes it; one the student typed is theirs.
+  const short = s.csl['title-short'];
+  const fixed = apa ? sentenceCase(t) : titleCase(t);
+  return [
+    {
+      code,
+      targetId: s.id,
+      field: 'title',
+      reason,
+      ...(apa && { detail: t, queue: properNouns(t) }),
+      fix: [
+        { sourceId: s.id, variable: 'title', value: fixed },
+        ...(short !== undefined && short === cutAtColon(t)
+          ? [{ sourceId: s.id, variable: 'title-short', value: cutAtColon(fixed) }]
+          : []),
+      ],
+    },
+  ];
+}
+
+const cutAtColon = (title: string) => (title.includes(': ') ? title.slice(0, title.indexOf(': ')) : undefined);
 
 // MLA and Chicago keep articles, coordinating conjunctions and prepositions lowercase unless they start or end
 // the title or follow a colon or a hyphen.
@@ -329,6 +349,65 @@ export function titleCase(title: string): string {
       /(?:[:?!—]\s*|-)$/.test(title.slice(0, at).replace(MARKUP, ''));
     return MINOR.has(lower) && !edge ? lower : (lower[0] as string).toUpperCase() + lower.slice(1);
   });
+}
+
+// A word starts a sentence of the title when it is first, or follows a colon, a dash or a closing ? or !.
+const starts = (title: string, at: number, first?: number) =>
+  at === first || /[:?!—]\s*$/.test(title.slice(0, at).replace(MARKUP, ''));
+// Words sentence case may keep as written: an acronym (two capitals or more), a lone capital (I, an initial).
+const kept = (w: string) => w === w.toUpperCase() && /\p{L}/u.test(w) && (w.length === 1 || /\p{Lu}{2}/u.test(w));
+
+// The words of a title, as TOKEN reads them, that a conversion to sentence case would lowercase and that might be
+// proper nouns: capitalized, not starting a sentence, not an acronym, not a word title case lowercases anyway.
+// ponytail: this lists every candidate, never guesses which are names (VD7); a name list could rank them.
+export function properNouns(title: string): string[] {
+  const words = [...title.matchAll(TOKEN)].filter((m) => !isMarkup(m[0]));
+  const all = title.replace(MARKUP, ' ') === title.replace(MARKUP, ' ').toUpperCase();
+  const seen = new Set<string>();
+  for (const m of words) {
+    const w = m[0];
+    const lower = w.toLowerCase();
+    if (starts(title, m.index, words[0]?.index) || MINOR.has(lower) || (!all && kept(w))) continue;
+    if (/^\p{Lu}/u.test(w)) seen.add(lower);
+  }
+  return [...seen];
+}
+
+// A title in title case: nearly every main word capitalized. Counts the words sentence case would lowercase and
+// needs three, so a short proper title ("The Bedford Boys") is the student's to decide.
+function titleCased(title: string): boolean {
+  const words = [...title.matchAll(TOKEN)].filter((m) => !isMarkup(m[0]) && /\p{L}/u.test(m[0]));
+  const main = words.filter(
+    (m) => !starts(title, m.index, words[0]?.index) && !MINOR.has(m[0].toLowerCase()) && !kept(m[0]),
+  );
+  return main.length >= 3 && main.filter((m) => /^\p{Lu}/u.test(m[0])).length >= main.length * 0.8;
+}
+
+// Sentence case: a capital on the first word and after a colon, acronyms and the words the student confirmed as
+// proper nouns (`keep`, compared without case) as written; every other word lowercase.
+export function sentenceCase(title: string, keep: Iterable<string> = []): string {
+  const confirmed = new Set([...keep].map((w) => w.toLowerCase()));
+  const words = [...title.matchAll(TOKEN)].filter((m) => !isMarkup(m[0]));
+  const all = title.replace(MARKUP, ' ') === title.replace(MARKUP, ' ').toUpperCase();
+  return title.replace(TOKEN, (w: string, at: number) => {
+    if (isMarkup(w)) return w;
+    const lower = w.toLowerCase();
+    if (starts(title, at, words[0]?.index)) return (lower[0] as string).toUpperCase() + lower.slice(1);
+    if (!all && kept(w)) return w;
+    return confirmed.has(lower) ? (lower[0] as string).toUpperCase() + lower.slice(1) : lower;
+  });
+}
+
+// The patch for a finding with a queue, once the student has ticked the proper nouns.
+export function confirmedFix(f: Finding, keep: string[]): Patch[] {
+  const title = sentenceCase(f.detail ?? '', keep);
+  return (f.fix ?? []).map((p) =>
+    p.variable === 'title'
+      ? { ...p, value: title }
+      : p.variable === 'title-short'
+        ? { ...p, value: cutAtColon(title) }
+        : p,
+  );
 }
 
 // Q006: an author that doesn't look like one: a byline's "By", a person's name in capitals (initials aside), a
@@ -432,7 +511,7 @@ const Q010: Check = {
   },
 };
 
-export const CHECKS: Check[] = [Q001, Q002, Q003, Q004, Q005, Q006, Q007, Q008, Q009, Q010];
+export const CHECKS: Check[] = [Q001, Q002, Q003, Q004, Q005, Q006, Q007, Q008, Q009, Q010, Q011];
 // Suggest-level findings stay hidden until the student asks for the full check (plan V7).
 export const SUGGEST = new Set(CHECKS.filter((c) => c.level === 'suggest').map((c) => c.code));
 
