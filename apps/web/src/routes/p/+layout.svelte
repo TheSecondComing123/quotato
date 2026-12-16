@@ -321,7 +321,7 @@ const here = (route: string, q?: string) =>
     padding: var(--space-3) var(--space-2);
   }
   .shell--rail .sidebar { align-items: center; padding: var(--space-2); }
-  .sidebar > :global(.q-btn) { align-self: start; }
+  .sidebar > :global(.q-btn) { align-self: start; gap: var(--space-2); }
   .shell--rail :global(.q-icon) { width: 18px; height: 18px; }
   .project { display: flex; align-items: center; gap: var(--space-1); margin-bottom: var(--space-2); }
   .project :global(.q-btn--ghost) { flex: 1; min-width: 0; padding: 0 var(--space-2); color: var(--ink-1); }
@@ -333,6 +333,8 @@ const here = (route: string, q?: string) =>
     font: var(--text-small); color: var(--ink-1); text-decoration: none;
   }
   .item :global(.q-icon) { color: var(--ink-2); }
+  /* A dot takes an icon's 16 px slot, so every label starts on one edge. */
+  .item :global(.q-dot) { margin-inline: calc((var(--space-4) - 10px) / 2); }
   .shell--rail .item { width: var(--hit); height: var(--hit); padding: 0; justify-content: center; }
   .item:hover { background: var(--control-hover); }
   .item[aria-current='page'] { background: var(--surface); box-shadow: var(--ring); font: var(--text-label); }
@@ -348,5 +350,6 @@ const here = (route: string, q?: string) =>
   .rail-save :global(p[aria-live]) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .rail-save :global(p[role='alert']) { margin: 0; padding: var(--space-2) var(--space-6); border-bottom: 1px solid var(--separator); font: var(--text-small); color: var(--finding); }
   .foot { margin-top: auto; padding-top: var(--space-4); display: grid; gap: var(--space-2); font: var(--text-caption); color: var(--ink-2); }
+  .foot > :global(p) { margin: 0; padding-inline: var(--space-2); }
   .loading { color: var(--ink-2); }
 </style>

@@ -289,7 +289,7 @@ let heading: HTMLElement | undefined = $state();
     <div class="q-card thesis">
       <p class="claim">{thesis.claim}</p>
       {#if thesis.reasons.length}<ul>{#each thesis.reasons as r}<li>{r}</li>{/each}</ul>{/if}
-      {#if thesis.significance}<p class="q-row__meta">{thesis.significance}</p>{/if}
+      {#if thesis.significance}<p class="significance">{thesis.significance}</p>{/if}
       <div><Button size="sm" disabled={!writer} onclick={() => (writingThesis = true)}>{strings.edit}</Button></div>
     </div>
   {:else}
@@ -304,29 +304,34 @@ let heading: HTMLElement | undefined = $state();
 <QuestionSheet {session} bind:open={adding} fallback={heading} />
 <QuestionSheet {session} bind:open={renaming} question={picked} />
 <Sheet bind:open={deleting} title={`${strings.deleteQuestion}?`} fallback={heading}>
-  <p class="why">“{picked?.text}”. {strings.deleteQuestionWhy(pickedCount)}</p>
-  <div class="actions">
-    <Button variant="ghost" onclick={() => (deleting = false)}>{strings.cancel}</Button>
-    <Button
-      variant="danger"
-      disabled={!writer}
-      onclick={() => {
-        const q = picked;
-        if (q) session.write((doc) => deleteQuestion(doc, q.id));
-        deleting = false;
-      }}
-    >
-      {strings.deleteQuestion}
-    </Button>
+  <div class="q-form">
+    <p class="why">“{picked?.text}”. {strings.deleteQuestionWhy(pickedCount)}</p>
+    <div class="q-form__actions">
+      <Button variant="ghost" onclick={() => (deleting = false)}>{strings.cancel}</Button>
+      <Button
+        variant="danger"
+        disabled={!writer}
+        onclick={() => {
+          const q = picked;
+          if (q) session.write((doc) => deleteQuestion(doc, q.id));
+          deleting = false;
+        }}
+      >
+        {strings.deleteQuestion}
+      </Button>
+    </div>
   </div>
 </Sheet>
 
 <style>
   /* One width for the column, so the cards and the question rows end on one edge. */
   .section { display: grid; gap: var(--space-3); max-width: calc(var(--measure) + 2 * var(--space-3)); }
-  .section + .section { margin-top: var(--space-8); }
+  .section + .section { margin-top: var(--space-6); }
   .next { padding: 0; }
   .q-next--form { align-items: start; }
+  /* Centres the first line on the icon. */
+  .q-next--form .q-next__text { padding-top: calc((var(--control-h) - 1lh) / 2); }
+  .q-row > :global(.q-chip) { align-self: start; }
   .drafts { display: grid; gap: var(--space-2); margin-top: var(--space-3); }
   .acts { display: flex; gap: var(--space-2); margin-top: var(--space-3); }
   .heading { margin: 0; font: var(--text-headline); }
@@ -335,6 +340,6 @@ let heading: HTMLElement | undefined = $state();
   .thesis p, .thesis ul { margin: 0; }
   .thesis ul { padding-left: var(--space-4); color: var(--ink-1); }
   .claim { font: var(--text-note); color: var(--ink-1); text-wrap: pretty; }
-  .why { margin: 0 0 var(--space-6); color: var(--ink-2); }
-  .actions { display: flex; justify-content: end; gap: var(--space-2); }
+  .significance { font: var(--text-body); color: var(--ink-2); text-wrap: pretty; }
+  .why { margin: 0; color: var(--ink-2); }
 </style>

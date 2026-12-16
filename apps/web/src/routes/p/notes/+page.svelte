@@ -252,115 +252,117 @@ function saveNote(e: SubmitEvent) {
           {/if}
         </header>
 
-        {#each shown as n (n.id)}
-          {@const at = rest.indexOf(n)}
-          {@const i = col.notes.indexOf(n)}
-          {#if drop?.col === col.key && at === drop.index}<div class="drop" aria-hidden="true"></div>{/if}
-          <article
-            class={['card', dragging?.id === n.id && 'is-dragging']}
-            data-note={n.id}
-            draggable={canDrag}
-            ondragstart={(e) => {
-              e.dataTransfer?.setData('text/plain', n.evidence?.quote ?? n.thinking?.text ?? '');
-              if (e.dataTransfer) e.dataTransfer.effectAllowed = 'move';
-              dragging = { id: n.id, from: col.key };
-            }}
-            ondragend={() => (dragging = drop = undefined)}
-          >
-            {#if n.evidence}
-              <blockquote>“<span class={['q-hl', tone(n)]}>{readingText(n.evidence.quote)}</span>”</blockquote>
-            {:else}
-              <span class="cap">{strings.paraphrase}</span>
-            {/if}
-            {#if n.thinking?.text}<p class="q-note__thought">{n.thinking.text}</p>{/if}
-            <div class="foot">
-              <span class="cap grow">{cite(n)}</span>
-              <Menu
-                label={strings.noteActions}
-                align="end"
-                items={[
-                  ...[undefined, ...questions].map((q) => ({
-                    label: strings.moveTo(q ? `Q${q.colour}: ${q.text}` : strings.unsorted),
-                    disabled: !writer || here(n, col, q?.id ?? null),
-                    onselect: () => moveTo(n, col, q?.id ?? null),
-                  })),
-                  ...(group === 'question'
-                    ? [
-                        'separator' as const,
-                        {
-                          label: strings.moveUp,
-                          disabled: !writer || i === 0,
-                          onselect: () => placeBefore(n.id, col.key, col, col.notes[i - 1]?.id),
-                        },
-                        {
-                          label: strings.moveDown,
-                          disabled: !writer || i === col.notes.length - 1,
-                          onselect: () => {
-                            if (i === SHOWN - 1 && !open) expanded = [...expanded, col.key]; // still in view
-                            placeBefore(n.id, col.key, col, col.notes[i + 2]?.id);
+        <div class="body">
+          {#each shown as n (n.id)}
+            {@const at = rest.indexOf(n)}
+            {@const i = col.notes.indexOf(n)}
+            {#if drop?.col === col.key && at === drop.index}<div class="drop" aria-hidden="true"></div>{/if}
+            <article
+              class={['card', dragging?.id === n.id && 'is-dragging']}
+              data-note={n.id}
+              draggable={canDrag}
+              ondragstart={(e) => {
+                e.dataTransfer?.setData('text/plain', n.evidence?.quote ?? n.thinking?.text ?? '');
+                if (e.dataTransfer) e.dataTransfer.effectAllowed = 'move';
+                dragging = { id: n.id, from: col.key };
+              }}
+              ondragend={() => (dragging = drop = undefined)}
+            >
+              {#if n.evidence}
+                <blockquote>“<span class={['q-hl', tone(n)]}>{readingText(n.evidence.quote)}</span>”</blockquote>
+              {:else}
+                <span class="cap">{strings.paraphrase}</span>
+              {/if}
+              {#if n.thinking?.text}<p class="q-note__thought">{n.thinking.text}</p>{/if}
+              <div class="foot">
+                <span class="cap grow">{cite(n)}</span>
+                <Menu
+                  label={strings.noteActions}
+                  align="end"
+                  items={[
+                    ...[undefined, ...questions].map((q) => ({
+                      label: strings.moveTo(q ? `Q${q.colour}: ${q.text}` : strings.unsorted),
+                      disabled: !writer || here(n, col, q?.id ?? null),
+                      onselect: () => moveTo(n, col, q?.id ?? null),
+                    })),
+                    ...(group === 'question'
+                      ? [
+                          'separator' as const,
+                          {
+                            label: strings.moveUp,
+                            disabled: !writer || i === 0,
+                            onselect: () => placeBefore(n.id, col.key, col, col.notes[i - 1]?.id),
                           },
-                        },
-                      ]
-                    : []),
-                  'separator' as const,
-                  {
-                    label: n.thinking?.text ? strings.editThinking : strings.addThinking,
-                    disabled: !writer,
-                    onselect: () => (thinking = n),
-                  },
-                  // Chicago offers both notes on every copy (V6).
-                  ...(list.style === 'mla-9' ? [undefined] : [true, false]).map((full) => ({
-                    label: full === undefined ? strings.copyWithCitation : full ? strings.copyFullNote : strings.copyShortNote,
-                    icon: 'copy' as const,
-                    disabled: !n.evidence,
-                    onselect: () =>
-                      list.copyNote(n.sourceId, n.id, n.evidence?.quote ?? '', { full }),
-                  })),
-                  {
-                    label: strings.deleteNote,
-                    icon: 'trash' as const,
-                    disabled: !writer,
-                    onselect: () => session.write((doc) => tombstone(doc, 'note', n.id)),
-                  },
-                ]}
-              >
-                {#snippet trigger(props)}
-                  <Button {...props} size="sm" variant="ghost" icon="dots-three" label={strings.noteActions} />
-                {/snippet}
-              </Menu>
+                          {
+                            label: strings.moveDown,
+                            disabled: !writer || i === col.notes.length - 1,
+                            onselect: () => {
+                              if (i === SHOWN - 1 && !open) expanded = [...expanded, col.key]; // still in view
+                              placeBefore(n.id, col.key, col, col.notes[i + 2]?.id);
+                            },
+                          },
+                        ]
+                      : []),
+                    'separator' as const,
+                    {
+                      label: n.thinking?.text ? strings.editThinking : strings.addThinking,
+                      disabled: !writer,
+                      onselect: () => (thinking = n),
+                    },
+                    // Chicago offers both notes on every copy (V6).
+                    ...(list.style === 'mla-9' ? [undefined] : [true, false]).map((full) => ({
+                      label: full === undefined ? strings.copyWithCitation : full ? strings.copyFullNote : strings.copyShortNote,
+                      icon: 'copy' as const,
+                      disabled: !n.evidence,
+                      onselect: () =>
+                        list.copyNote(n.sourceId, n.id, n.evidence?.quote ?? '', { full }),
+                    })),
+                    {
+                      label: strings.deleteNote,
+                      icon: 'trash' as const,
+                      disabled: !writer,
+                      onselect: () => session.write((doc) => tombstone(doc, 'note', n.id)),
+                    },
+                  ]}
+                >
+                  {#snippet trigger(props)}
+                    <Button {...props} size="sm" variant="ghost" icon="dots-three" label={strings.noteActions} />
+                  {/snippet}
+                </Menu>
+              </div>
+            </article>
+          {/each}
+          {#if drop?.col === col.key && drop.index === rest.length}<div class="drop" aria-hidden="true"></div>{/if}
+
+          {#if !col.notes.length && col.key === UNSORTED}
+            <div class="empty">
+              <p class="cap">{strings.unsortedEmpty}</p>
+              <a class="q-btn q-btn--secondary q-btn--sm" href={`/p/sources/?id=${session.projectId}`}>{strings.openToRead}</a>
             </div>
-          </article>
-        {/each}
-        {#if drop?.col === col.key && drop.index === rest.length}<div class="drop" aria-hidden="true"></div>{/if}
+          {:else if !col.notes.length && col.question}
+            <p class="cap empty">{strings.questionEmpty}</p>
+          {/if}
 
-        {#if !col.notes.length && col.key === UNSORTED}
-          <div class="empty">
-            <p class="cap">{strings.unsortedEmpty}</p>
-            <a class="q-btn q-btn--secondary q-btn--sm" href={`/p/sources/?id=${session.projectId}`}>{strings.openToRead}</a>
-          </div>
-        {:else if !col.notes.length && col.question}
-          <p class="cap empty">{strings.questionEmpty}</p>
-        {/if}
-
-        {#if col.notes.length > SHOWN || col.question}
-          <div class="colfoot">
-            {#if col.notes.length > SHOWN}
-              <Button
-                size="sm"
-                variant="ghost"
-                onclick={() => (expanded = open ? expanded.filter((k) => k !== col.key) : [...expanded, col.key])}
-              >
-                {open ? strings.fewerNotes : strings.moreNotes(col.notes.length - SHOWN)}
-              </Button>
-            {/if}
-            {#if col.question}
-              {@const q = col.question}
-              <Button size="sm" variant="ghost" icon="plus" disabled={!writer || !board.sources.size} onclick={() => newNote(q.id)}>
-                {strings.addANote}
-              </Button>
-            {/if}
-          </div>
-        {/if}
+          {#if col.notes.length > SHOWN || col.question}
+            <div class="colfoot">
+              {#if col.notes.length > SHOWN}
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  onclick={() => (expanded = open ? expanded.filter((k) => k !== col.key) : [...expanded, col.key])}
+                >
+                  {open ? strings.fewerNotes : strings.moreNotes(col.notes.length - SHOWN)}
+                </Button>
+              {/if}
+              {#if col.question}
+                {@const q = col.question}
+                <Button size="sm" variant="ghost" icon="plus" disabled={!writer || !board.sources.size} onclick={() => newNote(q.id)}>
+                  {strings.addANote}
+                </Button>
+              {/if}
+            </div>
+          {/if}
+        </div>
       </section>
     {/each}
   </div>
@@ -379,7 +381,7 @@ function saveNote(e: SubmitEvent) {
       <label>{strings.quote}<textarea rows="4" bind:value={sheet.quote}></textarea></label>
       <label>{strings.quotePage}<input inputmode="numeric" bind:value={sheet.page} /></label>
       {#if sheet.quote.trim()}<SpeakerFields bind:value={sheet.speaker} />{/if}
-      <label>{strings.yourThinking}<textarea rows="3" bind:value={sheet.thinking}></textarea></label>
+      <label>{strings.yourThinking}<textarea class="q-form__thinking" rows="3" bind:value={sheet.thinking}></textarea></label>
       <div class="q-form__actions">
         <Button variant="ghost" onclick={() => (sheet = undefined)}>{strings.cancel}</Button>
         <Button variant="primary" type="submit" disabled={!writer || (!sheet.quote.trim() && !sheet.thinking.trim())}>
@@ -393,19 +395,21 @@ function saveNote(e: SubmitEvent) {
 
 <style>
   .actions { display: flex; align-items: center; gap: var(--space-3); }
-  .line { margin: 0 0 var(--space-4); font: var(--text-body); color: var(--ink-2); }
+  .line { margin: 0; font: var(--text-body); color: var(--ink-2); }
   .cols {
     display: grid;
     grid-auto-flow: column;
     grid-auto-columns: minmax(260px, 1fr);
+    /* Every column's header shares the first row, so the first cards line up. */
+    grid-template-rows: auto auto;
     gap: var(--space-4);
-    align-items: start;
     overflow-x: auto;
     padding-bottom: var(--space-4);
   }
-  .col { display: flex; flex-direction: column; gap: var(--space-2); min-width: 0; min-height: 120px; padding: var(--space-3) var(--space-2) var(--space-2); border-radius: var(--radius-md); }
+  .col { display: grid; grid-row: span 2; grid-template-rows: subgrid; gap: var(--space-2); min-width: 0; min-height: 120px; padding: var(--space-3) var(--space-2) var(--space-2); border-radius: var(--radius-md); }
   .col--unsorted { background: var(--surface-sunken); }
-  .head { display: grid; gap: var(--space-1); padding: 0 var(--space-1) var(--space-1); }
+  .head { display: grid; align-content: start; gap: var(--space-1); padding: 0 var(--space-3) var(--space-1); }
+  .body { display: flex; flex-direction: column; gap: var(--space-2); min-width: 0; }
   .head h2 { margin: 0; font: var(--text-headline); color: var(--ink-1); text-wrap: balance; }
   .head p { margin: 0; }
   .qline { display: flex; align-items: center; gap: var(--space-2); }
@@ -426,6 +430,6 @@ function saveNote(e: SubmitEvent) {
   .grow { flex: 1; min-width: 0; }
   .cap { font: var(--text-caption); color: var(--ink-2); }
   .drop { height: 56px; border-radius: var(--radius-md); box-shadow: inset 0 0 0 2px var(--focus); background: var(--control-hover); }
-  .empty { display: grid; gap: var(--space-2); justify-items: start; margin: 0; padding: 0 var(--space-1); }
-  .colfoot { display: flex; justify-content: space-between; gap: var(--space-2); }
+  .empty { display: grid; gap: var(--space-2); justify-items: start; margin: 0; padding: 0 var(--space-3); }
+  .colfoot { display: flex; justify-content: space-between; gap: var(--space-2); padding-inline: var(--space-1); }
 </style>
