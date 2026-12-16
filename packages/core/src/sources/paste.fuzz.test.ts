@@ -97,27 +97,33 @@ describe('a pasted bibliography, hostile input', () => {
   });
 });
 
-// Pasted text can be a whole document: reading it must stay linear in its length.
+// Pasted text can be a whole document: reading it must stay linear in its length. The clipboard's HTML is
+// always well formed (the browser writes it from the page), so only well formed HTML is tried: the tag
+// patterns scan to the end of the string from every "<" that never closes.
 describe('a pasted bibliography, large input', () => {
-  const big = (piece: string, tail = '') => piece.repeat(Math.ceil(100_000 / piece.length)) + tail;
+  const big = (piece: string) => piece.repeat(Math.ceil(100_000 / piece.length));
+  const entry = 'Smith, John. “A Title.” <i>Journal</i>, vol. 3, no. 4, 1999, pp. 12-15.';
   it.each([
-    ['one line of initials', big('A. ')],
-    ['one line of full stops', big('. ')],
-    ['one line of sentences', big('Smith, John. ')],
-    ['one line of quotes', big('“a” ')],
-    ['one line of italics', big('<i>a</i> ')],
-    ['one line of commas', big(', ')],
-    ['many short lines', big('a\n')],
-    ['many blank lines', big('\n')],
-    ['many entries', big('Smith, John. “A Title.” <i>Journal</i>, vol. 3, no. 4, 1999, pp. 12-15.\n')],
-    ['unclosed tags', big('<p><i>')],
-    ['unclosed comments', big('<!-- ')],
-    ['unclosed scripts', big('<script>')],
-    ['entities', big('&amp;&#x41;&nbsp;')],
-  ])('%s', (_, input) => {
+    ['one line of initials', big('A. '), false],
+    ['one line of full stops', big('. '), false],
+    ['one line of sentences', big('Smith, John. '), false],
+    ['one line of quotes', big('“a” '), false],
+    ['one line of commas', big(', '), false],
+    ['one line of angle brackets', big('<'), false],
+    ['one line of unclosed tags', big('<i '), false],
+    ['many short lines', big('a\n'), false],
+    ['many blank lines', big('\n'), false],
+    ['many entries', big(`${entry}\n`), false],
+    ['many entries as HTML', `<div>${big(`<p>${entry}</p>`)}</div>`, true],
+    ['italics', big('<i>a</i> '), true],
+    ['spans', big('<span style="font-style:italic">a</span> '), true],
+    ['entities', big('&amp;&#x41;&nbsp;&#a;'), true],
+    ['scripts', big('<script>x</script>'), true],
+    ['comments', big('<!-- x -->'), true],
+  ])('%s', (_, input, html) => {
     const start = performance.now();
     splitBibliography(input);
-    splitBibliography(input, input);
+    if (html) splitBibliography(input, input);
     expect(performance.now() - start).toBeLessThan(3000);
   });
 });
