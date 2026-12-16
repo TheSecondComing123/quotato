@@ -1,4 +1,4 @@
-# 0019 Scan clips
+# 0022 Scan clips
 
 Status: built 2026-12-16 (V9 item 4, the clip half). The sample project is separate.
 
@@ -36,3 +36,4 @@ Like an attached file: `backupRoom` says how much room is left, and a clip with 
 - A clip can't be edited or re-cropped; the note can be deleted and the region clipped again.
 - Clipping is offered only on a page with no text layer.
 - The printed project (Print) shows the transcription, not the picture.
+- No version bump: an older build keeps a clip's reference on the note but not its picture.
