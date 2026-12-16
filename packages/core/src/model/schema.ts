@@ -53,6 +53,14 @@ export const projectSchema = {
     title: { type: 'string' },
     style: { enum: ['mla-9', 'chicago-17-notes'] },
     locale: { const: 'en-US' },
+    nhd: {
+      type: 'object',
+      required: ['requiredTerms'],
+      properties: {
+        category: { enum: ['paper', 'exhibit', 'documentary', 'website', 'performance'] },
+        requiredTerms: { type: 'array', items: { type: 'string' } },
+      },
+    },
     bibliography: {
       type: 'object',
       required: ['annotated', 'split'],

@@ -39,6 +39,7 @@ import {
   setAnnotation,
   setBibliographyOptions,
   setCsl,
+  setNhd,
   setPrimaryQuestion,
   setSourceFields,
   setSpeaker,
@@ -465,6 +466,17 @@ describe('bibliography', () => {
       annotated: true,
       split: false,
     });
+  });
+
+  it('sets and clears the NHD settings', () => {
+    const doc = new Y.Doc();
+    createProject(doc, { id: uuidv7(), title: 'P', style: 'mla-9' });
+    setNhd(doc, { category: 'website', requiredTerms: ['revolution', 'reform'] });
+    expect(readProject(doc).nhd).toEqual({ category: 'website', requiredTerms: ['revolution', 'reform'] });
+    const ajv = new Ajv({ allErrors: true });
+    expect(ajv.validate(projectSchema, readProject(doc)), ajv.errorsText()).toBe(true);
+    setNhd(doc, undefined);
+    expect(readProject(doc).nhd).toBeUndefined();
   });
 
   it('an annotation edited on two devices keeps both edits', () => {

@@ -455,15 +455,15 @@ test('a question gets a how / why nudge as it is written, and the working thesis
   await expect(page.locator('dialog[open]')).toContainText('Try a how or why version?');
   await page.locator('dialog[open]').getByRole('button', { name: 'Cancel' }).click();
 
-  // An NHD project's theme words; nothing in the app sets them yet.
-  await page.evaluate(() => {
-    const h = (window as unknown as { quotato: Hook }).quotato;
-    h.session.write((doc) =>
-      (doc as { getMap(n: string): Map<string, unknown> })
-        .getMap('meta')
-        .set('nhd', { requiredTerms: ['innovation', 'impact', 'influence', 'change'] }),
-    );
-  });
+  // An NHD project's theme words, from the project menu.
+  await page.getByRole('button', { name: 'Thesis', exact: true }).click();
+  await page.getByRole('menuitem', { name: 'Project settings' }).click();
+  const settings = page.getByRole('dialog', { name: 'Project settings' });
+  await settings.getByRole('checkbox', { name: 'This is a National History Day project' }).check();
+  await settings.getByRole('combobox', { name: 'Category' }).selectOption('Website');
+  await settings.getByLabel('Theme words').fill('innovation, impact,  influence, change,');
+  await settings.getByRole('button', { name: 'Save' }).click();
+  await expect(settings).toBeHidden();
   await main.getByRole('button', { name: 'Write a working thesis' }).click();
   const sheet = page.getByRole('dialog', { name: 'Your working thesis' });
   await sheet.getByLabel('Claim').fill('Iodized salt was an innovation that changed Michigan.');
@@ -485,4 +485,8 @@ test('a question gets a how / why nudge as it is written, and the working thesis
   await expect(page.getByText('Saved', { exact: true })).toBeVisible();
   await page.reload();
   await expect(thesis).toContainText('a quiet innovation');
+  await page.getByRole('button', { name: 'Thesis', exact: true }).click();
+  await page.getByRole('menuitem', { name: 'Project settings' }).click();
+  await expect(settings.getByRole('combobox', { name: 'Category' })).toHaveValue('website');
+  await expect(settings.getByLabel('Theme words')).toHaveValue('innovation, impact, influence, change');
 });

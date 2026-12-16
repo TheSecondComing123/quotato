@@ -530,6 +530,10 @@ export function setProjectStyle(doc: Y.Doc, style: Project['style']) {
   doc.transact(() => setLeaf(doc.getMap('meta'), 'style', style), USER);
 }
 
+export function setNhd(doc: Y.Doc, nhd: Project['nhd']) {
+  doc.transact(() => setLeaf(doc.getMap('meta'), 'nhd', nhd), USER);
+}
+
 // The changed runs of words from `base` to `text`, as base character ranges and what replaces them (an LCS over
 // words and the spaces between them; an annotation is a few sentences).
 function changes(base: string, text: string) {

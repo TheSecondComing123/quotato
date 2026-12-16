@@ -27,6 +27,7 @@ import { attachFile, changed, detachFile } from '#lib/autosave.svelte.ts';
 import BackupBadge from '#lib/BackupBadge.svelte';
 import { summaryOf } from '#lib/backup.ts';
 import MergeSheet from '#lib/MergeSheet.svelte';
+import ProjectSettingsSheet from '#lib/ProjectSettingsSheet.svelte';
 import { listProjects, markOpened } from '#lib/projects.ts';
 import QuestionSheet from '#lib/QuestionSheet.svelte';
 import SaveStatus from '#lib/SaveStatus.svelte';
@@ -52,6 +53,7 @@ const id = $derived(page.url.searchParams.get('id'));
 let session: ProjectSession | undefined = $state();
 let projects: { id: string; title: string }[] = $state([]);
 let adding = $state(false);
+let settings = $state(false);
 let questionsHeading: HTMLElement | undefined = $state();
 let pinned = $state(false);
 const narrow = new MediaQuery('width < 1440px');
@@ -190,6 +192,7 @@ const here = (route: string, q?: string) =>
             items={[
               ...projects.map((p) => ({ label: p.title, onselect: () => goto(`/p/?id=${p.id}`) })),
               'separator' as const,
+              { label: strings.projectSettings, icon: 'gear' as const, onselect: () => (settings = true) },
               { label: strings.allProjects, icon: 'house' as const, onselect: () => goto('/') },
             ]}
           >
@@ -306,7 +309,7 @@ const here = (route: string, q?: string) =>
       <QuestionSheet {session} bind:open={adding} fallback={questionsHeading} />
     {/if}
     <!-- Here too when the project can't be read: its backup can still open as a copy. -->
-    {#if session}<MergeSheet {session} />{/if}
+    {#if session}<MergeSheet {session} /><ProjectSettingsSheet {session} bind:open={settings} />{/if}
   </main>
 </div>
 
