@@ -39,22 +39,24 @@ async function browserWithFolder(ctx: BrowserContext) {
 }
 
 type Tree = Record<string, { data: number[]; modified: number }>;
-// Every file in the folder, by path.
-const tree = (page: Page) =>
-  page.evaluate(async () => {
+// Every file in the folder, by path. Polls skip the bytes: copying a PDF out as numbers takes seconds under load.
+const tree = (page: Page, withData = true) =>
+  page.evaluate(async (withData) => {
     const out: Record<string, { data: number[]; modified: number }> = {};
     const walk = async (d: FileSystemDirectoryHandle, path: string) => {
       for await (const [name, h] of d as unknown as AsyncIterable<[string, FileSystemHandle]>) {
         if (h.kind === 'directory') await walk(h as FileSystemDirectoryHandle, `${path}${name}/`);
         else {
           const file = await (h as FileSystemFileHandle).getFile();
-          out[`${path}${name}`] = { data: [...new Uint8Array(await file.arrayBuffer())], modified: file.lastModified };
+          const data = withData ? [...new Uint8Array(await file.arrayBuffer())] : [];
+          out[`${path}${name}`] = { data, modified: file.lastModified };
         }
       }
     };
     await walk(await (await navigator.storage.getDirectory()).getDirectoryHandle('Quotato', { create: true }), '');
     return out;
-  });
+  }, withData);
+const listing = (page: Page) => tree(page, false);
 const device = (page: Page) => page.evaluate(() => localStorage.getItem('quotato:device'));
 // Set by this browser's first write.
 async function deviceOf(page: Page) {
@@ -130,7 +132,7 @@ test('a project goes into the folder and opens equal on another computer; edits 
   await connect(page);
   await expect(folderSays(page)).toContainText('Projects are saved in Quotato.');
   await expect
-    .poll(async () => deviceFiles(await tree(page), await deviceOf(page)))
+    .poll(async () => deviceFiles(await listing(page), await deviceOf(page)))
     .toEqual([`Reading/${await deviceOf(page)}.quotato`]);
   const written = await tree(page);
   expect(Object.keys(written).filter((p) => p.startsWith('attachments/'))).toHaveLength(2); // the PDF, its page text
@@ -151,7 +153,7 @@ test('a project goes into the folder and opens equal on another computer; edits 
   await expect(b.getByText('Saved', { exact: true })).toBeVisible();
   expect(await summary(b)).toEqual(before);
   await b.getByRole('link', { name: /^Sources/ }).click();
-  await expect.poll(async () => deviceFiles(await tree(b), await device(b))).toHaveLength(1);
+  await expect.poll(async () => deviceFiles(await listing(b), await device(b))).toHaveLength(1);
 
   // Edits on both, whichever is written first: each ends with both.
   await addSource(page, 'From the laptop');
@@ -197,7 +199,7 @@ test('a revoked permission keeps edits in the browser until Reconnect; leaving t
   await expect(page).toHaveURL(/\/p\/\?id=/);
   await expect(page.getByText('Saved', { exact: true })).toBeVisible();
   const dev = await deviceOf(page);
-  await expect.poll(async () => deviceFiles(await tree(page), dev)).toEqual([`Away/${dev}.quotato`]);
+  await expect.poll(async () => deviceFiles(await listing(page), dev)).toEqual([`Away/${dev}.quotato`]);
   const badge = page.locator('button[data-badge]');
   await expect(badge).toHaveText('Saved to your folder');
 
@@ -358,7 +360,7 @@ test('two projects with one title get two folders; one browser’s file alone wo
     await page.getByRole('button', { name: 'Create project' }).click();
     await expect(page).toHaveURL(/\/p\/\?id=/);
     await expect(page.getByText('Saved', { exact: true })).toBeVisible();
-    await expect.poll(async () => deviceFiles(await tree(page), await device(page)).length).toBe(i + 1);
+    await expect.poll(async () => deviceFiles(await listing(page), await device(page)).length).toBe(i + 1);
   }
   const dev = await deviceOf(page);
   const paths = deviceFiles(await tree(page), dev);
@@ -387,7 +389,7 @@ test('a project whose PDF hasn’t synced yet opens without it, and the PDF come
   await page.goto('/');
   await connect(page);
   await expect
-    .poll(async () => Object.keys(await tree(page)).filter((p) => p.startsWith('attachments/')))
+    .poll(async () => Object.keys(await listing(page)).filter((p) => p.startsWith('attachments/')))
     .toHaveLength(2);
 
   const other = await browser.newContext();
@@ -495,7 +497,7 @@ test('a merge that fails its checks offers what the other computer wrote as a co
   const wrote = (await tree(page))[own]?.modified as number;
   await page.reload();
   await expect(banner.getByRole('button', { name: 'Open as a copy' })).toBeVisible();
-  await expect.poll(async () => (await tree(page))[own]?.modified).toBeGreaterThan(wrote);
+  await expect.poll(async () => (await listing(page))[own]?.modified).toBeGreaterThan(wrote);
   const folderBefore = await tree(page);
   const mine = await summary(page);
   expect(await claimed(page)).toEqual(['from-a.pdf']);
