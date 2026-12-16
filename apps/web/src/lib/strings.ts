@@ -186,7 +186,7 @@ export const strings = {
   folderNotRead: (name: string, why: string) =>
     `Couldn’t read ${name} (${why}). Reconnect it, or choose another folder.`,
   folderNotMerged: (code: string, reason: string) =>
-    `Changes from another computer weren’t brought in (${code}): ${reason} Both copies are unchanged. You can open the folder’s version as a copy.`,
+    `Changes from another computer weren’t brought in (${code}): ${reason} Both copies are unchanged. You can open the other computer’s version as a copy.`,
   broughtIn: (removed: string[]) => `Brought in changes from another computer. Removed there: ${removed.join('; ')}.`,
   couldNotOpen: 'This project couldn’t be opened from this browser’s storage. Open a backup of it from the start page.',
   backUp: 'Back up',

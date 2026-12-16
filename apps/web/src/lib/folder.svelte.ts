@@ -57,8 +57,8 @@ export const folder = $state({
   unreadable: [] as string[],
   why: '',
 });
-// What the last merge into the open project did, for its banner. `copy`: it failed its checks, and the folder's version
-// can open as a copy; `why`: it couldn't.
+// What the last merge into the open project did, for its banner. `copy`: it failed its checks, and what the other
+// browsers wrote can open as a copy; `why`: it couldn't.
 export const brought = $state({ projectId: '', text: '', copy: false, why: '' });
 // The project whose failed merge the banner has told of. Every focus checks again, but says so once: until a merge
 // passes, or the project is opened again, which finds a failure again.
@@ -126,16 +126,17 @@ export async function reconnect() {
 
 type Found = { manifest: Manifest; doc: Y.Doc };
 
-// Every project in the folder: each browser's file read and checked in the worker, then merged.
+// Every project in the folder: each browser's file read and checked in the worker, then merged. `skip`: a browser's
+// name, whose files are left out.
 // ponytail: reads every file on each call; index by subfolder when folders hold more than a few dozen projects.
-async function scan(d: Dir): Promise<Map<string, Found>> {
+async function scan(d: Dir, skip = ''): Promise<Map<string, Found>> {
   const found = new Map<string, Found>();
   const unreadable: string[] = [];
   for await (const sub of d.values()) {
     if (sub.kind !== 'directory' || sub.name === 'attachments') continue;
     for await (const f of (sub as Dir).values()) {
       // Chrome writes through a .crswap file and swaps it in on close(); Drive may sync that file too.
-      if (f.kind !== 'file' || !f.name.endsWith('.quotato')) continue;
+      if (f.kind !== 'file' || !f.name.endsWith('.quotato') || (skip && f.name.startsWith(skip))) continue;
       const r = await readBackupFile(await (f as FileSystemFileHandle).getFile());
       if (!r.ok) {
         unreadable.push(`${sub.name}/${f.name}`);
@@ -200,14 +201,15 @@ export async function folderProjects() {
   }
 }
 
-// A project only in the folder opens through restore, merged from every browser's file. `copy` opens it under a new id,
-// for a project this browser has, and leaves that one alone.
+// A project only in the folder opens through restore, merged from every browser's file. `copy` is for a project this
+// browser has: it opens what the other browsers wrote under a new id and leaves the project alone. This browser's own
+// file is left out, since it is the project as last saved and only brings back the merge that failed.
 export async function openFromFolder(
   id: string,
   copy = false,
 ): Promise<Result<{ projectId: string; missing: number }>> {
   if (!dir) return err('F015', 'no folder');
-  const p = (await scan(dir)).get(id);
+  const p = (await scan(dir, copy ? device() : '')).get(id);
   if (!p) return err('F001', 'not in the folder');
   const refs = await checkMerged(id, p.doc, { manifest: p.manifest, pagetext: [] });
   if (!refs.ok) return refs;
