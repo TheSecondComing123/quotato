@@ -7,6 +7,7 @@ import { check } from '../checks/rules';
 import type { QErrorCode } from '../errors';
 import { emptyForm, saveForm } from '../model/forms';
 import { uuidv7 } from '../model/id';
+import type { BlobRef, Note } from '../model/types';
 import {
   addBlobRef,
   column,
@@ -25,6 +26,8 @@ import {
   setCsl,
   tombstone,
 } from '../model/ydoc';
+import { MAX_CLIP_BYTES, MAX_CLIP_SIDE } from '../reader/clip';
+import { png } from '../reader/png.testing';
 import {
   backupSize,
   buildBackup,
@@ -34,6 +37,7 @@ import {
   type Files,
   importBackup,
   LIMITS,
+  refsOf,
   sha256,
   summarize,
 } from './backup';
@@ -401,6 +405,116 @@ describe('hostile files are rejected (R13)', () => {
     const pt = `pagetext/${sha}.e1.json`;
     await rejects(pack(doc, { [`blobs/${sha}`]: strToU8('%PDF-1.7 something else') }), 'F010');
     await rejects(pack(doc, { [`blobs/${sha}`]: pdf, [pt]: strToU8('["tampered"]') }), 'F010');
+  });
+});
+
+// V9: a clipped region of a scanned page is a note's own picture, a file the backup carries by its reference.
+describe('scan clips', () => {
+  // A clip note on the project's source, with a picture of these bytes and a reference altered by `over`.
+  async function clip(doc: Y.Doc, data = png(120, 80), over: Partial<BlobRef> = {}) {
+    const sha = await sha256(data);
+    const image = { sha256: sha, mime: 'image/png', bytes: data.length, name: 'Clip, page 2.png', ...over };
+    const evidence = {
+      quote: 'A grey square.',
+      selectors: [{ type: 'PageSelector' as const, page: 2, extractor: 1 }],
+      locator: { label: 'page' as const, value: '2' },
+      clip: { page: 2, rect: [10, 20, 70, 60] as [number, number, number, number], image },
+    };
+    const id = createNote(doc, { sourceId: listSources(doc)[0]?.id as string, evidence });
+    return { id, sha, data, evidence };
+  }
+  const evidenceOf = (doc: Y.Doc, id: string) =>
+    doc.getMap<Y.Map<unknown>>('notes').get(id)?.get('evidence') as Note['evidence'];
+  const only = <T>(r: { ok: true; value: T } | { ok: false; error: { code: string; detail?: string } }) => {
+    if (!r.ok) throw new Error(`${r.error.code} ${r.error.detail}`);
+    return r.value;
+  };
+
+  it('are gathered with the source’s files: once for a shared picture, and from a deleted note too', async () => {
+    const { doc, sha } = await project();
+    const a = await clip(doc);
+    await clip(doc); // the same region again: the same bytes, the same reference
+    const b = await clip(doc, png(40, 30));
+    tombstone(doc, 'note', b.id);
+    expect(
+      refsOf(doc)
+        .map((r) => r.sha256)
+        .sort(),
+    ).toEqual([sha, a.sha, b.sha].sort());
+    expect(refsOf(doc).find((r) => r.sha256 === a.sha)).toMatchObject({ mime: 'image/png', bytes: a.data.length });
+  });
+
+  it('come back byte for byte, with their note, after a backup', async () => {
+    const { doc, files } = await project();
+    const c = await clip(doc);
+    const withClip: Files = { ...files, blobs: new Map([...files.blobs, [c.sha, c.data]]) };
+    const zip = only(await exportBackup(update(doc), withClip, '2026-12-16T00:00:00Z')).zip;
+    const back = only(await importBackup(blob(zip)));
+    expect(back.missing).toEqual([]);
+    expect(back.blobs.get(c.sha)).toEqual(c.data);
+    expect(evidenceOf(back.doc, c.id)).toEqual(c.evidence);
+    expect(canonical(await summarize(back.doc, back))).toBe(canonical(await summarize(doc, withClip)));
+  });
+
+  it('are missing when this device has no picture, and the rest of the backup holds', async () => {
+    const { doc, files } = await project();
+    const c = await clip(doc);
+    const r = only(await exportBackup(update(doc), files, 'now'));
+    expect(r.missing).toEqual([c.sha]);
+  });
+
+  it('are refused when the picture isn’t a PNG within the caps, even if its hash and size match', async () => {
+    const text = strToU8('<svg onload=alert(1)>'.repeat(5));
+    const tall = png(10, MAX_CLIP_SIDE + 1);
+    for (const data of [text, tall, png(0, 5), png(10, 10).slice(0, -1)]) {
+      const doc = (await project()).doc;
+      const c = await clip(doc, data);
+      await rejects(pack(doc, { [`blobs/${c.sha}`]: data }), 'F010');
+    }
+  });
+
+  it('are refused when the picture’s hash or size isn’t its reference’s', async () => {
+    const doc = (await project()).doc;
+    const c = await clip(doc);
+    await rejects(pack(doc, { [`blobs/${c.sha}`]: png(120, 81) }), 'F010');
+    const wrongSize = (await project()).doc;
+    const w = await clip(wrongSize, png(120, 80), { bytes: png(120, 80).length + 1 });
+    await rejects(pack(wrongSize, { [`blobs/${w.sha}`]: w.data }), 'F010');
+  });
+
+  it('are refused when the reference isn’t a PNG’s or is past the cap, or the rectangle isn’t four numbers', async () => {
+    const shapes: Partial<BlobRef>[] = [
+      { mime: 'application/pdf' },
+      { bytes: 0 },
+      { bytes: MAX_CLIP_BYTES + 1 },
+      { sha256: 'abc' },
+    ];
+    for (const over of shapes) {
+      const doc = (await project()).doc;
+      await clip(doc, png(120, 80), over);
+      await rejects(pack(doc), 'F012');
+    }
+    const doc = (await project()).doc;
+    const c = await clip(doc);
+    const notes = doc.getMap<Y.Map<unknown>>('notes');
+    const bent = (change: (e: NonNullable<Note['evidence']>) => void) => {
+      const ev = structuredClone(evidenceOf(doc, c.id)) as NonNullable<Note['evidence']>;
+      change(ev);
+      notes.get(c.id)?.set('evidence', ev);
+    };
+    bent((e) => ((e.clip as { rect: number[] }).rect = [1, 2, 3]));
+    await rejects(pack(doc), 'F012');
+    bent((e) => ((e.clip as { rect: number[] }).rect = [1, 2, 3, -4]));
+    await rejects(pack(doc), 'F012');
+    bent((e) => delete (e.clip as { image?: unknown }).image);
+    await rejects(pack(doc), 'F012');
+  });
+
+  it('count toward the 300 MB a backup holds', async () => {
+    const { doc, files } = await project();
+    const c = await clip(doc);
+    const alone = backupSize(update(doc), [pdf.length], files.pagetext, 'now');
+    expect(backupSize(update(doc), [pdf.length, c.data.length], files.pagetext, 'now')).toBe(alone + c.data.length);
   });
 });
 

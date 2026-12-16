@@ -6,12 +6,13 @@ import {
   type Imported,
   LIMITS,
   type PageText,
+  refsOf,
   summarize,
 } from '@quotato/core/file/backup';
 import { type MergePreview, mergePreview } from '@quotato/core/file/merge';
 import { uuidv7 } from '@quotato/core/model/id';
 import type { BlobRef } from '@quotato/core/model/types';
-import { IMPORT, readSource } from '@quotato/core/model/ydoc';
+import { IMPORT } from '@quotato/core/model/ydoc';
 import * as Y from 'yjs';
 import { handoff } from './handoff.svelte.ts';
 import { forgetFiles, forgetStaged, getBytes, getPageText, hasBytes, putBytes, putPageText } from './storage/files.ts';
@@ -40,15 +41,7 @@ function job<T>(req: Req, transfer: Transferable[] = []): Promise<Result<T>> {
   });
 }
 
-// Every file the doc refers to, tombstoned sources included (a backup is the exact snapshot).
-export function refsOf(doc: Y.Doc): BlobRef[] {
-  const out = new Map<string, BlobRef>();
-  for (const id of doc.getMap('sources').keys()) {
-    for (const ref of Object.values(readSource(doc, id)?.blobs ?? {}))
-      out.set(`${ref.sha256}:${ref.pageText?.extractor}`, ref);
-  }
-  return [...out.values()];
-}
+export { refsOf };
 
 async function filesOf(projectId: string, refs: BlobRef[]): Promise<Files> {
   const blobs = new Map<string, Uint8Array>();

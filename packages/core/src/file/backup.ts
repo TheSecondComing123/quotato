@@ -5,6 +5,7 @@ import { validateNote, validateProject, validateQuestion, validateSource } from 
 import { validKey } from '../model/order';
 import type { BlobRef, Source } from '../model/types';
 import { listNotes, listSources, readNote, readProject, readSource } from '../model/ydoc';
+import { MAX_CLIP_BYTES, pngSize } from '../reader/clip';
 import { sanitize } from '../sources/sanitize';
 import { readZip } from './zip';
 
@@ -113,6 +114,20 @@ function unsafeString(v: unknown): string | undefined {
   return v && typeof v === 'object' ? unsafeString(Object.values(v)) : undefined;
 }
 
+// Every file the doc refers to: each source's, and the picture of each clipped note. Tombstoned records count (a
+// backup is the exact snapshot).
+export function refsOf(doc: Y.Doc): BlobRef[] {
+  const out = new Map<string, BlobRef>();
+  const add = (ref: BlobRef) => out.set(`${ref.sha256}:${ref.pageText?.extractor}`, ref);
+  for (const id of doc.getMap('sources').keys())
+    for (const ref of Object.values(readSource(doc, id)?.blobs ?? {})) add(ref);
+  for (const id of doc.getMap('notes').keys()) {
+    const image = readNote(doc, id)?.evidence?.clip?.image;
+    if (image) add(image);
+  }
+  return [...out.values()];
+}
+
 // The structural walk, then the JSON Schemas on each record as the app reads it, then the markup rule.
 // Returns every blob reference, by hash.
 export function checkDoc(doc: Y.Doc, manifest: Manifest): Result<Map<string, BlobRef[]>> {
@@ -174,6 +189,11 @@ export function checkDoc(doc: Y.Doc, manifest: Manifest): Result<Map<string, Blo
     if (!validateNote(n)) return bad(`note ${id}${why(validateNote)}`);
     const markup = unsafeString(n?.speaker);
     if (markup !== undefined) return err('F013', `note ${id}: ${JSON.stringify(markup.slice(0, 80))}`);
+    const image = n?.evidence?.clip?.image;
+    if (image) {
+      if (image.bytes > MAX_CLIP_BYTES) return bad(`note ${id}: clip`);
+      refs.set(image.sha256, [...(refs.get(image.sha256) ?? []), image]);
+    }
   }
   for (const id of questions.keys()) {
     // The stored record: a read gives the effective colour, 0 for a question past the eighth.
@@ -195,6 +215,8 @@ export async function checkFile(
     const rs = refs.get(b[1] as string);
     if (!rs) return ok(undefined);
     if ((await sha256(data)) !== b[1] || rs.some((r) => r.bytes !== data.length)) return err('F010', name);
+    // A clip's picture must be a PNG within the caps the reader's clips keep to.
+    if (rs.some((r) => r.mime === 'image/png') && !pngSize(data)) return err('F010', name);
     return ok({ sha: b[1] as string, data });
   }
   const t = PAGETEXT.exec(name);
