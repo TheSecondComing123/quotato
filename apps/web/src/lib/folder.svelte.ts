@@ -124,7 +124,7 @@ export async function reconnect() {
   await writeAll();
 }
 
-type Found = { manifest: Manifest; doc: Y.Doc };
+type Found = { manifest: Manifest; doc: Y.Doc; others: boolean }; // others: a browser besides this one wrote a file
 
 // Every project in the folder: each browser's file read and checked in the worker, then merged. `skip`: a browser's
 // name, whose files are left out.
@@ -144,7 +144,8 @@ async function scan(d: Dir, skip = ''): Promise<Map<string, Found>> {
       }
       const id = r.value.manifest.projectId;
       if (!found.has(id)) where.set(id, sub.name);
-      const p = found.get(id) ?? { manifest: r.value.manifest, doc: new Y.Doc() };
+      const p = found.get(id) ?? { manifest: r.value.manifest, doc: new Y.Doc(), others: false };
+      p.others ||= !f.name.startsWith(device());
       Y.applyUpdateV2(p.doc, r.value.update);
       found.set(id, p);
     }
@@ -258,8 +259,11 @@ async function mergeFolder(session: ProjectSession) {
         if (told !== id) {
           told = id;
           brought.projectId = id;
-          brought.text = strings.folderNotMerged(refs.error.code, strings.backupErrors[refs.error.code] ?? '');
-          brought.copy = true;
+          const reason = strings.backupErrors[refs.error.code] ?? '';
+          brought.text = p.others
+            ? strings.folderNotMerged(refs.error.code, reason)
+            : strings.folderOverChecks(refs.error.code, reason);
+          brought.copy = p.others;
         }
         return;
       }
