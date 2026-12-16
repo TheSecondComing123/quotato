@@ -163,7 +163,11 @@ const form = (id: string) => {
 };
 const asItem = (csl: object, id = 'x'): CslItem =>
   ({ ...Object.fromEntries(Object.entries(csl).filter(([, v]) => v !== undefined)), id }) as CslItem;
-const citers = { 'mla-9': createCiter('mla-9'), 'chicago-17-notes': createCiter('chicago-17-notes') };
+const citers = {
+  'mla-9': createCiter('mla-9'),
+  'chicago-17-notes': createCiter('chicago-17-notes'),
+  'apa-7': createCiter('apa-7'),
+};
 
 describe('manual forms render to their goldens', () => {
   it('cover every book, journal article and interview golden', () => {

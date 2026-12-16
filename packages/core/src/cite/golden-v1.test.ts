@@ -120,7 +120,11 @@ for (const c of chicago17.cases as Case[]) {
   }
 }
 
-const citers = { 'mla-9': createCiter('mla-9'), 'chicago-17-notes': createCiter('chicago-17-notes') };
+const citers = {
+  'mla-9': createCiter('mla-9'),
+  'chicago-17-notes': createCiter('chicago-17-notes'),
+  'apa-7': createCiter('apa-7'),
+};
 
 test.each(jobs.map((j) => [j.key, j] as const))('%s', (_, j) => {
   citers[j.style].setItems([j.item]);

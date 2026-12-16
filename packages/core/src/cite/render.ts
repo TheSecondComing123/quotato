@@ -2,6 +2,7 @@
 import CSL from 'citeproc';
 import { err, ok, type Result } from '../errors';
 import type { CslItem, Note, StyleId } from '../model/types';
+import apa from './gen/apa-7.json';
 import chicago from './gen/chicago-17-notes.json';
 import enUS from './gen/en-US.json';
 import mla from './gen/mla-9.json';
@@ -13,7 +14,7 @@ export type Rendered = { html: string; text: string };
 export type Entry = Rendered & { id: string };
 export type Speaker = NonNullable<Note['speaker']>;
 
-const styles: Record<StyleId, unknown> = { 'mla-9': mla, 'chicago-17-notes': chicago };
+const styles: Record<StyleId, unknown> = { 'mla-9': mla, 'chicago-17-notes': chicago, 'apa-7': apa };
 
 // citeproc's html format with its inline style attributes swapped for classes: the sanitizer keeps
 // only `class`, and italics stay <i> so they survive a paste.

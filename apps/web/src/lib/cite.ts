@@ -15,6 +15,7 @@ type Req =
 export const MODES: Record<StyleId, Mode[]> = {
   'mla-9': ['entry', 'intext'],
   'chicago-17-notes': ['noteFull', 'noteShort', 'bibliography'],
+  'apa-7': ['bibliography', 'intext'],
 };
 
 let call: ((req: Req) => Promise<Result<Rendered | Entry[]>>) | undefined;

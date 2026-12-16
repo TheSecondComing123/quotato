@@ -51,7 +51,7 @@ export const projectSchema = {
     minClientVersion: { type: 'string' },
     id,
     title: { type: 'string' },
-    style: { enum: ['mla-9', 'chicago-17-notes'] },
+    style: { enum: ['mla-9', 'chicago-17-notes', 'apa-7'] },
     locale: { const: 'en-US' },
     nhd: {
       type: 'object',

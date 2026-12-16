@@ -13,6 +13,7 @@ const CSL = createRequire(join(cite, '../../package.json'))('citeproc');
 const files = [
   ['mla-9', 'modern-language-association.csl', 'mla9.patch'],
   ['chicago-17-notes', 'chicago-notes-bibliography-17th-edition.csl', 'chicago17.patch'],
+  ['apa-7', 'apa.csl'],
   ['en-US', 'locales-en-US.xml'],
 ];
 

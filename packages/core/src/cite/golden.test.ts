@@ -75,7 +75,11 @@ for (const c of derived.cases) {
   add({ ...chi, mode: 'chi.noteShort', render: 'noteShort', html: c.chicago.noteShort }, c.locator);
 }
 
-const citers = { 'mla-9': createCiter('mla-9'), 'chicago-17-notes': createCiter('chicago-17-notes') };
+const citers = {
+  'mla-9': createCiter('mla-9'),
+  'chicago-17-notes': createCiter('chicago-17-notes'),
+  'apa-7': createCiter('apa-7'),
+};
 const tally = new Map<string, [number, number]>();
 
 test.each(jobs.map((j) => [`${j.file} ${j.id} ${j.mode}`, j] as const))('%s', (_, j) => {

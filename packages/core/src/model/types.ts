@@ -8,7 +8,7 @@ export interface CslItem {
   [variable: string]: unknown;
 }
 
-export type StyleId = 'mla-9' | 'chicago-17-notes'; // D14: Chicago 17 in the PoC
+export type StyleId = 'mla-9' | 'chicago-17-notes' | 'apa-7'; // D14: Chicago 17 in the PoC; APA 7 is V9's
 
 export interface Project {
   schemaVersion: number;
