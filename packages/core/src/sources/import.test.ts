@@ -229,3 +229,12 @@ it('RIS dates keep year, month and day by position, up to the first missing or i
   if (!r.ok) throw new Error(r.error.detail);
   expect(JSON.stringify(r.value[0]?.csl)).not.toMatch(/,0\]|,0,/);
 });
+
+it('a season word that is also a property of every object stays text, and a month after it still reads', () => {
+  const json = readCslJson(
+    JSON.stringify([{ type: 'book', issued: { 'date-parts': [[2020]], season: 'constructor' } }]),
+  );
+  expect(json.ok && json.value[0]?.csl.issued).toEqual({ 'date-parts': [[2020]], season: 'constructor' });
+  const r = readImport('TY  - JOUR\nTI  - A\nC1  - Full publication date: constructor 2020 Jul\nER  - \n');
+  expect(r.ok && r.value[0]?.csl.issued).toEqual({ 'date-parts': [[2020, 7]] });
+});

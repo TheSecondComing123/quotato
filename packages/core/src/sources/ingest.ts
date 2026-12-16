@@ -288,6 +288,7 @@ function atOnePrecision(parts: number[][]): number[][] {
 }
 
 const MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
+// No prototype: a word from a file ("constructor") is not a key.
 const SEASONS = new Map([
   ['spring', 1],
   ['summer', 2],

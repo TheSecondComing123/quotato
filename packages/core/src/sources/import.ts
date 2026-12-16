@@ -21,7 +21,14 @@ const MONTHS = [
   'november',
   'december',
 ];
-const SEASONS: Record<string, number> = { spring: 1, summer: 2, fall: 3, autumn: 3, winter: 4 };
+// No prototype: a word from a file ("constructor") is not a key.
+const SEASONS: Record<string, number> = Object.assign(Object.create(null), {
+  spring: 1,
+  summer: 2,
+  fall: 3,
+  autumn: 3,
+  winter: 4,
+});
 
 // Crossref's BibTeX writes month=June, July or Sept unbraced; BibTeX's own macros name only jan to dec.
 const bibStrings = plugins.config.get('@bibtex').constants.defaultStrings as Record<string, string>;
