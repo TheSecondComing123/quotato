@@ -238,3 +238,8 @@ it('a season word that is also a property of every object stays text, and a mont
   const r = readImport('TY  - JOUR\nTI  - A\nC1  - Full publication date: constructor 2020 Jul\nER  - \n');
   expect(r.ok && r.value[0]?.csl.issued).toEqual({ 'date-parts': [[2020, 7]] });
 });
+
+it('an entity that is a property of every object stays text', () => {
+  const r = readImport('TY  - JOUR\nTI  - Salt &constructor; and sugar\nER  - \n');
+  expect(r.ok && r.value[0]?.csl.title).toBe('Salt &amp;constructor; and sugar');
+});
