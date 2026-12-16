@@ -1,6 +1,6 @@
 import { AxeBuilder } from '@axe-core/playwright';
-import { expect, type Locator, type Page, test } from '@playwright/test';
-import { attach, openSource, panel } from './sources';
+import { type Browser, expect, type Locator, type Page, test } from '@playwright/test';
+import { addByHand, attach, backUp, openSource, panel } from './sources';
 
 // V10: zero axe violations at WCAG 2.2 AA on every screen and every sheet, menu and popover that matters, in the
 // light, dark and contrast themes. A project with sources, a PDF, filed notes and a thesis, as a student has by
@@ -97,7 +97,7 @@ const projectMenu = (page: Page) => page.locator('.project button[aria-haspopup=
 const sheet = (page: Page, name?: string) => (name ? page.getByRole('dialog', { name }) : page.locator('dialog[open]'));
 const where = (page: Page, id: string, screen: string) => page.goto(`/p/${screen}?id=${id}`);
 
-type Group = (page: Page, id: string, a: ReturnType<typeof audit>) => Promise<void>;
+type Group = (page: Page, id: string, a: ReturnType<typeof audit>, browser: Browser) => Promise<void>;
 const groups: Record<string, Group> = {
   home: async (page, id, { scan, overlay }) => {
     await where(page, id, '');
@@ -156,7 +156,7 @@ const groups: Record<string, Group> = {
     await expect(page.getByRole('button', { name: 'Print or save as PDF' })).toBeEnabled();
     await scan('print');
   },
-  'backup and merge': async (page, id, { scan }) => {
+  'backup and merge': async (page, id, { scan }, browser) => {
     await where(page, id, '');
     await saved(page);
     const [download] = await Promise.all([
@@ -166,10 +166,28 @@ const groups: Record<string, Group> = {
         await page.getByRole('menuitem', { name: 'Download a copy' }).click();
       })(),
     ]);
+    // Another browser opens the backup and adds a source, so the merge has something to add here.
+    const other = await browser.newContext();
+    const b = await other.newPage();
+    await b.goto('/');
+    const [chooser] = await Promise.all([
+      b.waitForEvent('filechooser'),
+      b.getByRole('button', { name: 'Open a backup' }).click(),
+    ]);
+    await chooser.setFiles((await download.path()) as string);
+    await b.getByRole('link', { name: 'Salt' }).click();
+    await b.getByRole('link', { name: /^Sources/ }).click();
+    const form = await addByHand(b);
+    await form.getByLabel('Title').fill('From the other browser');
+    await form.getByRole('button', { name: 'Save source' }).click();
+    await saved(b);
+    await b.keyboard.press('Escape');
+    const [second] = await Promise.all([b.waitForEvent('download'), backUp(b)]);
+    const file = test.info().outputPath('other.quotato');
+    await second.saveAs(file);
+    await other.close();
     await page.locator('button[data-badge]').click();
-    await sheet(page, 'Where this project is')
-      .locator('input[type=file]')
-      .setInputFiles((await download.path()) as string);
+    await sheet(page, 'Where this project is').locator('input[type=file]').setInputFiles(file);
     const backup = sheet(page, 'A backup of this project');
     await expect(backup).toBeVisible();
     await scan('backup of this project');
@@ -215,12 +233,12 @@ for (const theme of ['light', 'dark', 'contrast'] as const) {
   });
 
   for (const [name, run] of Object.entries(groups)) {
-    test(`${theme}: ${name}`, async ({ page }) => {
+    test(`${theme}: ${name}`, async ({ page, browser }) => {
       test.setTimeout(90_000);
       await setUp(page);
       const a = audit(page);
       const id = await newProject(page);
-      await run(page, id, a);
+      await run(page, id, a, browser);
       await a.done();
     });
   }
