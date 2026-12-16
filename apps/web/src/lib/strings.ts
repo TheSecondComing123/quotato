@@ -139,6 +139,46 @@ export const strings = {
   yourProjects: 'Your projects',
   noProjects: 'No projects yet.',
   openBackup: 'Open a backup',
+  exploreSample: 'Explore a sample project',
+  sampleFailed: 'The sample project couldn’t be opened. Check your connection and try again.',
+  // What a student wrote in the sample project (lib/sample.ts): questions, a working thesis, notes and annotations.
+  sample: {
+    title: 'Sample: Brown v. Board of Education',
+    questions: [
+      'How did the Court get past the unclear history of the Fourteenth Amendment in 1954?',
+      'Why did the Court say that separate schools are unequal, even when buildings and teachers match?',
+      'Why did the Court ask for more argument before ordering any change in schools?',
+    ],
+    thesis: {
+      claim:
+        'Brown v. Board of Education started a revolution in how the Court judges schools, but the Court put off the order for reform, and that gave reaction time to grow.',
+      reasons: [
+        'The Court set aside the history of the Fourteenth Amendment and looked at what segregation does to children.',
+        'It called separate schools inherently unequal, even where buildings and teachers were equal.',
+        'It ordered no change yet and asked for more argument on how to carry out the ruling.',
+      ],
+      significance:
+        'It shows that a court can decide what is right and still leave open how fast it happens, and that gap is where reform meets reaction.',
+    },
+    annotations: {
+      brown:
+        'The Supreme Court’s opinion in four school cases from Kansas, South Carolina, Virginia and Delaware. It is the ruling itself, so I quote it for what the Court decided and why. It says little about what happened in schools afterward.',
+      archives:
+        'A short page from the National Archives about the decision, with links to the original pages and a transcript. I use it to check dates and the link back to Plessy v. Ferguson. It is a summary written later, so I cite the opinion for what the Court said.',
+      souls:
+        'Essays Du Bois published in 1903, fifty-one years before Brown. Chapter 6 argues about what kind of schools Black students need. It is one man’s argument at the time, so I use it as background and not as proof of what most people thought.',
+    },
+    thinking: {
+      inferiority:
+        'The Court says that separating children only because of their race makes them feel inferior in the community.',
+      unequal:
+        'Everything before this is about what schools have. This sentence is about what separating does. That may be the real change. Compare the “tangible” factors on page 492.',
+      archives:
+        'The Archives says the ruling signaled the end of legal segregation in public schools and overruled the “separate but equal” idea from Plessy v. Ferguson in 1896.',
+      souls:
+        'This was written 51 years before Brown. He says common schools and trade schools are not enough for Black students. I’m not sure which question it answers yet.',
+    },
+  },
   folderRefused: (why: string) =>
     `This browser won’t let Quotato use a folder (${why}), so projects stay in the browser.`,
   folderNotRead: (name: string, why: string) =>
