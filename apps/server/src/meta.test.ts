@@ -137,6 +137,8 @@ describe('/meta', () => {
     expect(clientKey('2001:db8::1')).toBe('2001:db8:0:0::/64');
     expect(clientKey('::ffff:198.51.100.4')).toBe('198.51.100.4');
     expect(clientKey('198.51.100.4')).toBe('198.51.100.4');
+    // Too many groups to be an address: a key all the same, not a throw.
+    expect(clientKey('1:2:3:4:5:6:7:8:9::1:2')).toBe('1:2:3:4::/64');
   });
 
   it('answers 429 at once past the queue, and recovers once it drains', async () => {
