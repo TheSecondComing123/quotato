@@ -1,6 +1,7 @@
 import fc from 'fast-check';
 import { expect, it } from 'vitest';
 import * as Y from 'yjs';
+import { ris as exportRis } from '../cite/export';
 import { addUnlessKnown } from '../model/dedup';
 import { validateSource } from '../model/gen/validate.js';
 import { createProject, listSources } from '../model/ydoc';
@@ -427,5 +428,81 @@ it('a BibTeX file reads the same with other line ends or a byte order mark', () 
       expect(readImport(`\ufeff${bibFile(es)}`)).toEqual(read);
     }),
     runs(150),
+  );
+});
+
+// ---- Quotato's own RIS export, read back
+
+// RIS has no markup, and a name with no given part is one string.
+const plain = (s: string) => s.replace(/<[^>]*>/g, '');
+const flat = (v: unknown): unknown =>
+  typeof v === 'string'
+    ? plain(v)
+    : Array.isArray(v)
+      ? v.map(flat)
+      : v && typeof v === 'object'
+        ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, flat(x)]))
+        : v;
+const asLiteral = (names: unknown) =>
+  Array.isArray(names)
+    ? names.map((n: { family?: string; given?: string }) => (n.family && !n.given ? { literal: n.family } : n))
+    : undefined;
+
+// A record with every field RIS can carry for a citation, each there or not.
+const some = <T>(a: fc.Arbitrary<T>) => fc.option(a, { nil: undefined });
+const cleanRecord = fc.record({
+  // JOUR only: for the other types the plugin's RIS writer leaves out some field it reads (a book's SN, a thesis's
+  // pages, an article's editors), so those records don't come back whole whatever the importer does.
+  type: fc.constant('JOUR'),
+  title: prose,
+  authors: fc.array(person, { maxLength: 3 }),
+  container: some(prose),
+  year: some(int(1000, 2030)),
+  when: some(fc.tuple(int(1, 12), int(1, 28))),
+  volume: some(int(1, 300)),
+  issue: some(int(1, 12)),
+  pages: some(fc.tuple(int(1, 500), int(501, 900))),
+  doi: some(fc.stringMatching(/^10\.[0-9]{4,6}\/[a-z0-9]{3,12}$/)),
+  url: some(fc.stringMatching(/^https:\/\/[a-z]{3,10}\.org\/[a-z0-9]{1,10}$/)),
+  publisher: some(prose),
+  place: some(prose),
+  issn: some(fc.stringMatching(/^[0-9]{4}-[0-9]{3}[0-9X]$/)),
+});
+type Clean = typeof cleanRecord extends fc.Arbitrary<infer T> ? T : never;
+function cleanText(c: Clean): string {
+  const lines = [
+    `TY  - ${c.type}`,
+    `TI  - ${c.title.src}`,
+    ...c.authors.map((a) => `AU  - ${a.family}, ${a.given}`),
+    ...(c.container ? [`T2  - ${c.container.src}`] : []),
+    ...(c.year ? [`PY  - ${c.year}`] : []),
+    ...(c.year && c.when ? [`DA  - ${c.year}/${c.when[0]}/${c.when[1]}/`] : []),
+    ...(c.volume ? [`VL  - ${c.volume}`] : []),
+    ...(c.issue ? [`IS  - ${c.issue}`] : []),
+    ...(c.pages ? [`SP  - ${c.pages[0]}`, `EP  - ${c.pages[1]}`] : []),
+    ...(c.doi ? [`DO  - ${c.doi}`] : []),
+    ...(c.url ? [`UR  - ${c.url}`] : []),
+    ...(c.publisher ? [`PB  - ${c.publisher.src}`] : []),
+    ...(c.place ? [`CY  - ${c.place.src}`] : []),
+    ...(c.issn ? [`SN  - ${c.issn}`] : []),
+    'ER  - ',
+  ];
+  return `${lines.join('\n')}\n`;
+}
+
+it('a RIS export of what was imported reads back as the same fields', () => {
+  fc.assert(
+    fc.property(fc.array(cleanRecord, { minLength: 1, maxLength: 3 }), (cs) => {
+      const first = readImport(cs.map(cleanText).join(''));
+      if (!first.ok) throw new Error(first.error.detail);
+      const items = first.value.map((v, i) => ({ ...v.csl, id: `i${i}` }));
+      const back = readImport(exportRis(items as never));
+      if (!back.ok) throw new Error(back.error.detail);
+      const want = items.map(({ id, ...csl }) =>
+        flat({ ...csl, author: asLiteral((csl as { author?: unknown }).author) }),
+      );
+      expect(back.value.map((v) => v.csl)).toEqual(want);
+    }),
+    runs(200),
   );
 });
