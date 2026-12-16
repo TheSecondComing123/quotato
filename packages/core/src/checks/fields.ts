@@ -110,6 +110,35 @@ const CHICAGO: Table = {
   personal_communication: { needs: [need('author'), need('issued')], cites: 'derived: as an interview' },
 };
 
-const TABLES: Record<StyleId, Table> = { 'mla-9': MLA, 'chicago-17-notes': CHICAGO };
+// APA 7's reference elements are author, date, title and source (apastyle.apa.org/style-grammar-guidelines/references
+// /elements-list-entry). Derived, not copied from a page (V9; the site answers scripts with a CAPTCHA): no place of
+// publication, and a web page gives its website's name only when it isn't also the author, so it can't be required.
+const APA: Table = {
+  ...V1,
+  book: { needs: [TITLE, PUBLISHER, need('issued')], cites: 'derived: APA 7 book reference, publisher and year' },
+  chapter: {
+    needs: [TITLE, need('container-title'), PUBLISHER, need('issued'), need('page')],
+    cites: 'derived: APA 7 chapter in an edited book',
+  },
+  'article-journal': {
+    needs: [TITLE, need('container-title'), need('volume'), need('issued'), LOCATION],
+    cites: 'derived: APA 7 journal article, volume and pages or DOI',
+  },
+  'article-magazine': {
+    needs: [TITLE, need('container-title'), need('issued')],
+    cites: 'derived: APA 7 magazine article',
+  },
+  'article-newspaper': {
+    needs: [TITLE, need('container-title'), need('issued')],
+    cites: 'derived: APA 7 newspaper article',
+  },
+  webpage: { needs: [TITLE, need('URL')], cites: 'derived: APA 7 web page; the date may be n.d.' },
+  post: { needs: [TITLE, need('URL')], cites: 'derived: as a web page' },
+  'post-weblog': { needs: [TITLE, need('URL')], cites: 'derived: as a web page' },
+  interview: { needs: [need('author'), need('issued')], cites: 'derived: a personal communication, in text only' },
+  personal_communication: { needs: [need('author'), need('issued')], cites: 'derived: as an interview' },
+};
+
+const TABLES: Record<StyleId, Table> = { 'mla-9': MLA, 'chicago-17-notes': CHICAGO, 'apa-7': APA };
 
 export const required = (type: string, style: StyleId): Need[] => TABLES[style][type]?.needs ?? [TITLE];
