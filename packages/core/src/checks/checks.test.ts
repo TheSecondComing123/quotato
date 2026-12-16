@@ -276,6 +276,25 @@ describe('APA sentence case', () => {
   });
 });
 
+describe('Q001 for an APA interview', () => {
+  const found = (csl: object) => {
+    const doc = project('apa-7');
+    createSource(doc, {
+      csl: { type: 'interview', author: [{ family: 'Terkel' }], issued: { 'date-parts': [[1970]] }, ...csl },
+    });
+    return check(snapshot(doc))
+      .filter((f) => f.code === 'Q001')
+      .map((f) => f.field);
+  };
+  it('asks a published interview for where it ran, and not one the student did', () => {
+    expect(found({})).toEqual(['container-title']);
+    expect(found({ interviewer: [{ family: 'Rose' }] })).toEqual(['container-title']);
+    expect(found({ 'container-title': 'WFMT Radio' })).toEqual([]);
+    expect(found({ URL: 'https://example.org/a' })).toEqual([]);
+    expect(found({ interviewer: [{ literal: 'author' }] })).toEqual([]);
+  });
+});
+
 describe('V7 checks', () => {
   it('Q005’s fix gives title case back', () => {
     expect(titleCase("THE BEDFORD BOYS: ONE AMERICAN TOWN'S ULTIMATE D-DAY SACRIFICE")).toBe(

@@ -135,7 +135,20 @@ const APA: Table = {
   webpage: { needs: [TITLE, need('URL')], cites: 'derived: APA 7 web page; the date may be n.d.' },
   post: { needs: [TITLE, need('URL')], cites: 'derived: as a web page' },
   'post-weblog': { needs: [TITLE, need('URL')], cites: 'derived: as a web page' },
-  interview: { needs: [need('author'), need('issued')], cites: 'derived: a personal communication, in text only' },
+  // One the student did is a personal communication, in text only; one someone else did is a source, and APA
+  // prints nothing for it without a program, site or archive to point to.
+  interview: {
+    needs: [
+      need('author'),
+      need('issued'),
+      {
+        fields: ['container-title', 'URL', 'archive'],
+        unless: (c) =>
+          (c.interviewer as { literal?: string }[] | undefined)?.some((n) => n.literal === 'author') === true,
+      },
+    ],
+    cites: 'derived: a personal communication is cited in text only; a published interview is a source',
+  },
   personal_communication: { needs: [need('author'), need('issued')], cites: 'derived: as an interview' },
 };
 
