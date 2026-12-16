@@ -94,6 +94,7 @@ function fromFile(item: unknown) {
 // tag there belongs to no record and refuses the file. Each record must read as exactly one source.
 function ris(text: string): unknown[] {
   return text
+    .replace(/\r\n?/g, '\n') // the plugin ends a line only at \n or \r\n; a lone \r is how old Mac exporters end one
     .replace(/^[ \t]+(?=[A-Z][A-Z0-9] {2}-)/gm, '')
     .split(/^(?=TY {2}- )/m)
     .filter((r) => r.startsWith('TY  - '))

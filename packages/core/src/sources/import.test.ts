@@ -243,3 +243,10 @@ it('an entity that is a property of every object stays text', () => {
   const r = readImport('TY  - JOUR\nTI  - Salt &constructor; and sugar\nER  - \n');
   expect(r.ok && r.value[0]?.csl.title).toBe('Salt &amp;constructor; and sugar');
 });
+
+it('an RIS file whose lines end in a lone CR reads as it does with LF', () => {
+  const lf = 'TY  - JOUR\nTI  - A\nAU  - Lee, Ann\nER  - \nTY  - BOOK\nTI  - B\nER  - \n';
+  const r = readImport(lf.replace(/\n/g, '\r'));
+  expect(r).toEqual(readImport(lf));
+  expect(r.ok && r.value.map((x) => x.csl.title)).toEqual(['A', 'B']);
+});
