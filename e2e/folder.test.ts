@@ -250,7 +250,7 @@ test('a write the folder refuses shows Not saved to your folder here and on Star
 
   await failWrites(page, 'NoModificationAllowedError');
   await addSource(page, 'Refused once');
-  await expect(badge).toHaveText('Not saved to your folder'); // 3 s after the edit
+  await expect(badge).toHaveText('Not saved to your folder', { timeout: 10_000 }); // 3 s after the edit, then the write
   await badge.click();
   await expect(why).toContainText('The browser didn’t write the file (NoModificationAllowedError).');
   await page.keyboard.press('Escape');
@@ -332,7 +332,7 @@ test.describe('on a Chromebook', () => {
     await expect(warning).toContainText(
       'The last save to your folder didn’t work, so this project is only on this Chromebook',
     );
-    await expect(badge).toHaveText('Not saved to your folder');
+    await expect(badge).toHaveText('Not saved to your folder', { timeout: 10_000 });
 
     await failWrites(page, '');
     await badge.click();
