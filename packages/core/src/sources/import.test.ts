@@ -300,3 +300,8 @@ it('a repeated DOI or date line in an RIS record is read once, not a reason to r
   );
   expect(r.ok && r.value[0]?.csl).toMatchObject({ DOI: '10.1234/x', issued: { 'date-parts': [[2020, 5, 6]] } });
 });
+
+it('an RIS record of type WEB reads as a webpage with its fields', () => {
+  const r = readImport('TY  - WEB\nTI  - A page\nAU  - Lee, Ann\nUR  - https://example.org/a\nER  - \n');
+  expect(r.ok && r.value[0]?.csl).toMatchObject({ type: 'webpage', title: 'A page', author: [{ family: 'Lee' }] });
+});

@@ -152,7 +152,15 @@ function fields(body: string): Record<string, string | string[]> {
     }
     last = found.get(tag) ?? [];
     found.set(tag, last);
-    last.push(tag === 'TY' ? value.toUpperCase().replace(/^JOURN$/, 'JOUR') : value);
+    // The plugin maps no field of a WEB record, though it names the type; ELEC is the same webpage.
+    last.push(
+      tag === 'TY'
+        ? value
+            .toUpperCase()
+            .replace(/^JOURN$/, 'JOUR')
+            .replace(/^WEB$/, 'ELEC')
+        : value,
+    );
   }
   return Object.fromEntries(
     [...found].map(([tag, v]) => [tag, v.length === 1 || !LISTS.test(tag) ? (v[0] as string) : v]),
