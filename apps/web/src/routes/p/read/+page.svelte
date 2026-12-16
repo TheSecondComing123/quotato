@@ -699,6 +699,8 @@ $effect(() => {
 const byline = $derived(source ? [meta(source), ref?.name].filter(Boolean).join(' · ') : '');
 </script>
 
+<svelte:head><title>{strings.screenTitle(strings.read)}</title></svelte:head>
+
 <div class="rd">
   <div class="tb">
     <a class="q-btn q-btn--ghost q-btn--icon" href={`/p/sources/?id=${projectId}`} aria-label={strings.backToSources} {@attach tooltip(strings.backToSources)}>

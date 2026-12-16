@@ -198,6 +198,8 @@ function saveNote(e: SubmitEvent) {
 }
 </script>
 
+<svelte:head><title>{strings.screenTitle(strings.notes)}</title></svelte:head>
+
 <PageBar title={strings.notes}>
   <div class="actions">
     <Seg

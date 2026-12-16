@@ -71,6 +71,8 @@ const empty = $derived(ready && !groups.length && !listed.length);
 const listPending = $derived(listed.length > 0 && !entries);
 </script>
 
+<svelte:head><title>{strings.screenTitle(strings.print)}</title></svelte:head>
+
 <div class="bar">
   <a class="q-btn q-btn--ghost q-btn--flush" href={`/p/?id=${session.projectId}`}>{strings.backToProject}</a>
   <div class="actions">

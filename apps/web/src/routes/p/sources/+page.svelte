@@ -206,6 +206,8 @@ function saveQuote(e: SubmitEvent) {
 const toggle = (q: ID) => (answers = answers.includes(q) ? answers.filter((x) => x !== q) : [...answers, q]);
 </script>
 
+<svelte:head><title>{strings.screenTitle(strings.sources)}</title></svelte:head>
+
 {#snippet pasteForm()}
   <form
     class="paste"

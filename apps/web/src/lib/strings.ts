@@ -1,6 +1,7 @@
 // Every UI string lives here (no i18n framework yet).
 export const strings = {
   appName: 'Quotato',
+  screenTitle: (screen: string) => `${screen} · Quotato`,
   newProject: 'New project',
   untitledProject: 'Untitled project',
   loading: 'Opening…',

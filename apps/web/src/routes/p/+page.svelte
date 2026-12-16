@@ -152,6 +152,8 @@ const pickedCount = $derived(questions.find((q) => q.id === picked?.id)?.count ?
 let heading: HTMLElement | undefined = $state();
 </script>
 
+<svelte:head><title>{strings.screenTitle(strings.home)}</title></svelte:head>
+
 <PageBar />
 
 {#if session.version >= 0 && session.mode !== 'loading'}

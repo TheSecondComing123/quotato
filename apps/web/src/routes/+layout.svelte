@@ -9,6 +9,8 @@ let { children } = $props();
 $effect(() => void register());
 </script>
 
+<svelte:head><title>{strings.appName}</title></svelte:head>
+
 {@render children()}
 {#if update.ready}
   <div class="q-update" role="status">

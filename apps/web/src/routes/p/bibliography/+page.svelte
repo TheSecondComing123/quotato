@@ -197,6 +197,8 @@ async function exportAs(format: Format, entries: Entry[]) {
 }
 </script>
 
+<svelte:head><title>{strings.screenTitle(strings.bibliography)}</title></svelte:head>
+
 <PageBar title={strings.bibliography}>
   <div class="actions">
     <Seg
