@@ -337,22 +337,31 @@ const toggle = (q: ID) => (answers = answers.includes(q) ? answers.filter((x) =>
     />
   {:else if sheet?.kind === 'review'}
     {@const chosen = sheet.entries.filter((e) => e.take)}
-    <p class="q-hint">{strings.reviewLede(sheet.entries.length)}</p>
-    <ul class="review">
-      {#each sheet.entries as e, i (i)}
-        {@const read = { csl: { ...e.csl, id: '' } } as Source}
-        <li>
-          <label>
-            <input type="checkbox" bind:checked={e.take} />
-            <span>{e.text}</span>
-          </label>
-          <span class="q-caption">{strings.weRead} {heading(read)} · {meta(read)}</span>
-        </li>
-      {/each}
-    </ul>
-    <Button variant="primary" disabled={!writer || !chosen.length} onclick={() => addEntries($state.snapshot(chosen))}>
-      {strings.addChosen(chosen.length)}
-    </Button>
+    <form
+      class="q-form"
+      onsubmit={(e) => {
+        e.preventDefault();
+        addEntries($state.snapshot(chosen));
+      }}
+    >
+      <p class="why">{strings.reviewLede(sheet.entries.length)}</p>
+      <ul class="review">
+        {#each sheet.entries as e, i (i)}
+          {@const read = { csl: { ...e.csl, id: '' } } as Source}
+          <li>
+            <label class="q-check">
+              <input type="checkbox" bind:checked={e.take} />
+              <span>{e.text}</span>
+            </label>
+            <span class="q-caption">{strings.weRead} {heading(read)} · {meta(read)}</span>
+          </li>
+        {/each}
+      </ul>
+      <div class="q-form__actions">
+        <Button variant="ghost" onclick={() => (sheet = undefined)}>{strings.cancel}</Button>
+        <Button variant="primary" type="submit" disabled={!writer || !chosen.length}>{strings.addChosen(chosen.length)}</Button>
+      </div>
+    </form>
   {:else if sheet?.kind === 'quote'}
     {#if !writer}<p class="q-hint" role="status">{strings.sheetReadOnly}</p>{/if}
     <form class="q-form" onsubmit={saveQuote}>
@@ -372,8 +381,9 @@ const toggle = (q: ID) => (answers = answers.includes(q) ? answers.filter((x) =>
   .paste { display: grid; gap: var(--space-2); width: 100%; max-width: 480px; justify-items: start; }
   .paste > :global(div) { width: 100%; }
   .alts { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-4); }
-  .review { display: grid; gap: var(--space-3); margin: 0; padding: 0; list-style: none; max-height: 60vh; overflow: auto; }
+  .review { display: grid; gap: var(--space-3); margin: 0; padding: 0; list-style: none; }
   /* The checkbox in its own column; the pasted entry and what we read from it share the one beside it. */
+  .why { margin: 0; color: var(--ink-2); }
   .review li { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--space-1) var(--space-2); align-items: baseline; }
   .review label { display: contents; }
   .review .q-caption { grid-column: 2; }

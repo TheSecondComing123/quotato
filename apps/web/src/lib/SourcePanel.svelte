@@ -143,7 +143,7 @@ const byQuestion = $derived.by(() => {
         {/if}
       {/each}
       <div class="locator">
-        <label class="q-caption" for="locator-{source.id}">{strings.locatorPage}</label>
+        <label class="q-label" for="locator-{source.id}">{strings.locatorPage}</label>
         <div class="q-field"><input id="locator-{source.id}" inputmode="numeric" bind:value={page} /></div>
         {#if list.style === 'chicago-17-notes'}
           <label class="q-check">

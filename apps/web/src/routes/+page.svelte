@@ -222,7 +222,6 @@ const day = (ms: number) => new Date(ms).toLocaleDateString('en-US', { month: 's
       {/if}
 
       <form
-        class="paste"
         onsubmit={(e) => {
           e.preventDefault();
           add(pasted);
@@ -232,7 +231,7 @@ const day = (ms: number) => new Date(ms).toLocaleDateString('en-US', { month: 's
           label={strings.pasteHere}
           hideLabel
           size="lg"
-          icon="quotes"
+          icon="magnifying-glass"
           placeholder={strings.pasteHere}
           bind:value={pasted}
           {onpaste}
@@ -241,28 +240,28 @@ const day = (ms: number) => new Date(ms).toLocaleDateString('en-US', { month: 's
             if (writer) el.focus();
           }}
         />
+      </form>
+      <div class="nope">
+        {#if notAnId}<span role="alert">{strings.notAnIdentifier}</span>{/if}
+        <Button variant="ghost" size="sm" icon="pencil-simple" flush disabled={!writer} onclick={() => fillIn()}>{strings.fillByHand}</Button>
+        {#if count >= 2 && !offerProject}
+          <Button variant="ghost" size="sm" flush disabled={!writer} onclick={() => projectSheet(true)}>{strings.saveAsProject}</Button>
+        {/if}
         <Seg
           label={strings.styleLabel}
           disabled={!writer}
           options={styles}
           bind:value={() => list.style, (v) => session.write((doc) => setProjectStyle(doc, v))}
         />
-      </form>
-      <p class="nope">
-        {#if notAnId}<span role="alert">{strings.notAnIdentifier}</span>{/if}
-        <Button variant="ghost" flush disabled={!writer} onclick={() => fillIn()}>{strings.fillByHand}</Button>
-        {#if count >= 2 && !offerProject}
-          <Button variant="ghost" flush disabled={!writer} onclick={() => projectSheet(true)}>{strings.saveAsProject}</Button>
-        {/if}
-      </p>
+      </div>
       {#if offerProject}
         <section class="q-card offer" aria-label={strings.keepTogether}>
           <div class="grow">
             <b>{strings.keepTogether}</b>
             <span class="q-caption">{strings.keepTogetherWhy(count)}</span>
           </div>
-          <Button onclick={dismissOffer}>{strings.notNow}</Button>
-          <Button variant="secondary" disabled={!writer} onclick={() => projectSheet(true)}>{strings.saveAsProject}</Button>
+          <Button variant="ghost" size="sm" onclick={dismissOffer}>{strings.notNow}</Button>
+          <Button size="sm" disabled={!writer} onclick={() => projectSheet(true)}>{strings.saveAsProject}</Button>
         </section>
       {/if}
 
@@ -402,14 +401,14 @@ const day = (ms: number) => new Date(ms).toLocaleDateString('en-US', { month: 's
   .cite { display: grid; gap: var(--space-4); align-content: start; }
   .title { margin: 0; font: var(--text-display); letter-spacing: var(--tracking-display); }
   .lede { margin: calc(-1 * var(--space-2)) 0 var(--space-2); font: var(--text-note); color: var(--ink-2); max-width: var(--measure); }
-  .paste { display: flex; gap: var(--space-3); align-items: center; }
-  .paste > :global(div:first-child) { flex: 1; }
-  .nope { margin: calc(-1 * var(--space-2)) 0 0; display: flex; align-items: center; gap: var(--space-3); font: var(--text-small); color: var(--ink-2); }
+  .nope { margin-top: calc(-1 * var(--space-2)); display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); font: var(--text-small); color: var(--ink-2); }
+  /* Start sits on --bg, where the Seg's --control track alone doesn't show. */
+  .nope :global(.q-seg) { margin-left: auto; box-shadow: var(--ring); }
   .offer { display: flex; align-items: center; gap: var(--space-3); }
   .offer b { display: block; font: var(--text-headline); color: var(--ink-1); }
   .grow { flex: 1; min-width: 0; display: grid; gap: 2px; }
-  .results { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-3); }
-  .result { display: grid; gap: var(--space-4); padding: var(--space-4) var(--space-6); }
+  .results { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-4); }
+  .result { display: grid; gap: var(--space-4); }
   .src { display: flex; align-items: center; gap: var(--space-3); }
   .here { margin-left: auto; color: var(--ink-1); }
   .pid { font: var(--text-body-medium); color: var(--ink-1); }
