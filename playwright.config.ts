@@ -10,12 +10,14 @@ export default defineConfig({
     {
       name: 'firefox',
       use: { ...devices['Desktop Firefox'] },
-      testMatch: /(anchoring|backup|bibliography|flow|imports|notes|print|reader|sample|shell|start|urls)\.test\.ts/,
+      testMatch:
+        /(anchoring|backup|bibliography|clip|flow|imports|notes|print|reader|sample|shell|start|urls)\.test\.ts/,
     },
     {
       name: 'webkit',
       use: { ...devices['Desktop Safari'] },
-      testMatch: /(anchoring|backup|bibliography|flow|imports|notes|print|reader|sample|shell|start|urls)\.test\.ts/,
+      testMatch:
+        /(anchoring|backup|bibliography|clip|flow|imports|notes|print|reader|sample|shell|start|urls)\.test\.ts/,
     },
     // Timing gates run alone, after everything else: parallel workers skew the lateness numbers.
     {
