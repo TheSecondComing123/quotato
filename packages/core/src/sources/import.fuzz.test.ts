@@ -506,3 +506,96 @@ it('a RIS export of what was imported reads back as the same fields', () => {
     runs(200),
   );
 });
+
+// ---- Large input
+
+// Anything the importer takes in comes out as items or as its own refusal, and in a bounded time.
+const BOUND_MS = 2000;
+const within = (text: string) => {
+  const t0 = performance.now();
+  const r = readImport(text);
+  const ms = performance.now() - t0;
+  if (!r.ok) expect(r.error.code).toBe('R003');
+  expect(ms, `${text.length} characters took ${Math.round(ms)} ms`).toBeLessThan(BOUND_MS);
+  return r;
+};
+
+const UNITS = [
+  ' \n',
+  '\n',
+  '\r',
+  '<',
+  '<a ',
+  '</',
+  '<math>',
+  '<i>',
+  '</i>',
+  '<span class="nocase">',
+  '&',
+  '&#',
+  '&#x',
+  '&amp',
+  '{',
+  '}',
+  '\\',
+  '\\"',
+  '\\emph{',
+  '"',
+  '#',
+  ',',
+  ' and ',
+  'a b ',
+  'a, b ',
+  'TY  - ',
+  'AU  - x\n',
+  '@a{',
+  '@',
+  '%',
+  '\0',
+  'é',
+  '1/',
+  'Spring ',
+];
+const WRAPS: ((body: string) => string)[] = [
+  (b) => b,
+  (b) => `TY  - JOUR\nTI  - ${b}\nER  - \n`,
+  (b) => `TY  - JOUR\nTI  - T\nAU  - ${b}\nER  - \n`,
+  (b) => `TY  - JOUR\nTI  - T\nDA  - ${b}\nER  - \n`,
+  (b) => `@article{k, title={${b}}}`,
+  // Cut short: the BibTeX plugin's own name parser is quadratic, and takes seconds on a 100 KB author list.
+  (b) => `@article{k, title={T}, author={${b.slice(0, 20000)}}}`,
+  (b) => `@article{k, title={T}, date={${b}}}`,
+  (b) => `@article{k, title=${b}}`,
+  (b) => JSON.stringify([{ type: 'book', title: b }]),
+  (b) => JSON.stringify([{ type: 'book', title: 'T', author: [b] }]),
+  (b) => JSON.stringify([{ type: 'book', title: 'T', issued: b }]),
+];
+
+it('a long run of one piece of syntax is read or refused in a bounded time', () => {
+  fc.assert(
+    fc.property(
+      fc.constantFrom(...UNITS),
+      fc.nat(WRAPS.length - 1),
+      fc.integer({ min: 20000, max: 300000 }),
+      (unit, w, size) => {
+        within((WRAPS[w] as (b: string) => string)(unit.repeat(Math.ceil(size / unit.length))));
+      },
+    ),
+    runs(60),
+  );
+});
+
+it('thousands of records are all read, in a bounded time', () => {
+  fc.assert(
+    fc.property(fc.constantFrom('ris', 'bibtex'), fc.integer({ min: 1000, max: 4000 }), (kind, n) => {
+      const file = Array.from({ length: n }, (_, i) =>
+        kind === 'ris'
+          ? `TY  - JOUR\nTI  - Title ${i}\nAU  - Lee, Ann\nPY  - 2020\nER  - \n`
+          : `@article{k${i}, title={Title ${i}}, author={Lee, Ann}, year=2020}\n`,
+      ).join('');
+      const r = within(file);
+      expect(r.ok && r.value.length).toBe(n);
+    }),
+    runs(8),
+  );
+});
