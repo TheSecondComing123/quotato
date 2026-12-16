@@ -39,7 +39,12 @@ const recordings = Object.values(
   import.meta.glob<Recording>('../../../fixtures/recorded/*.json', { eager: true, import: 'default' }),
 );
 
-const STYLE: Record<string, StyleId> = { mla9: 'mla-9', chicago17: 'chicago-17-notes', chicago: 'chicago-17-notes' };
+const STYLE: Record<string, StyleId> = {
+  mla9: 'mla-9',
+  chicago17: 'chicago-17-notes',
+  chicago: 'chicago-17-notes',
+  apa7: 'apa-7',
+};
 
 const T = '2026-12-09T00:00:00.000Z';
 const source = (id: string, csl: object, ids: Source['ids'] = {}, provenance: Record<string, Origin> = {}): Source => ({
@@ -135,7 +140,7 @@ function captured(c: (typeof q004.cases)[number]): Snapshot {
 it('H5: recall per code on the fixtures, false flags on the holdout and quiet cases', async () => {
   // Q001, Q003, Q005 to Q008: one entry per case, judged on the codes its file labels: the PoC's four for its
   // files, its own code for each of V7's (q007-08's missing date is Q001's, as q007.json says). Every code
-  // runs on the real holdout below. Q005's APA cases wait for APA (V9).
+  // runs on the real holdout below.
   type Single = { id: string; style: string; csl: object; titleOrigin?: string; expected: string[] };
   const POC = ['Q001', 'Q002', 'Q003', 'Q009'];
   const singles: [Single[], string[]][] = [
@@ -146,7 +151,6 @@ it('H5: recall per code on the fixtures, false flags on the holdout and quiet ca
     [q008.cases, ['Q008']],
   ];
   for (const [c, codes] of singles.flatMap(([cases, codes]) => cases.map((c) => [c, codes] as const))) {
-    if (c.style === 'apa7') continue;
     const origin = c.titleOrigin ? { title: c.titleOrigin as Origin } : {};
     const found = check(snap(STYLE[c.style] as StyleId, [source(c.id, c.csl, {}, origin)]))
       .filter((f) => codes.includes(f.code))
@@ -293,7 +297,7 @@ it('H5: recall per code on the fixtures, false flags on the holdout and quiet ca
   console.log(lines.join('\n'));
 
   // The holdout's 150 clean entries less the 3 holdout-labels.json flags, Q002's 4 quiet notes, Q009's 10 unrepeated
-  // sources, Q005's 2 quiet cases outside APA, and Q010's 11 sources that need no role.
+  // sources, Q005's quiet cases, APA's included, and Q010's 11 sources that need no role.
   expect(clean).toBe(
     147 +
       q001.counts.quiet +
@@ -301,7 +305,7 @@ it('H5: recall per code on the fixtures, false flags on the holdout and quiet ca
       4 +
       10 +
       q004.counts.quiet +
-      2 +
+      q005.counts.quiet +
       q006.counts.quiet +
       q007.counts.quiet +
       q008.counts.quiet +

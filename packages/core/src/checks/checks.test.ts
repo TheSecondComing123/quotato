@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import * as Y from 'yjs';
 import q001apa from '../../../fixtures/checks/q001-apa.json';
 import q001v1 from '../../../fixtures/checks/q001-v1.json';
+import q005 from '../../../fixtures/checks/q005.json';
 import { createCiter } from '../cite/render';
 import { findByIdentifier } from '../model/dedup';
 import type { CslItem } from '../model/types';
@@ -9,9 +10,9 @@ import { createNote, createProject, createSource, setCsl, setSourceFields, tombs
 import { detect, type Identifier } from '../sources/detect';
 import { sanitize, unescapeText } from '../sources/sanitize';
 import { applyFix, CHECKFIX, dismiss, type Snapshot, snapshot } from './engine';
-import { check, titleCase } from './rules';
+import { check, confirmedFix, properNouns, sentenceCase, titleCase } from './rules';
 
-function project(style: 'mla-9' | 'chicago-17-notes' = 'mla-9') {
+function project(style: 'mla-9' | 'chicago-17-notes' | 'apa-7' = 'mla-9') {
   const doc = new Y.Doc();
   createProject(doc, { id: 'p', title: 'T', style });
   return doc;
@@ -204,6 +205,63 @@ describe('Q001 for APA 7', () => {
     };
     const q001 = check(snap).filter((f) => f.code === 'Q001');
     expect(q001.map((f) => `Q001:${f.field}`)).toEqual(c.expected);
+  });
+});
+
+// V9: Q005 in APA, on its frozen cases, and the sentence-case conversion with its proper-noun queue (VD7).
+describe('APA sentence case', () => {
+  const apa = q005.cases.filter((c) => c.style === 'apa7');
+  it.each(apa.map((c) => [c.id, c] as const))('%s', (_, c) => {
+    const doc = project('apa-7');
+    createSource(doc, { csl: c.csl as Omit<CslItem, 'id'>, provenance: { title: c.titleOrigin as 'typed' } });
+    const found = check(snapshot(doc)).filter((f) => f.code === 'Q005' || f.code === 'Q011');
+    // a looked-up title in title case is Q011's, not Q005's (q005-11)
+    const want = c.titleOrigin === 'typed' ? c.expected : [];
+    expect(found.filter((f) => f.code === 'Q005').map((f) => `Q005:${f.field}`)).toEqual(want);
+    expect(found.some((f) => f.code === 'Q011')).toBe(c.id === 'q005-11');
+  });
+
+  it('converts to sentence case and lists every capitalized word that might be a proper noun', () => {
+    const title = 'Hollywood Gossip as Public Sphere: Hedda Hopper, Reader-Respondents, and the Red Scare, 1947–65';
+    expect(properNouns(title)).toEqual([
+      'gossip',
+      'public',
+      'sphere',
+      'hopper',
+      'reader',
+      'respondents',
+      'red',
+      'scare',
+    ]);
+    expect(sentenceCase(title)).toBe(
+      'Hollywood gossip as public sphere: Hedda hopper, reader-respondents, and the red scare, 1947–65',
+    );
+    expect(sentenceCase(title, ['hopper', 'Red', 'SCARE'])).toBe(
+      'Hollywood gossip as public sphere: Hedda Hopper, reader-respondents, and the Red Scare, 1947–65',
+    );
+  });
+
+  it('keeps acronyms and lone capitals, and leaves markup alone', () => {
+    expect(sentenceCase('The NASA Story of <i>Apollo</i> &amp; I')).toBe('The NASA story of <i>apollo</i> &amp; I');
+    expect(sentenceCase('A History of <span class="nocase">US</span> Policy')).toBe(
+      'A history of <span class="nocase">US</span> policy',
+    );
+    expect(properNouns('WAR AND WATER IN THE WEST')).toEqual(['water', 'west']);
+    expect(sentenceCase('WAR AND WATER IN THE WEST', ['West'])).toBe('War and water in the West');
+  });
+
+  it('a fix with the ticked words writes them, and the short title the form cut follows', () => {
+    const doc = project('apa-7');
+    createSource(doc, {
+      csl: { type: 'book', title: 'The Bedford Boys: One American Town', 'title-short': 'The Bedford Boys' },
+      provenance: { title: 'typed' },
+    });
+    const f = check(snapshot(doc)).find((x) => x.code === 'Q005');
+    expect(f?.queue).toEqual(['bedford', 'boys', 'american', 'town']);
+    applyFix(doc, confirmedFix(f as NonNullable<typeof f>, ['bedford']));
+    const c = snapshot(doc).sources[0]?.csl as CslItem;
+    expect([c.title, c['title-short']]).toEqual(['The Bedford boys: One american town', 'The Bedford boys']);
+    expect(check(snapshot(doc)).some((x) => x.code === 'Q005')).toBe(false);
   });
 });
 
