@@ -57,3 +57,9 @@ describe('sanitize', () => {
     expect(sanitize(output)).toBe(output);
   });
 });
+
+describe('sanitize, deep nesting', () => {
+  it('thousands of unclosed <math> tags are read in a loop, not by recursion', () => {
+    expect(sanitize(`${'<math>'.repeat(100_000)}x`)).toBe('x');
+  });
+});

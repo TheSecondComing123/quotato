@@ -54,6 +54,7 @@ function scan(input: string, textOnly: boolean): string {
       continue;
     }
     i = gt + 1;
+    if (textOnly) continue;
     if (MATH_OPEN.test(tag)) {
       MATH_CLOSE.lastIndex = i;
       const close = MATH_CLOSE.exec(input);
@@ -62,7 +63,6 @@ function scan(input: string, textOnly: boolean): string {
       i = close ? close.index + close[0].length : input.length;
       continue;
     }
-    if (textOnly) continue;
     const opens = OPEN.get(tag);
     if (opens) {
       open.push(opens);
