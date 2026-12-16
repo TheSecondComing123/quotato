@@ -688,6 +688,7 @@ $effect(() => {
   })().catch((e: unknown) => (problem = e instanceof Error ? e.message : String(e)));
   return () => {
     stopped = true;
+    dropClip();
     reader?.destroy();
     delete (window as unknown as { quotato: { state?: unknown } }).quotato.state;
   };
