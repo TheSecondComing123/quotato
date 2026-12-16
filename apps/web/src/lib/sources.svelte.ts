@@ -1,5 +1,4 @@
-import { type Finding, type Snapshot, snapshot } from '@quotato/core/checks/engine';
-import { SUGGEST } from '@quotato/core/checks/rules';
+import { type Finding, type Snapshot, SUGGEST, snapshot } from '@quotato/core/checks/engine';
 import { noteCopy } from '@quotato/core/cite/note';
 import { type ID, parenthetical, type Source, type StyleId } from '@quotato/core/model/types';
 import {

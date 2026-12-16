@@ -9,8 +9,8 @@ import type { CslItem } from '../model/types';
 import { createNote, createProject, createSource, setCsl, setSourceFields, tombstone } from '../model/ydoc';
 import { detect, type Identifier } from '../sources/detect';
 import { sanitize, unescapeText } from '../sources/sanitize';
-import { applyFix, CHECKFIX, dismiss, type Snapshot, snapshot } from './engine';
-import { check, titleCase } from './rules';
+import { applyFix, CHECKFIX, dismiss, type Snapshot, SUGGEST, snapshot } from './engine';
+import { CHECKS, check, titleCase } from './rules';
 import { confirmedFix, properNouns, sentenceCase } from './sentence';
 
 function project(style: 'mla-9' | 'chicago-17-notes' | 'apa-7' = 'mla-9') {
@@ -20,6 +20,10 @@ function project(style: 'mla-9' | 'chicago-17-notes' | 'apa-7' = 'mla-9') {
 }
 
 const jstorBook = { type: 'book', title: 'Land of Hope', publisher: 'JSTOR', issued: { 'date-parts': [[1989]] } };
+
+it('lists the suggest-level checks', () => {
+  expect(SUGGEST).toEqual(new Set(CHECKS.filter((c) => c.level === 'suggest').map((c) => c.code)));
+});
 
 describe('dismissal (R11)', () => {
   it('hides a finding until its target changes', () => {

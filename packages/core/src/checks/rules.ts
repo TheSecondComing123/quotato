@@ -433,8 +433,6 @@ const Q010: Check = {
 };
 
 export const CHECKS: Check[] = [Q001, Q002, Q003, Q004, Q005, Q006, Q007, Q008, Q009, Q010, Q011];
-// Suggest-level findings stay hidden until the student asks for the full check (plan V7).
-export const SUGGEST = new Set(CHECKS.filter((c) => c.level === 'suggest').map((c) => c.code));
 
 // Plan V3: a lookup or an import never offers a platform as the author or publisher; Q003's fix is
 // applied on the way in.
