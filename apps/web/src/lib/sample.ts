@@ -16,6 +16,7 @@ import {
 import { selectorsAt } from '@quotato/core/reader/anchor';
 import * as Y from 'yjs';
 import { writeDoc } from './backup.ts';
+import { listProjects } from './projects.ts';
 import { forgetFiles, putBlob, putPageText, sha256 } from './storage/files.ts';
 import { askPersist } from './storage/project.svelte.ts';
 import { strings } from './strings.ts';
@@ -190,10 +191,14 @@ function compose(id: ID, file: BlobRef, pages: string[]) {
 }
 
 // A second open goes to the copy that's here: opening again never piles up copies, and what the student changed
-// stays. Only when it's gone is it built again.
-export async function openSample(have: string[]): Promise<ID> {
+// stays. Only when it's gone is it built again. The lock makes two tabs clicking at once build one.
+export function openSample(): Promise<ID> {
+  return navigator.locks.request(SAMPLE_KEY, build);
+}
+
+async function build(): Promise<ID> {
   const kept = localStorage.getItem(SAMPLE_KEY);
-  if (kept && have.includes(kept)) return kept;
+  if (kept && (await listProjects()).some((p) => p.id === kept)) return kept;
   const [pdf, pages] = await Promise.all([
     get(PDF).then((r) => r.arrayBuffer()),
     get(PAGES).then((r) => r.json() as Promise<string[]>),

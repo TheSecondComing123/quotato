@@ -122,3 +122,14 @@ test('opening the sample again goes to the copy that is there, and its parts can
   await expect(page.getByRole('main').getByText(renamed, { exact: true })).toBeVisible();
   await expect(page.getByRole('main').getByText(QUESTIONS[2] as string, { exact: true })).toBeHidden();
 });
+
+test('two tabs exploring at once build one sample', async ({ context }) => {
+  const [a, b] = [await context.newPage(), await context.newPage()];
+  await Promise.all([a.goto('/'), b.goto('/')]);
+  await Promise.all([explore(a).click(), explore(b).click()]);
+  await Promise.all([a.waitForURL(/\/p\/\?id=/), b.waitForURL(/\/p\/\?id=/)]);
+  expect(new URL(a.url()).searchParams.get('id')).toBe(new URL(b.url()).searchParams.get('id'));
+  const c = await context.newPage();
+  await c.goto('/');
+  await expect(c.locator('.projects li', { hasText: TITLE })).toHaveCount(1);
+});

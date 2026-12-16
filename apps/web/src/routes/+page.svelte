@@ -216,7 +216,7 @@ async function exploreSample() {
   sampling = true;
   opened = [];
   try {
-    goto(`/p/?id=${await hold(openSample((projects ?? []).map((p) => p.id)))}`);
+    goto(`/p/?id=${await hold(openSample())}`);
   } catch {
     opened = [strings.sampleFailed];
   }
