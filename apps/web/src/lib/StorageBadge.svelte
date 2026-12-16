@@ -49,11 +49,11 @@ const level = $derived.by(() => {
   return levelOf(session.projectId);
 });
 const saving = $derived(save.projectId === session.projectId && save.state === 'saving');
-// A write to this browser still in flight (a PDF being stored) outranks "saved" here, but never a warning.
+// Work still being stored in this browser (a PDF), not each keystroke's write, outranks "saved" here, but never a warning.
 const words = $derived(
   level === 'folder-due' && saving
     ? strings.storage.saving
-    : (level === 'folder' || level === 'browser') && session.saving > 0
+    : (level === 'folder' || level === 'browser') && session.storing > 0
       ? strings.saving
       : strings.storage[level],
 );

@@ -88,6 +88,7 @@ export class ProjectSession {
   mode: Mode = $state('loading');
   version = $state(0); // bumps on every doc change so views re-read
   saving = $state(0); // writes not yet committed to IndexedDB
+  storing = $state(0); // the part of `saving` that is `track`ed work, long enough to say so
   unsaved = $state(false); // a write the browser refused; cleared only by `retry`
   edits = 0; // local updates since this tab opened the project
   doc = new Y.Doc();
@@ -138,9 +139,11 @@ export class ProjectSession {
   // Work that isn't in the doc yet, such as a file still being stored, counts as a save until it lands.
   async track<T>(work: () => Promise<T>): Promise<T> {
     this.saving++;
+    this.storing++;
     try {
       return await work();
     } finally {
+      this.storing--;
       this.settle();
     }
   }
