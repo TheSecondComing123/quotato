@@ -95,3 +95,36 @@ describe('sanitize, hostile input', () => {
     );
   });
 });
+
+// One hostile construct repeated to 500,000 characters, with an optional tail: each must finish without a
+// stack overflow, in linear time. Linear takes a few ms here; the limit is wide for a machine under load.
+const REPEATED: [piece: string, tail?: string][] = [
+  ['<', '>'],
+  ['<'],
+  ['<a'],
+  ['<i', '>'],
+  ['<>'],
+  ['<math>'],
+  ['<mml:math>'],
+  ['<math>', '</math>'],
+  ['<i>'],
+  ['</i>'],
+  ['<b><i>'],
+  ['<span class="nocase">'],
+  ['&'],
+  ['&#'],
+  ['&#x'],
+  ['&amp;'],
+  ['<script>'],
+  ['<!--', '-->'],
+];
+
+describe('sanitize, large input', () => {
+  it.each(REPEATED)('%s repeated', (piece, tail = '') => {
+    const input = piece.repeat(Math.ceil(500_000 / piece.length)) + tail;
+    const start = performance.now();
+    const out = sanitize(input);
+    expect(performance.now() - start).toBeLessThan(1500);
+    expect(sanitize(out)).toBe(out);
+  });
+});

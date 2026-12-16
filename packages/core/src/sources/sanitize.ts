@@ -30,6 +30,7 @@ function scan(input: string, textOnly: boolean): string {
   let out = '';
   const open: string[] = [];
   let i = 0;
+  let gt = -2; // the next '>' once looked for, -1 when there is none
   while (i < input.length) {
     const lt = input.indexOf('<', i);
     if (lt === -1) {
@@ -37,7 +38,8 @@ function scan(input: string, textOnly: boolean): string {
       break;
     }
     out += text(input.slice(i, lt));
-    const gt = input.indexOf('>', lt);
+    // Looked for again only once passed: a long run of '<' would otherwise search to the end from each one.
+    if (gt !== -1 && gt < lt) gt = input.indexOf('>', lt);
     const nextLt = input.indexOf('<', lt + 1);
     if (gt === -1 || (nextLt !== -1 && nextLt < gt)) {
       // A '<' that never closes before the next one is text.
