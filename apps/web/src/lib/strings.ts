@@ -697,12 +697,18 @@ export const strings = {
   quotaExceeded:
     "Your browser is out of storage space for Quotato, so the last change wasn't saved. Free up space, then try again.",
   // Findings (M4): the concept doc's student wording; no codes, no "error".
-  finding: (f: { code: string; field?: string; detail?: string; reason?: string }): string => {
+  finding: (f: { code: string; field?: string; detail?: string; reason?: string; queue?: string[] }): string => {
     if (f.code === 'Q002') return 'Add the page this quote is on.';
     if (f.code === 'Q009') return 'You added this source twice.';
     if (f.code === 'Q004') return 'The source is quoting someone here. Add who said it, so your citation shows that.';
     if ((f.code === 'Q005' || f.code === 'Q011') && f.reason === 'title') {
       return 'Every main word in this title has a capital. APA wants one only on the first word, after a colon and on names.';
+    }
+    // a finding with a queue is APA's: sentence case, not a capital on each main word
+    if (f.code === 'Q005' && f.queue) {
+      return f.reason === 'caps'
+        ? 'This title is in all capitals. APA wants a capital only on the first word, after a colon and on names.'
+        : 'This title is all lowercase. APA wants a capital on the first word, after a colon and on names.';
     }
     if (f.code === 'Q005') {
       return f.reason === 'caps'
