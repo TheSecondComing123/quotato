@@ -64,7 +64,7 @@ export type Check =
 
 // Suggest-level findings stay hidden until the student asks for the full check (plan V7). Listed here, not
 // read off the checks, so the page needn't load the checks; checks.test.ts holds the list to their levels.
-export const SUGGEST = new Set(['Q005', 'Q006', 'Q007', 'Q008']);
+export const SUGGEST = new Set(['Q005', 'Q006', 'Q007', 'Q008', 'Q011']);
 
 const dismissed = (doc: Y.Doc) => doc.getMap<{ fingerprint: string }>('dismissed');
 
