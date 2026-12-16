@@ -107,6 +107,9 @@ const how = (s: Source) =>
         : strings.readFromPage;
 const pages: Record<ID, string> = $state({});
 const copied = (id: ID, mode: string) => list.copiedKey === `${id}:${mode}`;
+// One accent on the list: the source a repeat paste found, else the newest one with something to tap (a pending
+// lookup has nothing yet).
+const lead = $derived(existing ?? newest.find((s) => s.lookup !== 'pending')?.id);
 
 // "Keep these together?" shows from the second citation; Not now hides it until the fifth.
 const NOT_NOW = 'quotato:quick-cite:not-now';
@@ -254,81 +257,84 @@ const day = (ms: number) => new Date(ms).toLocaleDateString('en-US', { month: 's
           bind:value={() => list.style, (v) => session.write((doc) => setProjectStyle(doc, v))}
         />
       </div>
-      {#if offerProject}
-        <section class="q-card offer" aria-label={strings.keepTogether}>
-          <div class="grow">
-            <b>{strings.keepTogether}</b>
-            <span class="q-caption">{strings.keepTogetherWhy(count)}</span>
-          </div>
-          <Button variant="ghost" size="sm" onclick={dismissOffer}>{strings.notNow}</Button>
-          <Button size="sm" disabled={!writer} onclick={() => projectSheet(true)}>{strings.saveAsProject}</Button>
-        </section>
+      {#if count}
+        <div class="q-card results">
+          {#if offerProject}
+            <section class="offer" aria-label={strings.keepTogether}>
+              <div class="grow">
+                <b>{strings.keepTogether}</b>
+                <span class="q-caption">{strings.keepTogetherWhy(count)}</span>
+              </div>
+              <Button variant="ghost" size="sm" onclick={dismissOffer}>{strings.notNow}</Button>
+              <Button size="sm" disabled={!writer} onclick={() => projectSheet(true)}>{strings.saveAsProject}</Button>
+            </section>
+          {/if}
+          <ul>
+            {#each newest as s (s.id)}
+              {@const main = list.style === 'mla-9' ? 'entry' : 'bibliography'}
+              {@const second = list.style === 'mla-9' ? 'intext' : list.isShort(s.id) ? 'noteShort' : 'noteFull'}
+              <!-- A Full note's copy flips the button to Short, so either note counts as just copied. -->
+              {@const secondCopied = list.style === 'mla-9' ? copied(s.id, 'intext') : copied(s.id, 'noteFull') || copied(s.id, 'noteShort')}
+              <li class="result" data-source={s.id}>
+                {#if s.lookup === 'pending'}
+                  <div class="src">
+                    <span class="q-kind"><Icon name={kindOf(s).icon} /></span>
+                    <div class="grow">
+                      <b class="pid">{label(s)}</b>
+                      <span class="q-caption" aria-live="polite">{online ? strings.lookingItUp : strings.offlinePending}</span>
+                    </div>
+                  </div>
+                {:else if s.lookup === 'failed'}
+                  <div class="src">
+                    <span class="q-kind"><Icon name="warning" /></span>
+                    <div class="grow">
+                      <b class="pid">{strings.notFound}</b>
+                      <span class="q-caption">{strings.notFoundWhy(label(s))}</span>
+                    </div>
+                    <Button variant={s.id === lead ? 'primary' : 'secondary'} size="sm" disabled={!writer} onclick={() => fillIn(s)}>{strings.fillByHand}</Button>
+                  </div>
+                {:else}
+                  <div class="src">
+                    <span class="q-kind"><Icon name={kindOf(s).icon} /></span>
+                    <span class="q-caption">{kindOf(s).label} · {how(s)}</span>
+                    {#if existing === s.id}<span class="q-caption here" role="status">{strings.alreadyHave}</span>{/if}
+                  </div>
+                  <p class="q-cite cite-text" data-mode={main}>
+                    {#if list.rendered[s.id]?.[main]}<SafeCitationHtml html={list.rendered[s.id]![main]!.html} />{/if}
+                  </p>
+                  <Findings {session} findings={list.findings.filter((f) => f.targetId === s.id).slice(0, 2)} checking={list.checking} />
+                  <StaleCopies stale={list.stale[s.id] ?? []} recopy={list.recopy} />
+                  <div class="acts">
+                    <Button variant={s.id === lead ? 'primary' : 'secondary'} icon={copied(s.id, main) ? 'check' : 'copy'} data-copy={main} onclick={() => list.copy(s.id, main)}>
+                      {copied(s.id, main) ? strings.copied : strings.copyCitation}
+                    </Button>
+                    <Button icon={secondCopied ? 'check' : 'copy'} data-copy={second} onclick={() => list.copy(s.id, second, pages[s.id]?.trim())}>
+                      {secondCopied ? strings.copied : list.style === 'mla-9' ? strings.copyInText : strings.copyFootnote}
+                    </Button>
+                    {#if list.style === 'chicago-17-notes'}
+                      <Seg
+                        label={strings.noteLength}
+                        options={[
+                          { value: 'full', label: strings.full },
+                          { value: 'short', label: strings.short },
+                        ]}
+                        bind:value={() => (list.isShort(s.id) ? 'short' : 'full'), (v) => list.setShort(s.id, v === 'short')}
+                      />
+                    {/if}
+                    <label class="page">
+                      <span class="q-caption">{strings.page}</span>
+                      <span class="q-field"><input inputmode="numeric" bind:value={pages[s.id]} /></span>
+                    </label>
+                    {#if isFormKind(s.csl.type)}
+                      <Button variant="ghost" icon="pencil-simple" disabled={!writer} onclick={() => fillIn(s)}>{strings.edit}</Button>
+                    {/if}
+                  </div>
+                {/if}
+              </li>
+            {/each}
+          </ul>
+        </div>
       {/if}
-
-      <ul class="results">
-        {#each newest as s (s.id)}
-          {@const main = list.style === 'mla-9' ? 'entry' : 'bibliography'}
-          {@const second = list.style === 'mla-9' ? 'intext' : list.isShort(s.id) ? 'noteShort' : 'noteFull'}
-          <!-- A Full note's copy flips the button to Short, so either note counts as just copied. -->
-          {@const secondCopied = list.style === 'mla-9' ? copied(s.id, 'intext') : copied(s.id, 'noteFull') || copied(s.id, 'noteShort')}
-          <li class={['q-card result', existing === s.id && 'is-current']} data-source={s.id}>
-            {#if s.lookup === 'pending'}
-              <div class="src">
-                <span class="q-kind"><Icon name={kindOf(s).icon} /></span>
-                <div class="grow">
-                  <b class="pid">{label(s)}</b>
-                  <span class="q-caption" aria-live="polite">{online ? strings.lookingItUp : strings.offlinePending}</span>
-                </div>
-              </div>
-            {:else if s.lookup === 'failed'}
-              <div class="src">
-                <span class="q-kind"><Icon name="warning" /></span>
-                <div class="grow">
-                  <b class="pid">{strings.notFound}</b>
-                  <span class="q-caption">{strings.notFoundWhy(label(s))}</span>
-                </div>
-                <Button size="sm" disabled={!writer} onclick={() => fillIn(s)}>{strings.fillByHand}</Button>
-              </div>
-            {:else}
-              <div class="src">
-                <span class="q-kind"><Icon name={kindOf(s).icon} /></span>
-                <span class="q-caption">{kindOf(s).label} · {how(s)}</span>
-                {#if existing === s.id}<span class="q-caption here" role="status">{strings.alreadyHave}</span>{/if}
-              </div>
-              <p class="q-cite cite-text" data-mode={main}>
-                {#if list.rendered[s.id]?.[main]}<SafeCitationHtml html={list.rendered[s.id]![main]!.html} />{/if}
-              </p>
-              <Findings {session} findings={list.findings.filter((f) => f.targetId === s.id).slice(0, 2)} checking={list.checking} />
-              <StaleCopies stale={list.stale[s.id] ?? []} recopy={list.recopy} />
-              <div class="acts">
-                <Button variant="primary" icon={copied(s.id, main) ? 'check' : 'copy'} data-copy={main} onclick={() => list.copy(s.id, main)}>
-                  {copied(s.id, main) ? strings.copied : strings.copyCitation}
-                </Button>
-                <Button icon={secondCopied ? 'check' : 'copy'} data-copy={second} onclick={() => list.copy(s.id, second, pages[s.id]?.trim())}>
-                  {secondCopied ? strings.copied : list.style === 'mla-9' ? strings.copyInText : strings.copyFootnote}
-                </Button>
-                {#if list.style === 'chicago-17-notes'}
-                  <Seg
-                    label={strings.noteLength}
-                    options={[
-                      { value: 'full', label: strings.full },
-                      { value: 'short', label: strings.short },
-                    ]}
-                    bind:value={() => (list.isShort(s.id) ? 'short' : 'full'), (v) => list.setShort(s.id, v === 'short')}
-                  />
-                {/if}
-                <label class="page">
-                  <span class="q-caption">{strings.page}</span>
-                  <span class="q-field"><input inputmode="numeric" bind:value={pages[s.id]} /></span>
-                </label>
-                {#if isFormKind(s.csl.type)}
-                  <Button variant="ghost" icon="pencil-simple" disabled={!writer} onclick={() => fillIn(s)}>{strings.edit}</Button>
-                {/if}
-              </div>
-            {/if}
-          </li>
-        {/each}
-      </ul>
     </main>
 
     <aside class="side" aria-label={strings.yourProjects}>
@@ -404,11 +410,14 @@ const day = (ms: number) => new Date(ms).toLocaleDateString('en-US', { month: 's
   .nope { margin-top: calc(-1 * var(--space-2)); display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); font: var(--text-small); color: var(--ink-2); }
   /* Start sits on --bg, where the Seg's --control track alone doesn't show. */
   .nope :global(.q-seg) { margin-left: auto; box-shadow: var(--ring); }
-  .offer { display: flex; align-items: center; gap: var(--space-3); }
+  /* The list is its own group: further from the paste controls than they sit from each other. */
+  .results { margin-top: var(--space-2); padding: 0; }
+  .results ul { list-style: none; margin: 0; padding: 0; }
+  .offer { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-4); border-bottom: 1px solid var(--separator); }
   .offer b { display: block; font: var(--text-headline); color: var(--ink-1); }
   .grow { flex: 1; min-width: 0; display: grid; gap: 2px; }
-  .results { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-4); }
-  .result { display: grid; gap: var(--space-4); }
+  .result { display: grid; gap: var(--space-3); padding: var(--space-4); }
+  .result + .result { border-top: 1px solid var(--separator); }
   .src { display: flex; align-items: center; gap: var(--space-3); }
   .here { margin-left: auto; color: var(--ink-1); }
   .pid { font: var(--text-body-medium); color: var(--ink-1); }
