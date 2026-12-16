@@ -1084,12 +1084,12 @@ const byline = $derived(source ? (ref ? strings.readByline(meta(source), ref.nam
   .typed-note .preview { display: block; max-width: 100%; max-height: 160px; justify-self: start; background: var(--paper); border-radius: var(--radius-xs); box-shadow: var(--ring); }
   .typed-note .row, .msg .row, .lost .row { display: flex; align-items: center; gap: var(--space-2); }
   .typed-note .cap { flex: 1; }
-  .msg { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 280px; background: var(--surface); border-radius: var(--radius-md); box-shadow: var(--ring); padding: var(--space-4); display: grid; gap: var(--space-2); }
+  .msg { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 280px; background: var(--surface-raised); border-radius: var(--radius-md); box-shadow: var(--ring); padding: var(--space-4); display: grid; gap: var(--space-2); }
   .msg b { font: var(--text-headline); color: var(--ink-1); }
   .msg p { margin: 0; font: var(--text-small); color: var(--ink-2); }
   .msg > :global(.q-icon) { color: var(--ink-2); }
   .notice { position: absolute; left: 50%; bottom: var(--space-4); transform: translateX(-50%); margin: 0; padding: var(--space-2) var(--space-3); background: var(--ink-1); color: var(--surface); font: var(--text-label); border-radius: var(--radius-sm); white-space: nowrap; box-shadow: var(--popover); pointer-events: none; }
-  .lost { background: var(--surface); border-radius: var(--radius-md); box-shadow: var(--ring); padding: var(--space-3); display: grid; gap: var(--space-2); }
+  .lost { background: var(--surface-raised); border-radius: var(--radius-md); box-shadow: var(--ring); padding: var(--space-3); display: grid; gap: var(--space-2); }
   .lost blockquote { margin: 0; padding: var(--space-2) var(--space-3); border-radius: var(--radius-sm); background: var(--unsorted); font: var(--text-quote-compact); color: var(--ink-1); }
   .reader-host :global(.reader-frame) { display: block; width: 100%; height: 100%; border: 0; background: transparent; color-scheme: normal; }
   .side { flex: none; width: 320px; border-left: 1px solid var(--separator); display: flex; flex-direction: column; min-height: 0; }
@@ -1098,7 +1098,7 @@ const byline = $derived(source ? (ref ? strings.readByline(meta(source), ref.nam
   .counts { display: flex; gap: 6px; padding: 0 var(--space-4) var(--space-3); flex-wrap: wrap; }
   .side-list { flex: 1; overflow-y: auto; padding: 0 var(--space-4) var(--space-3); display: flex; flex-direction: column; gap: var(--space-2); }
   .empty { margin: 0; }
-  .hcard { background: var(--surface); border-radius: var(--radius-md); box-shadow: var(--ring); padding: var(--space-3); display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-2); }
+  .hcard { background: var(--surface-raised); border-radius: var(--radius-md); box-shadow: var(--ring); padding: var(--space-3); display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-2); }
   @media (forced-colors: active) { .pg, .pg input, .msg, .lost, .hcard, .typed { outline: 1px solid CanvasText; outline-offset: -1px; } }
   .hcard[aria-current='true'] { box-shadow: 0 0 0 2px var(--primary); }
   .hcard .top { display: flex; align-items: center; gap: var(--space-2); min-height: 28px; }

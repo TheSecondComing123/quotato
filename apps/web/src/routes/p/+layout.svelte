@@ -398,7 +398,7 @@ const here = (route: string, q?: string) =>
   .item :global(.q-dot) { margin-inline: calc((var(--space-4) - 10px) / 2); }
   .shell--rail .item { width: var(--hit); height: var(--hit); padding: 0; justify-content: center; }
   .item:hover { background: var(--control-hover); }
-  .item[aria-current='page'] { background: var(--surface); box-shadow: var(--ring); font: var(--text-label); }
+  .item[aria-current='page'] { background: var(--surface-raised); box-shadow: var(--ring); font: var(--text-label); }
   .item[aria-current='page'] :global(.q-icon) { color: var(--primary); }
   .item--sub { padding-left: var(--space-8); }
   .label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

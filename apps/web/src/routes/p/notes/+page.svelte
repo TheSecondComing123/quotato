@@ -424,7 +424,7 @@ function saveNote(e: SubmitEvent) {
     display: grid;
     gap: var(--space-2);
     padding: var(--space-3);
-    background: var(--surface);
+    background: var(--surface-raised);
     border-radius: var(--radius-md);
     box-shadow: var(--ring);
   }
