@@ -417,7 +417,8 @@ function saveTyped(e: SubmitEvent) {
   show(strings.savedTo(strings.unsorted));
 }
 
-const megabytes = (left: number) => `${Math.max(0, left / 2 ** 20).toFixed(1)} MB`;
+// Down, so a clip refused for 1.0 MB never reads "1.0 MB left".
+const megabytes = (left: number) => `${(Math.floor((Math.max(0, left) / 2 ** 20) * 10) / 10).toFixed(1)} MB`;
 
 function startClip() {
   clipProblem = '';
