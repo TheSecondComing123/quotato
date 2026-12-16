@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import * as Y from 'yjs';
+import q001apa from '../../../fixtures/checks/q001-apa.json';
 import q001v1 from '../../../fixtures/checks/q001-v1.json';
 import { createCiter } from '../cite/render';
 import { findByIdentifier } from '../model/dedup';
@@ -159,6 +160,32 @@ describe('Q001 for the v1 kinds (I0.4)', () => {
   it.each(cases.map((c) => [c.id, c] as const))('%s', (_, c) => {
     const snap: Snapshot = {
       project: { style: STYLE[c.style as keyof typeof STYLE] } as Snapshot['project'],
+      sources: [
+        {
+          id: c.id,
+          order: c.id,
+          csl: { ...c.csl, id: c.id } as CslItem,
+          provenance: {},
+          ids: {},
+          blobs: {},
+          annotation: '',
+          createdAt: '',
+          updatedAt: '',
+        },
+      ],
+      notes: [],
+      dismissed: {},
+    };
+    const q001 = check(snap).filter((f) => f.code === 'Q001');
+    expect(q001.map((f) => `Q001:${f.field}`)).toEqual(c.expected);
+  });
+});
+
+// V9: Q001's APA 7 cases (checks/q001-apa.json).
+describe('Q001 for APA 7', () => {
+  it.each(q001apa.cases.map((c) => [c.id, c] as const))('%s', (_, c) => {
+    const snap: Snapshot = {
+      project: { style: 'apa-7' } as Snapshot['project'],
       sources: [
         {
           id: c.id,

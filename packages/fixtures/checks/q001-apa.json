@@ -1,0 +1,1145 @@
+{
+  "about": "Q001 for APA 7 (v1 plan V9 item 1): the chicago17 cases of q001-v1.json again, with the needs APA 7 changes. Required fields frozen here, derived from APA's reference elements (author, date, title, source; apastyle.apa.org was behind a bot wall when this was made): no place of publication, and a web page needn't name its website (APA leaves it out when it is also the author), so removing either leaves the entry quiet. Everything else is as for Chicago 17, and the finding names the need's first field. The last cases are APA's PoC kinds (book, chapter, journal, newspaper, web page), made from apa7.json's inputs.",
+  "counts": {
+    "flagged": 17,
+    "quiet": 16
+  },
+  "cases": [
+    {
+      "id": "q001apa-01",
+      "style": "apa7",
+      "base": "golden chi-argentina-map",
+      "kind": "image",
+      "change": {},
+      "csl": {
+        "type": "map",
+        "title": "Argentina Transportation",
+        "issued": {
+          "date-parts": [
+            [
+              2015
+            ]
+          ]
+        },
+        "genre": "Map",
+        "publisher": "Central Intelligence Agency",
+        "URL": "cia.gov/static/1bac46b5c56a9bc450b8d903605a4e7f/Argentina_Transportation.jpg"
+      },
+      "expected": [],
+      "why": "valid: the golden’s own input"
+    },
+    {
+      "id": "q001apa-02",
+      "style": "apa7",
+      "base": "golden chi-johnson-speech-video",
+      "kind": "video",
+      "change": {},
+      "csl": {
+        "type": "speech",
+        "author": [
+          {
+            "family": "Johnson",
+            "given": "Lyndon B."
+          }
+        ],
+        "title": "First Inaugural Address",
+        "title-short": "Inaugural Address",
+        "genre": "Speech",
+        "issued": {
+          "date-parts": [
+            [
+              1965,
+              1,
+              20
+            ]
+          ]
+        },
+        "medium": "Video file",
+        "dimensions": "13:45",
+        "publisher": "American Presidency Project, University of California, Santa Barbara",
+        "URL": "https://www.presidency.ucsb.edu/documents/the-presidents-inaugural-address"
+      },
+      "expected": [],
+      "why": "valid: the golden’s own input"
+    },
+    {
+      "id": "q001apa-03",
+      "style": "apa7",
+      "base": "golden chi-johnson-speech-video",
+      "kind": "video",
+      "change": {
+        "issued": "removed"
+      },
+      "csl": {
+        "type": "speech",
+        "author": [
+          {
+            "family": "Johnson",
+            "given": "Lyndon B."
+          }
+        ],
+        "title": "First Inaugural Address",
+        "title-short": "Inaugural Address",
+        "genre": "Speech",
+        "medium": "Video file",
+        "dimensions": "13:45",
+        "publisher": "American Presidency Project, University of California, Santa Barbara",
+        "URL": "https://www.presidency.ucsb.edu/documents/the-presidents-inaugural-address"
+      },
+      "expected": [
+        "Q001:issued"
+      ],
+      "why": "video with no issued"
+    },
+    {
+      "id": "q001apa-04",
+      "style": "apa7",
+      "base": "golden chi-history-youtube-video",
+      "kind": "video",
+      "change": {},
+      "csl": {
+        "type": "motion_picture",
+        "title": "How WWII and Vietnam Veterans Were Treated Differently",
+        "title-short": "WWII and Vietnam Veterans",
+        "medium": "Video file",
+        "dimensions": "5:01",
+        "container-title": "YouTube",
+        "publisher": "HISTORY",
+        "issued": {
+          "date-parts": [
+            [
+              2019,
+              3,
+              8
+            ]
+          ]
+        },
+        "URL": "https://www.youtube.com/watch?v=7xIWHIYVE8I"
+      },
+      "expected": [],
+      "why": "valid: the golden’s own input"
+    },
+    {
+      "id": "q001apa-05",
+      "style": "apa7",
+      "base": "golden chi-history-youtube-video",
+      "kind": "video",
+      "change": {
+        "issued": "removed"
+      },
+      "csl": {
+        "type": "motion_picture",
+        "title": "How WWII and Vietnam Veterans Were Treated Differently",
+        "title-short": "WWII and Vietnam Veterans",
+        "medium": "Video file",
+        "dimensions": "5:01",
+        "container-title": "YouTube",
+        "publisher": "HISTORY",
+        "URL": "https://www.youtube.com/watch?v=7xIWHIYVE8I"
+      },
+      "expected": [
+        "Q001:issued"
+      ],
+      "why": "video with no issued"
+    },
+    {
+      "id": "q001apa-06",
+      "style": "apa7",
+      "base": "golden chi-zacharia-magazine-database",
+      "kind": "database article",
+      "change": {},
+      "csl": {
+        "type": "article-magazine",
+        "author": [
+          {
+            "family": "Zacharia",
+            "given": "Fareed"
+          }
+        ],
+        "title": "Big Fuss Over a Small Deal",
+        "title-short": "Big Fuss",
+        "container-title": "Time",
+        "issued": {
+          "date-parts": [
+            [
+              2013,
+              12,
+              9
+            ]
+          ]
+        },
+        "source": "MasterFILE Main Edition",
+        "archive_location": "92663027"
+      },
+      "expected": [],
+      "why": "valid: the golden’s own input"
+    },
+    {
+      "id": "q001apa-07",
+      "style": "apa7",
+      "base": "golden chi-zacharia-magazine-database",
+      "kind": "database article",
+      "change": {
+        "container-title": "removed"
+      },
+      "csl": {
+        "type": "article-magazine",
+        "author": [
+          {
+            "family": "Zacharia",
+            "given": "Fareed"
+          }
+        ],
+        "title": "Big Fuss Over a Small Deal",
+        "title-short": "Big Fuss",
+        "issued": {
+          "date-parts": [
+            [
+              2013,
+              12,
+              9
+            ]
+          ]
+        },
+        "source": "MasterFILE Main Edition",
+        "archive_location": "92663027"
+      },
+      "expected": [
+        "Q001:container-title"
+      ],
+      "why": "database article with no container-title"
+    },
+    {
+      "id": "q001apa-08",
+      "style": "apa7",
+      "base": "golden chi-pegoraro-news-database",
+      "kind": "newspaper",
+      "change": {},
+      "csl": {
+        "type": "article-newspaper",
+        "author": [
+          {
+            "family": "Pegoraro",
+            "given": "Rob"
+          }
+        ],
+        "title": "Apple’s iPhone Is Sleek, Smart and Simple",
+        "title-short": "Apple’s iPhone",
+        "container-title": "Washington Post",
+        "issued": {
+          "date-parts": [
+            [
+              2007,
+              7,
+              5
+            ]
+          ]
+        },
+        "source": "LexisNexis Academic"
+      },
+      "expected": [],
+      "why": "valid: the golden’s own input"
+    },
+    {
+      "id": "q001apa-09",
+      "style": "apa7",
+      "base": "golden chi-pegoraro-news-database",
+      "kind": "newspaper",
+      "change": {
+        "issued": "removed"
+      },
+      "csl": {
+        "type": "article-newspaper",
+        "author": [
+          {
+            "family": "Pegoraro",
+            "given": "Rob"
+          }
+        ],
+        "title": "Apple’s iPhone Is Sleek, Smart and Simple",
+        "title-short": "Apple’s iPhone",
+        "container-title": "Washington Post",
+        "source": "LexisNexis Academic"
+      },
+      "expected": [
+        "Q001:issued"
+      ],
+      "why": "newspaper with no issued"
+    },
+    {
+      "id": "q001apa-10",
+      "style": "apa7",
+      "base": "golden chi-beyonce-music-video",
+      "kind": "video with a time stamp",
+      "change": {},
+      "csl": {
+        "type": "motion_picture",
+        "author": [
+          {
+            "literal": "Beyoncé"
+          }
+        ],
+        "title": "Sorry",
+        "director": [
+          {
+            "family": "Joseph",
+            "given": "Kahlil"
+          },
+          {
+            "family": "Knowles",
+            "given": "Beyoncé"
+          }
+        ],
+        "issued": {
+          "date-parts": [
+            [
+              2016,
+              6,
+              22
+            ]
+          ]
+        },
+        "genre": "Music video",
+        "dimensions": "4:25",
+        "URL": "https://youtu.be/QxsmWxxouIM"
+      },
+      "expected": [],
+      "why": "valid: the golden’s own input"
+    },
+    {
+      "id": "q001apa-11",
+      "style": "apa7",
+      "base": "golden chi-beyonce-music-video",
+      "kind": "video with a time stamp",
+      "change": {
+        "title": "removed"
+      },
+      "csl": {
+        "type": "motion_picture",
+        "author": [
+          {
+            "literal": "Beyoncé"
+          }
+        ],
+        "director": [
+          {
+            "family": "Joseph",
+            "given": "Kahlil"
+          },
+          {
+            "family": "Knowles",
+            "given": "Beyoncé"
+          }
+        ],
+        "issued": {
+          "date-parts": [
+            [
+              2016,
+              6,
+              22
+            ]
+          ]
+        },
+        "genre": "Music video",
+        "dimensions": "4:25",
+        "URL": "https://youtu.be/QxsmWxxouIM"
+      },
+      "expected": [
+        "Q001:title"
+      ],
+      "why": "video with a time stamp with no title"
+    },
+    {
+      "id": "q001apa-12",
+      "style": "apa7",
+      "base": "golden chi-stamper-audio-interview",
+      "kind": "audio with a time stamp",
+      "change": {},
+      "csl": {
+        "type": "interview",
+        "author": [
+          {
+            "family": "Stamper",
+            "given": "Kory"
+          }
+        ],
+        "title": "From ‘F-Bomb’ to ‘Photobomb,’ How the Dictionary Keeps Up with English",
+        "interviewer": [
+          {
+            "family": "Gross",
+            "given": "Terry"
+          }
+        ],
+        "container-title": "Fresh Air",
+        "publisher": "NPR",
+        "issued": {
+          "date-parts": [
+            [
+              2017,
+              4,
+              19
+            ]
+          ]
+        },
+        "medium": "Audio",
+        "dimensions": "35:25",
+        "URL": "http://www.npr.org/2017/04/19/524618639/from-f-bomb-to-photobomb-how-the-dictionary-keeps-up-with-english"
+      },
+      "expected": [],
+      "why": "valid: the golden’s own input"
+    },
+    {
+      "id": "q001apa-13",
+      "style": "apa7",
+      "base": "golden chi-stamper-audio-interview",
+      "kind": "audio with a time stamp",
+      "change": {
+        "author": "removed"
+      },
+      "csl": {
+        "type": "interview",
+        "title": "From ‘F-Bomb’ to ‘Photobomb,’ How the Dictionary Keeps Up with English",
+        "interviewer": [
+          {
+            "family": "Gross",
+            "given": "Terry"
+          }
+        ],
+        "container-title": "Fresh Air",
+        "publisher": "NPR",
+        "issued": {
+          "date-parts": [
+            [
+              2017,
+              4,
+              19
+            ]
+          ]
+        },
+        "medium": "Audio",
+        "dimensions": "35:25",
+        "URL": "http://www.npr.org/2017/04/19/524618639/from-f-bomb-to-photobomb-how-the-dictionary-keeps-up-with-english"
+      },
+      "expected": [
+        "Q001:author"
+      ],
+      "why": "audio with a time stamp with no author"
+    },
+    {
+      "id": "q001apa-14",
+      "style": "apa7",
+      "base": "golden chi-cameron-photograph-museum",
+      "kind": "artifact or museum visit",
+      "change": {},
+      "csl": {
+        "type": "graphic",
+        "author": [
+          {
+            "family": "Cameron",
+            "given": "Julia Margaret"
+          }
+        ],
+        "title": "Alfred, Lord Tennyson",
+        "issued": {
+          "date-parts": [
+            [
+              1866
+            ]
+          ]
+        },
+        "medium": "Photograph",
+        "archive": "Metropolitan Museum of Art",
+        "archive-place": "New York City"
+      },
+      "expected": [],
+      "why": "valid: the golden’s own input"
+    },
+    {
+      "id": "q001apa-15",
+      "style": "apa7",
+      "base": "golden chi-cameron-photograph-museum",
+      "kind": "artifact or museum visit",
+      "change": {
+        "archive": "removed"
+      },
+      "csl": {
+        "type": "graphic",
+        "author": [
+          {
+            "family": "Cameron",
+            "given": "Julia Margaret"
+          }
+        ],
+        "title": "Alfred, Lord Tennyson",
+        "issued": {
+          "date-parts": [
+            [
+              1866
+            ]
+          ]
+        },
+        "medium": "Photograph",
+        "archive-place": "New York City"
+      },
+      "expected": [
+        "Q001:archive"
+      ],
+      "why": "artifact or museum visit with no archive"
+    },
+    {
+      "id": "q001apa-16",
+      "style": "apa7",
+      "base": "golden chi-lunch-counter-artifact",
+      "kind": "artifact or museum visit",
+      "change": {},
+      "csl": {
+        "type": "graphic",
+        "title": "Greensboro Lunch Counter",
+        "medium": "Artifact",
+        "archive": "National Museum of American History",
+        "archive-place": "Washington, DC"
+      },
+      "expected": [],
+      "why": "valid: the golden’s own input"
+    },
+    {
+      "id": "q001apa-17",
+      "style": "apa7",
+      "base": "golden chi-lunch-counter-artifact",
+      "kind": "artifact or museum visit",
+      "change": {
+        "archive": "removed"
+      },
+      "csl": {
+        "type": "graphic",
+        "title": "Greensboro Lunch Counter",
+        "medium": "Artifact",
+        "archive-place": "Washington, DC"
+      },
+      "expected": [
+        "Q001:archive"
+      ],
+      "why": "artifact or museum visit with no archive"
+    },
+    {
+      "id": "q001apa-18",
+      "style": "apa7",
+      "base": "golden chi-kershaw-book-one-author",
+      "kind": null,
+      "change": {
+        "publisher-place": "removed"
+      },
+      "csl": {
+        "type": "book",
+        "author": [
+          {
+            "family": "Kershaw",
+            "given": "Alex"
+          }
+        ],
+        "title": "The Bedford Boys: One American Town's Ultimate D-Day Sacrifice",
+        "title-short": "The Bedford Boys",
+        "publisher": "Da Capo Press",
+        "issued": {
+          "date-parts": [
+            [
+              2003
+            ]
+          ]
+        }
+      },
+      "expected": [],
+      "why": "Chicago 17 requires the place of publication (APA doesn't need it, so it stays quiet)"
+    },
+    {
+      "id": "q001apa-19",
+      "style": "apa7",
+      "base": "golden apa-grady-journal-article",
+      "kind": "journal article",
+      "change": {},
+      "csl": {
+        "type": "article-journal",
+        "author": [
+          {
+            "family": "Grady",
+            "given": "Jennifer S."
+          },
+          {
+            "family": "Her",
+            "given": "Moua"
+          },
+          {
+            "family": "Moreno",
+            "given": "Gabriela"
+          },
+          {
+            "family": "Perez",
+            "given": "Chiara"
+          },
+          {
+            "family": "Yelinek",
+            "given": "Jaclyn"
+          }
+        ],
+        "title": "Emotions in storybooks: A comparison of storybooks that represent ethnic and racial groups in the United States",
+        "container-title": "Psychology of Popular Media Culture",
+        "volume": "8",
+        "issue": "3",
+        "page": "207-217",
+        "DOI": "10.1037/ppm0000185",
+        "issued": {
+          "date-parts": [
+            [
+              2019
+            ]
+          ]
+        }
+      },
+      "expected": [],
+      "why": "valid: the golden's own input"
+    },
+    {
+      "id": "q001apa-20",
+      "style": "apa7",
+      "base": "golden apa-grady-journal-article",
+      "kind": "journal article",
+      "change": {
+        "container-title": "removed"
+      },
+      "csl": {
+        "type": "article-journal",
+        "author": [
+          {
+            "family": "Grady",
+            "given": "Jennifer S."
+          },
+          {
+            "family": "Her",
+            "given": "Moua"
+          },
+          {
+            "family": "Moreno",
+            "given": "Gabriela"
+          },
+          {
+            "family": "Perez",
+            "given": "Chiara"
+          },
+          {
+            "family": "Yelinek",
+            "given": "Jaclyn"
+          }
+        ],
+        "title": "Emotions in storybooks: A comparison of storybooks that represent ethnic and racial groups in the United States",
+        "volume": "8",
+        "issue": "3",
+        "page": "207-217",
+        "DOI": "10.1037/ppm0000185",
+        "issued": {
+          "date-parts": [
+            [
+              2019
+            ]
+          ]
+        }
+      },
+      "expected": [
+        "Q001:container-title"
+      ],
+      "why": "journal article with no journal"
+    },
+    {
+      "id": "q001apa-21",
+      "style": "apa7",
+      "base": "golden apa-grady-journal-article",
+      "kind": "journal article",
+      "change": {
+        "volume": "removed"
+      },
+      "csl": {
+        "type": "article-journal",
+        "author": [
+          {
+            "family": "Grady",
+            "given": "Jennifer S."
+          },
+          {
+            "family": "Her",
+            "given": "Moua"
+          },
+          {
+            "family": "Moreno",
+            "given": "Gabriela"
+          },
+          {
+            "family": "Perez",
+            "given": "Chiara"
+          },
+          {
+            "family": "Yelinek",
+            "given": "Jaclyn"
+          }
+        ],
+        "title": "Emotions in storybooks: A comparison of storybooks that represent ethnic and racial groups in the United States",
+        "container-title": "Psychology of Popular Media Culture",
+        "issue": "3",
+        "page": "207-217",
+        "DOI": "10.1037/ppm0000185",
+        "issued": {
+          "date-parts": [
+            [
+              2019
+            ]
+          ]
+        }
+      },
+      "expected": [
+        "Q001:volume"
+      ],
+      "why": "journal article with no volume"
+    },
+    {
+      "id": "q001apa-22",
+      "style": "apa7",
+      "base": "golden apa-grady-journal-article",
+      "kind": "journal article",
+      "change": {
+        "issued": "removed"
+      },
+      "csl": {
+        "type": "article-journal",
+        "author": [
+          {
+            "family": "Grady",
+            "given": "Jennifer S."
+          },
+          {
+            "family": "Her",
+            "given": "Moua"
+          },
+          {
+            "family": "Moreno",
+            "given": "Gabriela"
+          },
+          {
+            "family": "Perez",
+            "given": "Chiara"
+          },
+          {
+            "family": "Yelinek",
+            "given": "Jaclyn"
+          }
+        ],
+        "title": "Emotions in storybooks: A comparison of storybooks that represent ethnic and racial groups in the United States",
+        "container-title": "Psychology of Popular Media Culture",
+        "volume": "8",
+        "issue": "3",
+        "page": "207-217",
+        "DOI": "10.1037/ppm0000185"
+      },
+      "expected": [
+        "Q001:issued"
+      ],
+      "why": "journal article with no date"
+    },
+    {
+      "id": "q001apa-23",
+      "style": "apa7",
+      "base": "golden apa-jackson-book-edition",
+      "kind": "book",
+      "change": {},
+      "csl": {
+        "type": "book",
+        "author": [
+          {
+            "family": "Jackson",
+            "given": "Lynne M."
+          }
+        ],
+        "title": "The psychology of prejudice: From attitudes to social action",
+        "edition": "2",
+        "publisher": "American Psychological Association",
+        "DOI": "10.1037/0000168-000",
+        "issued": {
+          "date-parts": [
+            [
+              2019
+            ]
+          ]
+        }
+      },
+      "expected": [],
+      "why": "valid: the golden's own input"
+    },
+    {
+      "id": "q001apa-24",
+      "style": "apa7",
+      "base": "golden apa-jackson-book-edition",
+      "kind": "book",
+      "change": {
+        "publisher": "removed"
+      },
+      "csl": {
+        "type": "book",
+        "author": [
+          {
+            "family": "Jackson",
+            "given": "Lynne M."
+          }
+        ],
+        "title": "The psychology of prejudice: From attitudes to social action",
+        "edition": "2",
+        "DOI": "10.1037/0000168-000",
+        "issued": {
+          "date-parts": [
+            [
+              2019
+            ]
+          ]
+        }
+      },
+      "expected": [
+        "Q001:publisher"
+      ],
+      "why": "book with no publisher"
+    },
+    {
+      "id": "q001apa-25",
+      "style": "apa7",
+      "base": "golden apa-jackson-book-edition",
+      "kind": "book",
+      "change": {
+        "issued": "removed"
+      },
+      "csl": {
+        "type": "book",
+        "author": [
+          {
+            "family": "Jackson",
+            "given": "Lynne M."
+          }
+        ],
+        "title": "The psychology of prejudice: From attitudes to social action",
+        "edition": "2",
+        "publisher": "American Psychological Association",
+        "DOI": "10.1037/0000168-000"
+      },
+      "expected": [
+        "Q001:issued"
+      ],
+      "why": "book with no date"
+    },
+    {
+      "id": "q001apa-26",
+      "style": "apa7",
+      "base": "golden apa-aron-chapter-edited-book",
+      "kind": "chapter",
+      "change": {},
+      "csl": {
+        "type": "chapter",
+        "author": [
+          {
+            "family": "Aron",
+            "given": "Lauren"
+          },
+          {
+            "family": "Botella",
+            "given": "Marion"
+          },
+          {
+            "family": "Lubart",
+            "given": "Todd"
+          }
+        ],
+        "title": "Culinary arts: Talent and their development",
+        "editor": [
+          {
+            "family": "Subotnik",
+            "given": "Rena F."
+          },
+          {
+            "family": "Olszewski-Kubilius",
+            "given": "Paula"
+          },
+          {
+            "family": "Worrell",
+            "given": "Frank C."
+          }
+        ],
+        "container-title": "The psychology of high performance: Developing human potential into domain-specific talent",
+        "page": "345-359",
+        "publisher": "American Psychological Association",
+        "DOI": "10.1037/0000120-016",
+        "issued": {
+          "date-parts": [
+            [
+              2019
+            ]
+          ]
+        }
+      },
+      "expected": [],
+      "why": "valid: the golden's own input"
+    },
+    {
+      "id": "q001apa-27",
+      "style": "apa7",
+      "base": "golden apa-aron-chapter-edited-book",
+      "kind": "chapter",
+      "change": {
+        "container-title": "removed"
+      },
+      "csl": {
+        "type": "chapter",
+        "author": [
+          {
+            "family": "Aron",
+            "given": "Lauren"
+          },
+          {
+            "family": "Botella",
+            "given": "Marion"
+          },
+          {
+            "family": "Lubart",
+            "given": "Todd"
+          }
+        ],
+        "title": "Culinary arts: Talent and their development",
+        "editor": [
+          {
+            "family": "Subotnik",
+            "given": "Rena F."
+          },
+          {
+            "family": "Olszewski-Kubilius",
+            "given": "Paula"
+          },
+          {
+            "family": "Worrell",
+            "given": "Frank C."
+          }
+        ],
+        "page": "345-359",
+        "publisher": "American Psychological Association",
+        "DOI": "10.1037/0000120-016",
+        "issued": {
+          "date-parts": [
+            [
+              2019
+            ]
+          ]
+        }
+      },
+      "expected": [
+        "Q001:container-title"
+      ],
+      "why": "chapter with no book title"
+    },
+    {
+      "id": "q001apa-28",
+      "style": "apa7",
+      "base": "golden apa-aron-chapter-edited-book",
+      "kind": "chapter",
+      "change": {
+        "page": "removed"
+      },
+      "csl": {
+        "type": "chapter",
+        "author": [
+          {
+            "family": "Aron",
+            "given": "Lauren"
+          },
+          {
+            "family": "Botella",
+            "given": "Marion"
+          },
+          {
+            "family": "Lubart",
+            "given": "Todd"
+          }
+        ],
+        "title": "Culinary arts: Talent and their development",
+        "editor": [
+          {
+            "family": "Subotnik",
+            "given": "Rena F."
+          },
+          {
+            "family": "Olszewski-Kubilius",
+            "given": "Paula"
+          },
+          {
+            "family": "Worrell",
+            "given": "Frank C."
+          }
+        ],
+        "container-title": "The psychology of high performance: Developing human potential into domain-specific talent",
+        "publisher": "American Psychological Association",
+        "DOI": "10.1037/0000120-016",
+        "issued": {
+          "date-parts": [
+            [
+              2019
+            ]
+          ]
+        }
+      },
+      "expected": [
+        "Q001:page"
+      ],
+      "why": "chapter with no pages"
+    },
+    {
+      "id": "q001apa-29",
+      "style": "apa7",
+      "base": "golden apa-who-webpage-group-author",
+      "kind": "web page",
+      "change": {},
+      "csl": {
+        "type": "webpage",
+        "author": [
+          {
+            "literal": "World Health Organization"
+          }
+        ],
+        "title": "The top 10 causes of death",
+        "URL": "https://www.who.int/news-room/fact-sheets/detail/the-top-10-causes-of-death",
+        "issued": {
+          "date-parts": [
+            [
+              2018,
+              5,
+              24
+            ]
+          ]
+        }
+      },
+      "expected": [],
+      "why": "valid: the golden's own input"
+    },
+    {
+      "id": "q001apa-30",
+      "style": "apa7",
+      "base": "golden apa-who-webpage-group-author",
+      "kind": "web page",
+      "change": {
+        "URL": "removed"
+      },
+      "csl": {
+        "type": "webpage",
+        "author": [
+          {
+            "literal": "World Health Organization"
+          }
+        ],
+        "title": "The top 10 causes of death",
+        "issued": {
+          "date-parts": [
+            [
+              2018,
+              5,
+              24
+            ]
+          ]
+        }
+      },
+      "expected": [
+        "Q001:URL"
+      ],
+      "why": "web page with no link"
+    },
+    {
+      "id": "q001apa-31",
+      "style": "apa7",
+      "base": "golden apa-undated-webpage",
+      "kind": "undated web page",
+      "change": {},
+      "csl": {
+        "type": "webpage",
+        "author": [
+          {
+            "family": "Dyson",
+            "given": "Anna"
+          }
+        ],
+        "title": "Mill girls of Lowell",
+        "container-title": "Lowell History Project",
+        "URL": "https://example.org/mill-girls",
+        "accessed": {
+          "date-parts": [
+            [
+              2026,
+              12,
+              10
+            ]
+          ]
+        }
+      },
+      "expected": [],
+      "why": "valid: APA prints n.d. for a web page with no date, so a missing date is quiet"
+    },
+    {
+      "id": "q001apa-32",
+      "style": "apa7",
+      "base": "golden apa-guarino-newspaper-print",
+      "kind": "newspaper article",
+      "change": {},
+      "csl": {
+        "type": "article-newspaper",
+        "author": [
+          {
+            "family": "Guarino",
+            "given": "Ben"
+          }
+        ],
+        "title": "How will humanity react to alien life? Psychologists have some predictions",
+        "container-title": "The Washington Post",
+        "issued": {
+          "date-parts": [
+            [
+              2017,
+              12,
+              4
+            ]
+          ]
+        }
+      },
+      "expected": [],
+      "why": "valid: the golden's own input, in print"
+    },
+    {
+      "id": "q001apa-33",
+      "style": "apa7",
+      "base": "golden apa-guarino-newspaper-print",
+      "kind": "newspaper article",
+      "change": {
+        "container-title": "removed"
+      },
+      "csl": {
+        "type": "article-newspaper",
+        "author": [
+          {
+            "family": "Guarino",
+            "given": "Ben"
+          }
+        ],
+        "title": "How will humanity react to alien life? Psychologists have some predictions",
+        "issued": {
+          "date-parts": [
+            [
+              2017,
+              12,
+              4
+            ]
+          ]
+        }
+      },
+      "expected": [
+        "Q001:container-title"
+      ],
+      "why": "newspaper article with no newspaper"
+    }
+  ]
+}

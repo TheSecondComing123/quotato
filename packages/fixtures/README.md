@@ -83,6 +83,7 @@ The fixtures for v1’s next six checks and for Q001 on the new kinds (plan I0.4
 - `q005.json` (6 / 5) title case, `q006.json` (5 / 5) malformed authors, `q007.json` (4 / 4) undated web sources, `q008.json` (4 / 5) a DOI hidden in a publisher URL: one change to a real holdout or golden entry, as in the PoC fixtures. Q005’s `apa7` cases wait for APA.
 - `q010.json` (3 / 4): NHD projects with sources missing primary or secondary.
 - `q001-v1.json` (26 / 30): every v1 golden input as a valid case in MLA 9, Chicago 17 and Chicago 18, and one field removed from each; one case shows Chicago 18 no longer needs the place of publication.
+- `q001-apa.json` (17 / 16, V9): the Chicago 17 cases of `q001-v1.json` with APA's needs, and APA's PoC kinds made from `apa7.json`. Derived: the APA Style pages were behind a bot wall.
 - `holdout-labels.json`: the new codes’ labels on the PoC holdout’s entries, kept apart from the holdout files. Three real Q008 entries; everything else expects none of the new codes.
 
 ## imports/
