@@ -549,3 +549,24 @@ test('a failed merge is told once each time the project opens, tried again on ev
   await expect.poll(() => claimed(page)).toEqual(['from-b.pdf']);
   await other.close();
 });
+
+test('a project that fails its checks with no other computer’s file says so without offering a copy', async ({
+  page,
+}) => {
+  await page.context().addInitScript(folderStub);
+  await page.goto('/');
+  await connect(page);
+  await page.getByRole('button', { name: 'New project' }).click();
+  await page.getByLabel('Project title').fill('Alone');
+  await page.getByRole('button', { name: 'Create project' }).click();
+  await expect(page).toHaveURL(/\/p\/\?id=/);
+  await addSource(page, 'Papers');
+  await claimFile(page, 'one.pdf', '1'.repeat(64));
+  await claimFile(page, 'two.pdf', '2'.repeat(64));
+  const own = `Alone/${await deviceOf(page)}.quotato`;
+  await expect.poll(() => fileText(page, own)).toContain('two.pdf');
+  await focus(page);
+  const banner = page.getByRole('status').filter({ hasText: 'doesn’t pass its checks' });
+  await expect(banner).toContainText('it unpacks to more than 300 MB');
+  await expect(banner.getByRole('button', { name: 'Open as a copy' })).toHaveCount(0);
+});
