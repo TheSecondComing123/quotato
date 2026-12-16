@@ -203,6 +203,30 @@ Exit:
 
 Exit: each item's e2e in three engines; APA goldens exact, the I0.3 APA copy cases byte for byte, and Q001's APA cases pass; an APA project backs up and restores; a scan clip and its transcription come back byte for byte after a restore in an empty browser; the blind-paraphrase overlap test ignores names, dates and numbers.
 
+## VS Folder storage (36 h)
+
+Decision 0018 (VD15). Before V10, so the release run checks it. Reading ships before writing, and per-project autosave stays until folder writes pass.
+
+1. **Spike, by hand (owner):** on a real managed Chromebook, pick a folder in Google Drive, write and rewrite a 20 MB file through `createWritable` online and offline, sign out and back in, and read it back on a second device. If it fails, stop and revisit 0018.
+2. **Read:** connect a folder and keep its handle; list its projects on Start beside the browser's; open a folder-only project through restore; merge every device file of an open project on open and on focus, through the importer's checks; attachments checked by hash, a missing one leaving the cached copy and an incomplete state. "Open a backup" on a folder file points at the folder.
+3. **Write:** this device's doc-only file, 3 s after the last edit, by the writer tab under the file lock; attachments written and read back first; the leave guard while a write is due. Picking a folder writes every browser project, each under its writer lock. Then retire per-project autosave.
+4. **Badge and copy:** the new states; Start's folder status with Connect, Reconnect and Choose another folder; "Download a copy" in the project menu; neutral badge on Safari and Firefox, with Safari's install advice saying an installed app starts empty; on ChromeOS the warning until the folder is confirmed in Drive and written; Home's backup reminder and Start's footer replaced. Web app manifest and icons, so Chromium can install.
+
+Exit:
+- e2e in Chromium with `showDirectoryPicker` faked by a directory handle over a Node temp dir (`exposeBinding`), shared by two contexts whose IndexedDB starts empty:
+  - a project with a PDF, page text, a highlight and a deleted note round-trips, its summary equal to the original's;
+  - a second context sees it on Start and opens it equal;
+  - edits in both contexts end with both sets in each, whichever writes first;
+  - a note deleted in one and edited in the other ends deleted, with the removal shown;
+  - two projects with one title get two folders;
+  - a missing attachment keeps the cached copy and shows incomplete;
+  - leaving before a write is held by the guard;
+  - a revoked permission keeps edits in the cache and writes them after one Reconnect click;
+  - a rewrite after an edit doesn't touch `attachments/`.
+- Firefox and WebKit, in specs added to their engine lists in `playwright.config.ts`: no folder sheet, the neutral badge, Download a copy restores equal.
+- A property test: device docs edited apart and merged through their files, in any order, hold every update.
+- Owner, on the real Chromebook: make work with a PDF and a highlight in a Drive folder, sign out, sign in on a second Chromebook, connect the same folder, and open the PDF and highlight there.
+
 ## V10 Hardening and the release run (16 h)
 
 Last, so it checks everything the owner put in v1.
@@ -252,6 +276,7 @@ From the research, the owner's answers and Codex review on 2026-12-10. Each beco
 | VD12 | Hosting: static app on a free static host; the server on one small VPS (about $5 to $7 a month), sized after V2's memory measurement. A page for teachers and school IT explains how to allow-list the domain | Only school admins can ask Securly or GoGuardian to recategorize a domain, so the ask has to go through teachers |
 | VD13 | A style is offered only once the project schema, the backup importer, Q001's field tables and a restore test accept it; a PoC-era backup keeps restoring | The importer validates `style` against a fixed list, and backup verifies with the importer, so a new style would make its own projects fail to back up |
 | VD14 | Routes must survive a hard reload on the static host: one fallback page for every path, or ids in the query string; decided and tested in V0 | Ids are made in the browser, so no page exists for them at build time |
+| VD15 | On Chromium, projects live in a folder the student picks (Drive on a Chromebook): each browser writes its own doc-only file per project, every file merged by Yjs on read, attachments shared and written once. Safari and Firefox keep browser storage with a neutral badge. Decision 0018, supersedes VD5 | The owner: the At risk warning shows everywhere, backups are a chore, and it's unclear where the work is. Chrome can deny `persist()` without asking, and a browser-only store ties the work to one profile that a managed Chromebook can wipe |
 
 ## Owner tasks
 
