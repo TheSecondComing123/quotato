@@ -48,7 +48,9 @@ export function readCslJson(text: string): Result<Ingested[]> {
 }
 
 // An import file by what it holds: CSL-JSON, RIS (JSTOR, EBSCO, Zotero, ...) or BibTeX.
-export function readImport(text: string): Result<Ingested[]> {
+export function readImport(file: string): Result<Ingested[]> {
+  // file.text() drops one byte order mark; a doubled one, or another reader's, would end up in the first record.
+  const text = file.replace(/^\uFEFF+/, '');
   if (/^\s*[[{]/.test(text)) return readCslJson(text);
   try {
     if (/^[ \t]*TY {2}- /m.test(text)) return readItems(ris(text), 'ris');

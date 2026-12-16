@@ -305,3 +305,10 @@ it('an RIS record of type WEB reads as a webpage with its fields', () => {
   const r = readImport('TY  - WEB\nTI  - A page\nAU  - Lee, Ann\nUR  - https://example.org/a\nER  - \n');
   expect(r.ok && r.value[0]?.csl).toMatchObject({ type: 'webpage', title: 'A page', author: [{ family: 'Lee' }] });
 });
+
+it('a byte order mark at the start of a file is not part of its first record', () => {
+  const r = readImport('\uFEFF\uFEFFTY  - JOUR\nTI  - A\nER  - \nTY  - BOOK\nTI  - B\nER  - \n');
+  expect(r.ok && r.value.map((x) => x.csl.title)).toEqual(['A', 'B']);
+  const json = readImport('\uFEFF[{"type":"book","title":"A"}]');
+  expect(json.ok && json.value[0]?.csl.title).toBe('A');
+});
