@@ -4,8 +4,11 @@ import { readFileSync } from 'node:fs';
 // they import, which kit lists as modulepreload links in the page's html. Sizes are gzip, summed per file.
 const build = 'apps/web/build';
 const preload = /<link href="(?:\.\.?\/)+(_app\/[^"]+\.js)" rel="modulepreload"/g;
-const firstLoad = (page) =>
-  Array.from(readFileSync(`${build}/${page}`, 'utf8').matchAll(preload), (m) => `${build}/${m[1]}`);
+const firstLoad = (page) => {
+  const files = Array.from(readFileSync(`${build}/${page}`, 'utf8').matchAll(preload), (m) => `${build}/${m[1]}`);
+  if (!files.length) throw new Error(`${page} lists no modulepreload links: kit's html changed, fix the pattern`);
+  return files;
+};
 
 const pages = [
   ['Start', 'index.html', '150 kB'],
