@@ -17,6 +17,7 @@ declare module 'citeproc' {
       forceLang: boolean,
     ) => Engine;
     Output: { Formats: Record<string, Record<string, unknown>> };
+    getAmbiguousCite: (...args: unknown[]) => string;
   };
   export default CSL;
 }

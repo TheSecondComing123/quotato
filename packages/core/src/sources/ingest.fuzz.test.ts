@@ -197,8 +197,6 @@ describe('ingest, then citeproc', () => {
       fc.property(hostileCsl, fc.constantFrom<Origin>('crossref', 'csljson', 'typed'), (r, o) => {
         const out = ingest(r, o);
         if (!out.ok) return;
-        // citeproc 2.5.0 keeps its disambiguation keys in a plain object: an author named "constructor" breaks it.
-        if (/constructor|toString|hasOwnProperty|__proto__/i.test(JSON.stringify(out.value.csl))) return;
         const why = fails(out.value.csl);
         // A throw leaves citeproc's engine broken for the next record: start again from a clean one.
         if (why) citers = engines();

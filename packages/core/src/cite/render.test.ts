@@ -120,3 +120,13 @@ test('APA cites an indirect quote by the speaker’s surname, not a generational
   expect(said('Henry Ford, III')).toBe('(Ford, as cited in Hale, 2001)');
   expect(said('Alexander Pope')).toBe('(Pope, as cited in Hale, 2001)');
 });
+
+test('an author named like an Object property is cited, not thrown on', () => {
+  for (const style of ['mla-9', 'chicago-17-notes'] as const)
+    for (const family of ['constructor', 'toString', 'hasOwnProperty', '__proto__']) {
+      const citer = createCiter(style);
+      citer.setItems([{ id: 'a', type: 'book', title: 'T', author: [{ family, given: 'A' }] }]);
+      expect(citer.render('a', 'intext').ok).toBe(true);
+      expect(citer.render('a', 'entry').ok).toBe(true);
+    }
+});

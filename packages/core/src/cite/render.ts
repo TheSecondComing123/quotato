@@ -29,6 +29,13 @@ CSL.Output.Formats.quotato = {
   '@vertical-align/baseline': '<span class="csl-baseline">%%STRING%%</span>',
 };
 
+// citeproc keeps the ambiguous cites it has seen in plain objects keyed by the cite's text, so a cite that reads
+// "constructor" or "toString" hits Object's own properties and throws. A leading space makes no key an inherited one.
+const ambiguousCite = CSL.getAmbiguousCite;
+CSL.getAmbiguousCite = function (this: unknown, ...args: unknown[]) {
+  return ` ${ambiguousCite.apply(this, args)}`;
+};
+
 // Same escaping as citeproc's html text_escape, so item values can be found in its output.
 const escapeHtml = (s: string) => s.replace(/&/g, '&#38;').replace(/</g, '&#60;').replace(/>/g, '&#62;');
 
