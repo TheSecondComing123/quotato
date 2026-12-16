@@ -130,3 +130,12 @@ test('an author named like an Object property is cited, not thrown on', () => {
       expect(citer.render('a', 'entry').ok).toBe(true);
     }
 });
+
+test('a stored item with a numeric volume renders under Chicago', () => {
+  const citer = createCiter('chicago-17-notes');
+  citer.setItems([
+    { id: 'a', type: 'article-journal', title: 'T', volume: 3, author: [{ family: 'Lee', given: 'A' }] },
+  ] as never);
+  expect(citer.render('a', 'noteFull')).toMatchObject({ ok: true });
+  expect(citer.render('a', 'entry')).toMatchObject({ ok: true });
+});

@@ -94,7 +94,12 @@ export function createCiter(style: StyleId, stub = false): Citer {
       items.clear();
       for (const item of next) {
         const read = style === 'mla-9' ? dropPublisherAuthor(item) : style === 'apa-7' ? personalInterview(item) : item;
-        items.set(item.id, unescapeText(read) as CslItem);
+        // An older stored item may hold a number (volume: 3), which citeproc throws on; ingest now stores strings.
+        const text = Object.entries(unescapeText(read) as CslItem).map(([k, v]) => [
+          k,
+          typeof v === 'number' ? String(v) : v,
+        ]);
+        items.set(item.id, Object.fromEntries(text) as CslItem);
       }
       // citeproc keeps an item it already registered, even with new fields; emptying the registry first
       // makes it read every item again, so an edited source re-renders.
