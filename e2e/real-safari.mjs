@@ -248,7 +248,7 @@ async function app() {
         .map((f) => `${dir}/${f}`)[0];
       if (!file) await sleep(250);
     }
-    out.download = file ?? null;
+    out.download = file ? basename(file) : null; // the name only: the folder is always ~/Downloads
     // Moved out of Downloads so runs don't pile up there. It keeps Safari's name, "-2" and all.
     if (file) {
       const kept = `${tmpdir()}/${basename(file)}`;
