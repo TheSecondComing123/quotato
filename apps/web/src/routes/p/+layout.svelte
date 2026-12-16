@@ -296,7 +296,7 @@ const here = (route: string, q?: string) =>
 
         {#if session && session.mode !== 'loading'}
           <div class="foot">
-            <SaveStatus {session} />
+            <SaveStatus {session} quiet />
             {#if session.mode === 'writer'}<StorageBadge {session} />{/if}
           </div>
         {/if}
@@ -362,7 +362,7 @@ const here = (route: string, q?: string) =>
         </div>
       {/if}
       <!-- The rail has no room for words: "Saved" is announced, not shown; "Not saved" shows above the screen. -->
-      {#if rail}<div class="rail-save"><SaveStatus {session} /></div>{/if}
+      {#if rail}<div class="rail-save"><SaveStatus {session} quiet /></div>{/if}
       {#key session}{@render children()}{/key}
       <QuestionSheet {session} bind:open={adding} fallback={questionsHeading} />
     {/if}
@@ -408,7 +408,6 @@ const here = (route: string, q?: string) =>
   .item--q :global(.q-dot) { margin-top: var(--space-1); }
   .count { font: var(--text-locator); color: var(--ink-3); }
   .group { margin: var(--space-4) 0 var(--space-1); padding: 0 var(--space-2); font: var(--text-locator); color: var(--ink-2); }
-  .rail-save :global(p[aria-live]) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .rail-save :global(p[role='alert']) { margin: 0; padding: var(--space-2) var(--space-6); border-bottom: 1px solid var(--separator); font: var(--text-small); color: var(--finding); }
   .foot { margin-top: auto; padding-top: var(--space-4); display: grid; gap: var(--space-2); font: var(--text-caption); color: var(--ink-2); }
   .foot > :global(p) { margin: 0; padding-inline: var(--space-2); }
