@@ -352,3 +352,10 @@ it('a line separator inside an RIS value stays in it', () => {
   expect(r.ok && r.value[0]?.csl).toMatchObject({ issued: { 'date-parts': [[2001]] } });
   expect(r.ok && r.value[0]?.csl.abstract).toMatch(/^foo[\s\S]bar$/);
 });
+
+it('a repeated start page keeps the first, and repeated editors are all kept', () => {
+  const r = readImport('TY  - CHAP\nTI  - T\nSP  - 1\nSP  - 9\nED  - Lee, Ann\nED  - Ng, Bo\nER  - \n');
+  const csl = r.ok ? r.value[0]?.csl : undefined;
+  expect(csl?.page).toBe('1');
+  expect(csl?.editor).toHaveLength(2);
+});
