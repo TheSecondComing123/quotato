@@ -67,7 +67,7 @@
   --measure: 66ch;
   --rail-w: 56px;
   --panel-w: 320px;
-  --bg: #eaf0f0;
+  --bg: #e3eaea;
   --surface: #ffffff;
   --surface-raised: #ffffff;
   --surface-sunken: #f3f6f6;
@@ -102,8 +102,8 @@
   --caution: #b54708;
   --danger: #d1242f;
   --focus: #00766d;
-  --ring: 0 0 0 1px rgba(8, 40, 42, 0.07), 0 1px 1px rgba(8, 40, 42, 0.04), 0 2px 5px -1px rgba(8, 40, 42, 0.06);
-  --panel: 0 0 0 1px rgba(8, 40, 42, 0.06), 0 2px 6px rgba(8, 40, 42, 0.04), 0 12px 32px -8px rgba(8, 40, 42, 0.1);
+  --ring: 0 0 0 1px rgba(8, 40, 42, 0.08), 0 1px 2px rgba(8, 40, 42, 0.06), 0 4px 10px -2px rgba(8, 40, 42, 0.09);
+  --panel: 0 0 0 1px rgba(8, 40, 42, 0.07), 0 2px 8px rgba(8, 40, 42, 0.06), 0 18px 40px -8px rgba(8, 40, 42, 0.16);
   --popover: 0 0 0 1px rgba(8, 40, 42, 0.08), 0 2px 4px rgba(8, 40, 42, 0.04), 0 8px 16px -2px rgba(8, 40, 42, 0.08), 0 24px 48px -8px rgba(8, 40, 42, 0.14);
 }
 

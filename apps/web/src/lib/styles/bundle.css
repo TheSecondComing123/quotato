@@ -222,15 +222,13 @@
 /* Its actions sit under the words, so a narrow panel never squeezes the sentence into a column. */
 .q-finding {
   display: grid; grid-template-columns: 16px minmax(0, 1fr); gap: var(--space-2) var(--space-3); align-items: start;
-  padding: var(--space-3); border-radius: var(--radius-sm); background: var(--finding-bg);
+  padding: var(--space-3) 0; border-bottom: 1px solid var(--separator);
 }
+.q-finding:last-child { border-bottom: 0; }
 .q-finding > .q-icon { color: var(--finding); margin-top: 2px; }
 .q-finding__title { font: var(--text-body-medium); color: var(--ink-1); }
 .q-finding__why { font: var(--text-caption); color: var(--ink-2); margin-top: 2px; }
 .q-finding__actions { grid-column: 2; display: flex; flex-wrap: wrap; gap: var(--space-2); margin-inline-start: calc(-1 * var(--space-2)); }
-/* The tinted card leaves the control fill no edge, so secondary buttons sit on the surface with a ring. */
-.q-finding__actions .q-btn--secondary { background: var(--surface); box-shadow: var(--ring); }
-.q-finding__actions .q-btn--secondary:hover { background: var(--control-hover); }
 
 /* Command palette ---------------------------------------------------- */
 .q-palette { width: 560px; max-width: 100%; background: var(--surface-raised); border-radius: var(--radius-md); box-shadow: var(--popover); overflow: hidden; }
