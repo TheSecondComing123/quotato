@@ -31,12 +31,17 @@ function findDoi(text: string): string | null {
       doi = decodeURIComponent(doi);
     } catch {}
   }
-  // Strip sentence punctuation, and closing brackets only when the DOI doesn't open them itself.
+  // Strip sentence punctuation, and closing brackets only when the DOI doesn't open them itself. Counted
+  // once and kept as characters come off: a recount per character is quadratic in a run of ")".
+  const seen = new Map<string, number>();
+  for (const c of doi) seen.set(c, (seen.get(c) ?? 0) + 1);
+  const has = (c: string) => seen.get(c) ?? 0;
   for (;;) {
     const last = doi.at(-1) ?? '';
     const opener = CLOSERS[last];
-    if (TRAILING.test(last) || (opener && count(doi, opener) < count(doi, last))) doi = doi.slice(0, -1);
-    else break;
+    if (!(TRAILING.test(last) || (opener && has(opener) < has(last)))) break;
+    doi = doi.slice(0, -1);
+    seen.set(last, has(last) - 1);
   }
   return /^10\.\d{4,9}\/.+/.test(doi) ? doi : null;
 }
@@ -55,8 +60,6 @@ function findUrl(text: string): string | null {
     return null;
   }
 }
-
-const count = (s: string, c: string) => s.split(c).length - 1;
 
 // The ISBN box reads only ISBNs, even out of a pasted link.
 export function findIsbn(text: string): string | null {
