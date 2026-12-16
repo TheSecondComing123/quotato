@@ -311,6 +311,38 @@ test.describe('on a Chromebook', () => {
     await create('Another');
     await expect(warning).toHaveCount(0);
   });
+
+  test('a failed save brings the warning back until Try again writes the project', async ({ page }) => {
+    await page.context().addInitScript(folderStub);
+    const warning = page
+      .getByRole('status')
+      .filter({ hasText: 'This Chromebook may clear your work when you sign out' });
+    const badge = page.locator('button[data-badge]');
+    await page.goto('/');
+    await page.getByRole('button', { name: 'New project' }).click();
+    await page.getByLabel('Project title').fill('Drive');
+    await page.getByRole('button', { name: 'Create project' }).click();
+    await warning.getByRole('button', { name: 'Connect a folder' }).click();
+    await expect(badge).toHaveText('Saved to your folder');
+    await warning.getByRole('checkbox', { name: 'My folder is in Google Drive' }).click();
+    await expect(warning).toHaveCount(0);
+
+    await failWrites(page, 'NoModificationAllowedError');
+    await addSource(page, 'Not in Drive');
+    await expect(warning).toContainText(
+      'The last save to your folder didn’t work, so this project is only on this Chromebook',
+    );
+    await expect(badge).toHaveText('Not saved to your folder');
+
+    await failWrites(page, '');
+    await badge.click();
+    await page
+      .getByRole('dialog', { name: 'Where this project is' })
+      .getByRole('button', { name: 'Try again' })
+      .click();
+    await expect(badge).toHaveText('Saved to your folder');
+    await expect(warning).toHaveCount(0);
+  });
 });
 
 test('two projects with one title get two folders; one browser’s file alone won’t open as a backup', async ({
