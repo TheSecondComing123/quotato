@@ -205,9 +205,9 @@ export class ProjectSession {
   private trackSaves(provider: IndexeddbPersistence) {
     this.doc.on('update', (update: Uint8Array, origin: unknown) => {
       if (origin === provider || !provider.db || this.provider !== provider) return;
+      const tx = provider.db.transaction('updates'); // can throw on a closing db, so before the count
       this.saving++;
       this.edits++;
-      const tx = provider.db.transaction('updates');
       const last = tx.objectStore('updates').openCursor(null, 'prev');
       let stored = false;
       last.onsuccess = () => {
