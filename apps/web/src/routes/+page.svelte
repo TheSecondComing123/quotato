@@ -420,7 +420,7 @@ const day = (ms: number) => new Date(ms).toLocaleDateString('en-US', { month: 's
   .side { display: grid; gap: var(--space-3); align-content: start; justify-items: start; }
   .heading { margin: 0; font: var(--text-headline); }
   .projects { list-style: none; margin: 0; padding: var(--space-1); width: 100%; }
-  .projects .q-row { color: var(--ink-1); text-decoration: none; }
+  .projects .q-row { align-items: start; color: var(--ink-1); text-decoration: none; }
   .projects .q-row__main { display: grid; justify-items: start; gap: var(--space-1); }
   .keep { display: flex; gap: var(--space-2); margin-top: var(--space-3); }
   .keep :global(.q-icon) { flex: none; margin-top: 2px; color: var(--ink-3); }

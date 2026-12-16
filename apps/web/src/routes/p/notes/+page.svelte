@@ -393,7 +393,7 @@ function saveNote(e: SubmitEvent) {
 
 <style>
   .actions { display: flex; align-items: center; gap: var(--space-3); }
-  .line { margin: 0 0 var(--space-5); font: var(--text-body); color: var(--ink-2); }
+  .line { margin: 0 0 var(--space-4); font: var(--text-body); color: var(--ink-2); }
   .cols {
     display: grid;
     grid-auto-flow: column;

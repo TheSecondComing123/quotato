@@ -216,14 +216,16 @@ const toggle = (q: ID) => (answers = answers.includes(q) ? answers.filter((x) =>
   >
     <Field label={strings.pasteHere} hideLabel icon="magnifying-glass" placeholder={strings.pasteHere} bind:value={pasted} {onpaste} disabled={!writer} />
     {#if pasteError}<p class="q-hint" role="alert">{pasteError}</p>{/if}
-    <label class={['q-btn q-btn--ghost q-btn--sm q-btn--flush q-upload', !writer && 'is-disabled']}>
-      <Icon name="upload-simple" />{strings.importFile}
-      <input type="file" accept=".json,.ris,.bib,.txt,application/json,application/x-research-info-systems,application/x-bibtex" aria-label={strings.importFile} disabled={!writer} onchange={importFile} />
-    </label>
+    <div class="alts">
+      <label class={['q-btn q-btn--ghost q-btn--sm q-btn--flush q-upload', !writer && 'is-disabled']}>
+        <Icon name="upload-simple" />{strings.importFile}
+        <input type="file" accept=".json,.ris,.bib,.txt,application/json,application/x-research-info-systems,application/x-bibtex" aria-label={strings.importFile} disabled={!writer} onchange={importFile} />
+      </label>
+      <Button variant="ghost" size="sm" icon="pencil-simple" flush disabled={!writer} onclick={() => (sheet = { kind: 'form', form: emptyForm('book') })}>
+        {strings.fillByHand}
+      </Button>
+    </div>
     {#if importLine}<p class="q-hint" role="status">{importLine}</p>{/if}
-    <Button variant="ghost" flush disabled={!writer} onclick={() => (sheet = { kind: 'form', form: emptyForm('book') })}>
-      {strings.fillByHand}
-    </Button>
   </form>
 {/snippet}
 
@@ -369,6 +371,7 @@ const toggle = (q: ID) => (answers = answers.includes(q) ? answers.filter((x) =>
   .empty { display: grid; gap: var(--space-4); }
   .paste { display: grid; gap: var(--space-2); width: 100%; max-width: 480px; justify-items: start; }
   .paste > :global(div) { width: 100%; }
+  .alts { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-4); }
   .review { display: grid; gap: var(--space-3); margin: 0; padding: 0; list-style: none; max-height: 60vh; overflow: auto; }
   /* The checkbox in its own column; the pasted entry and what we read from it share the one beside it. */
   .review li { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--space-1) var(--space-2); align-items: baseline; }

@@ -72,7 +72,7 @@ const listPending = $derived(listed.length > 0 && !entries);
 </script>
 
 <div class="bar">
-  <a class="q-btn q-btn--ghost" href={`/p/?id=${session.projectId}`}>{strings.backToProject}</a>
+  <a class="q-btn q-btn--ghost q-btn--flush" href={`/p/?id=${session.projectId}`}>{strings.backToProject}</a>
   <div class="actions">
     {#if listFailed}<Button onclick={() => attempt++}>{strings.tryAgain}</Button>{/if}
     <Button variant="primary" icon="printer" disabled={!ready || empty || listPending} onclick={() => window.print()}>
@@ -136,7 +136,8 @@ const listPending = $derived(listed.length > 0 && !entries);
   .heading { margin: 0; font: var(--text-title); }
   .sub { margin: 0; font: var(--text-heading); }
   .empty { margin: 0; color: var(--ink-2); }
-  .questions { margin: 0; padding-left: var(--space-6); display: grid; gap: var(--space-1); }
+  /* Q1, Q2… already number them */
+  .questions { margin: 0; padding: 0; list-style: none; display: grid; gap: var(--space-1); }
   .note { display: grid; gap: var(--space-2); break-inside: avoid; }
   .quote { margin: 0; font: var(--text-quote); }
   .thought { margin: 0; font: var(--text-note); }

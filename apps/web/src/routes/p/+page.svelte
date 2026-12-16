@@ -322,16 +322,16 @@ let heading: HTMLElement | undefined = $state();
 </Sheet>
 
 <style>
-  .section { display: grid; gap: var(--space-3); }
+  /* One width for the column, so the cards and the question rows end on one edge. */
+  .section { display: grid; gap: var(--space-3); max-width: calc(var(--measure) + 2 * var(--space-3)); }
   .section + .section { margin-top: var(--space-8); }
-  .next { padding: 0; max-width: calc(var(--measure) + 2 * var(--space-3)); }
+  .next { padding: 0; }
   .q-next--form { align-items: start; }
   .drafts { display: grid; gap: var(--space-2); margin-top: var(--space-3); }
   .acts { display: flex; gap: var(--space-2); margin-top: var(--space-3); }
   .heading { margin: 0; font: var(--text-headline); }
-  .section .q-list { max-width: calc(var(--measure) + 2 * var(--space-3)); }
   .empty { margin: 0; color: var(--ink-2); max-width: var(--measure); }
-  .thesis { display: grid; gap: var(--space-2); max-width: var(--measure); }
+  .thesis { display: grid; gap: var(--space-2); }
   .thesis p, .thesis ul { margin: 0; }
   .thesis ul { padding-left: var(--space-4); color: var(--ink-1); }
   .claim { font: var(--text-note); color: var(--ink-1); text-wrap: pretty; }
