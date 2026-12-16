@@ -1,8 +1,7 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { validateSource } from '../model/gen/validate.js';
-import { hostileString } from './hostile';
-import { type PastedEntry, splitBibliography } from './paste';
+import { hostileString, schemaErrors, strings } from './hostile';
+import { splitBibliography } from './paste';
 import { sanitize } from './sanitize';
 
 // The parts of a Works Cited or Bibliography line, and clipboard HTML, mixed with hostile strings.
@@ -72,28 +71,6 @@ const text = mixed(BIB).map((p) => p.join(''));
 const lines = fc.array(text, { maxLength: 6 }).map((l) => l.join('\n'));
 const html = mixed([...HTML, ...BIB]).map((p) => p.join(''));
 
-// What the sources page stores for an entry the student takes: the entry's csl, as it is.
-const UUID = '01900000-0000-7000-8000-000000000000';
-const asSource = (csl: PastedEntry['csl']) => ({
-  id: UUID,
-  order: 'a',
-  csl: { ...csl, id: UUID },
-  provenance: {},
-  ids: {},
-  blobs: {},
-  annotation: '',
-  createdAt: 'x',
-  updatedAt: 'x',
-});
-const strings = (v: unknown): string[] =>
-  typeof v === 'string'
-    ? [v]
-    : Array.isArray(v)
-      ? v.flatMap(strings)
-      : v && typeof v === 'object'
-        ? Object.values(v).flatMap(strings)
-        : [];
-
 describe('a pasted bibliography, hostile input', () => {
   it('never throws, and every entry has text and a CSL type', () => {
     fc.assert(
@@ -112,7 +89,7 @@ describe('a pasted bibliography, hostile input', () => {
       fc.property(lines, fc.option(html, { nil: undefined }), (t, h) => {
         for (const e of splitBibliography(t, h)) {
           for (const s of strings(e.csl)) expect(sanitize(s)).toBe(s);
-          expect(validateSource(asSource(e.csl)), JSON.stringify(validateSource.errors)).toBe(true);
+          expect(schemaErrors(e.csl)).toBeUndefined();
         }
       }),
       { numRuns: 2000 },

@@ -1,5 +1,6 @@
 // Test-only generators of hostile outside input for the sources/ property tests.
 import fc from 'fast-check';
+import { validateSource } from '../model/gen/validate.js';
 
 // What sanitize, detect and the readers care about, so a random join of them hits the odd cases that
 // random characters almost never reach.
@@ -252,3 +253,30 @@ export const hostileCsl: fc.Arbitrary<Record<string, unknown>> = fc
   .chain((base) =>
     fc.dictionary(key, looseJson, { maxKeys: 4 }).map((extra) => ({ ...extra, ...base }) as Record<string, unknown>),
   );
+
+// Why a record's csl would not pass the schema a backup is read against, or undefined when it passes.
+const UUID = '01900000-0000-7000-8000-000000000000';
+export function schemaErrors(csl: Record<string, unknown>): string | undefined {
+  const source = {
+    id: UUID,
+    order: 'a',
+    csl: { ...csl, id: UUID },
+    provenance: {},
+    ids: {},
+    blobs: {},
+    annotation: '',
+    createdAt: 'x',
+    updatedAt: 'x',
+  };
+  return validateSource(source) ? undefined : JSON.stringify(validateSource.errors);
+}
+
+// Every string in a value, however deep.
+export const strings = (v: unknown): string[] =>
+  typeof v === 'string'
+    ? [v]
+    : Array.isArray(v)
+      ? v.flatMap(strings)
+      : v && typeof v === 'object'
+        ? Object.values(v).flatMap(strings)
+        : [];
