@@ -277,3 +277,155 @@ it('a RIS file reads the same with other line ends, a byte order mark, indented 
     runs(150),
   );
 });
+
+// ---- BibTeX made from random fields
+
+// What the student's file spells in LaTeX, and the text it stands for.
+const LATEX: Piece[] = [
+  { src: '{\\"o}', stored: 'ö' },
+  { src: "{\\'e}", stored: 'é' },
+  { src: "\\'{e}", stored: 'é' },
+  { src: '{\\ss}', stored: 'ß' },
+  { src: '{\\o}', stored: 'ø' },
+  { src: '{\\~n}', stored: 'ñ' },
+  { src: '{\\c c}', stored: 'ç' },
+  { src: '{\\v s}', stored: 'š' },
+  { src: '{\\L}', stored: 'Ł' },
+  { src: '\\&', stored: '&amp;' },
+  { src: '\\%', stored: '%' },
+  { src: '\\$', stored: '$' },
+  { src: '\\_', stored: '_' },
+  { src: '--', stored: '–' },
+  { src: '---', stored: '—' },
+  { src: '\\emph{x}', stored: '<i>x</i>' },
+  { src: '\\textbf{x}', stored: '<b>x</b>' },
+  { src: '{Abc}', stored: 'Abc' },
+  { src: '{{Abc}}', stored: 'Abc' },
+  { src: '{A {b} c}', stored: 'A b c' },
+  same('é'),
+];
+const latex = fc
+  .array(fc.oneof({ weight: 3, arbitrary: WORD }, { weight: 2, arbitrary: fc.constantFrom(...LATEX) }), {
+    minLength: 1,
+    maxLength: 6,
+  })
+  .map((parts) => ({
+    parts,
+    src: parts.map((p) => p.src).join(' '),
+    stored: parts.map((p) => p.stored).join(' '),
+  }));
+
+// A name as BibTeX writes it: "Family, Given", "Given Family", or a corporate author in braces.
+// (a lowercase particle is the name parser's to move: "van Gogh, Vincent" is family Gogh, particle van.)
+const bibName = fc.oneof(
+  fc
+    .record({ family: FAMILY.filter((f) => !f.includes(' ')), given: GIVEN })
+    .map((p) => ({ src: `${p.family}, ${p.given}`, stored: p })),
+  fc
+    .tuple(fc.stringMatching(/^[A-Z][a-z]{1,8}$/), fc.stringMatching(/^[A-Z][a-z]{1,8}$/))
+    .map(([g, f]) => ({ src: `${g} ${f}`, stored: { family: f, given: g } })),
+  WORD.map((w) => ({ src: `{${w.src} Corp}`, stored: { family: `${w.src} Corp` } })),
+);
+
+const BIB_TYPES = [
+  'book',
+  'article',
+  'inbook',
+  'incollection',
+  'inproceedings',
+  'misc',
+  'phdthesis',
+  'techreport',
+  'online',
+];
+// biome-ignore format: a table
+const BIB_FIELDS = ['year', 'month', 'journal', 'volume', 'number', 'pages', 'doi', 'url', 'publisher', 'address', 'note', 'abstract', 'keywords', 'isbn', 'issn', 'booktitle', 'editor', 'edition', 'xx_custom'];
+const bibKey = fc.stringMatching(/^[A-Za-z][A-Za-z0-9:_-]{0,10}$/);
+type Entry = {
+  type: string;
+  key: string;
+  title: Piece & { parts: Piece[] };
+  authors: { src: string; stored: object }[];
+  fields: [string, string][];
+  quote: 'braces' | 'quotes' | 'concat';
+  paren: boolean;
+  gap: string;
+};
+const bibEntry = fc.record({
+  type: fc.constantFrom(...BIB_TYPES),
+  key: bibKey,
+  title: latex,
+  authors: fc.array(bibName, { maxLength: 4 }),
+  fields: fc.array(
+    fc.tuple(
+      fc.constantFrom(...BIB_FIELDS),
+      fc.oneof(
+        latex.map((l) => l.src),
+        int(0, 3000).map(String),
+        fc.constantFrom('', 'jan', 'x'.repeat(40)),
+      ),
+    ),
+    { maxLength: 6 },
+  ),
+  quote: fc.constantFrom('braces', 'quotes', 'concat'),
+  paren: fc.boolean(),
+  gap: fc.constantFrom('\n  ', ' ', '\n\t', '\n\n'),
+});
+// Text a BibTeX file may hold around its entries, which the parser must skip whole.
+const aside = fc.constantFrom(
+  '',
+  '% a comment, with a { in it',
+  'Exported by a library',
+  '@comment{ a {nested} comment }',
+  '@preamble{ "\\newcommand{\\noopsort}[1]{}" }',
+  '@string{pub = "Press"}',
+  '@string{ me = {Lee, Ann} }',
+);
+
+function bibText(e: Entry): string {
+  const [open, close] = e.paren ? ['(', ')'] : ['{', '}'];
+  const title =
+    e.quote === 'braces'
+      ? `{${e.title.src}}`
+      : e.quote === 'quotes'
+        ? `"${e.title.src}"`
+        : `"${e.title.parts[0]?.src} " # {${e.title.parts
+            .slice(1)
+            .map((p) => p.src)
+            .join(' ')}}`;
+  const fields = [
+    `title = ${title}`,
+    ...(e.authors.length ? [`author = {${e.authors.map((a) => a.src).join(' and ')}}`] : []),
+    ...e.fields.map(([k, v]) => `${k} = ${/^\d+$/.test(v) || v === 'jan' ? v : `{${v}}`}`),
+  ];
+  return `@${e.type}${open}${e.key},${e.gap}${fields.join(`,${e.gap}`)}${e.gap}${close}`;
+}
+const bibEntries = fc.array(fc.tuple(bibEntry, aside), { minLength: 1, maxLength: 4 });
+const bibFile = (es: [Entry, string][], eol = '\n') =>
+  es
+    .map(([e, a]) => `${a}${eol}${bibText(e)}${eol}`)
+    .join(eol)
+    .replace(/\n/g, eol);
+
+it('BibTeX entries from random fields keep their title and authors, one source each, in order', () => {
+  fc.assert(
+    fc.property(bibEntries, (es) => {
+      const r = accepted(bibFile(es));
+      if (!r.ok) throw new Error(r.error.detail);
+      expect(r.value.map((v) => v.csl.title)).toEqual(es.map(([e]) => e.title.stored));
+      expect(r.value.map((v) => v.csl.author ?? [])).toEqual(es.map(([e]) => e.authors.map((a) => a.stored)));
+    }),
+    runs(300),
+  );
+});
+
+it('a BibTeX file reads the same with other line ends or a byte order mark', () => {
+  fc.assert(
+    fc.property(bibEntries, (es) => {
+      const read = readImport(bibFile(es));
+      for (const eol of ['\r\n', '\r']) expect(readImport(bibFile(es, eol))).toEqual(read);
+      expect(readImport(`\ufeff${bibFile(es)}`)).toEqual(read);
+    }),
+    runs(150),
+  );
+});
