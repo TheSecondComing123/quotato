@@ -81,8 +81,10 @@ export interface Note {
     quote: string;
     selectors: Selector[];
     locator?: { label: CslLocatorLabel; value: string };
-    blob?: string;
-    clip?: { page: number; rect: [number, number, number, number] };
+    blob?: string; // the file the note is from; a clip's picture is `clip.image`
+    // A region of a scanned page the student clipped (V9): [left, top, right, bottom] in PDF units from the page's top
+    // left, and its PNG as a file reference, so a backup carries its bytes. `quote` is what the student typed that it says.
+    clip?: { page: number; rect: [number, number, number, number]; image: BlobRef };
   };
   thinking?: { kind: 'paraphrase' | 'idea'; text: string; blind: boolean };
   // Someone quoted inside the source, and the stub of where they said it; the original is cited only through the

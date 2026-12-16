@@ -180,6 +180,18 @@ export const noteSchema = {
         selectors: { type: 'array', items: selectorSchema },
         locator: { type: 'object', required: ['label', 'value'] },
         blob: sha256,
+        clip: {
+          type: 'object',
+          required: ['page', 'rect', 'image'],
+          properties: {
+            page: int(1),
+            rect: { type: 'array', minItems: 4, maxItems: 4, items: { type: 'number', minimum: 0 } },
+            image: {
+              ...blobRefSchema,
+              properties: { ...blobRefSchema.properties, mime: { const: 'image/png' }, bytes: int(1) },
+            },
+          },
+        },
       },
     },
     // An indirect quote's stub (V6): it goes to citeproc, so its names and date are shaped as a source's.
