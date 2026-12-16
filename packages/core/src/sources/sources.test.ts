@@ -263,6 +263,8 @@ describe('ingest', () => {
     ['King, Martin Luther, Jr.', { family: 'King', given: 'Martin Luther', suffix: 'Jr.' }],
     ['Carson, Clayborne, 1944-', { family: 'Carson', given: 'Clayborne' }],
     ['  Elie   Wiesel ', { given: 'Elie', family: 'Wiesel' }],
+    ['<i>Ann Lee</i>', { given: '<i>Ann</i>', family: 'Lee' }],
+    ['Lee, <i>Ann, Jr.</i>', { family: 'Lee', given: '<i>Ann</i>' }],
   ])('name %s', (input, name) => {
     expect(parseName(input)).toEqual(name);
   });

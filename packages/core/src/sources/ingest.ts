@@ -226,7 +226,12 @@ const SUFFIX = /^(?:jr|sr|ii|iii|iv)\.?$/i;
 // One string to a CSL name. A single word is a single-name author (Aristotle). Particles join the family
 // name: lowercase ones as CSL's non-dropping particle (van Gogh), capitalized ones as written (Du Bois).
 export function parseName(input: string): Name {
-  const s = sanitize(input.replace(/\s+/g, ' ').trim());
+  const name = splitName(sanitize(input.replace(/\s+/g, ' ').trim()));
+  // Splitting sanitized text can cut a tag from its partner ("<i>Ann Lee</i>"), and a stored string must be whole.
+  return Object.fromEntries((Object.entries(name) as [string, string][]).map(([k, v]) => [k, sanitize(v)])) as Name;
+}
+
+function splitName(s: string): Name {
   if (s.includes(',')) {
     const [family = '', given = '', suffix = ''] = s.split(',').map((p) => p.trim());
     return { family, ...(given && { given }), ...(SUFFIX.test(suffix) && { suffix }) };
