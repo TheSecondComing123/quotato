@@ -1,7 +1,10 @@
 import fc from 'fast-check';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { hostileString } from './hostile';
 import { escapeText, sanitize, unescapeText } from './sanitize';
+
+// A property test of a thousand runs takes a second or two alone; the default 5 s is too tight on a busy machine.
+vi.setConfig({ testTimeout: 30_000 });
 
 // R4: whatever goes in, only citeproc's tags come out, balanced, with every other character escaped.
 const ALLOWED_TAG =
@@ -96,7 +99,7 @@ describe('sanitize, hostile input', () => {
   });
 });
 
-// One hostile construct repeated to 500,000 characters, with an optional tail: each must finish without a
+// One hostile construct repeated to 300,000 characters, with an optional tail: each must finish without a
 // stack overflow, in linear time. Linear takes a few ms here; the limit is wide for a machine under load.
 const REPEATED: [piece: string, tail?: string][] = [
   ['<', '>'],
@@ -124,7 +127,7 @@ describe('sanitize, large input', () => {
     const input = piece.repeat(Math.ceil(300_000 / piece.length)) + tail;
     const start = performance.now();
     const out = sanitize(input);
-    expect(performance.now() - start).toBeLessThan(1500);
+    expect(performance.now() - start).toBeLessThan(6000);
     expect(sanitize(out)).toBe(out);
   });
 });

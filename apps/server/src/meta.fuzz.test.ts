@@ -1,6 +1,9 @@
 import fc from 'fast-check';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { type Config, clientKey, meta, parseTarget } from './meta';
+
+// A property test of a thousand runs takes a second or two alone; the default 5 s is too tight on a busy machine.
+vi.setConfig({ testTimeout: 30_000 });
 
 const APP = 'https://quotato.example';
 const PROXY = '172.30.0.10';

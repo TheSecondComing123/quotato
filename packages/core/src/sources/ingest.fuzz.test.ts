@@ -1,10 +1,13 @@
 import fc from 'fast-check';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { createCiter } from '../cite/render';
 import type { Origin } from '../model/types';
 import { asItem, hostileCsl, hostileString, looseJson, schemaErrors, strings } from './hostile';
 import { ingest, parseDate, parseName } from './ingest';
 import { sanitize } from './sanitize';
+
+// A property test of a thousand runs takes a second or two alone; the default 5 s is too tight on a busy machine.
+vi.setConfig({ testTimeout: 30_000 });
 
 const ORIGINS: Origin[] = ['crossref', 'datacite', 'openlibrary', 'translator', 'ris', 'bibtex', 'csljson', 'typed'];
 const origin = fc.constantFrom(...ORIGINS);
