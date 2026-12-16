@@ -341,3 +341,8 @@ it('an author of 20000 short words is read in a moment', () => {
   expect(r.ok).toBe(true);
   expect(performance.now() - t0).toBeLessThan(2000);
 });
+
+it('a title of 100000 nested <math> opens is text, not a stack overflow', () => {
+  const r = readImport(`[{"type":"book","title":"x${'<math>'.repeat(100000)}y"}]`);
+  expect(r.ok && r.value[0]?.csl.title).toBe('xy');
+});
