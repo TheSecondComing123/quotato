@@ -241,6 +241,11 @@ describe('ingest', () => {
     expect(ol.ok && ol.value.csl.author).toBeUndefined();
   });
 
+  it('a season named like an Object property is a season word, not a property', () => {
+    const r = ingest({ type: 'book', issued: { 'date-parts': [[2020]], season: 'constructor' } }, 'csljson');
+    expect(r.ok && r.value.csl.issued).toEqual({ 'date-parts': [[2020]], season: 'constructor' });
+  });
+
   it('rejects a record that is not an object or has no type', () => {
     expect(ingest(null, 'crossref')).toMatchObject({ ok: false, error: { code: 'R003' } });
     expect(ingest({ title: 'x' }, 'crossref')).toMatchObject({ ok: false, error: { code: 'R003' } });

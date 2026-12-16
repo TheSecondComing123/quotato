@@ -263,7 +263,7 @@ function cleanDate(value: unknown): CslDate | undefined {
   if (dateParts.length) {
     const date: CslDate = { 'date-parts': dateParts };
     const word = first(value.season);
-    const season = typeof value.season === 'number' ? value.season : (SEASONS[word?.toLowerCase() ?? ''] ?? word);
+    const season = typeof value.season === 'number' ? value.season : (SEASONS.get(word?.toLowerCase() ?? '') ?? word);
     if (season) date.season = season;
     if (value.circa) date.circa = true;
     return date;
@@ -273,7 +273,13 @@ function cleanDate(value: unknown): CslDate | undefined {
 }
 
 const MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
-const SEASONS: Record<string, number> = { spring: 1, summer: 2, fall: 3, autumn: 3, winter: 4 };
+const SEASONS = new Map([
+  ['spring', 1],
+  ['summer', 2],
+  ['fall', 3],
+  ['autumn', 3],
+  ['winter', 4],
+]);
 
 // Free-text dates: "1991", "1991-02-12", "February 12, 1991", "12 Feb. 1991", "Winter 2011", "c. 1856",
 // "[1856?]", "1947–1965", "1947–65". "n.d." is no date at all (the style prints it, MLA leaves it out);
@@ -317,7 +323,7 @@ function single(s: string): { parts: number[]; season?: number } | undefined {
     return (parts[1] ?? 1) <= 12 ? { parts } : undefined;
   }
   m = t.match(/^(spring|summer|fall|autumn|winter) (\d{4})$/);
-  if (m) return { parts: [Number(m[2])], season: SEASONS[m[1] as string] as number };
+  if (m) return { parts: [Number(m[2])], season: SEASONS.get(m[1] as string) as number };
   const month = (w: string | undefined) => (w ? MONTHS.indexOf(w.replace(/\.$/, '').slice(0, 3)) + 1 : 0);
   m = t.match(/^([a-z]+\.?) (?:(\d{1,2}) )?(\d{4})$/) ?? t.match(/^(\d{1,2}) ([a-z]+\.?) (\d{4})$/);
   if (!m) return undefined;
