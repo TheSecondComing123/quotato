@@ -358,19 +358,20 @@ const starts = (title: string, at: number, first?: number) =>
 const kept = (w: string) => w === w.toUpperCase() && /\p{L}/u.test(w) && (w.length === 1 || /\p{Lu}{2}/u.test(w));
 
 // The words of a title, as TOKEN reads them, that a conversion to sentence case would lowercase and that might be
-// proper nouns: capitalized, not starting a sentence, not an acronym, not a word title case lowercases anyway.
+// proper nouns, as the title writes them: capitalized, not starting a sentence, not an acronym, not a word title case lowercases anyway.
 // ponytail: this lists every candidate, never guesses which are names (VD7); a name list could rank them.
 export function properNouns(title: string): string[] {
   const words = [...title.matchAll(TOKEN)].filter((m) => !isMarkup(m[0]));
   const all = title.replace(MARKUP, ' ') === title.replace(MARKUP, ' ').toUpperCase();
-  const seen = new Set<string>();
+  const seen = new Map<string, string>();
   for (const m of words) {
     const w = m[0];
     const lower = w.toLowerCase();
     if (starts(title, m.index, words[0]?.index) || MINOR.has(lower) || (!all && kept(w))) continue;
-    if (/^\p{Lu}/u.test(w)) seen.add(lower);
+    if (/^\p{Lu}/u.test(w) && !seen.has(lower))
+      seen.set(lower, all ? (lower[0] as string).toUpperCase() + lower.slice(1) : w);
   }
-  return [...seen];
+  return [...seen.values()];
 }
 
 // A title in title case: nearly every main word capitalized. Counts the words sentence case would lowercase and

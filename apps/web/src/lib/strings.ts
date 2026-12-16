@@ -98,6 +98,7 @@ export const strings = {
   bibliographyEmpty: 'Your bibliography fills in as you add sources.',
   copyWorksCited: 'Copy works cited',
   copyBibliography: 'Copy bibliography',
+  copyReferences: 'Copy references',
   copyRefused: 'Your browser blocked copying, so the list is selected below. Copy it yourself.',
   annotatedOption: 'Annotated (NHD)',
   splitOption: 'Split primary and secondary',
@@ -663,11 +664,12 @@ export const strings = {
   notAnIdentifier: "That doesn't look like a DOI, ISBN or web address.",
   lookingUp: (id: string) => `Looking up ${id}…`,
   styleLabel: 'Style',
-  styleNames: { 'mla-9': 'MLA 9', 'chicago-17-notes': 'Chicago 17 notes' },
+  styleNames: { 'mla-9': 'MLA 9', 'chicago-17-notes': 'Chicago 17 notes', 'apa-7': 'APA 7' },
   modeNames: {
     entry: 'Works cited',
     intext: 'In-text',
     bibliography: 'Bibliography',
+    reference: 'Reference',
     noteFull: 'Full note',
     noteShort: 'Short note',
   },
@@ -699,6 +701,9 @@ export const strings = {
     if (f.code === 'Q002') return 'Add the page this quote is on.';
     if (f.code === 'Q009') return 'You added this source twice.';
     if (f.code === 'Q004') return 'The source is quoting someone here. Add who said it, so your citation shows that.';
+    if ((f.code === 'Q005' || f.code === 'Q011') && f.reason === 'title') {
+      return 'Every main word in this title has a capital. APA wants one only on the first word, after a colon and on names.';
+    }
     if (f.code === 'Q005') {
       return f.reason === 'caps'
         ? 'This title is in all capitals. Titles get a capital on each main word.'
@@ -734,7 +739,14 @@ export const strings = {
     };
     return missing[f.field ?? ''] ?? `Missing ${f.field}.`;
   },
-  findingFix: (code: string) =>
-    code === 'Q005' ? 'Change to title case' : code === 'Q008' ? 'Use the DOI' : 'Move it to where you found it',
+  findingFix: (f: { code: string; queue?: string[] | undefined }) =>
+    f.queue
+      ? 'Change to sentence case'
+      : f.code === 'Q005'
+        ? 'Change to title case'
+        : f.code === 'Q008'
+          ? 'Use the DOI'
+          : 'Move it to where you found it',
+  queueHeading: 'Which of these are names? Tick them to keep their capital.',
   findingDismiss: 'Ignore',
 } as const;

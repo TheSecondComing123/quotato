@@ -224,14 +224,14 @@ describe('APA sentence case', () => {
   it('converts to sentence case and lists every capitalized word that might be a proper noun', () => {
     const title = 'Hollywood Gossip as Public Sphere: Hedda Hopper, Reader-Respondents, and the Red Scare, 1947–65';
     expect(properNouns(title)).toEqual([
-      'gossip',
-      'public',
-      'sphere',
-      'hopper',
-      'reader',
-      'respondents',
-      'red',
-      'scare',
+      'Gossip',
+      'Public',
+      'Sphere',
+      'Hopper',
+      'Reader',
+      'Respondents',
+      'Red',
+      'Scare',
     ]);
     expect(sentenceCase(title)).toBe(
       'Hollywood gossip as public sphere: Hedda hopper, reader-respondents, and the red scare, 1947–65',
@@ -246,7 +246,7 @@ describe('APA sentence case', () => {
     expect(sentenceCase('A History of <span class="nocase">US</span> Policy')).toBe(
       'A history of <span class="nocase">US</span> policy',
     );
-    expect(properNouns('WAR AND WATER IN THE WEST')).toEqual(['water', 'west']);
+    expect(properNouns('WAR AND WATER IN THE WEST')).toEqual(['Water', 'West']);
     expect(sentenceCase('WAR AND WATER IN THE WEST', ['West'])).toBe('War and water in the West');
   });
 
@@ -257,7 +257,7 @@ describe('APA sentence case', () => {
       provenance: { title: 'typed' },
     });
     const f = check(snapshot(doc)).find((x) => x.code === 'Q005');
-    expect(f?.queue).toEqual(['bedford', 'boys', 'american', 'town']);
+    expect(f?.queue).toEqual(['Bedford', 'Boys', 'American', 'Town']);
     applyFix(doc, confirmedFix(f as NonNullable<typeof f>, ['bedford']));
     const c = snapshot(doc).sources[0]?.csl as CslItem;
     expect([c.title, c['title-short']]).toEqual(['The Bedford boys: One american town', 'The Bedford boys']);
