@@ -321,3 +321,9 @@ it('a start page alone is the page, in a classic RIS record or in one Quotato wr
   const both = readImport('TY  - JOUR\nTI  - A\nSP  - 12\nEP  - 30\nER  - \n');
   expect(both.ok && both.value[0]?.csl).toEqual({ type: 'article-journal', title: 'A', page: '12-30' });
 });
+
+it('a file of blank lines is refused in a moment', () => {
+  const t0 = performance.now();
+  expect(readImport(`${' \n'.repeat(40000)}x`).ok).toBe(false);
+  expect(performance.now() - t0).toBeLessThan(500);
+});

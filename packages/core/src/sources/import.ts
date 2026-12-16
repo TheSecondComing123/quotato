@@ -54,7 +54,9 @@ export function readImport(file: string): Result<Ingested[]> {
   if (/^\s*[[{]/.test(text)) return readCslJson(text);
   try {
     if (/^[ \t]*TY {2}- /m.test(text)) return readItems(ris(text), 'ris');
-    if (/^\s*@\w+\s*[{(]/m.test(text)) return readItems(plugins.input.chain(text, as('@biblatex/text')), 'bibtex');
+    // Blanks but not line ends: with m, \s* here would rescan the rest of a long run of blank lines from each one.
+    if (/^[^\S\n\r\u2028\u2029]*@\w+\s*[{(]/m.test(text))
+      return readItems(plugins.input.chain(text, as('@biblatex/text')), 'bibtex');
   } catch (e) {
     return err('R003', e instanceof Error ? e.message : 'unreadable');
   }
