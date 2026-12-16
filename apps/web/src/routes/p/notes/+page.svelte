@@ -16,6 +16,7 @@ import {
   tombstone,
   unfileNote,
 } from '@quotato/core/model/ydoc';
+import ClipImage from '#lib/ClipImage.svelte';
 import PageBar from '#lib/PageBar.svelte';
 import SpeakerFields from '#lib/SpeakerFields.svelte';
 import { useSession } from '#lib/session.ts';
@@ -268,6 +269,9 @@ function saveNote(e: SubmitEvent) {
               }}
               ondragend={() => (dragging = drop = undefined)}
             >
+              {#if n.evidence?.clip}
+                <ClipImage projectId={session.projectId} sha={n.evidence.clip.image.sha256} alt={strings.clipAlt(n.evidence.locator?.value ?? String(n.evidence.clip.page))} />
+              {/if}
               {#if n.evidence}
                 <blockquote>“<span class={['q-hl', tone(n)]}>{readingText(n.evidence.quote)}</span>”</blockquote>
               {:else}
