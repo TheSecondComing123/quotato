@@ -260,6 +260,11 @@ describe('ingest', () => {
     expect(ol.ok && ol.value.csl.author).toBeUndefined();
   });
 
+  it('a season that is no whole number is left out, which the schema would refuse', () => {
+    const r = ingest({ type: 'book', issued: { 'date-parts': [[2020]], season: 1.5 } }, 'csljson');
+    expect(r.ok && r.value.csl.issued).toEqual({ 'date-parts': [[2020]] });
+  });
+
   it('a season named like an Object property is a season word, not a property', () => {
     const r = ingest({ type: 'book', issued: { 'date-parts': [[2020]], season: 'constructor' } }, 'csljson');
     expect(r.ok && r.value.csl.issued).toEqual({ 'date-parts': [[2020]], season: 'constructor' });

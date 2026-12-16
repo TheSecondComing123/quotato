@@ -269,7 +269,10 @@ function cleanDate(value: unknown): CslDate | undefined {
   if (dateParts.length) {
     const date: CslDate = { 'date-parts': atOnePrecision(dateParts) };
     const word = first(value.season);
-    const season = typeof value.season === 'number' ? value.season : (SEASONS.get(word?.toLowerCase() ?? '') ?? word);
+    const season =
+      typeof value.season === 'number' && Number.isInteger(value.season)
+        ? value.season
+        : (SEASONS.get(word?.toLowerCase() ?? '') ?? word);
     if (season) date.season = season;
     if (value.circa) date.circa = true;
     return date;
