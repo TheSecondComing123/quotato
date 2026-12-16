@@ -37,7 +37,8 @@ export function properNouns(title: string): string[] {
   for (const m of words) {
     const w = m[0];
     const lower = w.toLowerCase();
-    if (starts(title, m.index, words[0]?.index) || MINOR.has(lower) || (!all && kept(w))) continue;
+    // A word that starts a sentence keeps its capital whatever the student ticks, but it may still be a name.
+    if (MINOR.has(lower) || (!all && kept(w))) continue;
     if (/^\p{Lu}/u.test(w) && !seen.has(lower))
       seen.set(lower, all ? (lower[0] as string).toUpperCase() + lower.slice(1) : w);
   }
@@ -63,8 +64,8 @@ export function sentenceCase(title: string, keep: Iterable<string> = []): string
   return title.replace(TOKEN, (w: string, at: number) => {
     if (isMarkup(w)) return w;
     const lower = w.toLowerCase();
-    if (starts(title, at, words[0]?.index)) return (lower[0] as string).toUpperCase() + lower.slice(1);
     if (!all && kept(w)) return w;
+    if (starts(title, at, words[0]?.index)) return (lower[0] as string).toUpperCase() + lower.slice(1);
     return confirmed.has(lower) ? (lower[0] as string).toUpperCase() + lower.slice(1) : lower;
   });
 }

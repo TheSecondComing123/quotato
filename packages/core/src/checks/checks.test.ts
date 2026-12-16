@@ -225,9 +225,11 @@ describe('APA sentence case', () => {
   it('converts to sentence case and lists every capitalized word that might be a proper noun', () => {
     const title = 'Hollywood Gossip as Public Sphere: Hedda Hopper, Reader-Respondents, and the Red Scare, 1947–65';
     expect(properNouns(title)).toEqual([
+      'Hollywood',
       'Gossip',
       'Public',
       'Sphere',
+      'Hedda',
       'Hopper',
       'Reader',
       'Respondents',
@@ -242,12 +244,20 @@ describe('APA sentence case', () => {
     );
   });
 
+  it('keeps an acronym that starts the title or follows a colon, and queues a name there', () => {
+    expect(sentenceCase('NASA and the Space Race: A History')).toBe('NASA and the space race: A history');
+    expect(sentenceCase('Why Ford Fell: The U.S. and the Cold War')).toBe('Why ford fell: The U.S. and the cold war');
+    // a name after a colon keeps its capital by position, and is queued all the same
+    expect(properNouns('Cars: Ford Motors')).toEqual(['Cars', 'Ford', 'Motors']);
+    expect(sentenceCase('Cars: Ford Motors')).toBe('Cars: Ford motors');
+  });
+
   it('keeps acronyms and lone capitals, and leaves markup alone', () => {
     expect(sentenceCase('The NASA Story of <i>Apollo</i> &amp; I')).toBe('The NASA story of <i>apollo</i> &amp; I');
     expect(sentenceCase('A History of <span class="nocase">US</span> Policy')).toBe(
       'A history of <span class="nocase">US</span> policy',
     );
-    expect(properNouns('WAR AND WATER IN THE WEST')).toEqual(['Water', 'West']);
+    expect(properNouns('WAR AND WATER IN THE WEST')).toEqual(['War', 'Water', 'West']);
     expect(sentenceCase('WAR AND WATER IN THE WEST', ['West'])).toBe('War and water in the West');
   });
 
@@ -258,7 +268,7 @@ describe('APA sentence case', () => {
       provenance: { title: 'typed' },
     });
     const f = check(snapshot(doc)).find((x) => x.code === 'Q005');
-    expect(f?.queue).toEqual(['Bedford', 'Boys', 'American', 'Town']);
+    expect(f?.queue).toEqual(['Bedford', 'Boys', 'One', 'American', 'Town']);
     applyFix(doc, confirmedFix(f as NonNullable<typeof f>, ['bedford']));
     const c = snapshot(doc).sources[0]?.csl as CslItem;
     expect([c.title, c['title-short']]).toEqual(['The Bedford boys: One american town', 'The Bedford boys']);
