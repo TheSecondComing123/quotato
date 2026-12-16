@@ -28,8 +28,19 @@ export function splitBibliography(text: string, html?: string): PastedEntry[] {
     .split(/\r?\n/)
     .map((l) => l.replace(/\s+/g, ' ').replaceAll(`${J}${I}`, '').trim())
     .filter((l) => l.replace(/[\uE000\uE001]/g, '') && !HEADING.test(l.replace(/[\uE000\uE001]/g, '')))
-    .map((l) => ({ text: l.replace(/[\uE000\uE001]/g, ''), csl: readEntry(sanitize(l)) }));
+    .map((l) => ({ text: l.replace(/[\uE000\uE001]/g, ''), csl: sanitized(readEntry(sanitize(l))) }));
 }
+
+// readEntry cuts its fields out of the sanitized line, which can leave a tag without its partner ("<i>A. B</i>"
+// gives "<i>A"). The csl is stored as it is, and a backup holds only strings sanitize leaves alone (F013).
+const sanitized = <T>(v: T): T =>
+  (typeof v === 'string'
+    ? sanitize(v)
+    : Array.isArray(v)
+      ? v.map(sanitized)
+      : v && typeof v === 'object'
+        ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, sanitized(x)]))
+        : v) as T;
 
 const ROLE = /,\s*(director|editor|translator|performer|creator|narrator|host|producer)s?\.?$/i;
 // A role CSL has a variable for; the rest stay authors.

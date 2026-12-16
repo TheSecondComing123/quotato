@@ -111,3 +111,11 @@ it('reads clipboard HTML whose numeric entities name no character', () => {
   const [e] = splitBibliography('', '<p>Ball, Lucille. A &#a; B &#99999999999; C &#x110000; D &#xD800;.</p>');
   expect(e?.text).toBe('Ball, Lucille. A &#a; B � C � D �.');
 });
+
+it('stores a field cut through a tag as balanced markup', () => {
+  const [e] = splitBibliography('Lee, Ann. <i>A. B</i>. Beacon Press, 2020.');
+  expect([e?.csl.title, e?.csl.publisher]).toEqual(['<i>A</i>', 'B. Beacon Press']);
+  expect(splitBibliography('<span class="nodecor">. February 12, 1991')[0]?.csl.title).toBe(
+    '<span class="nodecor"></span>',
+  );
+});
