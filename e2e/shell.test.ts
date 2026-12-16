@@ -116,7 +116,7 @@ test('Home: Next up takes a new project from its questions to its first source, 
   });
   await expect(next.getByText('1 note isn’t under a question yet')).toBeVisible();
   await expect(next.getByRole('link', { name: 'File notes' })).toHaveAttribute('href', /q=unsorted/);
-  await expect(questions.first()).toContainText('1 note · 1 from primary sources');
+  await expect(questions.first()).toContainText('1 note, 1 from primary sources');
 
   await expect(next.getByText(/back up|only in this browser/i)).toHaveCount(0);
 

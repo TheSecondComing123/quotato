@@ -230,7 +230,7 @@ let heading: HTMLElement | undefined = $state();
           <div class="q-row__main">
             <div class="q-row__title">{q.text}</div>
             <div class="q-row__meta">
-              {strings.noteCount(q.count)}{q.primary ? ` · ${strings.fromPrimary(q.primary)}` : ''}
+              {strings.questionMeta(q.count, q.primary)}
             </div>
           </div>
           <a class="q-btn q-btn--ghost q-btn--sm" href={href('/p/notes/', `&q=${q.id}`)}>{strings.openNotes}</a>

@@ -95,6 +95,8 @@ export const strings = {
   unread: (title: string) => `You attached ${title} but haven’t read it`,
   caughtUp: 'You’re caught up. Add a source or keep reading.',
   fromPrimary: (n: number) => `${n} from primary sources`,
+  questionMeta: (notes: number, primary: number) =>
+    `${notes} ${notes === 1 ? 'note' : 'notes'}${primary ? `, ${primary} from primary sources` : ''}`,
   openNotes: 'Open notes',
   bibliographyEmpty: 'Your bibliography fills in as you add sources.',
   copyWorksCited: 'Copy works cited',
@@ -557,8 +559,6 @@ export const strings = {
   editDetails: 'Edit details',
   cantEditKind: 'This kind of source can’t be edited here yet.',
   sourcesEmpty: 'No sources yet. Paste a DOI, ISBN or web address to add your first.',
-  sourcesCount: (sources: number, primary: number, notes: number) =>
-    `${sources} ${sources === 1 ? 'source' : 'sources'} · ${primary} primary · ${notes} ${notes === 1 ? 'note' : 'notes'}`,
   show: 'Show',
   all: 'All',
   answers: 'Answers',

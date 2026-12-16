@@ -71,7 +71,6 @@ const rows = $derived(
   list.sources.filter((s) => (show === 'all' || s.role === show) && answers.every((q) => answered(s.id).has(q))),
 );
 const current = $derived(rows.find((s) => s.id === selected) ?? rows[0]);
-const primary = $derived(list.sources.filter((s) => s.role === 'primary').length);
 
 function select(id: ID, line = '') {
   selected = id;
@@ -261,7 +260,6 @@ const toggle = (q: ID) => (answers = answers.includes(q) ? answers.filter((x) =>
       </div>
     {/if}
     {#if importLine && !sheet}<p class="imported" role="status">{importLine}</p>{/if}
-    <p class="q-caption count">{strings.sourcesCount(list.sources.length, primary, notes.length)}</p>
   </div>
 
   <div class="layout">
@@ -390,9 +388,7 @@ const toggle = (q: ID) => (answers = answers.includes(q) ? answers.filter((x) =>
   .review label { display: contents; }
   .review .q-caption { grid-column: 2; }
   .toolbar { display: flex; align-items: center; gap: var(--space-3); flex-wrap: wrap; }
-  .count { margin: 0 0 0 auto; }
   .imported { margin: 0 0 0 auto; font: var(--text-caption); color: var(--verified); }
-  .imported + .count { margin-left: 0; }
   .layout { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: var(--space-6); align-items: start; }
   @media (max-width: 1100px) { .layout { grid-template-columns: minmax(0, 1fr); } }
 </style>
