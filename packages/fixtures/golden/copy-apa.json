@@ -1,0 +1,186 @@
+{
+  "about": "Copy goldens for APA 7 (v1 plan V9 item 1, the APA half of I0.3): what one copy puts on the clipboard, as HTML; plain text is the HTML with tags removed. Layout follows copy.json's MLA cases: the quote in quotation marks, then the author-date parenthetical with its locator, the closing period after it. Every case is DERIVED from the Publication Manual's rules (apastyle.apa.org answers scripts with an Incapsula bot wall, which Quotato's tools don't get past, so no page could be read or copied here): the in-text pattern `(Original, year, as cited in Secondary, year, p. n)`, a personal communication cited in text only as `(I. Surname, personal communication, Month d, yyyy)` and absent from the reference list, and a direct quote's page. The Du Bois quotes and sources are copy.json's; the interview's quote is written for the test. Compare each against the pages named in `check` before trusting them as the Style's own.",
+  "cases": [
+    {
+      "id": "copy-apa-quote-du-bois",
+      "style": "apa-7",
+      "mode": "intext",
+      "pdf": "souls-of-black-folk-1903.pdf",
+      "physicalPage": 133,
+      "pageOffset": -16,
+      "quote": "He is six feet in height, with a sober face that smiles gravely.",
+      "source": {
+        "id": "dubois",
+        "type": "book",
+        "author": [
+          {
+            "family": "Du Bois",
+            "given": "W. E. B."
+          }
+        ],
+        "title": "The souls of black folk: Essays and sketches",
+        "publisher": "A. C. McClurg",
+        "issued": {
+          "date-parts": [
+            [
+              1903
+            ]
+          ]
+        }
+      },
+      "locator": {
+        "label": "page",
+        "value": "117"
+      },
+      "html": "“He is six feet in height, with a sober face that smiles gravely” (Du Bois, 1903, p. 117).",
+      "entry": "Du Bois, W. E. B. (1903). <i>The souls of black folk: Essays and sketches</i>. A. C. McClurg.",
+      "derived": [
+        "parenthetical: author, year, p. and the page, closing period after it as the MLA copy does; the source's title is entered in sentence case (VD7)"
+      ],
+      "check": "https://apastyle.apa.org/style-grammar-guidelines/citations/quotations"
+    },
+    {
+      "id": "copy-apa-indirect-washington",
+      "style": "apa-7",
+      "mode": "intext",
+      "pdf": "souls-of-black-folk-1903.pdf",
+      "physicalPage": 58,
+      "pageOffset": -16,
+      "quote": "In all things purely social we can be as separate as the five fingers, and yet one as the hand in all things essential to mutual progress.",
+      "speaker": {
+        "name": "Booker T. Washington"
+      },
+      "original": {
+        "author": [
+          {
+            "family": "Washington",
+            "given": "Booker T."
+          }
+        ],
+        "title": "Atlanta Exposition Address",
+        "issued": {
+          "date-parts": [
+            [
+              1895
+            ]
+          ]
+        }
+      },
+      "source": {
+        "id": "dubois",
+        "type": "book",
+        "author": [
+          {
+            "family": "Du Bois",
+            "given": "W. E. B."
+          }
+        ],
+        "title": "The souls of black folk: Essays and sketches",
+        "publisher": "A. C. McClurg",
+        "issued": {
+          "date-parts": [
+            [
+              1903
+            ]
+          ]
+        }
+      },
+      "locator": {
+        "label": "page",
+        "value": "42"
+      },
+      "html": "“In all things purely social we can be as separate as the five fingers, and yet one as the hand in all things essential to mutual progress” (Washington, 1895, as cited in Du Bois, 1903, p. 42).",
+      "bibliography": [
+        "Du Bois, W. E. B. (1903). <i>The souls of black folk: Essays and sketches</i>. A. C. McClurg."
+      ],
+      "derived": [
+        "the original's author and year, 'as cited in', then the source's own citation; only the source is in the reference list"
+      ],
+      "check": "https://apastyle.apa.org/style-grammar-guidelines/citations/secondary-sources"
+    },
+    {
+      "id": "copy-apa-indirect-no-year",
+      "style": "apa-7",
+      "mode": "intext",
+      "quote": "A little learning is a dang’rous thing",
+      "speaker": {
+        "name": "Alexander Pope"
+      },
+      "source": {
+        "id": "damrosch",
+        "type": "book",
+        "author": [
+          {
+            "family": "Damrosch",
+            "given": "Leopold",
+            "suffix": "Jr."
+          }
+        ],
+        "title": "The imaginative world of Alexander Pope",
+        "publisher": "University of California Press",
+        "issued": {
+          "date-parts": [
+            [
+              1987
+            ]
+          ]
+        }
+      },
+      "locator": {
+        "label": "page",
+        "value": "239"
+      },
+      "html": "“A little learning is a dang’rous thing” (Pope, as cited in Damrosch, 1987, p. 239).",
+      "bibliography": [
+        "Damrosch, L., Jr. (1987). <i>The imaginative world of Alexander Pope</i>. University of California Press."
+      ],
+      "derived": [
+        "a speaker with no stub gives the last name alone: APA asks for the original's year only when it is known",
+        "the quote and source are copy-mla-indirect-pope's"
+      ],
+      "check": "https://apastyle.apa.org/style-grammar-guidelines/citations/secondary-sources"
+    },
+    {
+      "id": "copy-apa-interview-in-text",
+      "style": "apa-7",
+      "mode": "intext",
+      "quote": "We never locked the doors back then, and nobody thought twice about it.",
+      "source": {
+        "id": "johnsontel",
+        "type": "interview",
+        "author": [
+          {
+            "family": "Johnson",
+            "given": "Matthew"
+          }
+        ],
+        "genre": "telephone interview",
+        "interviewer": [
+          {
+            "literal": "author"
+          }
+        ],
+        "issued": {
+          "date-parts": [
+            [
+              2012,
+              5,
+              1
+            ]
+          ]
+        }
+      },
+      "locator": {
+        "label": "page",
+        "value": "12"
+      },
+      "html": "“We never locked the doors back then, and nobody thought twice about it” (M. Johnson, personal communication, May 1, 2012).",
+      "bibliography": [],
+      "derived": [
+        "an interview the student did is a personal communication: no page, and no entry in the reference list (chi-johnson-telephone-interview is the same interview in Chicago)",
+        "the quote is written for the test, and the locator is dropped on render"
+      ],
+      "check": "https://apastyle.apa.org/style-grammar-guidelines/citations/personal-communications"
+    }
+  ]
+}
