@@ -1,7 +1,7 @@
 <script lang="ts">
 import { readingText } from '@quotato/core/cite/note';
 import { type SpeakerForm, speakerForm, speakerFromForm } from '@quotato/core/model/forms';
-import type { ID, Note, Question, Source } from '@quotato/core/model/types';
+import { type ID, type Note, parenthetical, type Question, type Source } from '@quotato/core/model/types';
 import {
   column,
   createNote,
@@ -309,8 +309,8 @@ function saveNote(e: SubmitEvent) {
                       disabled: !writer,
                       onselect: () => (thinking = n),
                     },
-                    // Chicago offers both notes on every copy (V6).
-                    ...(list.style === 'mla-9' ? [undefined] : [true, false]).map((full) => ({
+                    // Chicago offers both notes on every copy (V6); MLA and APA have one citation.
+                    ...(parenthetical(list.style) ? [undefined] : [true, false]).map((full) => ({
                       label: full === undefined ? strings.copyWithCitation : full ? strings.copyFullNote : strings.copyShortNote,
                       icon: 'copy' as const,
                       disabled: !n.evidence,

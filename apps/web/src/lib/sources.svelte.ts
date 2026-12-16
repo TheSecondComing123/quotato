@@ -1,7 +1,7 @@
 import { type Finding, type Snapshot, snapshot } from '@quotato/core/checks/engine';
 import { SUGGEST } from '@quotato/core/checks/rules';
 import { noteCopy } from '@quotato/core/cite/note';
-import type { ID, Source, StyleId } from '@quotato/core/model/types';
+import { type ID, parenthetical, type Source, type StyleId } from '@quotato/core/model/types';
 import {
   type Copy,
   listCopies,
@@ -221,7 +221,7 @@ export function sourceList(get: () => ProjectSession) {
     recopy(c: Copy) {
       send(`${c.sourceId}:${c.mode}`, c.sourceId, c.mode as Mode, c.locator, c.via ? { id: c.via } : undefined);
     },
-    // A note goes out with the in-text citation (MLA) or a Full / Short note (Chicago), the source's default
+    // A note goes out with the in-text citation (MLA, APA) or a Full / Short note (Chicago), the source's default
     // unless `full` says which. A saved note brings its own page and who said it; `locator` is a Read selection's.
     copyNote(
       sourceId: ID,
@@ -229,7 +229,7 @@ export function sourceList(get: () => ProjectSession) {
       quote: string,
       { locator, full }: { locator?: Locator | undefined; full?: boolean | undefined } = {},
     ) {
-      const mode: Mode = style === 'mla-9' ? 'intext' : (full ?? !isShort(sourceId)) ? 'noteFull' : 'noteShort';
+      const mode: Mode = parenthetical(style) ? 'intext' : (full ?? !isShort(sourceId)) ? 'noteFull' : 'noteShort';
       send(`note:${noteId}`, sourceId, mode, locator, { id: noteId, quote });
     },
   };

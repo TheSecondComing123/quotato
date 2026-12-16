@@ -1,7 +1,7 @@
 <script lang="ts">
 import { emptyForm, type FormFields, isFormKind, saveForm, sourceToForm } from '@quotato/core/model/forms';
 import { uuidv7 } from '@quotato/core/model/id';
-import type { ID, Source, StyleId } from '@quotato/core/model/types';
+import { type ID, parenthetical, type Source, type StyleId } from '@quotato/core/model/types';
 import { listSources, setProjectStyle, tombstone } from '@quotato/core/model/ydoc';
 import { openBackup } from '#lib/backup.ts';
 import Findings from '#lib/Findings.svelte';
@@ -314,9 +314,9 @@ const day = (ms: number) => new Date(ms).toLocaleDateString('en-US', { month: 's
           <ul>
             {#each newest as s (s.id)}
               {@const main = list.style === 'mla-9' ? 'entry' : 'bibliography'}
-              {@const second = list.style === 'mla-9' ? 'intext' : list.isShort(s.id) ? 'noteShort' : 'noteFull'}
+              {@const second = parenthetical(list.style) ? 'intext' : list.isShort(s.id) ? 'noteShort' : 'noteFull'}
               <!-- A Full note's copy flips the button to Short, so either note counts as just copied. -->
-              {@const secondCopied = list.style === 'mla-9' ? copied(s.id, 'intext') : copied(s.id, 'noteFull') || copied(s.id, 'noteShort')}
+              {@const secondCopied = parenthetical(list.style) ? copied(s.id, 'intext') : copied(s.id, 'noteFull') || copied(s.id, 'noteShort')}
               <li class="result" data-source={s.id}>
                 {#if s.lookup === 'pending'}
                   <div class="src">
@@ -351,7 +351,7 @@ const day = (ms: number) => new Date(ms).toLocaleDateString('en-US', { month: 's
                       {copied(s.id, main) ? strings.copied : strings.copyCitation}
                     </Button>
                     <Button icon={secondCopied ? 'check' : 'copy'} data-copy={second} onclick={() => list.copy(s.id, second, pages[s.id]?.trim())}>
-                      {secondCopied ? strings.copied : list.style === 'mla-9' ? strings.copyInText : strings.copyFootnote}
+                      {secondCopied ? strings.copied : parenthetical(list.style) ? strings.copyInText : strings.copyFootnote}
                     </Button>
                     {#if list.style === 'chicago-17-notes'}
                       <Seg

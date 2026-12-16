@@ -5,7 +5,7 @@ const passwords = new Map<string, string>();
 
 <script lang="ts">
 import { type SpeakerForm, speakerForm, speakerFromForm } from '@quotato/core/model/forms';
-import type { BlobRef, ID, Note, Question, Selector } from '@quotato/core/model/types';
+import { type BlobRef, type ID, type Note, parenthetical, type Question, type Selector } from '@quotato/core/model/types';
 import {
   addBlobRef,
   confirmPages,
@@ -845,8 +845,8 @@ const byline = $derived(source ? [meta(source), ref?.name].filter(Boolean).join(
                   })),
                   'separator' as const,
                   { label: strings.whoSaidIt, disabled: !canSave, onselect: () => (who = { id: n.id, form: speakerForm(n.speaker) }) },
-                  // Chicago offers both notes on every copy (V6).
-                  ...(list.style === 'mla-9' ? [undefined] : [true, false]).map((full) => ({
+                  // Chicago offers both notes on every copy (V6); MLA and APA have one citation.
+                  ...(parenthetical(list.style) ? [undefined] : [true, false]).map((full) => ({
                     label: full === undefined ? strings.copyWithCitation : full ? strings.copyFullNote : strings.copyShortNote,
                     icon: 'copy' as const,
                     onselect: () =>
@@ -928,7 +928,7 @@ const byline = $derived(source ? [meta(source), ref?.name].filter(Boolean).join(
       </button>
     {/each}
     <span class="q-selmenu__sep"></span>
-    {#each list.style === 'mla-9' ? [undefined] : [true, false] as full (String(full))}
+    {#each parenthetical(list.style) ? [undefined] : [true, false] as full (String(full))}
       <button
         type="button"
         role="menuitem"
