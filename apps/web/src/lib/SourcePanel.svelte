@@ -11,6 +11,7 @@ import {
   tombstone,
 } from '@quotato/core/model/ydoc';
 import { unescapeText } from '@quotato/core/sources/sanitize';
+import { SvelteSet } from 'svelte/reactivity';
 import { backupRoom, inLine } from '#lib/backup.ts';
 import { MODES } from '#lib/cite.ts';
 import Findings from '#lib/Findings.svelte';
@@ -25,7 +26,7 @@ import Chip from '#lib/ui/Chip.svelte';
 import Finding from '#lib/ui/Finding.svelte';
 import Icon from '#lib/ui/Icon.svelte';
 import Seg from '#lib/ui/Seg.svelte';
-import { heading, meta } from './sourceRow.ts';
+import { details, heading, kindOf, who } from './sourceRow.ts';
 
 // Source details beside the list (ui-plan.md, Sources): the citation, its fields and where each came from,
 // files, notes and findings.
@@ -37,6 +38,7 @@ let {
   note,
   onedit,
   onquote,
+  onclose,
 }: {
   session: ProjectSession;
   list: ReturnType<typeof sourceList>;
@@ -45,10 +47,17 @@ let {
   note?: string | undefined;
   onedit: () => void;
   onquote: () => void;
+  onclose: () => void;
 } = $props();
 
 let page = $state('');
 let noRoom = $state('');
+// A long title shows three lines, and the rest on "Show more".
+let titleEl: HTMLElement | undefined = $state();
+let clipped = $state(false);
+let fullTitle = $state(false);
+// A long quote shows four lines until asked for.
+const fullQuotes = new SvelteSet<string>();
 const writer = $derived(session.mode === 'writer');
 const done = $derived(source.lookup !== 'pending' && source.lookup !== 'failed');
 // The citation and the first check land a moment after the panel opens. Until both have, the body keeps its
@@ -89,6 +98,13 @@ function show(v: unknown): string {
   return String(v);
 }
 
+$effect(() => {
+  void heading(source);
+  if (titleEl && !fullTitle) clipped = titleEl.scrollHeight > titleEl.clientHeight + 1;
+});
+const file = $derived(Object.values(source.blobs)[0]);
+const SHOWN = 3;
+
 const byQuestion = $derived.by(() => {
   const counts = new Map<number | undefined, number>();
   for (const n of notes) {
@@ -105,12 +121,27 @@ const byQuestion = $derived.by(() => {
 
 <aside class={['q-details', !ready && 'loading']} aria-label={strings.details} data-source={source.id}>
   <header class="q-details__head">
-    <h2 class="q-details__title">{heading(source)}</h2>
-    <p class="q-row__meta">{meta(source)}</p>
+    <div class="q-details__kind">
+      <Icon name={kindOf(source).icon} />{kindOf(source).label}
+      <Button size="sm" icon="x" label={strings.closeDetails} onclick={onclose} />
+    </div>
+    <h2 class={['q-details__title', !fullTitle && 'is-clamped']} bind:this={titleEl}>{heading(source)}</h2>
+    {#if clipped || fullTitle}
+      <Button size="sm" variant="ghost" flush onclick={() => (fullTitle = !fullTitle)}>{fullTitle ? strings.showLessText : strings.showMoreText}</Button>
+    {/if}
+    <p class="q-row__meta">{[who(source), details(source, 'kind')].filter(Boolean).join(', ')}</p>
     {#if parent}<p class="q-row__meta">{strings.inCollection(heading(parent))}</p>{/if}
     {#if items.length}<p class="q-row__meta">{strings.collectionItems(items.map(heading))}</p>{/if}
     {#if note}<p class="q-details__note" role="status">{note}</p>{/if}
+    <div class="q-details__actions">
+      {#if file}
+        <a class="q-btn q-btn--primary" href={readHref(file.sha256)}><Icon name="highlighter" />{strings.read}</a>
+      {/if}
+      <Button icon="quotes" disabled={!writer || !done} onclick={onquote}>{strings.addQuote}</Button>
+    </div>
   </header>
+
+  {#if done}<Findings {session} findings={findingsOf(source.id)} checking={list.checking} />{/if}
 
   {#if source.lookup === 'pending'}
     <p class="q-status q-status--busy"><Icon name="magnifying-glass" />{strings.lookingUp(label)}</p>
@@ -154,8 +185,6 @@ const byQuestion = $derived.by(() => {
       <StaleCopies stale={list.stale[source.id] ?? []} recopy={list.recopy} />
     </section>
 
-    <Findings {session} findings={findingsOf(source.id)} checking={list.checking} />
-
     <section class="q-details__section">
       <h3>{strings.details}</h3>
       <dl class="q-fields">
@@ -188,8 +217,7 @@ const byQuestion = $derived.by(() => {
       {#each Object.values(source.blobs) as b (b.sha256)}
         <li class="q-file">
           <Icon name="file-pdf" />
-          <span class="q-file__name">{b.name}</span>
-          <a class="q-btn q-btn--secondary q-btn--sm" href={readHref(b.sha256)}>{strings.read}</a>
+          <a class="q-file__name" href={readHref(b.sha256)}>{b.name}</a>
           <Button
             size="sm"
             icon="trash"
@@ -238,9 +266,15 @@ const byQuestion = $derived.by(() => {
       {/each}
     </div>
     <ul class="notes">
-      {#each notes as n (n.id)}
+      {#each notes.slice(0, SHOWN) as n (n.id)}
+        {@const long = (n.evidence?.quote.length ?? 0) > 200}
         <li class="q-mini-note" data-note={n.id}>
-          {#if n.evidence}<q class="q-mini-note__quote">{readingText(n.evidence.quote)}</q>{/if}
+          {#if n.evidence}<q class={['q-mini-note__quote', long && !fullQuotes.has(n.id) && 'is-clamped']}>{readingText(n.evidence.quote)}</q>{/if}
+          {#if long}
+            <Button size="sm" variant="ghost" flush onclick={() => (fullQuotes.has(n.id) ? fullQuotes.delete(n.id) : fullQuotes.add(n.id))}>
+              {fullQuotes.has(n.id) ? strings.showLessText : strings.showMoreText}
+            </Button>
+          {/if}
           {#if n.thinking?.text}<p class="q-mini-note__thought">{n.thinking.text}</p>{/if}
           <div class="q-mini-note__meta">
             {#if n.evidence?.locator}<span>{strings.page} {n.evidence.locator.value}</span>{/if}
@@ -263,7 +297,9 @@ const byQuestion = $derived.by(() => {
         <li class="q-details__hint">{strings.noNotes}</li>
       {/each}
     </ul>
-    <Button size="sm" variant="ghost" flush icon="quotes" disabled={!writer || !done} onclick={onquote}>{strings.addQuote}</Button>
+    {#if notes.length > SHOWN}
+      <a class="q-btn q-btn--ghost q-btn--sm q-btn--flush" href="/p/notes/?id={session.projectId}&by=source&source={source.id}">{strings.showAllNotes(notes.length)}</a>
+    {/if}
   </section>
 </aside>
 

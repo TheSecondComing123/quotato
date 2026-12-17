@@ -10,28 +10,35 @@ import {
   speakerFromForm,
 } from '@quotato/core/model/forms';
 import type { ID, Note, Origin, Source } from '@quotato/core/model/types';
-import { createNote, filedUnder, listNotes, listQuestions, readSource } from '@quotato/core/model/ydoc';
+import { createNote, listNotes, listQuestions, readSource } from '@quotato/core/model/ydoc';
 import { detect } from '@quotato/core/sources/detect';
 import { type PastedEntry, splitBibliography } from '@quotato/core/sources/paste';
+import { tick, untrack } from 'svelte';
 import { handoff } from '#lib/handoff.svelte.ts';
 import PageBar from '#lib/PageBar.svelte';
 import { paste } from '#lib/quickcite.svelte.ts';
 import SourceForm from '#lib/SourceForm.svelte';
 import SourcePanel from '#lib/SourcePanel.svelte';
+import SourceRow from '#lib/SourceRow.svelte';
 import SpeakerFields from '#lib/SpeakerFields.svelte';
+import { fold, tierOf } from '#lib/scale.ts';
 import { useSession } from '#lib/session.ts';
-import { heading, kindOf, meta, status } from '#lib/sourceRow.ts';
+import { heading, type Info, infoOf, kindOf, meta, NEEDS, type Need, words } from '#lib/sourceRow.ts';
 import { sourceList } from '#lib/sources.svelte.ts';
 import { strings } from '#lib/strings.ts';
 import Button from '#lib/ui/Button.svelte';
-import Chip from '#lib/ui/Chip.svelte';
-import Dot from '#lib/ui/Dot.svelte';
 import Empty from '#lib/ui/Empty.svelte';
+import Facets, { type Facet } from '#lib/ui/Facets.svelte';
 import Field from '#lib/ui/Field.svelte';
+import Group from '#lib/ui/Group.svelte';
 import Icon from '#lib/ui/Icon.svelte';
-import Seg from '#lib/ui/Seg.svelte';
+import More from '#lib/ui/More.svelte';
+import { isOpen, setOpen } from '#lib/ui/prefs.svelte.ts';
+import Scope from '#lib/ui/Scope.svelte';
 import Sheet from '#lib/ui/Sheet.svelte';
-import { tooltip } from '#lib/ui/tooltip.ts';
+import Summary from '#lib/ui/Summary.svelte';
+import ViewMenu from '#lib/ui/ViewMenu.svelte';
+import { page } from '$app/state';
 
 // Sources (ui-plan.md, Sources): the list, its filters, the side panel, and the sheets that add and edit.
 const session = useSession();
@@ -40,8 +47,14 @@ const writer = $derived(session.mode === 'writer');
 
 let selected: ID | undefined = $state();
 let note = $state(''); // a line for the panel, like "You already have this one."
-let show: 'all' | 'primary' | 'secondary' = $state('all');
-let answers: ID[] = $state([]);
+let search = $state('');
+// Facet choices by facet: a source passes a facet when it has any of the values picked in it.
+let filters: Record<string, string[]> = $state({});
+let groupBy: 'status' | 'kind' | 'role' | 'none' = $state('status');
+let sortBy: 'author' | 'title' | 'year' | 'added' = $state('author');
+// How many more batches of rows each group has drawn, by group and by what is being shown.
+let drawn: Record<string, number> = $state({});
+let pane: HTMLElement | undefined = $state();
 // A quote's draft lives in its sheet, so a cancelled one never lands on the next source.
 type SheetState =
   | { kind: 'add' }
@@ -53,37 +66,253 @@ let pasted = $state('');
 let pasteError = $state('');
 let importLine = $state('');
 
+// A link from Home or Notes lands here with a filter or a source in the address.
+const asked = page.url.searchParams;
+const need = asked.get('need');
+if (NEEDS.includes(need as Need)) filters = { status: [need as string] };
+let landing = asked.get('source');
+let landingQuestion = asked.get('q');
+
 const notes: Note[] = $derived(session.version >= 0 ? listNotes(session.doc) : []);
 const questions = $derived(session.version >= 0 ? listQuestions(session.doc) : []);
-const notesBySource = $derived.by(() => {
-  const by = new Map<ID, Note[]>();
-  for (const n of notes) by.set(n.sourceId, [...(by.get(n.sourceId) ?? []), n]);
-  return by;
+
+// Each source with its need and the questions its notes sit under, worked out once per change.
+const infos: Info[] = $derived.by(() => {
+  const broken = new Set(list.findings.map((f) => f.targetId));
+  // A live question is one with a colour; a note's filing under a deleted one counts for nothing.
+  const colour = new Map(questions.map((q) => [q.id, q.colour]));
+  const by = new Map<ID, { n: number; questions: Set<ID>; fix: boolean }>();
+  for (const n of notes) {
+    const e = by.get(n.sourceId) ?? { n: 0, questions: new Set<ID>(), fix: false };
+    e.n++;
+    e.fix ||= broken.has(n.id);
+    for (const id of Object.keys(n.questions)) if (colour.has(id)) e.questions.add(id);
+    by.set(n.sourceId, e);
+  }
+  return list.sources.map((s) => {
+    const e = by.get(s.id);
+    const filed = [...(e?.questions ?? [])].map((id) => ({ id, colour: colour.get(id) ?? 0 }));
+    return infoOf(
+      s,
+      e?.n ?? 0,
+      filed.sort((a, b) => a.colour - b.colour),
+      broken.has(s.id) || !!e?.fix,
+    );
+  });
 });
-const notesOf = (id: ID) => notesBySource.get(id) ?? [];
-const answered = (id: ID) => new Set(notesOf(id).flatMap((n) => filedUnder(session.doc, n)));
-const needsFix = (s: Source) => {
-  const ids = new Set([s.id, ...notesOf(s.id).map((n) => n.id)]);
-  return list.findings.some((f) => ids.has(f.targetId));
+const tier = $derived(tierOf(infos.length));
+const current = $derived(selected ? list.sources.find((s) => s.id === selected) : undefined);
+const currentNotes = $derived(current ? notes.filter((n) => n.sourceId === current.id) : []);
+
+// What a source is, in each facet.
+const FACETS = ['status', 'kind', 'role', 'question', 'file'] as const;
+const valuesOf = (i: Info, facet: string): string[] =>
+  facet === 'status'
+    ? [i.need]
+    : facet === 'kind'
+      ? [i.s.csl.type]
+      : facet === 'role'
+        ? [i.s.role ?? 'none']
+        : facet === 'question'
+          ? i.questions.length
+            ? i.questions.map((q) => q.id)
+            : ['none']
+          : [i.file ? 'yes' : 'no'];
+const passes = (i: Info, except?: string) =>
+  FACETS.every((f) => f === except || !filters[f]?.length || valuesOf(i, f).some((v) => filters[f]?.includes(v)));
+const terms = $derived(words(search));
+const found = $derived(terms.length ? infos.filter((i) => terms.every((t) => i.text.includes(t))) : infos);
+const rows = $derived(found.filter((i) => passes(i)));
+const narrowed = $derived(terms.length > 0 || Object.values(filters).some((v) => v.length));
+
+const count = (need: Need) => infos.filter((i) => i.need === need).length;
+// The kinds in this project, the biggest first, in every list that names them.
+const kinds = $derived.by(() => {
+  const n = new Map<string, { label: string; count: number }>();
+  for (const i of infos) {
+    const k = n.get(i.s.csl.type) ?? { label: kindOf(i.s).label, count: 0 };
+    k.count++;
+    n.set(i.s.csl.type, k);
+  }
+  return [...n].map(([key, v]) => ({ key, ...v })).sort((a, b) => b.count - a.count || a.label.localeCompare(b.label));
+});
+
+// Each facet counts what the other filters and the search leave, so a value that would show nothing reads 0.
+const facets = $derived.by((): Facet[] => {
+  const options = (facet: string, all: { value: string; label: string; colour?: number }[]) => {
+    const pool = found.filter((i) => passes(i, facet));
+    return all.map((o) => ({ ...o, count: pool.filter((i) => valuesOf(i, facet).includes(o.value)).length }));
+  };
+  const some = (f: (i: Info) => boolean) => infos.some(f);
+  return [
+    {
+      key: 'status',
+      label: strings.facetStatus,
+      options: options(
+        'status',
+        NEEDS.map((value) => ({ value, label: strings.sourceStatus[value] })),
+      ),
+    },
+    {
+      key: 'kind',
+      label: strings.facetKind,
+      options: options(
+        'kind',
+        kinds.map((k) => ({ value: k.key, label: k.label })),
+      ),
+    },
+    {
+      key: 'role',
+      label: strings.facetRole,
+      options: options('role', [
+        { value: 'primary', label: strings.roles.primary },
+        { value: 'secondary', label: strings.roles.secondary },
+        ...(some((i) => !i.s.role) ? [{ value: 'none', label: strings.roleNone }] : []),
+      ]),
+    },
+    ...(questions.length
+      ? [
+          {
+            key: 'question',
+            label: strings.facetQuestion,
+            options: options('question', [
+              ...questions.map((q) => ({ value: q.id, label: q.text, colour: q.colour })),
+              ...(some((i) => !i.questions.length) ? [{ value: 'none', label: strings.noQuestionYet }] : []),
+            ]),
+          },
+        ]
+      : []),
+    {
+      key: 'file',
+      label: strings.facetFile,
+      options: options('file', [
+        { value: 'yes', label: strings.hasFile },
+        { value: 'no', label: strings.hasNoFile },
+      ]),
+    },
+  ];
+});
+// The applied filters, for the line under the toolbar.
+const applied = $derived([
+  ...(terms.length ? [{ key: 'search', label: strings.searchedFor(search.trim()) }] : []),
+  ...facets.flatMap((f) =>
+    f.options
+      .filter((o) => filters[f.key]?.includes(o.value))
+      .map((o) => ({ key: `${f.key}:${o.value}`, label: o.label, colour: o.colour })),
+  ),
+]);
+function unfilter(key: string) {
+  if (key === 'search') {
+    search = '';
+    return;
+  }
+  const [facet = '', ...value] = key.split(':');
+  filters = { ...filters, [facet]: (filters[facet] ?? []).filter((v) => v !== value.join(':')) };
+}
+const clear = () => {
+  search = '';
+  filters = {};
 };
 
-const rows = $derived(
-  list.sources.filter((s) => (show === 'all' || s.role === show) && answers.every((q) => answered(s.id).has(q))),
+const collate = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' }).compare;
+const BY = {
+  author: (a: Info, b: Info) => collate(a.sortWho, b.sortWho) || collate(a.title, b.title),
+  title: (a: Info, b: Info) => collate(a.title, b.title),
+  year: (a: Info, b: Info) => (a.year ?? 9999) - (b.year ?? 9999) || collate(a.sortWho, b.sortWho),
+  added: (a: Info, b: Info) => (a.s.createdAt < b.s.createdAt ? 1 : a.s.createdAt > b.s.createdAt ? -1 : 0),
+};
+// A handful of sources is one flat list by author, whatever the View says.
+const by = $derived(tier === 'tiny' ? 'none' : groupBy);
+type Part = { key: string; label: string; rows: Info[] };
+const groups = $derived.by((): Part[] => {
+  const sorted = [...rows].sort(BY[tier === 'tiny' ? 'author' : sortBy]);
+  if (!sorted.length) return [];
+  if (by === 'none') return [{ key: 'all', label: strings.allSources, rows: sorted }];
+  const keyOf = (i: Info) => (by === 'status' ? i.need : by === 'kind' ? i.s.csl.type : (i.s.role ?? 'none'));
+  const into = new Map<string, Info[]>();
+  for (const i of sorted) into.set(keyOf(i), [...(into.get(keyOf(i)) ?? []), i]);
+  const order: { key: string; label: string }[] =
+    by === 'status'
+      ? NEEDS.map((key) => ({ key, label: strings.sourceStatus[key] }))
+      : by === 'kind'
+        ? kinds
+        : [
+            { key: 'primary', label: strings.roles.primary },
+            { key: 'secondary', label: strings.roles.secondary },
+            { key: 'none', label: strings.roleNone },
+          ];
+  return order.flatMap((o) => (into.has(o.key) ? [{ ...o, rows: into.get(o.key) ?? [] }] : []));
+});
+// A group of finished work starts folded in a big project, unless the student is looking for something.
+const foldId = (g: Part) => `${by}:${g.key}`;
+const shut = (g: Part) => by === 'status' && g.key === 'ready' && tier === 'large' && !narrowed && groups.length > 1;
+const batch = (g: Part) => `${JSON.stringify([search, filters, by, sortBy])}${g.key}`;
+
+const needs = $derived(
+  (['fix', 'file', 'notes'] as const).map((key) => ({
+    key,
+    text: strings.sourceNeed[key](count(key)),
+    count: count(key),
+    ...(key === 'fix' && { icon: 'warning' as const }),
+  })),
 );
-const current = $derived(rows.find((s) => s.id === selected) ?? rows[0]);
 
 function select(id: ID, line = '') {
   selected = id;
   note = line;
+  // Stacked under the list in a narrow window, the pane would open out of sight.
+  if (matchMedia('(max-width: 1000px)').matches) tick().then(() => pane?.scrollIntoView({ block: 'nearest' }));
+}
+function close() {
+  const id = selected;
+  selected = undefined;
+  note = '';
+  tick().then(() => document.querySelector<HTMLElement>(`li[data-source="${id}"] .q-source__select`)?.focus());
+}
+$effect(() => {
+  void current?.id;
+  pane?.scrollTo(0, 0);
+});
+function onkeydown(e: KeyboardEvent) {
+  const inside = e.target instanceof Element && e.target.closest('dialog, [popover], [role="menu"]');
+  if (e.key === 'Escape' && selected && !sheet && !inside && !e.defaultPrevented) close();
 }
 
-// A source the student just added or pasted opens; the filters clear only if they would hide its row.
-function reveal(id: ID, line = '') {
-  if (!rows.some((s) => s.id === id)) {
-    show = 'all';
-    answers = [];
+// Opens a source's group, draws its row and brings it into view.
+function show(id: ID) {
+  if (tier !== 'tiny') {
+    const g = groups.find((p) => p.rows.some((i) => i.s.id === id));
+    if (!g) return;
+    const at = g.rows.findIndex((i) => i.s.id === id);
+    setOpen('sources', [foldId(g)], true);
+    while (fold(g.rows.length, drawn[batch(g)] ?? 0).shown <= at) drawn[batch(g)] = (drawn[batch(g)] ?? 0) + 1;
   }
+  tick().then(() => document.querySelector(`li[data-source="${id}"]`)?.scrollIntoView({ block: 'nearest' }));
+}
+$effect(() => {
+  const id = landing;
+  if (id && infos.some((i) => i.s.id === id)) {
+    landing = null;
+    untrack(() => {
+      select(id);
+      show(id);
+    });
+  }
+});
+$effect(() => {
+  const id = landingQuestion;
+  if (id && questions.some((q) => q.id === id)) {
+    landingQuestion = null;
+    filters = { ...filters, question: [id] };
+  }
+});
+
+// A source the student just added or pasted opens; the filters clear only if they would hide its row.
+async function reveal(id: ID, line = '') {
+  if (!rows.some((i) => i.s.id === id)) clear();
   select(id, line);
+  await tick();
+  show(id);
 }
 
 // The page cursor for a print book: a new quote starts on the page of the last one typed from that book. Last by
@@ -201,8 +430,6 @@ function saveQuote(e: SubmitEvent) {
   );
   sheet = undefined;
 }
-
-const toggle = (q: ID) => (answers = answers.includes(q) ? answers.filter((x) => x !== q) : [...answers, q]);
 </script>
 
 <svelte:head><title>{strings.screenTitle(strings.sources)}</title></svelte:head>
@@ -230,6 +457,8 @@ const toggle = (q: ID) => (answers = answers.includes(q) ? answers.filter((x) =>
   </form>
 {/snippet}
 
+<svelte:window {onkeydown} />
+
 <PageBar title={strings.sources}>
   <Button variant="primary" icon="plus" disabled={!writer} onclick={() => (sheet = { kind: 'add' })}>{strings.addSource}</Button>
 </PageBar>
@@ -240,80 +469,104 @@ const toggle = (q: ID) => (answers = answers.includes(q) ? answers.filter((x) =>
     {#if sheet?.kind !== 'add'}{@render pasteForm()}{/if}
   </div>
 {:else}
-  <div class="toolbar">
-    <Seg
-      label={strings.show}
-      options={[
-        { value: 'all', label: strings.all },
-        { value: 'primary', label: strings.roles.primary },
-        { value: 'secondary', label: strings.roles.secondary },
-      ]}
-      bind:value={show}
+  <div class="top">
+    <Summary
+      total={infos.length}
+      noun={strings.sourcesNoun}
+      partsLabel={strings.sourcesByKind}
+      {needs}
+      parts={kinds.map((k) => ({ key: k.key, label: k.label, count: k.count }))}
+      onneed={(key) => {
+        search = '';
+        filters = { status: [key] };
+      }}
+      onpart={(key) => {
+        search = '';
+        filters = { kind: [key] };
+      }}
     />
-    {#if questions.length}
-      <div class="q-seg" role="group" aria-label={strings.answers}>
-        {#each questions as q (q.id)}
-          <button type="button" aria-pressed={answers.includes(q.id)} title={q.text} onclick={() => toggle(q.id)}>
-            <Dot colour={q.colour} />Q{q.colour}
-          </button>
-        {/each}
-      </div>
-    {/if}
-    {#if importLine && !sheet}<p class="imported" role="status">{importLine}</p>{/if}
+    {#if !needs.some((n) => n.count)}<p class="good">{strings.sourcesAllGood}</p>{/if}
+    {#if importLine && !sheet}<p class="q-imported" role="status">{importLine}</p>{/if}
   </div>
 
-  <div class="layout">
-    {#if rows.length}
-      <ul class="q-list">
-        {#each rows as s (s.id)}
-          {@const st = status(s, notesOf(s.id).length, needsFix(s))}
-          {@const filed = [...answered(s.id)].map((id) => questions.find((q) => q.id === id)).filter((q) => q !== undefined)}
-          {@const file = Object.values(s.blobs)[0]}
-          <li class={['q-source', current?.id === s.id && 'is-current']} data-source={s.id}>
-            <button type="button" class="q-source__select" aria-current={current?.id === s.id} onclick={() => select(s.id)}>
-              <span class="q-kind"><Icon name={kindOf(s).icon} /></span>
-              <span class="q-source__main">
-                <span class="q-source__title">{heading(s)}</span>
-                <span class="q-row__meta">{meta(s)}</span>
-              </span>
-              <span class="q-source__chips">
-                {#each filed.sort((a, b) => a.colour - b.colour) as q (q.id)}<Chip colour={q.colour}>Q{q.colour}</Chip>{/each}
-              </span>
-              <span class={['q-status', st.tone && `q-status--${st.tone}`]}>
-                {#if st.icon}<Icon name={st.icon} />{/if}{st.text}
-              </span>
-            </button>
-            <!-- A PDF source opens to read; any other gets its quotes pasted in (ui-plan.md, Sources that aren't PDFs). -->
-            {#if file}
-              <a
-                class="q-btn q-btn--ghost q-btn--sm q-btn--icon"
-                href="/p/read/?id={session.projectId}&source={s.id}&file={file.sha256}"
-                aria-label={strings.read}
-                {@attach tooltip(strings.read)}
-              ><Icon name="highlighter" /></a>
-            {:else}
-              <Button size="sm" variant="ghost" icon="quotes" label={strings.addQuote} disabled={!writer || s.lookup === 'pending' || s.lookup === 'failed'} onclick={() => addQuote(s.id)} />
-            {/if}
-          </li>
-        {/each}
-      </ul>
-    {:else}
-      <Empty icon="books" text={strings.noneMatch} />
-    {/if}
-    {#if current}
-      <!-- One panel per source, so its page field doesn't carry over to the next. -->
-      {#key current.id}
-        <SourcePanel
-          {session}
-          {list}
-          source={current}
-          notes={notesOf(current.id)}
-          note={current.id === selected ? note : ''}
-          onedit={() => (sheet = { kind: 'form', id: current.id, form: sourceToForm(current) })}
-          onquote={() => addQuote(current.id)}
+  {#if tier !== 'tiny'}
+    <div class="q-toolbar">
+      <Field class="q-toolbar__search" hideLabel icon="magnifying-glass" label={strings.searchSources} placeholder={strings.searchSources} type="search" bind:value={search} />
+      <Facets {facets} bind:selected={filters} />
+      <div class="q-toolbar__end">
+        <ViewMenu
+          group={{
+            options: [
+              { value: 'status', label: strings.facetStatus },
+              { value: 'kind', label: strings.facetKind },
+              { value: 'role', label: strings.facetRole },
+              { value: 'none', label: strings.groupNone },
+            ],
+            value: groupBy,
+            onpick: (v) => (groupBy = v),
+          }}
+          sort={{
+            options: [
+              { value: 'author', label: strings.sortAuthor },
+              { value: 'title', label: strings.sortTitle },
+              { value: 'year', label: strings.sortYear },
+              { value: 'added', label: strings.sortAdded },
+            ],
+            value: sortBy,
+            onpick: (v) => (sortBy = v),
+          }}
+          onfold={(open) => setOpen('sources', groups.map(foldId), open)}
         />
-      {/key}
-    {/if}
+      </div>
+    </div>
+  {/if}
+
+  <div class="body">
+    <Scope shown={rows.length} total={infos.length} noun={strings.sourcesNoun} filters={applied} onremove={unfilter} onclear={clear} />
+    <div class={['q-split', !current && 'q-split--solo']}>
+      <div class="list">
+        {#each groups as g (g.key)}
+          {@const f = fold(g.rows.length, drawn[batch(g)] ?? 0)}
+          {#snippet items()}
+            <ul class="q-source-list" data-status={by === 'status' ? 'off' : undefined} data-chips={questions.length ? undefined : 'off'}>
+              {#each g.rows.slice(0, f.shown) as i (i.s.id)}
+                <SourceRow info={i} {by} current={current?.id === i.s.id} onselect={() => select(i.s.id)} />
+              {/each}
+            </ul>
+            {#if f.left}<More left={f.left} onmore={() => (drawn[batch(g)] = (drawn[batch(g)] ?? 0) + 1)} />{/if}
+          {/snippet}
+          {#if tier === 'tiny'}
+            {@render items()}
+          {:else}
+            <Group label={g.label} count={g.rows.length} open={isOpen('sources', foldId(g), !shut(g))} ontoggle={(open) => setOpen('sources', [foldId(g)], open)}>
+              {@render items()}
+            </Group>
+          {/if}
+        {:else}
+          <div class="none">
+            <Empty icon="magnifying-glass" text={strings.noneMatch} />
+            <Button variant="secondary" onclick={clear}>{strings.clearFilters}</Button>
+          </div>
+        {/each}
+      </div>
+      {#if current}
+        <div class="q-source-pane q-enter" bind:this={pane}>
+          <!-- One panel per source, so its page field doesn't carry over to the next. -->
+          {#key current.id}
+            <SourcePanel
+              {session}
+              {list}
+              source={current}
+              notes={currentNotes}
+              note={current.id === selected ? note : ''}
+              onedit={() => (sheet = { kind: 'form', id: current.id, form: sourceToForm(current) })}
+              onquote={() => addQuote(current.id)}
+              onclose={close}
+            />
+          {/key}
+        </div>
+      {/if}
+    </div>
   </div>
 {/if}
 
@@ -345,7 +598,13 @@ const toggle = (q: ID) => (answers = answers.includes(q) ? answers.filter((x) =>
       }}
     >
       <p class="why">{strings.reviewLede(sheet.entries.length)}</p>
-      <ul class="review">
+      {#if sheet.entries.length > 5}
+        {@const every = sheet.entries.every((e) => e.take)}
+        <Button size="sm" variant="ghost" flush onclick={() => sheet?.kind === 'review' && sheet.entries.forEach((e) => (e.take = !every))}>
+          {every ? strings.untickAll : strings.tickAll}
+        </Button>
+      {/if}
+      <ul class="q-review review">
         {#each sheet.entries as e, i (i)}
           {@const read = { csl: { ...e.csl, id: '' } } as Source}
           <li>
@@ -381,14 +640,13 @@ const toggle = (q: ID) => (answers = answers.includes(q) ? answers.filter((x) =>
   .paste { display: grid; gap: var(--space-2); width: 100%; max-width: 480px; justify-items: start; }
   .paste > :global(div) { width: 100%; }
   .alts { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-4); }
-  .review { display: grid; gap: var(--space-3); margin: 0; padding: 0; list-style: none; }
-  /* The checkbox in its own column; the pasted entry and what we read from it share the one beside it. */
   .why { margin: 0; color: var(--ink-2); }
+  /* The checkbox in its own column; the pasted entry and what we read from it share the one beside it. */
   .review li { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--space-1) var(--space-2); align-items: baseline; }
   .review label { display: contents; }
   .review .q-caption { grid-column: 2; }
-  .toolbar { display: flex; align-items: center; gap: var(--space-3); flex-wrap: wrap; }
-  .imported { margin: 0 0 0 auto; font: var(--text-caption); color: var(--verified); }
-  .layout { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: var(--space-6); align-items: start; }
-  @media (max-width: 1100px) { .layout { grid-template-columns: minmax(0, 1fr); } }
+  .top { display: grid; gap: var(--space-3); }
+  .good { margin: 0; font: var(--text-small); color: var(--ink-2); }
+  .body { display: grid; gap: var(--space-2); }
+  .none { display: grid; gap: var(--space-3); justify-items: start; }
 </style>
