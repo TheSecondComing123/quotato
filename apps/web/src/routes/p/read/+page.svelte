@@ -15,7 +15,6 @@ import {
   listNotes,
   listQuestions,
   moveNote,
-  readQuestion,
   readSource,
   replaceBlobRef,
   setPrimaryQuestion,
@@ -121,14 +120,10 @@ const ref = $derived(
   session.version >= 0 ? (readSource(session.doc, sourceId)?.blobs[sha] as BlobRef | undefined) : undefined,
 );
 const source = $derived(session.version >= 0 ? readSource(session.doc, sourceId) : undefined);
-// Questions in colour slots 1 to 3 have a pen (ui-plan.md, Highlighter palette).
-const pens = $derived<Question[]>(
-  session.version >= 0
-    ? listQuestions(session.doc)
-        .filter((q) => q.colour <= 3)
-        .sort((a, b) => a.colour - b.colour)
-    : [],
-);
+// Every question has a pen. Read once per version: asking readQuestion per note works out every colour again each time.
+const questions = $derived<Question[]>(session.version >= 0 ? listQuestions(session.doc) : []);
+const questionById = $derived(new Map(questions.map((q) => [q.id, q])));
+const pens = $derived([...questions].sort((a, b) => a.colour - b.colour));
 const questionLabel = (q: Question) => `Q${q.colour}`;
 
 const hashOf = (p: string[]) => sha256(new TextEncoder().encode(JSON.stringify(p)).buffer as ArrayBuffer);
@@ -220,8 +215,8 @@ function placeOf(n: Note) {
 }
 
 const toneOf = (n: Note): Tone => {
-  const colour = n.primaryQuestionId && readQuestion(session.doc, n.primaryQuestionId)?.colour;
-  return colour && colour <= 3 ? `q${colour as 1 | 2 | 3}` : 'unsorted';
+  const colour = n.primaryQuestionId && questionById.get(n.primaryQuestionId)?.colour;
+  return colour ? (`q${colour}` as Tone) : 'unsorted';
 };
 
 const placed = $derived(
@@ -934,7 +929,7 @@ const byline = $derived(source ? (ref ? strings.readByline(meta(source), ref.nam
           </div>
         {/if}
         {#each onPage as { note: n, page: p } (n.id)}
-          {@const q = n.primaryQuestionId ? readQuestion(session.doc, n.primaryQuestionId) : undefined}
+          {@const q = n.primaryQuestionId ? questionById.get(n.primaryQuestionId) : undefined}
           <article class="hcard" data-note={n.id} aria-current={active === n.id}>
             <div class="top">
               <Chip colour={q?.colour}>{q ? `Q${q.colour}` : strings.unsorted}</Chip>
