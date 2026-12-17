@@ -407,14 +407,38 @@ const orders = (doc: Y.Doc) => doc.getMap<string>('orders');
 const keyIn = (doc: Y.Doc, questionId: ID | null) => (n: Note) =>
   questionId ? (orders(doc).get(`${n.id} ${questionId}`) ?? (n.questions[questionId]?.order || n.id)) : n.order;
 
-export function column(doc: Y.Doc, questionId: ID | null): Note[] {
+const inOrder = (doc: Y.Doc, questionId: ID | null, notes: Note[]): Note[] => {
   const keyOf = keyIn(doc, questionId);
   const live = colours(doc);
-  return listNotes(doc)
-    .filter((n) => (questionId ? live.has(questionId) && questionId in n.questions : !filedUnder(doc, n, live).length))
+  return notes
     .map((n) => ({ n, key: keyOf(n) }))
     .sort((a, b) => (a.key < b.key ? -1 : a.key > b.key ? 1 : a.n.id < b.n.id ? -1 : a.n.id > b.n.id ? 1 : 0))
     .map((x) => x.n);
+};
+
+export function column(doc: Y.Doc, questionId: ID | null): Note[] {
+  return inOrder(
+    doc,
+    questionId,
+    listNotes(doc).filter((n) =>
+      questionId ? live.has(questionId) && questionId in n.questions : !filedUnder(doc, n, live).length,
+    ),
+  );
+}
+
+// Every column at once, each as `column` would give it, from one read of the notes (calling `column` for each question
+// reads every note again each time).
+export function columns(doc: Y.Doc): { unsorted: Note[]; byQuestion: Map<ID, Note[]> } {
+  const live = colours(doc);
+  const byQuestion = new Map<ID, Note[]>([...live.keys()].map((q) => [q, []]));
+  const unsorted: Note[] = [];
+  for (const n of listNotes(doc)) {
+    const filed = Object.keys(n.questions).filter((q) => live.has(q));
+    if (!filed.length) unsorted.push(n);
+    for (const q of filed) byQuestion.get(q)?.push(n);
+  }
+  for (const [q, notes] of byQuestion) byQuestion.set(q, inOrder(doc, q, notes));
+  return { unsorted: inOrder(doc, null, unsorted), byQuestion };
 }
 
 // Gives a note the key for `index` of a column (by default its end), the note itself left out; keyless notes before

@@ -9,6 +9,7 @@ import {
   bibliographyOptions,
   climb,
   column,
+  columns,
   confirmPages,
   createNote,
   createProject,
@@ -336,6 +337,25 @@ describe('the board', () => {
     placeNote(doc, n2, q1, null, 1);
     expect(filedUnder(doc, readNote(doc, n2) as never)).toEqual([]);
     expect(ids(null)).toEqual([n2]);
+  });
+
+  it('gives every column at once as `column` gives each', () => {
+    const doc = new Y.Doc();
+    const src = createSource(doc, { csl: book });
+    const notes = [1, 2, 3, 4, 5].map(() => createNote(doc, { sourceId: src }));
+    const [q1, q2, gone] = ['a', 'b', 'c'].map((t) => createQuestion(doc, t)) as [string, string, string];
+    fileNote(doc, notes[0] as string, q1);
+    fileNote(doc, notes[1] as string, q1);
+    fileNote(doc, notes[1] as string, q2);
+    fileNote(doc, notes[2] as string, gone);
+    placeNote(doc, notes[1] as string, q1, q1, 0);
+    deleteQuestion(doc, gone);
+    const all = columns(doc);
+    const ids = (ns: { id: string }[]) => ns.map((n) => n.id);
+    expect(ids(all.unsorted)).toEqual(ids(column(doc, null)));
+    expect(ids(all.unsorted)).toContain(notes[2]);
+    expect([...all.byQuestion.keys()]).toEqual([q1, q2]);
+    for (const q of [q1, q2]) expect(ids(all.byQuestion.get(q) ?? [])).toEqual(ids(column(doc, q)));
   });
 
   it('keeps every version of the ladder, and a quote’s speaker', () => {
