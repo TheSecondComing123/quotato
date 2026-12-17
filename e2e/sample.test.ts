@@ -27,6 +27,9 @@ async function openSample(page: Page) {
   await expect(page.getByText('Saved', { exact: true })).toBeVisible();
 }
 
+const unsortedGroup = (page: Page) =>
+  page.locator('section.q-group').filter({ has: page.locator('.q-group__label', { hasText: 'Unsorted' }) });
+
 test('the sample opens from Start with its sources, questions, notes and working thesis', async ({ page }) => {
   await openSample(page);
 
@@ -46,16 +49,17 @@ test('the sample opens from Start with its sources, questions, notes and working
     'The Souls of Black Folk: Essays and Sketches',
   ]);
 
-  // Notes: each question's column holds the notes written for it.
+  // Notes: eight notes is one page, a group a question, each holding the notes written for it.
   await nav(page, 'Notes');
-  const column = (n: number) => page.getByRole('region', { name: new RegExp(`^Q${n}:`) });
+  const column = (n: number) =>
+    page.locator('section.q-group').filter({ has: page.locator('.q-chip', { hasText: new RegExp(`^Q${n}$`) }) });
   await expect(column(1).locator('article')).toHaveCount(2);
   await expect(column(1)).toContainText('At best, they are inconclusive.');
   await expect(column(2).locator('article')).toHaveCount(4);
   await expect(column(2)).toContainText('Separate educational facilities are inherently unequal.');
   await expect(column(2)).toContainText('The Archives says the ruling signaled the end of legal segregation');
   await expect(column(3).locator('article')).toHaveCount(1);
-  await expect(page.locator('section[data-col="unsorted"] article')).toHaveCount(1);
+  await expect(unsortedGroup(page).locator('article')).toHaveCount(1);
 });
 
 test('the opinion opens in Read with every highlight drawn over its words', async ({ page }) => {
@@ -107,7 +111,7 @@ test('opening the sample again goes to the copy that is there, and its parts can
   await page.getByRole('dialog').getByRole('button', { name: 'Delete question' }).click();
   await expect(page.getByRole('main').getByText(QUESTIONS[2] as string, { exact: true })).toBeHidden();
   await nav(page, 'Notes');
-  const unsorted = page.locator('section[data-col="unsorted"] article');
+  const unsorted = unsortedGroup(page).locator('article');
   await expect(unsorted).toHaveCount(2); // the note of the deleted question joins the one waiting
   await unsorted.first().getByRole('button', { name: 'Note actions' }).click();
   await page.getByRole('menuitem', { name: 'Delete' }).click();

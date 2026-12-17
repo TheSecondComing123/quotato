@@ -13,6 +13,8 @@ type Hook = {
   createNote(doc: Doc, init: object): string;
   createQuestion(doc: Doc, text: string): string;
   fileNote(doc: Doc, note: string, question: string): void;
+  listSources(doc: Doc): { id: string }[];
+  listQuestions(doc: Doc): { id: string }[];
   editAnnotation(doc: Doc, id: string): { save(doc: Doc, text: string): void };
   setBibliographyOptions(doc: Doc, o: object): void;
 };
@@ -134,11 +136,15 @@ const groups: Record<string, Group> = {
     await where(page, id, 'notes/');
     await saved(page);
     await scan('notes');
-    await page.getByRole('button', { name: 'By source' }).click();
-    await expect(page.getByRole('button', { name: 'By source' })).toHaveAttribute('aria-pressed', 'true');
+    const axis = (name: string) => page.getByRole('group', { name: 'Notes by' }).getByRole('button', { name });
+    await axis('Sources').click();
+    await expect(axis('Sources')).toHaveAttribute('aria-pressed', 'true');
     await scan('notes: by source');
-    await page.getByRole('button', { name: 'By question' }).click();
-    await expect(page.getByRole('button', { name: 'By question' })).toHaveAttribute('aria-pressed', 'true');
+    await page.locator('[data-source-row]').first().click();
+    await expect(page.getByRole('heading', { level: 2, name: 'The Salt Box' })).toBeVisible();
+    await scan('notes: one source');
+    await axis('Questions').click();
+    await expect(axis('Questions')).toHaveAttribute('aria-pressed', 'true');
     const card = page.locator('article[data-note]', { hasText: 'Quote 1 about salt.' });
     await overlay('notes: note actions menu', page.getByRole('menu'), () =>
       card.getByRole('button', { name: 'Note actions' }).click(),
@@ -147,6 +153,31 @@ const groups: Record<string, Group> = {
       await card.getByRole('button', { name: 'Note actions' }).click();
       await page.getByRole('menuitem', { name: /your thinking/ }).click();
     });
+    // Past twelve notes it opens on the map; a question holds the rest.
+    await page.evaluate(() => {
+      const h = (window as unknown as { quotato: Hook }).quotato;
+      h.session.write((doc) => {
+        const [hale] = h.listSources(doc) as { id: string }[];
+        const [q1] = h.listQuestions(doc) as { id: string }[];
+        for (let i = 0; i < 12; i++)
+          h.fileNote(
+            doc,
+            h.createNote(doc, {
+              sourceId: (hale as { id: string }).id,
+              evidence: { quote: `Filler ${i + 1}.`, selectors: [] },
+            }),
+            (q1 as { id: string }).id,
+          );
+      });
+    });
+    await saved(page);
+    await expect(page.locator('[data-tile]')).toHaveCount(4);
+    await scan('notes: the map');
+    await page.locator('[data-tile]').nth(1).click();
+    await expect(page.locator('article[data-note]').first()).toBeVisible();
+    await scan('notes: one question');
+    await page.locator('article[data-note]').first().getByRole('checkbox', { name: 'Select this note' }).check();
+    await scan('notes: a note ticked');
   },
   'bibliography and print': async (page, id, { scan }) => {
     await where(page, id, 'bibliography/');

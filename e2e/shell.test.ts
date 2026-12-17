@@ -49,7 +49,7 @@ test('every project route shows its empty state', async ({ page }) => {
   await expect(page.getByText('Write the questions your paper answers', { exact: true })).toBeVisible();
   for (const [link, words] of [
     ['Sources', 'No sources yet.'],
-    ['Notes', 'Highlights you make while reading land here.'],
+    ['Notes', 'Notes come from your sources. Add a source first.'],
     ['Bibliography', 'Your bibliography fills in as you add sources.'],
   ] as const) {
     await go(page, new RegExp(`^${link}`));
@@ -392,12 +392,8 @@ test('a note filed under a question survives reload and backup restore', async (
 
   const filed = async (p: Page) => {
     await go(p, /^Q\d Why did salt get iodized\?/);
-    await expect(p.getByRole('region', { name: `Q1: ${QUESTION}` }).locator('article[data-note]')).toHaveText([
-      /Goiter was common\./,
-    ]);
-    await expect(p.getByRole('region', { name: 'Unsorted' })).toContainText(
-      'Highlights you make while reading land here.',
-    );
+    await expect(p.getByRole('heading', { level: 2, name: QUESTION })).toBeVisible();
+    await expect(p.locator('article[data-note]')).toHaveText([/Goiter was common\./]);
   };
   await filed(page);
   await page.reload();

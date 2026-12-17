@@ -221,12 +221,12 @@ test('forced colours: highlights are Mark with an underline, selection and edges
   const hl = page.locator('.q-hl').first();
   await expect(hl).toHaveCSS('background-color', mark);
   await expect(hl).toHaveCSS('box-shadow', /inset/);
-  await expect(page.getByRole('button', { name: 'By question' })).toHaveCSS(
+  await expect(page.getByRole('group', { name: 'Notes by' }).getByRole('button', { name: 'Questions' })).toHaveCSS(
     'outline-color',
     await system(page, 'Highlight'),
   );
   await expect(page.getByRole('link', { name: /^Notes/ })).toHaveCSS('outline-style', 'solid');
-  await expect(page.locator('.card').first()).toHaveCSS('outline-style', 'solid');
+  await expect(page.locator('.q-ncard').first()).toHaveCSS('outline-style', 'solid');
   await expect(page.locator('.q-chip').first()).toHaveCSS('outline-style', 'solid');
 });
 
