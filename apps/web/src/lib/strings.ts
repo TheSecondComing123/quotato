@@ -856,6 +856,4 @@ export const strings = {
   needsCitationFix: (n: number) => (n === 1 ? 'citation needs a fix' : 'citations need a fix'),
   needsFile: (n: number) => (n === 1 ? 'source has no file' : 'sources have no file'),
   noNotesYetShort: 'No notes yet',
-  showMoreText: 'Show more',
-  showLessText: 'Show less',
 } as const;
