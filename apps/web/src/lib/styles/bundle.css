@@ -673,6 +673,9 @@ a.q-btn { text-decoration: none; }
 .q-doc { max-width: calc(var(--measure) + 2 * var(--space-8)); margin-inline: auto; padding: var(--space-8); border-radius: var(--radius-sm); background: var(--surface-raised); box-shadow: var(--panel); overflow-wrap: anywhere; }
 /* Paper's group headers sit on the paper, not on the panel behind it. */
 .q-doc .q-group__head { background: var(--surface-raised); }
+/* A closed group's header is not sticky for long (its body is nothing): it scrolls up like a row, so the bars sit over it. */
+.q-content > .q-topbar { z-index: 3; }
+.q-content > .q-toolbar { z-index: 2; }
 /* A group in a sheet scrolls with it, and its header does not stick. */
 .q-sheet .q-group__head { position: static; }
 /* A sheet's header stays while its fields scroll, level with the actions at the foot. */
