@@ -67,7 +67,9 @@ test('create, list, open and reload a project; Quick cite stays out of the list'
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('History Day 2027');
 });
 
-test('Start lists projects most recently opened first, with their source and note counts', async ({ page }) => {
+test('Start lists projects most recently opened first, with their counts and when they were opened', async ({
+  page,
+}) => {
   await newProject(page, 'Older');
   const older = new URL(page.url()).searchParams.get('id');
   await page.getByLabel('Paste a DOI, ISBN or web address').fill('10.1353/cj.2011.0009');
@@ -82,19 +84,12 @@ test('Start lists projects most recently opened first, with their source and not
     older,
   );
   await page.goto('/');
-  const projects = page.getByRole('complementary', { name: 'Your projects' }).getByRole('link');
-  const today = new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
-  await expect(projects).toHaveText([
-    new RegExp(`Newer\\s*Nothing added yet, opened ${today}`),
-    /Older\s*1 source, 1 note, opened Nov 3/,
-  ]);
+  const projects = page.getByRole('main').getByRole('link');
+  await expect(projects).toHaveText([/Newer\s*No sources yet.*Opened today/, /Older\s*1 source, 1 note.*Opened Nov 3/]);
   await projects.filter({ hasText: 'Older' }).click();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Older');
   await page.goto('/');
-  await expect(projects).toHaveText([
-    new RegExp(`Older\\s*1 source, 1 note, opened ${today}`),
-    new RegExp(`Newer\\s*Nothing added yet, opened ${today}`),
-  ]);
+  await expect(projects).toHaveText([/Older\s*1 source, 1 note.*Opened today/, /Newer\s*No sources yet.*Opened today/]);
 });
 
 test('manual forms for a book, an interview and a journal article render to their goldens', async ({ page }) => {
