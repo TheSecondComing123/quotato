@@ -11,6 +11,7 @@ let {
   ontoggle,
   lead,
   aside,
+  level = 3,
   children,
 }: {
   label: string;
@@ -21,13 +22,15 @@ let {
   lead?: Snippet;
   /** At the far end of the header: a link into the group. */
   aside?: Snippet;
+  /** The heading level, where the group's name is a heading of the page (a document's sections are h2). */
+  level?: 2 | 3;
   children: Snippet;
 } = $props();
 const id = $props.id();
 </script>
 
 <section class="q-group">
-  <h3 class="q-group__head">
+  <svelte:element this={`h${level}`} class="q-group__head">
     <button type="button" class="q-group__toggle" aria-expanded={open} aria-controls="{id}-body" onclick={() => ontoggle(!open)}>
       <Icon name="caret-right" />
       {@render lead?.()}
@@ -35,6 +38,6 @@ const id = $props.id();
       <span class="q-group__count">{count}</span>
     </button>
     {@render aside?.()}
-  </h3>
+  </svelte:element>
   {#if open}<div id="{id}-body" class="q-group__body">{@render children()}</div>{/if}
 </section>
