@@ -1,4 +1,4 @@
-import { createProject, listNotes, listSources, readProject } from '@quotato/core/model/ydoc';
+import { createProject, listNotes, listQuestions, listSources, readProject } from '@quotato/core/model/ydoc';
 import { IndexeddbPersistence } from 'y-indexeddb';
 import * as Y from 'yjs';
 import { strings } from '#lib/strings.ts';
@@ -60,6 +60,7 @@ export function summaryOf(doc: Y.Doc) {
     title: readProject(doc).title ?? strings.untitledProject,
     sources: live.size,
     notes: listNotes(doc).filter((n) => live.has(n.sourceId)).length,
+    questions: listQuestions(doc).length,
   };
 }
 

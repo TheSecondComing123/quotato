@@ -15,6 +15,7 @@ export type ProjectSummary = {
   title: string;
   sources: number;
   notes: number;
+  questions: number;
   opened: number;
   unreadable?: true;
 };
@@ -45,6 +46,7 @@ export async function listProjects(): Promise<ProjectSummary[]> {
         title: strings.unreadableProject,
         sources: 0,
         notes: 0,
+        questions: 0,
         unreadable: true as const,
       }))),
       opened: Number(localStorage.getItem(openedKey(id))) || made(id),
