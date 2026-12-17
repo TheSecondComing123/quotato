@@ -190,7 +190,7 @@ test('picking a question in the sidebar while grouped by source goes back to que
   const pick = () =>
     page
       .getByRole('navigation')
-      .getByRole('link', { name: new RegExp(`^${Q2.replace('?', '\\?')}`) })
+      .getByRole('link', { name: new RegExp(`^Q\\d ${Q2.replace('?', '\\?')}`) })
       .click();
   for (let i = 0; i < 2; i++) {
     await groupBy.getByRole('button', { name: 'By source' }).click();
