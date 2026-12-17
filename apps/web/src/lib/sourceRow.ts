@@ -53,9 +53,17 @@ export const heading = (s: Source) => {
 
 // "Hale 2019, The Salt Box": who, when and which, for a place with no room for the whole citation.
 export function shortName(s: Source): string {
-  const c = s.csl as { title?: string; author?: Name[]; editor?: Name[]; 'container-title'?: string; issued?: { 'date-parts'?: number[][] } };
+  const c = s.csl as {
+    title?: string;
+    author?: Name[];
+    editor?: Name[];
+    'container-title'?: string;
+    issued?: { 'date-parts'?: number[][] };
+  };
   const p = c.author?.[0] ?? c.editor?.[0];
-  const by = [p?.family ?? p?.literal ?? c['container-title'], c.issued?.['date-parts']?.[0]?.[0]].filter(Boolean).join(' ');
+  const by = [p?.family ?? p?.literal ?? c['container-title'], c.issued?.['date-parts']?.[0]?.[0]]
+    .filter(Boolean)
+    .join(' ');
   return c.title && by ? `${by}, ${c.title}` : c.title || by || heading(s);
 }
 
