@@ -90,7 +90,7 @@ test('the bibliography prints the sample, split and annotated, with nothing to f
   await expect(page.getByRole('heading', { name: 'Secondary Sources' })).toBeVisible();
   await expect(entry.filter({ hasText: 'Brown v. Board of Education, 347 U.S. 483 (1954).' })).toBeVisible();
   await expect(entry.filter({ hasText: 'Du Bois, W. E. B.' })).toContainText('Chicago: A. C. McClurg, 1903.');
-  await expect(page.getByRole('heading', { name: 'Nothing to fix' })).toBeVisible();
+  await expect(page.getByText('Every citation checks out.')).toBeVisible();
 });
 
 test('opening the sample again goes to the copy that is there, and its parts can be renamed and deleted', async ({
