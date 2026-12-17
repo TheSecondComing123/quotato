@@ -293,7 +293,7 @@
 .q-tooltip {
   inset: auto; margin: 0; border: 0; padding: var(--space-1) var(--space-2);
   background: var(--ink-1); color: var(--surface); border-radius: var(--radius-xs);
-  font: var(--text-caption); white-space: nowrap; pointer-events: none;
+  font: var(--text-caption); max-width: 280px; pointer-events: none;
 }
 
 /* Segmented control --------------------------------------------------- */
@@ -479,9 +479,11 @@ a.q-btn { text-decoration: none; }
 .q-content > .q-toolbar {
   grid-column: 1 / -1; position: sticky; top: var(--bar-h); z-index: 1;
   display: flex; align-items: center; gap: var(--space-2);
-  min-height: var(--toolbar-h); margin-top: calc(-1 * var(--space-6)); padding: 0 var(--space-6);
+  min-height: var(--toolbar-h); padding: 0 var(--space-6);
   background: var(--surface);
 }
+/* Straight under the top bar, it takes the row gap back, so the two read as one header. */
+.q-content > .q-topbar + .q-toolbar { margin-top: calc(-1 * var(--space-6)); }
 .q-toolbar__search { flex: 0 1 280px; min-width: 160px; }
 .q-toolbar__end { display: flex; align-items: center; gap: var(--space-2); margin-inline-start: auto; }
 .q-measure { max-width: var(--measure); }
@@ -528,7 +530,7 @@ a.q-btn { text-decoration: none; }
 .q-summary__more { display: inline-flex; align-items: center; min-height: var(--control-h-sm); font: var(--text-small); color: var(--ink-3); }
 .q-bar { display: flex; gap: 2px; height: 8px; border-radius: var(--radius-xs); overflow: hidden; }
 .q-bar__seg { flex-basis: 0; min-width: 4px; background: var(--ink-3); }
-.q-bar__seg:nth-child(even) { background: var(--ink-2); }
+.q-bar__seg:where(:nth-child(even)) { background: var(--ink-2); }
 .q-bar__seg--q1 { background: var(--q1-ink); } .q-bar__seg--q2 { background: var(--q2-ink); } .q-bar__seg--q3 { background: var(--q3-ink); } .q-bar__seg--q4 { background: var(--q4-ink); }
 .q-bar__seg--q5 { background: var(--q5-ink); } .q-bar__seg--q6 { background: var(--q6-ink); } .q-bar__seg--q7 { background: var(--q7-ink); } .q-bar__seg--q8 { background: var(--q8-ink); }
 
