@@ -43,7 +43,8 @@ function splitName(s: string): Name {
     const [family = '', given = '', suffix = ''] = s.split(',').map((p) => p.trim());
     return { family, ...(given && { given }), ...(SUFFIX.test(suffix) && { suffix }) };
   }
-  const words = s.split(' ');
+  // A space inside a tag ("span class") is no word boundary.
+  const words = s.split(/ (?![^<]*>)/);
   if (words.length === 1) return { literal: s };
   const suffix = words.length > 2 && SUFFIX.test(words.at(-1) ?? '') ? words.pop() : undefined;
   let start = words.length - 1;

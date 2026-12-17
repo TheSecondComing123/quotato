@@ -290,6 +290,18 @@ describe('ingest', () => {
     ['  Elie   Wiesel ', { given: 'Elie', family: 'Wiesel' }],
     ['<i>Ann Lee</i>', { given: '<i>Ann</i>', family: 'Lee' }],
     ['Lee, <i>Ann, Jr.</i>', { family: 'Lee', given: '<i>Ann</i>' }],
+    // A space inside a tag ("span class") is no word boundary.
+    ['Ann <span class="nocase">Lee</span>', { given: 'Ann', family: '<span class="nocase">Lee</span>' }],
+    ['<span class="nocase">Lee</span>, Ann', { family: '<span class="nocase">Lee</span>', given: 'Ann' }],
+    [
+      'Vincent van <span class="nocase">Gogh</span>',
+      { given: 'Vincent', 'non-dropping-particle': 'van', family: '<span class="nocase">Gogh</span>' },
+    ],
+    ['<span class="nocase">Ann Marie</span> Lee', { given: '<span class="nocase">Ann Marie</span>', family: 'Lee' }],
+    // A tag over the whole name is cut at the last space like <i>Ann Lee</i> above, and each half is made whole.
+    ['<span class="nocase">Ann Marie Lee</span>', { given: '<span class="nocase">Ann Marie</span>', family: 'Lee' }],
+    // A tag that never closes is text, so its space still splits.
+    ['<span class="nocase', { given: '&lt;span', family: 'class="nocase' }],
   ])('name %s', (input, name) => {
     expect(parseName(input)).toEqual(name);
   });
