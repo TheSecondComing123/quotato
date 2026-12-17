@@ -103,7 +103,7 @@ test('Print holds every note with its page, Unsorted last, then the annotated bi
   browserName,
 }) => {
   await project(page);
-  const order = await page.locator('article h2').allTextContents();
+  const order = await page.locator('article h2 .q-group__label').allTextContents();
   expect(order).toEqual([
     'Questions',
     'Q1: Why did Michigan act first?',
@@ -207,4 +207,97 @@ test('Print waits for the bibliography and says so on paper; a list that fails s
   await page.getByRole('button', { name: 'Try again' }).click();
   await expect(print).toBeEnabled();
   await expect(page.locator('[data-entry]')).toHaveCount(2);
+});
+
+// Folded and part-drawn on screen, and whole on paper: a project past the largest tier draws its first notes under each
+// question, and every note, in every section, once the media is print or the browser says it is printing.
+test('a large project folds on screen and prints every note under every question, and the contents says how long it is', async ({
+  page,
+  browserName,
+}) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: 'New project' }).click();
+  await page.getByLabel('Project title').fill('Large');
+  await page.getByRole('button', { name: 'Create project' }).click();
+  await expect(page).toHaveURL(/\/p\/\?id=/);
+  await expect(page.getByText('Saved', { exact: true })).toBeVisible();
+  await page.evaluate(() => {
+    const h = (window as unknown as { quotato: Hook }).quotato;
+    h.session.write((doc) => {
+      const hale = h.createSource(doc, {
+        csl: { type: 'book', title: 'The Salt Box', author: [{ family: 'Hale' }], issued: { 'date-parts': [[2019]] } },
+      });
+      const qs = [h.createQuestion(doc, 'Why did Michigan act first?'), h.createQuestion(doc, 'Who paid for it?')];
+      for (let i = 1; i <= 90; i++) {
+        const n = h.createNote(doc, {
+          sourceId: hale,
+          evidence: { quote: `Quote number ${i} about salt.`, selectors: [] },
+        });
+        h.fileNote(doc, n, qs[i % 2] as string);
+        if (i % 9 === 0) h.fileNote(doc, n, qs[(i + 1) % 2] as string); // under both questions
+      }
+    });
+  });
+  await expect(page.getByText('Saved', { exact: true })).toBeVisible();
+  await page.goto(page.url().replace('/p/?', '/p/print/?'));
+
+  const notes = page.locator('.note');
+  const contents = page.getByRole('complementary', { name: 'What prints' });
+  await expect(contents.getByText(/^About \d+ pages?$/)).toBeVisible();
+  await expect(contents.getByText('2 questions, 100 notes and 1 bibliography entry print.')).toBeVisible();
+  await expect(contents.getByRole('button', { name: '10 notes appear under more than one question' })).toBeVisible();
+  // on screen: each question's first notes and a way to see the rest
+  await expect(notes).toHaveCount(25);
+  await expect(page.getByRole('button', { name: 'Show 25 more' })).toBeVisible();
+  const height = await page.evaluate(() => document.documentElement.scrollHeight);
+
+  // the contents opens a section that is folded, and a note filed twice can be found from its flag
+  await contents.getByRole('button', { name: /Who paid for it/ }).click();
+  await expect(page.getByRole('button', { name: /^Q2: Who paid for it/ })).toHaveAttribute('aria-expanded', 'true');
+  await contents.getByRole('button', { name: '10 notes appear under more than one question' }).click();
+  await expect(page.locator('.note[data-hit]')).toHaveCount(1);
+
+  // on paper: every note, however the sections were folded, and nothing left to open
+  await page.emulateMedia({ media: 'print' });
+  await expect(notes).toHaveCount(100);
+  await expect(page.getByRole('button', { name: /^Show \d+ more$/ })).toHaveCount(0);
+  expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBeGreaterThan(height);
+  if (browserName === 'chromium') {
+    const pdf = await page.pdf({ preferCSSPageSize: true });
+    const pdfjs = await import('../apps/reader/node_modules/pdfjs-dist/legacy/build/pdf.mjs');
+    const doc = await pdfjs.getDocument({ data: new Uint8Array(pdf) }).promise;
+    let text = '';
+    for (let i = 1; i <= doc.numPages; i++)
+      text += ` ${((await (await doc.getPage(i)).getTextContent()).items as { str: string }[]).map((t) => t.str).join(' ')}`;
+    for (const i of [1, 45, 90]) expect(flat(text)).toContain(`Quote number ${i} about salt.`);
+    expect(doc.numPages).toBeGreaterThan(2);
+  }
+  await page.emulateMedia({ media: null });
+  await expect(notes).not.toHaveCount(100);
+
+  // the browser's own Print command draws everything too, and puts the folds back afterwards
+  await page.evaluate(() => window.dispatchEvent(new Event('beforeprint')));
+  await expect(notes).toHaveCount(100);
+  await page.evaluate(() => window.dispatchEvent(new Event('afterprint')));
+  await expect(notes).not.toHaveCount(100);
+});
+
+test('a project with only sources prints its bibliography and says there are no notes', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: 'New project' }).click();
+  await page.getByLabel('Project title').fill('Sources');
+  await page.getByRole('button', { name: 'Create project' }).click();
+  await expect(page).toHaveURL(/\/p\/\?id=/);
+  await expect(page.getByText('Saved', { exact: true })).toBeVisible();
+  await page.evaluate(() => {
+    const h = (window as unknown as { quotato: Hook }).quotato;
+    h.session.write((doc) => {
+      h.createSource(doc, { csl: { type: 'book', title: 'The Salt Box', author: [{ family: 'Hale' }] } });
+    });
+  });
+  await expect(page.getByText('Saved', { exact: true })).toBeVisible();
+  await page.goto(page.url().replace('/p/?', '/p/print/?'));
+  await expect(page.getByText('No notes yet, so only the bibliography prints.')).toBeVisible();
+  await expect(page.locator('[data-entry]')).toHaveCount(1);
+  await expect(page.getByRole('button', { name: 'Print or save as PDF' })).toBeEnabled();
 });
