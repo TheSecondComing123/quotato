@@ -14,7 +14,7 @@ let {
   noun,
   needs = [],
   parts = [],
-  partsLabel,
+  partsLabel = '',
   onneed,
   onpart,
 }: {
@@ -22,8 +22,8 @@ let {
   noun: readonly [one: string, many: string];
   needs?: Need[];
   parts?: Part[];
-  /** What the bar divides by, for its text alternative: "Notes by question". */
-  partsLabel: string;
+  /** What the bar divides by, for its text alternative: "Notes by question". Needed with `parts`. */
+  partsLabel?: string;
   onneed?: (key: string) => void;
   onpart?: (key: string) => void;
 } = $props();
