@@ -52,7 +52,7 @@ export const heading = (s: Source) => {
 };
 
 // "Hale 2019, The Salt Box": who, when and which, for a place with no room for the whole citation.
-export function shortName(s: Source): string {
+export function nameWithTitle(s: Source): string {
   const c = s.csl as {
     title?: string;
     author?: Name[];

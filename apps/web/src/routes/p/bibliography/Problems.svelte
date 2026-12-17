@@ -4,7 +4,7 @@ import { type Copy, setSourceFields } from '@quotato/core/model/ydoc';
 import Findings from '#lib/Findings.svelte';
 import type { fixItems } from '#lib/fixes.ts';
 import StaleCopies from '#lib/StaleCopies.svelte';
-import { shortName } from '#lib/sourceRow.ts';
+import { nameWithTitle } from '#lib/sourceRow.ts';
 import type { ProjectSession } from '#lib/storage/project.svelte.ts';
 import { strings } from '#lib/strings.ts';
 import Button from '#lib/ui/Button.svelte';
@@ -49,7 +49,7 @@ const kinds = $derived(
 </script>
 
 {#snippet row(t: Item)}
-  {@const name = shortName(t.s)}
+  {@const name = nameWithTitle(t.s)}
   {@const open = few || active === t.s.id}
   <section class="group" aria-label={name} data-problem={t.s.id}>
     <button type="button" class="problem" aria-expanded={few ? undefined : open} onclick={() => onpick(t.s.id)}>

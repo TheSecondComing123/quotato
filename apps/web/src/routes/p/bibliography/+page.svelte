@@ -24,7 +24,7 @@ import { reveal } from '#lib/reveal.ts';
 import SafeCitationHtml from '#lib/SafeCitationHtml.svelte';
 import { fold, tierOf } from '#lib/scale.ts';
 import { useSession } from '#lib/session.ts';
-import { heading, shortName } from '#lib/sourceRow.ts';
+import { heading, nameWithTitle } from '#lib/sourceRow.ts';
 import { sourceList } from '#lib/sources.svelte.ts';
 import { strings } from '#lib/strings.ts';
 import Button from '#lib/ui/Button.svelte';
@@ -533,7 +533,7 @@ const side = $derived(tier !== 'tiny' || toFix.length > 0 || asked);
           {/if}
           {#if r.need}
             <span class="need"><Icon name="warning" />{strings.needsFix}</span>
-            <Button size="sm" variant="ghost" label={strings.fixFor(shortName(r.need.s))} onclick={() => fixIt(r.e.id)}>{strings.fixLabel}</Button>
+            <Button size="sm" variant="ghost" label={strings.fixFor(nameWithTitle(r.need.s))} onclick={() => fixIt(r.e.id)}>{strings.fixLabel}</Button>
           {/if}
         </div>
       {/if}
