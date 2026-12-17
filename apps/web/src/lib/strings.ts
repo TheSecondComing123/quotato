@@ -515,7 +515,6 @@ export const strings = {
   noneInFile: 'Nothing saved from this file yet. Select text on a page to save it.',
   inThisFile: (n: number) => `${n} ${n === 1 ? 'highlight' : 'highlights'} in this file`,
   pageLabel: (p: string) => `p. ${p}`,
-  openInNotes: 'Open in Notes',
   showMoreQuote: 'Show more',
   showLess: 'Show less',
   showOnPage: 'Show it on the page',
