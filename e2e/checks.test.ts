@@ -117,6 +117,7 @@ test('a passage the source quotes asks who said it, in Sources and the check pan
   await expect(page.locator('[data-finding]')).toHaveCount(0);
 
   await page.getByRole('link', { name: /^Sources/ }).click();
+  await select(page, rows(page).first());
   const finding = panel(page).locator(`li[data-note="${note.id}"] [data-finding=Q004]`);
   await expect(finding).toHaveText(/The source is quoting someone here\. Add who said it/);
   await expect(panel(page).locator(`li[data-note="${own.id}"] [data-finding=Q004]`)).toHaveCount(0);

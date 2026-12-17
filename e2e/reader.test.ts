@@ -14,7 +14,7 @@ import {
   saveSelection,
   selectQuote,
 } from './anchor';
-import { addByHand, attach, openSource, panel, rows, setStyle } from './sources';
+import { addByHand, attach, openSource, panel, rows, select, setStyle } from './sources';
 
 const JOULE = 'packages/fixtures/pdfs/arxiv-2410.24217-joule-expansion-quantum-gas.pdf';
 const QUOTE =
@@ -83,6 +83,7 @@ test('select text, save notes with their printed page, and the highlight comes b
 
   // Attaching the same file again keeps the confirmed offset.
   await page.getByRole('link', { name: /^Sources/ }).click();
+  await select(page, rows(page).first());
   const input = page.getByLabel('Attach a PDF');
   await input.setInputFiles(JOULE);
   await expect(input).toHaveValue('');
@@ -272,7 +273,7 @@ test('a file removed and attached again gets its page text back for the backup',
     );
   await expect.poll(async () => (await refs())[0]).toHaveProperty('pageText');
   await page.goBack();
-  const p = panel(page);
+  const p = await select(page, rows(page).first());
   await p.getByRole('button', { name: /^Remove / }).click();
   await expect.poll(async () => (await refs()).length).toBe(0);
   await attach(page, JOULE);

@@ -2,7 +2,7 @@ import { closeSync, ftruncateSync, mkdtempSync, openSync, writeSync } from 'node
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { expect, type Page, test } from '@playwright/test';
-import { addByHand, backUp, openSource, titles } from './sources';
+import { addByHand, backUp, openSource, rows, select, titles } from './sources';
 
 type Hook = {
   session: {
@@ -90,6 +90,7 @@ test('a second tab is read-only, never writes, and can take over mid-write witho
   await expect(b.getByRole('status')).toContainText('This project is open in another tab. Use it here?');
   await expect(titles(b)).toHaveText(['First']);
   await expect(b.getByRole('button', { name: 'Add source' })).toBeDisabled();
+  await select(b, rows(b).first());
   await expect(
     b.getByRole('group', { name: 'Style' }).getByRole('button', { name: 'Chicago 17 notes' }),
   ).toBeDisabled();

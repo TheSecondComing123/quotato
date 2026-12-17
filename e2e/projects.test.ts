@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { expect, type Locator, type Page, test } from '@playwright/test';
 import { replay } from './replay';
-import { addByHand, addByPaste, addQuote, openSource, panel, row, rows, setStyle } from './sources';
+import { addByHand, addByPaste, addQuote, openSource, panel, rows, select, setStyle } from './sources';
 
 type Case = Record<string, unknown> & { id: string };
 const load = (f: string) => JSON.parse(readFileSync(`packages/fixtures/golden/${f}.json`, 'utf8')).cases as Case[];
@@ -246,6 +246,7 @@ test('a 404 leads to the form prefilled with the DOI, and saving keeps it typed'
   );
   await expect(page.getByText('Saved', { exact: true })).toBeVisible();
   await page.reload();
+  await openSource(page, 'Notes on the Engine');
   await expect(entry).not.toBeEmpty();
   await expect(page.getByText('We couldn’t find this one')).toHaveCount(0);
 });
@@ -291,9 +292,11 @@ test('Save as a project moves sources with their lookups pending; the results la
   await page.getByRole('button', { name: 'Save', exact: true }).click();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Moved');
   await page.getByRole('link', { name: /^Sources/ }).click();
-  await expect(page.getByText('Looking up 10.1353/cj.2011.0009…')).toBeVisible();
+  await select(page, rows(page).first());
+  await expect(panel(page).getByText(/^Looking up 10\.1353\/(cj\.2011\.0009|sor\.2004\.0067)…/)).toBeVisible();
   release();
   await expect(rows(page)).toHaveCount(2);
+  await select(page, rows(page).filter({ hasText: 'Frost' }));
   await expect(panel(page).locator('[data-mode=entry] .q-cite')).toContainText('Frost, Jennifer.');
   await expect(page.getByText('Saved', { exact: true })).toBeVisible();
   const project = page.url();
@@ -303,6 +306,7 @@ test('Save as a project moves sources with their lookups pending; the results la
   await expect(rows(page)).toHaveCount(0);
   await page.goto(project);
   await expect(rows(page)).toHaveCount(2);
+  await select(page, rows(page).filter({ hasText: 'Frost' }));
   await expect(panel(page).locator('[data-mode=entry] .q-cite')).toContainText('Frost, Jennifer.');
 });
 
@@ -320,7 +324,8 @@ test('an attached PDF survives reload, and the same file attached twice is store
   }
   await expect(page.getByText('Saved', { exact: true })).toBeVisible();
   await page.reload();
-  await expect(souls.locator('ul.files li')).toHaveText(['souls-of-black-folk-1903.pdf Read']);
+  await openSource(page, 'The Souls of Black Folk');
+  await expect(souls.locator('ul.files li')).toHaveText(['souls-of-black-folk-1903.pdf']);
   const projectId = new URL(page.url()).searchParams.get('id') as string;
   const stored = await page.evaluate(
     (id) =>
@@ -349,7 +354,7 @@ for (const c of notes) {
       ).quotato;
       q.session.write((doc) => q.createSource(doc, { csl }));
     }, csl);
-    const li = panel(page);
+    const li = await select(page, rows(page).first());
     await expect(li.locator('[data-mode=entry] .q-cite')).not.toBeEmpty();
     await addQuote(page, c.quote, c.locator.value);
     // The first button of the note; its label turns to "Copied" after a copy.
@@ -362,9 +367,7 @@ for (const c of notes) {
   });
 }
 
-test('a cancelled quote stays with its source, and a filter that hides the open source moves the panel', async ({
-  page,
-}) => {
+test('a cancelled quote stays with its source, and a quote goes to the source that is open', async ({ page }) => {
   await newProject(page, 'Drafts');
   for (const title of ['Alpha', 'Beta']) {
     const form = await addByHand(page);
@@ -379,25 +382,15 @@ test('a cancelled quote stays with its source, and a filter that hides the open 
   await (await openSource(page, 'Beta')).getByRole('button', { name: 'Add a quote' }).click();
   await expect(sheet.getByLabel('Quote', { exact: true })).toHaveValue('');
   await expect(sheet.getByLabel('Page of the quote')).toHaveValue('');
-  await sheet.getByRole('button', { name: 'Cancel' }).click();
-
-  // The row's own Add a quote writes to its row, not to the source open beside it.
-  const alpha = await openSource(page, 'Alpha');
-  await row(page, 'Beta').getByRole('button', { name: 'Add a quote' }).click();
   await sheet.getByLabel('Quote', { exact: true }).fill('For Beta.');
   await sheet.getByRole('button', { name: 'Add note' }).click();
-  await expect(alpha.locator('li[data-note]')).toHaveCount(0);
-  await expect((await openSource(page, 'Beta')).locator('li[data-note] q')).toHaveText(['For Beta.']);
+  await expect(panel(page).locator('li[data-note] q')).toHaveText(['For Beta.']);
+  await expect((await openSource(page, 'Alpha')).locator('li[data-note]')).toHaveCount(0);
 
-  await openSource(page, 'Alpha');
-  await alpha.getByRole('group', { name: 'Primary or secondary' }).getByRole('button', { name: 'Primary' }).click();
-  await openSource(page, 'Beta');
-  await page.getByRole('group', { name: 'Show' }).getByRole('button', { name: 'Primary' }).click();
-  await expect(rows(page)).toHaveCount(1);
-  await expect(panel(page)).toHaveAttribute(
-    'data-source',
-    (await row(page, 'Alpha').getAttribute('data-source')) as string,
-  );
+  // Close the pane and nothing is open until a row is picked.
+  await panel(page).getByRole('button', { name: 'Close details' }).click();
+  await expect(panel(page)).toHaveCount(0);
+  await expect(rows(page)).toHaveCount(2);
 });
 
 test('a deleted note is gone, after a reload too', async ({ page }) => {
@@ -411,6 +404,7 @@ test('a deleted note is gone, after a reload too', async ({ page }) => {
   await expect(li.locator('li[data-note] q')).toHaveText(['Keep this one.']);
   await expect(page.getByText('Saved', { exact: true })).toBeVisible();
   await page.reload();
+  await openSource(page, 'Poetics');
   await expect(li.locator('li[data-note] q')).toHaveText(['Keep this one.']);
 });
 

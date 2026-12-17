@@ -120,6 +120,7 @@ test('the done-when flow: cite, project, 20 highlights, copies, back up, restore
   await page.goto(projectUrl);
   await expect(page.getByText('Saved', { exact: true })).toBeVisible();
   await galileo(page);
+  await page.getByRole('button', { name: 'Show all 20 notes' }).click();
   const three = [made[0], made[9], made[19]].map((n) => n?.id as string);
   const copies = [];
   for (const id of three) copies.push(await copied(page, page.locator(`li[data-note="${id}"] button`).first()));
@@ -148,8 +149,9 @@ test('the done-when flow: cite, project, 20 highlights, copies, back up, restore
   expect(await b.evaluate(() => (window as unknown as W).quotato.summary())).toEqual(before);
   await everyCitation(b);
   const restored = await galileo(b);
+  await restored.getByRole('button', { name: 'Show all 20 notes' }).click();
   await expect(restored.locator('li[data-note]')).toHaveCount(20);
-  await expect(restored.locator('ul.files li')).toHaveText([`${PDF} Read`]);
+  await expect(restored.locator('ul.files li')).toHaveText([PDF]);
   for (const [i, id] of three.entries())
     expect(await copied(b, b.locator(`li[data-note="${id}"] button`).first())).toEqual(copies[i]);
 

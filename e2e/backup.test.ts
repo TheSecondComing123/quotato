@@ -11,7 +11,7 @@ import {
   saveSelection,
   selectQuote,
 } from './anchor';
-import { addByHand, addQuote, attach, backUp, openSource, panel, titles } from './sources';
+import { addByHand, addQuote, attach, backUp, openSource, panel, rows, select, titles } from './sources';
 
 type Passage = { pdf: string; page: number; quote: string };
 const { passages } = JSON.parse(readFileSync('packages/fixtures/passages.json', 'utf8')) as { passages: Passage[] };
@@ -43,6 +43,7 @@ test('a backup restores exactly in an empty browser, highlights over the same wo
   // An edited field and a deleted note, through the UI.
   const projectUrl = `/p/sources/?id=${new URL(page.url()).searchParams.get('id')}`;
   await page.goto(projectUrl);
+  await select(page, rows(page).first());
   await page.getByRole('button', { name: 'Edit details' }).click();
   await page.locator('form.source-form').getByLabel('Title').fill('A source, edited');
   await page.getByRole('button', { name: 'Save source' }).click();
@@ -68,6 +69,7 @@ test('a backup restores exactly in an empty browser, highlights over the same wo
   await expect(titles(b)).toHaveText(['A source, edited']);
   await expect(b.getByText(deleted?.quote.slice(0, 40) as string)).toHaveCount(0);
 
+  await select(b, rows(b).first());
   await panel(b).getByRole('link', { name: 'Read', exact: true }).click();
   expect(await readerReady(b)).toEqual({ pages: 6 }); // stored page text matched, so notes are on
   for (const n of made) {
@@ -287,6 +289,7 @@ test('a drag across a column break the content order interleaves takes the passa
   await expect(b.getByText('Restored “Reading”.')).toBeVisible();
   await b.getByRole('link', { name: 'Reading' }).click();
   await b.getByRole('link', { name: /^Sources/ }).click();
+  await select(b, rows(b).first());
   await panel(b).getByRole('link', { name: 'Read', exact: true }).click();
   expect(await readerReady(b)).toEqual({ pages: 1 });
   await redrawn(b, note.id);
