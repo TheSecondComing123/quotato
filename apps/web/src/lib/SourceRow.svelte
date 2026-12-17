@@ -6,13 +6,20 @@ import { details, type Info, kindOf, status } from './sourceRow.ts';
 
 // One source in the list: its title over its byline, the questions its notes sit under (three, then "+N"), what it
 // still needs, and how many notes it has. A list that is grouped by status, kind or role leaves out what the group
-// header already says.
+// header already says. A source with a file opens it from the row, without opening the details first.
 let {
   info,
   by,
   current,
+  read,
   onselect,
-}: { info: Info; by: 'status' | 'kind' | 'role' | 'none'; current: boolean; onselect: () => void } = $props();
+}: {
+  info: Info;
+  by: 'status' | 'kind' | 'role' | 'none';
+  current: boolean;
+  read?: string | undefined;
+  onselect: () => void;
+} = $props();
 const st = $derived(by === 'status' ? undefined : status(info.s, info.need));
 const rest = $derived(info.questions.slice(3));
 const what = $derived(details(info.s, by === 'kind' || by === 'role' ? by : undefined));
@@ -37,4 +44,5 @@ const what = $derived(details(info.s, by === 'kind' || by === 'role' ? by : unde
     </span>
     <span class="q-source__n" title={info.notes ? strings.sourceNotes(info.notes) : undefined}>{info.notes || ''}</span>
   </button>
+  {#if read}<a class="q-source__read" href={read}>{strings.read}</a>{/if}
 </li>

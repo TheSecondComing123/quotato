@@ -258,6 +258,11 @@ const needs = $derived(
   })),
 );
 
+const readOf = (s: Source) => {
+  const file = Object.values(s.blobs)[0];
+  return file && `/p/read/?id=${session.projectId}&source=${s.id}&file=${file.sha256}`;
+};
+
 function select(id: ID, line = '') {
   selected = id;
   note = line;
@@ -532,7 +537,7 @@ function saveQuote(e: SubmitEvent) {
           {#snippet items()}
             <ul class="q-source-list" data-status={by === 'status' ? 'off' : undefined} data-chips={questions.length ? undefined : 'off'}>
               {#each g.rows.slice(0, f.shown) as i (i.s.id)}
-                <SourceRow info={i} {by} current={current?.id === i.s.id} onselect={() => select(i.s.id)} />
+                <SourceRow info={i} {by} current={current?.id === i.s.id} read={readOf(i.s)} onselect={() => select(i.s.id)} />
               {/each}
             </ul>
             {#if f.left}<More left={f.left} onmore={() => (drawn[batch(g)] = (drawn[batch(g)] ?? 0) + 1)} />{/if}
