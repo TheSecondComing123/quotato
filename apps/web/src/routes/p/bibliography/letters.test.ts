@@ -10,9 +10,10 @@ describe('letterOf', () => {
     expect(letterOf('“Goiter and the State.” Journal')).toBe('G');
     expect(letterOf('Édouard, Marie.')).toBe('E');
   });
-  it('files a title past its article, only when the title stands for the author', () => {
-    expect(letterOf('“The Long Argument.” Chicago Defender', true)).toBe('L');
-    expect(letterOf('The Hale Commission. Report.', false)).toBe('T');
+  it('keeps an entry that repeats the author above in that entry’s letter', () => {
+    expect(letterOf('———. “Call to the Conference of 1904.” 1904.', 'B')).toBe('B');
+    expect(letterOf('“———.” Richmond Planet, May 10, 1907.', 'E')).toBe('E');
+    expect(letterOf('Call, Anna. A book.', 'B')).toBe('C');
   });
   it('keeps digits and symbols together under a hash', () => {
     expect(letterOf('1619 Project.')).toBe('#');

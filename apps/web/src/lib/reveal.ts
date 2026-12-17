@@ -3,10 +3,10 @@
 const HOLD = 1600;
 const timers = new WeakMap<Element, ReturnType<typeof setTimeout>>();
 
-export function reveal(el: Element | null | undefined) {
+export function reveal(el: Element | null | undefined, block: ScrollLogicalPosition = 'center') {
   if (!el) return;
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  el.scrollIntoView({ block: 'center', behavior: calm ? 'auto' : 'smooth' });
+  el.scrollIntoView({ block, behavior: calm ? 'auto' : 'smooth' });
   clearTimeout(timers.get(el));
   el.setAttribute('data-hit', '');
   timers.set(

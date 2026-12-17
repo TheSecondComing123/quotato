@@ -1,10 +1,10 @@
-// A reference list is alphabetical, so a long one is read by letter. The letter is the first one printed, except that a
-// title standing in for the author is filed past its article, the way the style sorts it.
-const ARTICLE = /^(?:the|a|an)\s+(?=\p{L})/iu;
+// A reference list is alphabetical, so a long one is read by letter. The letter is the first one printed. An entry that
+// opens with a dash for the author it shares with the one above stays in that one's letter.
+const SAME = /^[^\p{L}\p{N}—―⸺⸻]*[—―⸺⸻]{2,}/u;
 
-export function letterOf(text: string, titleLed = false): string {
-  let s = text.trim().replace(/^[^\p{L}\p{N}]+/u, '');
-  if (titleLed) s = s.replace(ARTICLE, '');
+export function letterOf(text: string, above = '#'): string {
+  if (SAME.test(text)) return above;
+  const s = text.trim().replace(/^[^\p{L}\p{N}]+/u, '');
   const first = [...s.normalize('NFD')][0] ?? '';
   return /\p{L}/u.test(first) ? first.toLocaleUpperCase() : '#';
 }

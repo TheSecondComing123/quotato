@@ -910,7 +910,7 @@ export const strings = {
   needsFile: (n: number) => (n === 1 ? 'source has no file' : 'sources have no file'),
   noNotesYetShort: 'No notes yet',
   // Bibliography at scale: the summary, the problem list, the letters and the filters.
-  entriesNoun: ['entry', 'entries'] as const,
+  bibNoun: ['source', 'sources'] as const,
   citationsNeedFix: (n: number) => (n === 1 ? 'citation needs a fix' : 'citations need a fix'),
   sourcesNotCited: (n: number) => (n === 1 ? 'source not cited' : 'sources not cited'),
   allFine: 'Every citation checks out.',
