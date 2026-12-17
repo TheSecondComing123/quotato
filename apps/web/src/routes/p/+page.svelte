@@ -428,6 +428,10 @@ const more = $derived(cut || showAll || !!thesis?.reasons.length || !!thesis?.si
     position: sticky; top: calc(var(--bar-h) + var(--space-6)); display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-6); align-content: start; min-width: 0;
     padding-left: var(--space-6); border-left: 1px solid var(--separator);
   }
+  /* Under the split's breakpoint the summary is a section below, not a column. */
+  @media (max-width: 1000px) {
+    .home__side { position: static; padding: var(--space-6) 0 0; border-left: 0; border-top: 1px solid var(--separator); }
+  }
   .section { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-3); }
   .next { padding: 0; }
   .q-next--form { align-items: start; }
