@@ -385,13 +385,13 @@ const more = $derived(cut || showAll || !!thesis?.reasons.length || !!thesis?.si
           {needs}
           onneed={(key) => goto(needHref(key) ?? '')}
         />
-        <nav class="sheets" aria-label={strings.sheetsLabel}>
+        <div class="sheets">
           <a class="srow" href={href('/p/bibliography/')}><Icon name="book-bookmark" />{strings.bibliography}</a>
           <a class="srow" href={href('/p/print/')}><Icon name="printer" />{strings.print}</a>
           {#if writer}
             <button class="srow" type="button" onclick={() => downloadCopy(session)}><Icon name="download-simple" />{strings.downloadCopy}</button>
           {/if}
-        </nav>
+        </div>
       </aside>
     {/if}
   </div>

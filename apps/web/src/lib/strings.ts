@@ -820,5 +820,4 @@ export const strings = {
   noNotesYetShort: 'No notes yet',
   showMoreText: 'Show more',
   showLessText: 'Show less',
-  sheetsLabel: 'Sheets',
 } as const;
