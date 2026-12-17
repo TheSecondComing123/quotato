@@ -1,13 +1,19 @@
 <script lang="ts">
 import type { Snippet } from 'svelte';
+import Chip from './Chip.svelte';
 import Icon from './Icon.svelte';
 import type { IconName } from './icons.ts';
 import Popover, { type TriggerProps } from './Popover.svelte';
+import { tooltip } from './tooltip.ts';
 
-// `checked` makes it one of a group of choices (a radio): the current one shows a check.
+// `checked` makes it one of a group of choices (a radio): the current one shows a check. `chip` is a question's chip
+// before the label, which then gives way (cut with an ellipsis) so a long question never widens the menu; `title`
+// is the full text, shown as a tooltip.
 export type MenuItem = {
   label: string;
   icon?: IconName;
+  chip?: { text: string; colour?: number | undefined };
+  title?: string;
   kbd?: string;
   disabled?: boolean;
   checked?: boolean;
@@ -50,8 +56,9 @@ function onkeydown(e: KeyboardEvent & { currentTarget: HTMLDivElement }) {
           role={item.checked === undefined ? 'menuitem' : 'menuitemradio'}
           aria-checked={item.checked}
           tabindex="-1"
-          class="q-menu__item"
+          class={['q-menu__item', item.chip && 'q-menu__item--chip']}
           disabled={item.disabled}
+          {@attach item.title ? tooltip(item.title, 'right') : null}
           onclick={() => {
             close();
             item.onselect();
@@ -59,6 +66,7 @@ function onkeydown(e: KeyboardEvent & { currentTarget: HTMLDivElement }) {
         >
           {#if item.checked !== undefined}<span class="q-menu__check">{#if item.checked}<Icon name="check" />{/if}</span>{/if}
           {#if item.icon}<Icon name={item.icon} />{/if}
+          {#if item.chip}<Chip colour={item.chip.colour}>{item.chip.text}</Chip>{/if}
           <span>{item.label}</span>
           {#if item.kbd}<kbd class="q-kbd">{item.kbd}</kbd>{/if}
         </button>
