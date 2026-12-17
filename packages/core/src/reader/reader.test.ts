@@ -158,8 +158,9 @@ describe('reader messages', () => {
   });
 
   it('takes Enter, the pen keys and Escape from the reader, and the view, clicks and clears', () => {
-    for (const key of ['Enter', '1', '2', '3', 'Escape'])
+    for (const key of ['Enter', '1', '2', '3', '4', '5', '6', '7', '8', 'Escape'])
       expect(parseFromReader({ type: 'key', key })).toEqual({ type: 'key', key });
+    expect(parseFromReader({ type: 'key', key: '9' })).toBeNull();
     expect(parseFromReader({ type: 'view', page: 3, extra: 1 })).toEqual({ type: 'view', page: 3 });
     expect(parseFromReader({ type: 'hl-click', id: 'n1' })).toEqual({ type: 'hl-click', id: 'n1' });
     expect(parseFromReader({ type: 'selection-clear', x: 1 })).toEqual({ type: 'selection-clear' });

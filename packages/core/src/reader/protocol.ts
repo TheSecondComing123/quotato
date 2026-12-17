@@ -38,9 +38,9 @@ export interface Rect {
   h: number;
 }
 
-// Keys forwarded from the frame, which has focus while reading: Enter takes the selection, 1 to 3 pick a
+// Keys forwarded from the frame, which has focus while reading: Enter takes the selection, 1 to 8 pick a
 // pen, Escape goes back to asking. Nothing else.
-export const READER_KEYS = ['Enter', '1', '2', '3', 'Escape'] as const;
+export const READER_KEYS = ['Enter', '1', '2', '3', '4', '5', '6', '7', '8', 'Escape'] as const;
 export type ReaderKey = (typeof READER_KEYS)[number];
 
 export type AssetKind = 'cMapUrl' | 'standardFontDataUrl' | 'wasmUrl';
