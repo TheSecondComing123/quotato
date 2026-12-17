@@ -388,13 +388,15 @@ export function setSpeaker(doc: Y.Doc, noteId: ID, speaker: Note['speaker']) {
 
 // A note shows under, and can be filed under, a live question with a colour: never one past the eighth. A filing
 // under a deleted or overflow question stays stored, and shows again when the question comes back or a slot opens.
-const isLive = (doc: Y.Doc, id: ID) => colours(doc).has(id);
+const isLive = (doc: Y.Doc, id: ID, live = colours(doc)) => live.has(id);
 const mustBeLive = (doc: Y.Doc, id: ID) => {
   if (!isLive(doc, id)) throw new Error('no such question');
 };
 
 // The questions a note is filed under, leaving out deleted ones; none means Unsorted.
-export const filedUnder = (doc: Y.Doc, note: Note): ID[] => Object.keys(note.questions).filter((id) => isLive(doc, id));
+// A loop over many notes passes `live` (colours of the questions) so it is worked out once.
+export const filedUnder = (doc: Y.Doc, note: Note, live = colours(doc)): ID[] =>
+  Object.keys(note.questions).filter((id) => live.has(id));
 
 // A column of the board: the notes filed under a question in its order, or Unsorted's (no live question) in theirs.
 // Both sort by (key, id) (VD6).
@@ -407,8 +409,9 @@ const keyIn = (doc: Y.Doc, questionId: ID | null) => (n: Note) =>
 
 export function column(doc: Y.Doc, questionId: ID | null): Note[] {
   const keyOf = keyIn(doc, questionId);
+  const live = colours(doc);
   return listNotes(doc)
-    .filter((n) => (questionId ? isLive(doc, questionId) && questionId in n.questions : !filedUnder(doc, n).length))
+    .filter((n) => (questionId ? live.has(questionId) && questionId in n.questions : !filedUnder(doc, n, live).length))
     .map((n) => ({ n, key: keyOf(n) }))
     .sort((a, b) => (a.key < b.key ? -1 : a.key > b.key ? 1 : a.n.id < b.n.id ? -1 : a.n.id > b.n.id ? 1 : 0))
     .map((x) => x.n);
