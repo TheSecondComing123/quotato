@@ -221,11 +221,12 @@ const BY = {
   year: (a: Info, b: Info) => (a.year ?? 9999) - (b.year ?? 9999) || collate(a.sortWho, b.sortWho),
   added: (a: Info, b: Info) => (a.s.createdAt < b.s.createdAt ? 1 : a.s.createdAt > b.s.createdAt ? -1 : 0),
 };
-// A handful of sources is one flat list by author, whatever the View says.
+// A handful of sources is one flat list in the order they were added, whatever the View says: a new one lands at
+// the end, and a lookup that finishes does not move it.
 const by = $derived(tier === 'tiny' ? 'none' : groupBy);
 type Part = { key: string; label: string; rows: Info[] };
 const groups = $derived.by((): Part[] => {
-  const sorted = [...rows].sort(BY[tier === 'tiny' ? 'author' : sortBy]);
+  const sorted = tier === 'tiny' ? rows : [...rows].sort(BY[sortBy]);
   if (!sorted.length) return [];
   if (by === 'none') return [{ key: 'all', label: strings.allSources, rows: sorted }];
   const keyOf = (i: Info) => (by === 'status' ? i.need : by === 'kind' ? i.s.csl.type : (i.s.role ?? 'none'));
@@ -468,7 +469,8 @@ function saveQuote(e: SubmitEvent) {
     <Empty icon="books" text={strings.sourcesEmpty} />
     {#if sheet?.kind !== 'add'}{@render pasteForm()}{/if}
   </div>
-{:else}
+{:else if list.checkedOnce}
+  <!-- Held until the first check is back: a source that needs a fix joins the first group, and the list would jump. -->
   <div class="top">
     <Summary
       total={infos.length}
