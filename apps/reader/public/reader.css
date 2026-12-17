@@ -227,6 +227,46 @@ body {
 .hl[data-tone="q3"].active {
   box-shadow: inset 0 -3px #b3365b;
 }
+.hl[data-tone="q4"] {
+  background: #d0f0d5;
+  box-shadow: inset 0 -2px #137738;
+  color: #137738;
+}
+.hl[data-tone="q4"].active {
+  box-shadow: inset 0 -3px #137738;
+}
+.hl[data-tone="q5"] {
+  background: #e7e2fe;
+  box-shadow: inset 0 -2px #6a51a4;
+  color: #6a51a4;
+}
+.hl[data-tone="q5"].active {
+  box-shadow: inset 0 -3px #6a51a4;
+}
+.hl[data-tone="q6"] {
+  background: #fedfcf;
+  box-shadow: inset 0 -2px #9c470d;
+  color: #9c470d;
+}
+.hl[data-tone="q6"].active {
+  box-shadow: inset 0 -3px #9c470d;
+}
+.hl[data-tone="q7"] {
+  background: #c2effd;
+  box-shadow: inset 0 -2px #086f84;
+  color: #086f84;
+}
+.hl[data-tone="q7"].active {
+  box-shadow: inset 0 -3px #086f84;
+}
+.hl[data-tone="q8"] {
+  background: #fcdaf4;
+  box-shadow: inset 0 -2px #8f4280;
+  color: #8f4280;
+}
+.hl[data-tone="q8"].active {
+  box-shadow: inset 0 -3px #8f4280;
+}
 .hl[data-tone="unsorted"] {
   background: #e3e9e9;
   box-shadow: inset 0 -2px #5d696a;
@@ -258,6 +298,46 @@ body {
 }
 .page.white .hl[data-tone="q3"].active {
   box-shadow: inset 0 -3px #b3365b;
+}
+.page.white .hl[data-tone="q4"] {
+  background: #d0f0d573;
+  box-shadow: inset 0 -2px #137738;
+  color: #137738;
+}
+.page.white .hl[data-tone="q4"].active {
+  box-shadow: inset 0 -3px #137738;
+}
+.page.white .hl[data-tone="q5"] {
+  background: #e7e2fe73;
+  box-shadow: inset 0 -2px #6a51a4;
+  color: #6a51a4;
+}
+.page.white .hl[data-tone="q5"].active {
+  box-shadow: inset 0 -3px #6a51a4;
+}
+.page.white .hl[data-tone="q6"] {
+  background: #fedfcf73;
+  box-shadow: inset 0 -2px #9c470d;
+  color: #9c470d;
+}
+.page.white .hl[data-tone="q6"].active {
+  box-shadow: inset 0 -3px #9c470d;
+}
+.page.white .hl[data-tone="q7"] {
+  background: #c2effd73;
+  box-shadow: inset 0 -2px #086f84;
+  color: #086f84;
+}
+.page.white .hl[data-tone="q7"].active {
+  box-shadow: inset 0 -3px #086f84;
+}
+.page.white .hl[data-tone="q8"] {
+  background: #fcdaf473;
+  box-shadow: inset 0 -2px #8f4280;
+  color: #8f4280;
+}
+.page.white .hl[data-tone="q8"].active {
+  box-shadow: inset 0 -3px #8f4280;
 }
 .page.white .hl[data-tone="unsorted"] {
   background: #e3e9e973;
@@ -291,6 +371,46 @@ body {
 .dark .page:not(.white) .hl[data-tone="q3"].active {
   box-shadow: inset 0 -3px #f29bb1;
 }
+.dark .page:not(.white) .hl[data-tone="q4"] {
+  background: #1c3e24;
+  box-shadow: inset 0 -2px #83d494;
+  color: #83d494;
+}
+.dark .page:not(.white) .hl[data-tone="q4"].active {
+  box-shadow: inset 0 -3px #83d494;
+}
+.dark .page:not(.white) .hl[data-tone="q5"] {
+  background: #382f51;
+  box-shadow: inset 0 -2px #c3affe;
+  color: #c3affe;
+}
+.dark .page:not(.white) .hl[data-tone="q5"].active {
+  box-shadow: inset 0 -3px #c3affe;
+}
+.dark .page:not(.white) .hl[data-tone="q6"] {
+  background: #4e2b18;
+  box-shadow: inset 0 -2px #fda578;
+  color: #fda578;
+}
+.dark .page:not(.white) .hl[data-tone="q6"].active {
+  box-shadow: inset 0 -3px #fda578;
+}
+.dark .page:not(.white) .hl[data-tone="q7"] {
+  background: #043c49;
+  box-shadow: inset 0 -2px #4fd0f1;
+  color: #4fd0f1;
+}
+.dark .page:not(.white) .hl[data-tone="q7"].active {
+  box-shadow: inset 0 -3px #4fd0f1;
+}
+.dark .page:not(.white) .hl[data-tone="q8"] {
+  background: #482942;
+  box-shadow: inset 0 -2px #eea0dc;
+  color: #eea0dc;
+}
+.dark .page:not(.white) .hl[data-tone="q8"].active {
+  box-shadow: inset 0 -3px #eea0dc;
+}
 .dark .page:not(.white) .hl[data-tone="unsorted"] {
   background: #252c2d;
   box-shadow: inset 0 -2px #a1acac;
@@ -314,6 +434,31 @@ body {
   box-shadow: inset 0 0 0 1px #b3365b;
   color: #0f1617;
 }
+.marker[data-tone="q4"] {
+  background: #d0f0d5;
+  box-shadow: inset 0 0 0 1px #137738;
+  color: #0f1617;
+}
+.marker[data-tone="q5"] {
+  background: #e7e2fe;
+  box-shadow: inset 0 0 0 1px #6a51a4;
+  color: #0f1617;
+}
+.marker[data-tone="q6"] {
+  background: #fedfcf;
+  box-shadow: inset 0 0 0 1px #9c470d;
+  color: #0f1617;
+}
+.marker[data-tone="q7"] {
+  background: #c2effd;
+  box-shadow: inset 0 0 0 1px #086f84;
+  color: #0f1617;
+}
+.marker[data-tone="q8"] {
+  background: #fcdaf4;
+  box-shadow: inset 0 0 0 1px #8f4280;
+  color: #0f1617;
+}
 .marker[data-tone="unsorted"] {
   background: #e3e9e9;
   box-shadow: inset 0 0 0 1px #5d696a;
@@ -332,6 +477,31 @@ body {
 .dark .marker[data-tone="q3"] {
   background: #4d1f2b;
   box-shadow: inset 0 0 0 1px #f29bb1;
+  color: #f0f5f5;
+}
+.dark .marker[data-tone="q4"] {
+  background: #1c3e24;
+  box-shadow: inset 0 0 0 1px #83d494;
+  color: #f0f5f5;
+}
+.dark .marker[data-tone="q5"] {
+  background: #382f51;
+  box-shadow: inset 0 0 0 1px #c3affe;
+  color: #f0f5f5;
+}
+.dark .marker[data-tone="q6"] {
+  background: #4e2b18;
+  box-shadow: inset 0 0 0 1px #fda578;
+  color: #f0f5f5;
+}
+.dark .marker[data-tone="q7"] {
+  background: #043c49;
+  box-shadow: inset 0 0 0 1px #4fd0f1;
+  color: #f0f5f5;
+}
+.dark .marker[data-tone="q8"] {
+  background: #482942;
+  box-shadow: inset 0 0 0 1px #eea0dc;
   color: #f0f5f5;
 }
 .dark .marker[data-tone="unsorted"] {

@@ -3,8 +3,8 @@ import { CLIP_SCALE, pngSize } from './clip';
 // Messages over the reader's MessageChannel (R7, decision 0005). The reader runs PDF.js on untrusted files,
 // so everything it sends is checked here before the app uses it.
 
-// A question's colour slot past 3 has no tint of its own and shows as unsorted (ui/Chip.svelte).
-export type Tone = 'q1' | 'q2' | 'q3' | 'unsorted';
+// One tone a question colour slot (1 to 8), plus the neutral one for notes under no question (ui/Chip.svelte).
+export type Tone = 'q1' | 'q2' | 'q3' | 'q4' | 'q5' | 'q6' | 'q7' | 'q8' | 'unsorted';
 
 export interface Highlight {
   id: string;

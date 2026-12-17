@@ -25,8 +25,9 @@ const contrast = (a: string, b: string) => {
   return (hi + 0.05) / (lo + 0.05);
 };
 
-const INKS = ['q1-ink', 'q2-ink', 'q3-ink'];
-const TINTS = ['q1', 'q2', 'q3', 'unsorted'];
+const SLOTS = [1, 2, 3, 4, 5, 6, 7, 8];
+const INKS = SLOTS.map((n) => `q${n}-ink`);
+const TINTS = [...SLOTS.map((n) => `q${n}`), 'unsorted'];
 
 // The pairs in ui-plan.md, Highlighter palette, and the design system's Other checks.
 describe('token contrast', () => {

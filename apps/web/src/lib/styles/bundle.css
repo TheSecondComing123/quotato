@@ -306,19 +306,37 @@
 /* Question colours: one highlighter per question ----------------------- */
 /* Chip: tint fill, ink text. The words "Q2" carry the meaning; the tint only echoes the page. */
 .q-chip { display: inline-flex; align-items: center; gap: 4px; height: 20px; padding: 0 6px; border-radius: var(--radius-xs); font: var(--text-locator); color: var(--on-highlight); background: var(--unsorted); white-space: nowrap; }
-.q-chip--q1 { background: var(--q1); } .q-chip--q2 { background: var(--q2); } .q-chip--q3 { background: var(--q3); }
+.q-chip--q1 { background: var(--q1); } .q-chip--q2 { background: var(--q2); } .q-chip--q3 { background: var(--q3); } .q-chip--q4 { background: var(--q4); }
+.q-chip--q5 { background: var(--q5); } .q-chip--q6 { background: var(--q6); } .q-chip--q7 { background: var(--q7); } .q-chip--q8 { background: var(--q8); }
 /* Dot: the ink, so it clears 3:1 as a graphic. Always beside the question's words. */
 .q-dot { width: 10px; height: 10px; flex: none; border-radius: var(--radius-xs); background: var(--unsorted); box-shadow: inset 0 0 0 1px var(--unsorted-ink); }
-.q-dot--q1 { background: var(--q1); box-shadow: inset 0 0 0 1px var(--q1-ink); } .q-dot--q2 { background: var(--q2); box-shadow: inset 0 0 0 1px var(--q2-ink); } .q-dot--q3 { background: var(--q3); box-shadow: inset 0 0 0 1px var(--q3-ink); }
+.q-dot--q1 { background: var(--q1); box-shadow: inset 0 0 0 1px var(--q1-ink); }
+.q-dot--q2 { background: var(--q2); box-shadow: inset 0 0 0 1px var(--q2-ink); }
+.q-dot--q3 { background: var(--q3); box-shadow: inset 0 0 0 1px var(--q3-ink); }
+.q-dot--q4 { background: var(--q4); box-shadow: inset 0 0 0 1px var(--q4-ink); }
+.q-dot--q5 { background: var(--q5); box-shadow: inset 0 0 0 1px var(--q5-ink); }
+.q-dot--q6 { background: var(--q6); box-shadow: inset 0 0 0 1px var(--q6-ink); }
+.q-dot--q7 { background: var(--q7); box-shadow: inset 0 0 0 1px var(--q7-ink); }
+.q-dot--q8 { background: var(--q8); box-shadow: inset 0 0 0 1px var(--q8-ink); }
 /* Highlight: tint plus a 2px underline in the question's ink (3:1+ on paper). Focus thickens the line, never the hue. */
 .q-hl { background: var(--unsorted); color: var(--on-highlight); box-shadow: inset 0 -2px 0 var(--unsorted-ink); box-decoration-break: clone; -webkit-box-decoration-break: clone; padding: 0 1px; }
 .q-hl--q1 { background: var(--q1); box-shadow: inset 0 -2px 0 var(--q1-ink); }
 .q-hl--q2 { background: var(--q2); box-shadow: inset 0 -2px 0 var(--q2-ink); }
 .q-hl--q3 { background: var(--q3); box-shadow: inset 0 -2px 0 var(--q3-ink); }
+.q-hl--q4 { background: var(--q4); box-shadow: inset 0 -2px 0 var(--q4-ink); }
+.q-hl--q5 { background: var(--q5); box-shadow: inset 0 -2px 0 var(--q5-ink); }
+.q-hl--q6 { background: var(--q6); box-shadow: inset 0 -2px 0 var(--q6-ink); }
+.q-hl--q7 { background: var(--q7); box-shadow: inset 0 -2px 0 var(--q7-ink); }
+.q-hl--q8 { background: var(--q8); box-shadow: inset 0 -2px 0 var(--q8-ink); }
 .q-hl--active.q-hl--q1 { box-shadow: inset 0 -3px 0 var(--q1-ink); }
 .q-hl--active.q-hl--q2 { box-shadow: inset 0 -3px 0 var(--q2-ink); }
 .q-hl--active.q-hl--q3 { box-shadow: inset 0 -3px 0 var(--q3-ink); }
-.q-text--q1 { color: var(--q1-ink); } .q-text--q2 { color: var(--q2-ink); } .q-text--q3 { color: var(--q3-ink); }
+.q-hl--active.q-hl--q4 { box-shadow: inset 0 -3px 0 var(--q4-ink); }
+.q-hl--active.q-hl--q5 { box-shadow: inset 0 -3px 0 var(--q5-ink); }
+.q-hl--active.q-hl--q6 { box-shadow: inset 0 -3px 0 var(--q6-ink); }
+.q-hl--active.q-hl--q7 { box-shadow: inset 0 -3px 0 var(--q7-ink); }
+.q-hl--active.q-hl--q8 { box-shadow: inset 0 -3px 0 var(--q8-ink); }
+.q-text--q1 { color: var(--q1-ink); } .q-text--q2 { color: var(--q2-ink); } .q-text--q3 { color: var(--q3-ink); } .q-text--q4 { color: var(--q4-ink); } .q-text--q5 { color: var(--q5-ink); } .q-text--q6 { color: var(--q6-ink); } .q-text--q7 { color: var(--q7-ink); } .q-text--q8 { color: var(--q8-ink); }
 
 /* PDF page (Read): the reader frame draws these; the app never touches its DOM.
    Paper stays white in every theme. Tints are multiplied onto the canvas so glyphs stay full black. */
@@ -334,6 +352,11 @@
 .q-marker--q1 { background: var(--q1); box-shadow: inset 0 0 0 1px var(--q1-ink); }
 .q-marker--q2 { background: var(--q2); box-shadow: inset 0 0 0 1px var(--q2-ink); }
 .q-marker--q3 { background: var(--q3); box-shadow: inset 0 0 0 1px var(--q3-ink); }
+.q-marker--q4 { background: var(--q4); box-shadow: inset 0 0 0 1px var(--q4-ink); }
+.q-marker--q5 { background: var(--q5); box-shadow: inset 0 0 0 1px var(--q5-ink); }
+.q-marker--q6 { background: var(--q6); box-shadow: inset 0 0 0 1px var(--q6-ink); }
+.q-marker--q7 { background: var(--q7); box-shadow: inset 0 0 0 1px var(--q7-ink); }
+.q-marker--q8 { background: var(--q8); box-shadow: inset 0 0 0 1px var(--q8-ink); }
 .q-folio { font: var(--text-locator); color: var(--ink-3); }
 
 /* Selection menu: drawn by the app over the reader frame, above the mouse-up point --- */
