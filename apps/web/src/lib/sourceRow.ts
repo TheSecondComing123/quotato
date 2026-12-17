@@ -34,9 +34,16 @@ const name = (p?: Name) => p && (p.literal ?? [p.family, p.given].filter(Boolean
 const TAG = /<\/?(?:i|b|sup|sub|span)\b[^>]*>/g;
 export const plain = (v: string) => unescapeText(v.replace(TAG, ''));
 
-// A person as you'd say them: given name, particle, family name, suffix.
+// A person as you'd say them: given name, particle, family name, suffix. Han, kana and hangul names read family
+// name first.
+const EASTERN = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}]/u;
 const person = (p: Name) =>
-  plain(p.literal ?? [p.given, p['non-dropping-particle'], p.family, p.suffix].filter(Boolean).join(' '));
+  plain(
+    p.literal ??
+      (EASTERN.test(p.family ?? '') ? [p.family, p.given] : [p.given, p['non-dropping-particle'], p.family, p.suffix])
+        .filter(Boolean)
+        .join(' '),
+  );
 
 // An interview has no title of its own; its person stands in.
 export const heading = (s: Source) => {

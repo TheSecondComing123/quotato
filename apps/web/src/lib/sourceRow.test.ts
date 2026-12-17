@@ -32,6 +32,7 @@ test('a byline names one author, two, or the first and a count; a paper stands i
   expect(who(source({ author: [p('Hale'), p('Okafor')] }))).toBe('A Hale and A Okafor');
   expect(who(source({ author: [p('Hale'), p('Okafor'), p('Brandt')] }))).toBe('A Hale and 2 others');
   expect(who(source({ 'container-title': 'Atlanta Constitution' }))).toBe('Atlanta Constitution');
+  expect(who(source({ author: [{ family: '山田', given: '太郎' }] }))).toBe('山田 太郎');
   expect(
     who(source({ author: [{ given: 'Vincent', 'non-dropping-particle': 'van', family: 'Gogh', suffix: 'Jr.' }] })),
   ).toBe('Vincent van Gogh Jr.');

@@ -26,7 +26,7 @@ import Chip from '#lib/ui/Chip.svelte';
 import Finding from '#lib/ui/Finding.svelte';
 import Icon from '#lib/ui/Icon.svelte';
 import Seg from '#lib/ui/Seg.svelte';
-import { details, heading, kindOf, who } from './sourceRow.ts';
+import { details, heading, kindOf, plain, who } from './sourceRow.ts';
 
 // Source details beside the list (ui-plan.md, Sources): the citation, its fields and where each came from,
 // files, notes and findings.
@@ -90,12 +90,13 @@ function show(v: unknown): string {
         (p: { family?: string; given?: string; literal?: string }) =>
           p.literal ?? [p.family, p.given].filter(Boolean).join(', '),
       )
+      .map(plain)
       .join('; ');
   if (typeof v === 'object' && 'date-parts' in v) {
     const [y, m, d] = (v as { 'date-parts': number[][] })['date-parts'][0] ?? [];
     return [d, m && strings.months[m - 1], y].filter(Boolean).join(' ');
   }
-  return String(v);
+  return plain(String(v));
 }
 
 $effect(() => {
