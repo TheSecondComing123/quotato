@@ -151,17 +151,20 @@ export function infoOf(s: Source, notes: number, questions: Info['questions'], f
   };
 }
 
-// "Hale 2019, p. 47": the first author's family name (else the paper or site it ran in, else the title), the year,
-// and where in the source. Notes and Print.
-export function noteCite(n: Note, s: Source | undefined) {
+// "Hale 2019": the first author's family name (else the paper or site it ran in, else the title) and the year.
+export function shortName(s: Source | undefined) {
   const c = s?.csl as
     | { author?: Name[]; editor?: Name[]; 'container-title'?: string; issued?: { 'date-parts'?: number[][] } }
     | undefined;
   const p = c?.author?.[0] ?? c?.editor?.[0];
   const name = p?.family ?? p?.literal ?? c?.['container-title'] ?? (s ? heading(s) : strings.untitledSource);
-  const by = [name, c?.issued?.['date-parts']?.[0]?.[0]].filter(Boolean).join(' ');
+  return [name, c?.issued?.['date-parts']?.[0]?.[0]].filter(Boolean).join(' ');
+}
+
+// "Hale 2019, p. 47": the short name and where in the source. Notes and Print.
+export function noteCite(n: Note, s: Source | undefined) {
   const l = n.evidence?.locator;
   const at = l && (l.label === 'page' ? `p. ${l.value}` : `${l.label} ${l.value}`);
-  const full = [by, at].filter(Boolean).join(', ');
+  const full = [shortName(s), at].filter(Boolean).join(', ');
   return n.speaker ? strings.quotedIn(unescapeText(n.speaker.name), full) : full;
 }
