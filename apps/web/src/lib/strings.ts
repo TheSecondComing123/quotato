@@ -935,4 +935,17 @@ export const strings = {
   },
   bibNoMatch: 'Nothing matches',
   styleMenu: (name: string) => `Style: ${name}`,
+  // Print at scale: the contents beside the page, and what the printout holds.
+  printContents: 'What prints',
+  printPages: (n: number) => `About ${n} ${n === 1 ? 'page' : 'pages'}`,
+  printRepeated: (n: number) =>
+    n === 1 ? '1 note appears under more than one question' : `${n} notes appear under more than one question`,
+  printSentence: (parts: string[]) =>
+    `${parts.length > 1 ? `${parts.slice(0, -1).join(', ')} and ${parts.at(-1)}` : (parts[0] ?? '')} print.`,
+  printCount: (n: number, noun: readonly [string, string]) => `${n} ${n === 1 ? noun[0] : noun[1]}`,
+  printNoQuestions: 'No questions yet, so every note prints under Unsorted.',
+  printNoNotes: 'No notes yet, so only the bibliography prints.',
+  printEntryNoun: ['bibliography entry', 'bibliography entries'] as const,
+  printNoteNoun: ['note', 'notes'] as const,
+  printQuestionNoun: ['question', 'questions'] as const,
 } as const;
