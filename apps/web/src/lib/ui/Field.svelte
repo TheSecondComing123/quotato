@@ -10,12 +10,14 @@ type Props = Omit<HTMLInputAttributes, 'size'> & {
   hint?: string;
   icon?: IconName;
   size?: 'lg';
+  /** Classes for the field's own wrapper, to place it in a row. */
+  class?: string;
 };
-let { label, hideLabel, hint, icon, size, value = $bindable(), ...rest }: Props = $props();
+let { label, hideLabel, hint, icon, size, value = $bindable(), class: extra, ...rest }: Props = $props();
 const id = $props.id();
 </script>
 
-<div>
+<div class={extra}>
   {#if !hideLabel}<label class="q-label" for={id}>{label}</label>{/if}
   <div class={['q-field', size && `q-field--${size}`]}>
     {#if icon}<Icon name={icon} />{/if}

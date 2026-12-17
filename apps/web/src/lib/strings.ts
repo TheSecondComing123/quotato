@@ -776,4 +776,22 @@ export const strings = {
           : 'Move it to where you found it',
   queueHeading: 'Which of these are names? Tick them to keep their capital.',
   findingDismiss: 'Ignore',
+  // Screens at scale (lib/scale.ts): the view menu, filters, the scope line and "show more".
+  view: 'View',
+  sortBy: 'Sort by',
+  density: 'Density',
+  comfortable: 'Comfortable',
+  compact: 'Compact',
+  collapseAll: 'Collapse all groups',
+  expandAll: 'Expand all groups',
+  filter: 'Filter',
+  filtersLabel: 'Filters',
+  clearFilters: 'Clear filters',
+  removeFilter: (what: string) => `Remove filter: ${what}`,
+  noneWithFilters: 'None with your other filters',
+  scopeAll: (total: number, noun: readonly [string, string]) => `${total} ${total === 1 ? noun[0] : noun[1]}`,
+  scopeSome: (shown: number, total: number, noun: readonly [string, string]) =>
+    `${shown} of ${total} ${total === 1 ? noun[0] : noun[1]}`,
+  showMore: (n: number) => `Show ${n} more`,
+  moreParts: (n: number) => `${n} more`,
 } as const;

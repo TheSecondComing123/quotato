@@ -187,7 +187,7 @@
 .q-empty__text { margin: 0; font: var(--text-body); color: var(--ink-2); text-wrap: pretty; }
 
 /* Cards -------------------------------------------------------------- */
-.q-card { background: var(--surface-raised); border-radius: var(--radius-md); box-shadow: var(--ring); padding: var(--space-4); }
+.q-card { background: var(--surface-raised); border-radius: var(--radius-md); box-shadow: var(--ring); padding: var(--pad-card); }
 
 /* Note card: the source's words in serif, your thinking in sans ------ */
 .q-note { display: grid; gap: var(--space-3); max-width: var(--measure); }
@@ -471,6 +471,77 @@ a.q-btn { text-decoration: none; }
 .q-next__text { flex: 1; min-width: 0; margin: 0; font: var(--text-body); color: var(--ink-1); }
 .q-next__text small { display: block; font: var(--text-caption); color: var(--ink-2); }
 
+/* Screens at scale ---------------------------------------------------- */
+/* A list screen reads top down: the top bar, a summary of what is there, then the toolbar, the scope line and the
+   groups. The bar and the toolbar stick, flush under one another, and a group's header sticks under both. */
+.q-content { --stick: var(--bar-h); }
+.q-content:has(> .q-toolbar) { --stick: calc(var(--bar-h) + var(--toolbar-h)); }
+.q-content > .q-toolbar {
+  grid-column: 1 / -1; position: sticky; top: var(--bar-h); z-index: 1;
+  display: flex; align-items: center; gap: var(--space-2);
+  min-height: var(--toolbar-h); margin-top: calc(-1 * var(--space-6)); padding: 0 var(--space-6);
+  background: var(--surface);
+}
+.q-toolbar__search { flex: 0 1 280px; min-width: 160px; }
+.q-toolbar__end { display: flex; align-items: center; gap: var(--space-2); margin-inline-start: auto; }
+.q-measure { max-width: var(--measure); }
+/* Something that appears (a detail pane, a selection bar): it settles in from a few pixels below. */
+.q-enter { transition-property: opacity, transform; transition-duration: var(--dur-menu); transition-timing-function: var(--ease-out); }
+@starting-style { .q-enter { opacity: 0; transform: translateY(var(--space-1)); } }
+/* A list and the detail of the row picked in it. */
+.q-split { display: grid; grid-template-columns: minmax(0, 1fr) var(--detail-w); column-gap: var(--space-6); align-items: start; }
+.q-split--solo { grid-template-columns: minmax(0, 1fr); }
+@media (max-width: 1000px) { .q-split { grid-template-columns: minmax(0, 1fr); } }
+
+.q-menu__head { padding: var(--space-2) var(--space-2) var(--space-1); font: var(--text-locator); color: var(--ink-2); }
+.q-menu__item > .q-menu__check { flex: none; width: 16px; height: 16px; display: grid; place-items: center; color: var(--primary); }
+.q-btn__n { min-width: 18px; height: 18px; padding: 0 var(--space-1); display: inline-grid; place-items: center; border-radius: var(--radius-xs); background: var(--primary); color: var(--on-primary); font: var(--text-locator); }
+
+/* Scope: what the list below shows, and the filters on it */
+.q-scope { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); min-height: var(--control-h-sm); font: var(--text-small); color: var(--ink-2); }
+.q-scope__count { margin-inline-end: var(--space-1); color: var(--ink-1); }
+.q-scope__tag { all: unset; box-sizing: border-box; display: inline-flex; align-items: center; gap: var(--space-1); height: 24px; padding: 0 var(--space-1) 0 var(--space-2); border-radius: var(--radius-xs); background: var(--control); color: var(--ink-1); font: var(--text-locator); cursor: pointer; }
+.q-scope__tag:hover { background: var(--control-hover); }
+.q-scope__tag .q-icon { width: 14px; height: 14px; color: var(--ink-2); }
+.q-scope__tag .q-chip { height: 18px; padding: 0 var(--space-1); }
+
+/* Group: a sticky header with its count, and its rows */
+.q-group + .q-group { margin-top: var(--gap-group); }
+.q-group__head { position: sticky; top: var(--stick); z-index: 1; display: flex; align-items: center; gap: var(--space-2); height: var(--group-h); margin: 0; background: var(--surface); border-bottom: 1px solid var(--separator); }
+.q-group__toggle { all: unset; box-sizing: border-box; flex: 1; min-width: 0; height: 100%; display: flex; align-items: center; gap: var(--space-2); font: var(--text-headline); color: var(--ink-1); cursor: pointer; }
+.q-group__toggle .q-icon { color: var(--ink-3); transition: transform var(--dur-hover) var(--ease-out); }
+.q-group__toggle[aria-expanded="true"] .q-icon { transform: rotate(90deg); }
+.q-group__label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.q-group__count { font: var(--text-locator); color: var(--ink-3); }
+.q-group__body { padding-top: var(--space-2); }
+.q-more { padding: var(--space-1) 0; }
+
+/* Summary: the figure, what needs attention, how it divides */
+.q-summary { display: grid; gap: var(--space-3); }
+.q-summary__total { margin: 0; font: var(--text-large-title); letter-spacing: var(--tracking-large-title); color: var(--ink-2); }
+.q-summary__total b { color: var(--ink-1); font-weight: 600; }
+.q-summary__needs, .q-summary__legend { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-4); }
+.q-need { all: unset; box-sizing: border-box; display: inline-flex; align-items: center; gap: var(--space-1); min-height: var(--control-h-sm); font: var(--text-small); color: var(--ink-1); cursor: pointer; text-underline-offset: 3px; }
+.q-need:hover { text-decoration: underline; }
+.q-need b { font-weight: 600; }
+.q-need .q-icon { color: var(--finding); }
+.q-summary__more { display: inline-flex; align-items: center; min-height: var(--control-h-sm); font: var(--text-small); color: var(--ink-3); }
+.q-bar { display: flex; gap: 2px; height: 8px; border-radius: var(--radius-xs); overflow: hidden; }
+.q-bar__seg { flex-basis: 0; min-width: 4px; background: var(--ink-3); }
+.q-bar__seg:nth-child(even) { background: var(--ink-2); }
+.q-bar__seg--q1 { background: var(--q1-ink); } .q-bar__seg--q2 { background: var(--q2-ink); } .q-bar__seg--q3 { background: var(--q3-ink); } .q-bar__seg--q4 { background: var(--q4-ink); }
+.q-bar__seg--q5 { background: var(--q5-ink); } .q-bar__seg--q6 { background: var(--q6-ink); } .q-bar__seg--q7 { background: var(--q7-ink); } .q-bar__seg--q8 { background: var(--q8-ink); }
+
+/* Facets: the Filter popover */
+.q-facets { display: grid; gap: var(--space-4); }
+.q-facet { display: grid; gap: 2px; min-width: 0; margin: 0; padding: 0; border: 0; }
+.q-facet legend { padding: 0; margin-bottom: var(--space-1); font: var(--text-label); color: var(--ink-2); }
+.q-facet__opt { display: flex; align-items: center; gap: var(--space-2); min-height: var(--control-h-sm); padding: 0 var(--space-2); border-radius: var(--radius-sm); font: var(--text-small); color: var(--ink-1); }
+.q-facet__opt:hover { background: var(--row-hover); }
+.q-facet__opt[data-zero] { color: var(--ink-3); }
+.q-facet__label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.q-facet__n { margin-inline-start: auto; font: var(--text-locator); color: var(--ink-3); }
+
 /* Squircle corners, where the engine has them (CSS Borders 4; decision 0023). The curve reads tighter than a circular
    corner of the same radius, so the large radii grow (and the inner radius of a radius-md surface with it: 14 - 4). Borders, rings, outlines and clipping follow the shape; an
    engine without it keeps the plain radius above. No 50% radius is used in the app, so nothing round turns square. */
@@ -479,7 +550,11 @@ a.q-btn { text-decoration: none; }
   * { corner-shape: squircle; }
 }
 
-@media (prefers-reduced-motion: reduce) { .q-btn, .q-pop, .q-sheet, .q-sheet::backdrop { transition: none; } .q-btn:active { transform: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .q-btn, .q-pop, .q-sheet, .q-sheet::backdrop, .q-group__toggle .q-icon { transition: none; }
+  .q-btn:active { transform: none; }
+  @starting-style { .q-enter { transform: none; } }
+}
 
 /* Print (/p/print): the page is the document. Letter with 1 inch margins, the page number at the foot (Chromium
    draws margin boxes), and the app's surfaces left off paper. */
