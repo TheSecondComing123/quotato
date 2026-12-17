@@ -15,11 +15,14 @@ type Props = {
   trigger: Snippet<[TriggerProps]>;
   children: Snippet<[close: () => void]>;
   role?: 'dialog' | 'menu';
+  /** Draws its content only while it is open (and for its exit): a list with a menu on every row pays for the menus it opens. */
+  lazy?: boolean | undefined;
   align?: 'start' | 'end' | undefined;
   side?: 'bottom' | 'top' | undefined;
   onkeydown?: (e: KeyboardEvent & { currentTarget: HTMLDivElement }) => void;
 };
-let { label, trigger, children, role = 'dialog', align = 'start', side = 'bottom', onkeydown }: Props = $props();
+let { label, trigger, children, role = 'dialog', lazy = false, align = 'start', side = 'bottom', onkeydown }: Props =
+  $props();
 
 // The Popover API gives Esc, light dismiss, the trigger left out of light dismiss, and focus back to the
 // trigger on close. This adds the placement and the first focus.
@@ -27,6 +30,8 @@ const id = $props.id();
 let el: HTMLDivElement;
 let open = $state(false);
 let byKey = $state(false); // opened by a key: no animation (ui-plan.md, Motion)
+let drawn = $state(false);
+let undraw: ReturnType<typeof setTimeout> | undefined;
 
 let placed: 'bottom' | 'top' = $state('bottom'); // set by place() before every show
 const triggerRect = () => document.querySelector(`[popovertarget="${id}"]`)?.getBoundingClientRect();
@@ -69,13 +74,19 @@ function fit() {
   data-side={placed}
   data-align={align}
   data-instant={byKey || undefined}
-  onbeforetoggle={(e) => e.newState === 'open' && place(side)}
+  onbeforetoggle={(e) => {
+    if (e.newState !== 'open') return;
+    clearTimeout(undraw);
+    drawn = true; // drawn before the toggle event, which looks for the first control to focus
+    place(side);
+  }}
   ontoggle={(e) => {
     open = e.newState === 'open';
+    if (!open && lazy) undraw = setTimeout(() => (drawn = false), 300); // after the exit transition
     if (open) fit();
     if (open) el.querySelector<HTMLElement>('button:not([disabled]), [href], input, [tabindex]')?.focus();
   }}
   {onkeydown}
 >
-  {@render children(() => el.hidePopover())}
+  {#if !lazy || drawn}{@render children(() => el.hidePopover())}{/if}
 </div>

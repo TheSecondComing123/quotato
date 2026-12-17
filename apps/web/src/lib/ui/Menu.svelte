@@ -18,10 +18,11 @@ type Props = {
   label: string;
   trigger: Snippet<[TriggerProps]>;
   items: (MenuItem | 'separator' | { heading: string })[];
+  lazy?: boolean | undefined;
   align?: 'start' | 'end';
   side?: 'bottom' | 'top';
 };
-let { label, trigger, items, align, side }: Props = $props();
+let { label, trigger, items, lazy, align, side }: Props = $props();
 
 // Arrows move through the items; Tab closes the menu and goes on from its trigger (WAI-ARIA menu button).
 function onkeydown(e: KeyboardEvent & { currentTarget: HTMLDivElement }) {
@@ -35,7 +36,7 @@ function onkeydown(e: KeyboardEvent & { currentTarget: HTMLDivElement }) {
 }
 </script>
 
-<Popover {label} {trigger} {align} {side} role="menu" {onkeydown}>
+<Popover {label} {trigger} {align} {side} {lazy} role="menu" {onkeydown}>
   {#snippet children(close)}
     {#each items as item, i (i)}
       {#if item === 'separator'}
