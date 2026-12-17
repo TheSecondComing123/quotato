@@ -227,7 +227,7 @@ test('forced colours: highlights are Mark with an underline, selection and edges
   );
   await expect(page.getByRole('link', { name: /^Notes/ })).toHaveCSS('outline-style', 'solid');
   await expect(page.locator('.card').first()).toHaveCSS('outline-style', 'solid');
-  await expect(page.locator('.q-dot').first()).toHaveCSS('outline-style', 'solid');
+  await expect(page.locator('.q-chip').first()).toHaveCSS('outline-style', 'solid');
 });
 
 test('forced colours: the reader draws a saved highlight as Mark', async ({ page }) => {
@@ -276,4 +276,24 @@ test('the theme is set before the app loads and follows a change of system setti
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
   await page.emulateMedia({ contrast: 'more' });
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'contrast');
+});
+
+test('the theme the student picks in the project menu beats the system and stays after a reload', async ({ page }) => {
+  await project(page);
+  const html = page.locator('html');
+  await expect(html).toHaveAttribute('data-theme', 'light');
+  const pick = async (name: string) => {
+    await page.getByRole('button', { name: /Salt/ }).first().click();
+    await page.getByRole('menuitemradio', { name }).click();
+  };
+  await pick('Dark');
+  await expect(html).toHaveAttribute('data-theme', 'dark');
+  await page.emulateMedia({ colorScheme: 'light' });
+  await expect(html).toHaveAttribute('data-theme', 'dark');
+  await page.reload();
+  await expect(html).toHaveAttribute('data-theme', 'dark');
+  await pick('Match my device');
+  await expect(html).toHaveAttribute('data-theme', 'light');
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await expect(html).toHaveAttribute('data-theme', 'dark');
 });

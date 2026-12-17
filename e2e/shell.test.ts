@@ -280,13 +280,13 @@ test('questions: add, rename and delete through the sheet and the ⋯ menu, by k
   await field(page, 'Rename question').fill(QUESTION);
   await page.keyboard.press('Enter');
   await expect(rows).toContainText(QUESTION);
-  await expect(sidebar(page).getByRole('link', { name: /^Why did salt get iodized\?/ })).toBeVisible();
+  await expect(sidebar(page).getByRole('link', { name: /^Q\d Why did salt get iodized\?/ })).toBeVisible();
 
   await options.click();
   await page.getByRole('menuitem', { name: 'Delete question' }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'Delete question' }).click();
   await expect(main.getByText('Write the questions your paper answers', { exact: true })).toBeVisible();
-  await expect(sidebar(page).getByRole('link', { name: /^Why did salt/ })).toHaveCount(0);
+  await expect(sidebar(page).getByRole('link', { name: /^Q\d Why did salt/ })).toHaveCount(0);
 });
 
 test('focus has somewhere to go when the eighth question or a deleted one takes its target away', async ({ page }) => {
@@ -318,7 +318,7 @@ test('focus has somewhere to go when the eighth question or a deleted one takes 
   await field(page, 'Add a question').fill('Question 8 again');
   await page.keyboard.press('Enter');
   await expect(sidebar(page).getByRole('button', { name: 'Add a question' })).toHaveCount(0);
-  await expect(sidebar(page).getByRole('heading', { name: 'Questions' })).toBeFocused();
+  await expect(sidebar(page).getByRole('button', { name: /^Questions/ })).toBeFocused();
 });
 
 test('the menu on the bottom row opens upward when there is no room below', async ({ page }) => {
@@ -390,7 +390,7 @@ test('a note filed under a question survives reload and backup restore', async (
   await expect(page.getByText('Saved', { exact: true })).toBeVisible();
 
   const filed = async (p: Page) => {
-    await go(p, /^Why did salt get iodized\?/);
+    await go(p, /^Q\d Why did salt get iodized\?/);
     await expect(p.getByRole('region', { name: `Q1: ${QUESTION}` }).locator('article[data-note]')).toHaveText([
       /Goiter was common\./,
     ]);
@@ -514,4 +514,33 @@ test('a question gets a how / why nudge as it is written, and the working thesis
   await page.getByRole('menuitem', { name: 'Project settings' }).click();
   await expect(settings.getByRole('combobox', { name: 'Category' })).toHaveValue('website');
   await expect(settings.getByLabel('Theme words')).toHaveValue('innovation, impact, influence, change');
+});
+
+// The sidebar's Questions fold away to give the navigation room, and stay folded for the next visit.
+test('the sidebar: questions fold, with Unsorted first and each question one line with its number', async ({
+  page,
+}) => {
+  await newProject(page, 'Fold');
+  await page.evaluate((first) => {
+    const h = (window as unknown as { quotato: Hook }).quotato;
+    h.session.write((doc) => {
+      h.createQuestion(doc, first);
+      h.createQuestion(doc, 'What changed in the years after the boycott ended?');
+    });
+  }, QUESTION);
+  const toggle = sidebar(page).getByRole('button', { name: /^Questions/ });
+  const links = sidebar(page).locator('#questions-list a');
+  await expect(links).toHaveCount(3);
+  await expect(links.first()).toContainText('Unsorted');
+  await expect(links.nth(1)).toHaveText(/^Q1 Why did salt get iodized\?/);
+  expect(await links.nth(1).evaluate((a) => a.getBoundingClientRect().height)).toBeLessThanOrEqual(28);
+  await toggle.click();
+  await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+  await expect(links).toHaveCount(0);
+  await page.reload();
+  await expect(sidebar(page).getByRole('button', { name: /^Questions/ })).toHaveAttribute('aria-expanded', 'false');
+  await sidebar(page)
+    .getByRole('button', { name: /^Questions/ })
+    .click();
+  await expect(links).toHaveCount(3);
 });

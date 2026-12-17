@@ -427,6 +427,7 @@ const here = (route: string, q?: string) =>
   .group button :global(.q-icon) { width: 12px; height: 12px; transition: transform var(--dur-hover) var(--ease-out); }
   .group button[aria-expanded='true'] :global(.q-icon) { transform: rotate(90deg); }
   .group .count { margin-inline-start: auto; }
+  @media (prefers-reduced-motion: reduce) { .group button :global(.q-icon) { transition: none; } }
   .rail-save :global(p[role='alert']) { margin: 0; padding: var(--space-2) var(--space-6); border-bottom: 1px solid var(--separator); font: var(--text-small); color: var(--finding); }
   .foot { margin-top: auto; padding-top: var(--space-4); display: grid; gap: var(--space-2); font: var(--text-caption); color: var(--ink-2); }
   .foot > :global(p) { margin: 0; padding-inline: var(--space-2); }
