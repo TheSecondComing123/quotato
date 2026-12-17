@@ -8,6 +8,7 @@ import bookOpenText from '@phosphor-icons/core/assets/duotone/book-open-text-duo
 import books from '@phosphor-icons/core/assets/duotone/books-duotone.svg?raw';
 import caretDown from '@phosphor-icons/core/assets/duotone/caret-down-duotone.svg?raw';
 import caretLeft from '@phosphor-icons/core/assets/duotone/caret-left-duotone.svg?raw';
+import caretRight from '@phosphor-icons/core/assets/duotone/caret-right-duotone.svg?raw';
 import caretUp from '@phosphor-icons/core/assets/duotone/caret-up-duotone.svg?raw';
 import checkCircle from '@phosphor-icons/core/assets/duotone/check-circle-duotone.svg?raw';
 import check from '@phosphor-icons/core/assets/duotone/check-duotone.svg?raw';
@@ -20,6 +21,7 @@ import fileText from '@phosphor-icons/core/assets/duotone/file-text-duotone.svg?
 import fileX from '@phosphor-icons/core/assets/duotone/file-x-duotone.svg?raw';
 import filmStrip from '@phosphor-icons/core/assets/duotone/film-strip-duotone.svg?raw';
 import folderOpen from '@phosphor-icons/core/assets/duotone/folder-open-duotone.svg?raw';
+import funnelSimple from '@phosphor-icons/core/assets/duotone/funnel-simple-duotone.svg?raw';
 import gear from '@phosphor-icons/core/assets/duotone/gear-duotone.svg?raw';
 import globeSimple from '@phosphor-icons/core/assets/duotone/globe-simple-duotone.svg?raw';
 import hardDrives from '@phosphor-icons/core/assets/duotone/hard-drives-duotone.svg?raw';
@@ -42,6 +44,7 @@ import quotes from '@phosphor-icons/core/assets/duotone/quotes-duotone.svg?raw';
 import scales from '@phosphor-icons/core/assets/duotone/scales-duotone.svg?raw';
 import scroll from '@phosphor-icons/core/assets/duotone/scroll-duotone.svg?raw';
 import sidebarSimple from '@phosphor-icons/core/assets/duotone/sidebar-simple-duotone.svg?raw';
+import slidersHorizontal from '@phosphor-icons/core/assets/duotone/sliders-horizontal-duotone.svg?raw';
 import trash from '@phosphor-icons/core/assets/duotone/trash-duotone.svg?raw';
 import tray from '@phosphor-icons/core/assets/duotone/tray-duotone.svg?raw';
 import uploadSimple from '@phosphor-icons/core/assets/duotone/upload-simple-duotone.svg?raw';
@@ -77,6 +80,9 @@ const raw = {
   'caret-down': caretDown,
   'caret-left': caretLeft,
   'caret-up': caretUp,
+  'caret-right': caretRight,
+  'funnel-simple': funnelSimple,
+  'sliders-horizontal': slidersHorizontal,
   tray,
   'sidebar-simple': sidebarSimple,
   printer,
