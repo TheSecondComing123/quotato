@@ -324,6 +324,7 @@ async function showRepeated() {
   .entry { display: grid; gap: var(--space-1); break-inside: avoid; }
   .cite-entry { margin: 0; padding-left: var(--space-8); text-indent: calc(-1 * var(--space-8)); }
   .annotation { margin: 0; padding-left: var(--space-8); }
+  @media (prefers-reduced-motion: reduce) { .note { transition: none; } }
   @media print {
     :global(.q-topbar) { display: none; }
     .contents, .lead { display: none; }

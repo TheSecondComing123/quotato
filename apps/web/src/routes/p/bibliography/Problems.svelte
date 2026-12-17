@@ -107,6 +107,7 @@ const kinds = $derived(
   .problem:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
   .problem :global(.q-icon) { flex: none; color: var(--ink-3); transition: transform var(--dur-hover) var(--ease-out); }
   .problem[aria-expanded="true"] :global(.q-icon) { transform: rotate(90deg); }
+  @media (prefers-reduced-motion: reduce) { .problem :global(.q-icon) { transition: none; } }
   .problem__text { flex: 1; min-width: 0; display: grid; gap: 2px; }
   .problem__name { font: var(--text-label); color: var(--ink-1); overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow-wrap: anywhere; }
   .problem__issue { font: var(--text-caption); color: var(--ink-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

@@ -625,6 +625,7 @@ const side = $derived(tier !== 'tiny' || toFix.length > 0 || asked);
   .by-hand__entry { padding-left: var(--space-8); text-indent: calc(-1 * var(--space-8)); }
   .by-hand__note { padding-left: var(--space-8); }
 
+  @media (prefers-reduced-motion: reduce) { .entry { transition: none; } }
   @media (forced-colors: active) { .annotate textarea { outline: 1px solid CanvasText; outline-offset: -1px; } }
   .title { margin: 0 0 var(--space-6); text-align: center; font: var(--text-headline); color: var(--ink-1); }
   .section { margin: var(--space-6) 0 var(--space-3); font: var(--text-headline); color: var(--ink-1); }
