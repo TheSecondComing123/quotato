@@ -23,7 +23,7 @@ let {
   /** At the far end of the header: a link into the group. */
   aside?: Snippet;
   /** The heading level, where the group's name is a heading of the page (a document's sections are h2). */
-  level?: 2 | 3;
+  level?: 2 | 3 | 4;
   children: Snippet;
 } = $props();
 const id = $props.id();

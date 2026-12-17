@@ -5,6 +5,7 @@ import QuestionHints from './QuestionHints.svelte';
 import type { ProjectSession } from './storage/project.svelte.ts';
 import { strings } from './strings.ts';
 import Button from './ui/Button.svelte';
+import { enterSubmits, oneLine } from './ui/enterSubmits.ts';
 import Field from './ui/Field.svelte';
 import Sheet from './ui/Sheet.svelte';
 
@@ -28,7 +29,7 @@ $effect(() => {
 
 function save(e: SubmitEvent) {
   e.preventDefault();
-  const words = text.trim();
+  const words = oneLine(text);
   if (!words) return;
   session.write((doc) => (question ? renameQuestion(doc, question.id, words) : createQuestion(doc, words)));
   open = false;
@@ -41,6 +42,8 @@ function save(e: SubmitEvent) {
       label={strings.question}
       hint={strings.questionHint}
       placeholder={strings.questionPlaceholder}
+      rows={2}
+      onkeydown={enterSubmits}
       bind:value={text}
       autofocus
       required

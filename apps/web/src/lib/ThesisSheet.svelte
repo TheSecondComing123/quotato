@@ -5,6 +5,7 @@ import { climb, readProject } from '@quotato/core/model/ydoc';
 import type { ProjectSession } from './storage/project.svelte.ts';
 import { strings } from './strings.ts';
 import Button from './ui/Button.svelte';
+import { enterSubmits, oneLine } from './ui/enterSubmits.ts';
 import Field from './ui/Field.svelte';
 import Sheet from './ui/Sheet.svelte';
 
@@ -33,9 +34,9 @@ function save(e: SubmitEvent) {
   e.preventDefault();
   const step = {
     kind: 'thesis' as const,
-    claim: claim.trim(),
-    reasons: reasons.map((r) => r.trim()).filter(Boolean),
-    significance: significance.trim(),
+    claim: oneLine(claim),
+    reasons: reasons.map(oneLine).filter(Boolean),
+    significance: oneLine(significance),
     final: false,
   };
   if (!step.claim) return;
@@ -46,14 +47,14 @@ function save(e: SubmitEvent) {
 
 <Sheet bind:open title={strings.workingThesis}>
   <form class="q-form" onsubmit={save}>
-    <Field label={strings.thesisClaim} hint={strings.thesisClaimHint} placeholder={strings.thesisClaimExample} bind:value={claim} autofocus required />
+    <Field label={strings.thesisClaim} hint={strings.thesisClaimHint} placeholder={strings.thesisClaimExample} rows={3} onkeydown={enterSubmits} bind:value={claim} autofocus required />
     <fieldset class="reasons">
       <legend class="q-label">{strings.thesisReasons}</legend>
       {#each reasons as _, i}
-        <Field label="{strings.thesisReason} {i + 1}" hideLabel placeholder={strings.thesisReasonExamples[i]} bind:value={reasons[i]} />
+        <Field label="{strings.thesisReason} {i + 1}" hideLabel placeholder={strings.thesisReasonExamples[i]} rows={2} onkeydown={enterSubmits} bind:value={reasons[i]} />
       {/each}
     </fieldset>
-    <Field label={strings.thesisSignificance} hint={strings.thesisSignificanceHint} placeholder={strings.thesisSignificanceExample} bind:value={significance} />
+    <Field label={strings.thesisSignificance} hint={strings.thesisSignificanceHint} placeholder={strings.thesisSignificanceExample} rows={3} onkeydown={enterSubmits} bind:value={significance} />
     {#if terms.length}
       <p class="q-caption" role="status">{missing.length ? strings.thesisMissing(missing) : strings.thesisHasTerms}</p>
     {/if}

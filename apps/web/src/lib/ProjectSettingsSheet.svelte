@@ -4,6 +4,7 @@ import { readProject, setNhd } from '@quotato/core/model/ydoc';
 import type { ProjectSession } from './storage/project.svelte.ts';
 import { strings } from './strings.ts';
 import Button from './ui/Button.svelte';
+import { enterSubmits, oneLine } from './ui/enterSubmits.ts';
 import Field from './ui/Field.svelte';
 import Sheet from './ui/Sheet.svelte';
 
@@ -23,10 +24,7 @@ $effect(() => {
 
 function save(e: SubmitEvent) {
   e.preventDefault();
-  const requiredTerms = terms
-    .split(',')
-    .map((t) => t.trim())
-    .filter(Boolean);
+  const requiredTerms = terms.split(',').map(oneLine).filter(Boolean);
   session.write((doc) => setNhd(doc, nhd ? { ...(category && { category }), requiredTerms } : undefined));
   open = false;
 }
@@ -46,7 +44,7 @@ function save(e: SubmitEvent) {
           {#each Object.entries(strings.nhdCategories) as [value, name]}<option {value}>{name}</option>{/each}
         </select>
       </label>
-      <Field label={strings.themeWords} hint={strings.themeWordsHint} placeholder={strings.themeWordsExample} bind:value={terms} />
+      <Field label={strings.themeWords} hint={strings.themeWordsHint} placeholder={strings.themeWordsExample} rows={2} onkeydown={enterSubmits} bind:value={terms} />
     {/if}
     <div class="q-form__actions">
       <Button variant="ghost" onclick={() => (open = false)}>{strings.cancel}</Button>
