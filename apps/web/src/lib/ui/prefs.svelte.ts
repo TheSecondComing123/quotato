@@ -17,11 +17,36 @@ const write = (key: string, value: string) => {
   } catch {}
 };
 
+export type Theme = 'system' | 'light' | 'dark' | 'contrast';
+
 const DENSITY = 'quotato:density';
-export const prefs = $state<{ density: Density }>({ density: read(DENSITY) === 'compact' ? 'compact' : 'comfortable' });
+const THEME = 'quotato:theme';
+const stored = read(THEME);
+export const prefs = $state<{ density: Density; theme: Theme }>({
+  density: read(DENSITY) === 'compact' ? 'compact' : 'comfortable',
+  theme: stored === 'light' || stored === 'dark' || stored === 'contrast' ? stored : 'system',
+});
 export function setDensity(d: Density) {
   prefs.density = d;
   write(DENSITY, d);
+}
+
+// The same rule app.html applies before the first paint: a chosen theme, else the device's, more contrast over dark over light.
+export function applyTheme() {
+  const t = prefs.theme;
+  document.documentElement.dataset.theme =
+    t !== 'system'
+      ? t
+      : matchMedia('(prefers-contrast: more)').matches
+        ? 'contrast'
+        : matchMedia('(prefers-color-scheme: dark)').matches
+          ? 'dark'
+          : 'light';
+}
+export function setTheme(t: Theme) {
+  prefs.theme = t;
+  write(THEME, t);
+  applyTheme();
 }
 
 // Group folds: what the student opened or closed, by screen and group. Only their own choices are kept, so a

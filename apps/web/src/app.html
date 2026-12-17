@@ -8,11 +8,20 @@
     <link rel="preload" href="%sveltekit.assets%/fonts/HankenGrotesk-Variable.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="preload" href="%sveltekit.assets%/fonts/Literata-Regular.woff2" as="font" type="font/woff2" crossorigin />
     <script>
-      // The theme follows the system, set before the first paint: more contrast over dark over light.
+      // The theme is the one the student chose (lib/ui/prefs.svelte.ts), else the system's, set before the first paint:
+      // more contrast over dark over light.
       {
         const dark = matchMedia('(prefers-color-scheme: dark)');
         const more = matchMedia('(prefers-contrast: more)');
-        const set = () => (document.documentElement.dataset.theme = more.matches ? 'contrast' : dark.matches ? 'dark' : 'light');
+        const chosen = () => {
+          try {
+            const t = localStorage.getItem('quotato:theme');
+            return t === 'light' || t === 'dark' || t === 'contrast' ? t : null;
+          } catch {
+            return null;
+          }
+        };
+        const set = () => (document.documentElement.dataset.theme = chosen() ?? (more.matches ? 'contrast' : dark.matches ? 'dark' : 'light'));
         set();
         dark.onchange = more.onchange = set;
       }

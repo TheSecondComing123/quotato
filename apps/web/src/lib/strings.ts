@@ -777,6 +777,11 @@ export const strings = {
   queueHeading: 'Which of these are names? Tick them to keep their capital.',
   findingDismiss: 'Ignore',
   // Screens at scale (lib/scale.ts): the view menu, filters, the scope line and "show more".
+  theme: 'Theme',
+  themeSystem: 'Match my device',
+  themeLight: 'Light',
+  themeDark: 'Dark',
+  themeContrast: 'More contrast',
   view: 'View',
   sortBy: 'Sort by',
   density: 'Density',
