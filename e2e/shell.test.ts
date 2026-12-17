@@ -116,7 +116,7 @@ test('Home: Next up takes a new project from its questions to its first source, 
   });
   await expect(next.getByText('1 note isn’t under a question yet')).toBeVisible();
   await expect(next.getByRole('link', { name: 'File notes' })).toHaveAttribute('href', /q=unsorted/);
-  await expect(questions.first()).toContainText('1 note, 1 from primary sources');
+  await expect(questions.first().getByRole('link')).toHaveAccessibleName(/1 note, 1 from primary sources/);
 
   await expect(next.getByText(/back up|only in this browser/i)).toHaveCount(0);
 
@@ -261,7 +261,7 @@ test('questions: add, rename and delete through the sheet and the ⋯ menu, by k
   await page.keyboard.press('Enter');
   await expect(rows).toHaveCount(1);
   await expect(rows).toContainText('Why salt?');
-  await expect(rows).toContainText('0 notes');
+  await expect(rows).toContainText('No notes yet');
   await expect(main.getByRole('button', { name: 'Add a question' })).toBeFocused(); // the sheet gave focus back
 
   const options = main.getByRole('button', { name: 'Question options' });
@@ -500,6 +500,7 @@ test('a question gets a how / why nudge as it is written, and the working thesis
   await sheet.getByRole('button', { name: 'Save thesis' }).click();
   const thesis = page.getByRole('region', { name: 'Working thesis' });
   await expect(thesis).toContainText('Iodized salt was an innovation that changed Michigan.');
+  await thesis.getByRole('button', { name: 'Show more' }).click(); // the reasons wait behind it
   await expect(thesis.getByRole('listitem')).toHaveText(['Goiter rates fell, a public health impact.']);
 
   // Each save is a new version on the ladder; the newest shows.
@@ -534,7 +535,8 @@ test('the sidebar: questions fold, with Unsorted first and each question one lin
   await expect(links).toHaveCount(3);
   await expect(links.first()).toContainText('Unsorted');
   await expect(links.nth(1)).toHaveText(/^Q1 Why did salt get iodized\?/);
-  expect(await links.nth(1).evaluate((a) => a.getBoundingClientRect().height)).toBeLessThanOrEqual(28);
+  const height = (n: number) => links.nth(n).evaluate((a) => a.getBoundingClientRect().height);
+  expect(await height(1)).toBe(await height(0)); // as tall as Unsorted, which is one line
   await toggle.click();
   await expect(toggle).toHaveAttribute('aria-expanded', 'false');
   await expect(links).toHaveCount(0);

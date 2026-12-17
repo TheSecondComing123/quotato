@@ -107,7 +107,6 @@ export const strings = {
   caughtUp: 'You’re caught up. Add a source or keep reading.',
   questionMeta: (notes: number, primary: number) =>
     `${notes} ${notes === 1 ? 'note' : 'notes'}${primary ? `, ${primary} from primary sources` : ''}`,
-  openNotes: 'Open notes',
   bibliographyEmpty: 'Your bibliography fills in as you add sources.',
   copyWorksCited: 'Copy works cited',
   copyBibliography: 'Copy bibliography',
@@ -815,13 +814,10 @@ export const strings = {
           ? `Opened ${days} days ago`
           : `Opened ${date}`,
   homeSummary: 'Project summary',
-  fromSources: (n: number) => `from ${n} ${n === 1 ? 'source' : 'sources'}`,
-  notesByQuestion: 'Notes by question',
   needsNotesFiled: (n: number) => (n === 1 ? 'note isn’t under a question' : 'notes aren’t under a question'),
   needsCitationFix: (n: number) => (n === 1 ? 'citation needs a fix' : 'citations need a fix'),
   needsFile: (n: number) => (n === 1 ? 'source has no file' : 'sources have no file'),
   noNotesYetShort: 'No notes yet',
-  questionBar: (n: number, most: number) => `${n} of the ${most} notes under the biggest question`,
   showMoreText: 'Show more',
   showLessText: 'Show less',
   sheetsLabel: 'Sheets',
