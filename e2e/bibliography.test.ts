@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { expect, type Page, test } from '@playwright/test';
-import { backUp, openSource, setStyle } from './sources';
+import { backUp, openSource } from './sources';
 
 // V6 Bibliography (ui-plan.md, Bibliography): the list as it prints, copied whole with its title; NHD's annotated
 // and split options; the check panel; collections; a refused clipboard. In all three engines.
@@ -53,6 +53,17 @@ async function project(page: Page, more = '') {
 
 const entries = (page: Page) => page.locator('[data-entry]');
 
+// The style is a menu in the page bar: its trigger names the style in use, its items are the three styles.
+const styleMenu = (page: Page) => page.getByRole('button', { name: /^Style:/ });
+async function setStyle(page: Page, name: 'MLA 9' | 'Chicago 17 notes' | 'APA 7') {
+  await styleMenu(page).click();
+  await page.getByRole('menuitemradio', { name }).click();
+}
+
+// How many citations the panel says need a fix; none says so in a sentence instead.
+const needing = (page: Page) =>
+  page.getByRole('complementary').getByRole('button', { name: /^\d+ citations? needs? a fix$/ });
+
 const nav = (page: Page, name: string) =>
   page
     .getByRole('navigation')
@@ -95,7 +106,7 @@ test('the list prints in the style’s order and copies whole, with its title an
   );
   expect(mla.text).not.toContain('Not copied');
 
-  await page.getByRole('group', { name: 'Style' }).getByRole('button', { name: 'Chicago 17 notes' }).click();
+  await setStyle(page, 'Chicago 17 notes');
   await expect(page.getByRole('heading', { level: 2, name: 'Bibliography', exact: true })).toBeVisible();
   expect((await copy(page)).text).toMatch(/^Bibliography\n\nHale\. The Salt Box\. 2019\./);
 });
@@ -105,13 +116,10 @@ test('annotated and split copy the annotations under their sections; the prompts
 }) => {
   await project(page);
   const panel = page.getByRole('complementary');
-  const left = panel.getByRole('heading', { level: 2 });
   await expect(entries(page)).toHaveCount(2);
-  await expect(left).toHaveText(/^\d+ left to fix$/);
-  const findings = Number((await left.textContent())?.split(' ')[0]);
   await page.getByLabel('Annotated (NHD)').check();
   await page.getByLabel('Split primary and secondary').check();
-  await expect(left).toHaveText(`${findings + 4} left to fix`); // each source's role and annotation
+  await expect(needing(page)).toHaveText('2 citations need a fix'); // each source's role and annotation
   await panel.getByRole('region', { name: 'The Salt Box' }).getByRole('button', { name: 'Primary' }).click();
   await panel.getByRole('region', { name: 'Goiter and the State' }).getByRole('button', { name: 'Secondary' }).click();
   await entries(page).filter({ hasText: 'Hale' }).getByRole('button', { name: 'Add an annotation' }).click();
@@ -123,7 +131,16 @@ test('annotated and split copy the annotations under their sections; the prompts
   await expect(entries(page).filter({ hasText: 'Hale' }).getByLabel('Questions it answers, not copied')).toContainText(
     'Q1',
   );
-  await expect(left).toHaveText(`${findings + 1} left to fix`); // Okafor's annotation
+  // Hale's role and annotation are done (its note still wants a page); Okafor's annotation is left
+  await expect(
+    panel.getByRole('region', { name: 'The Salt Box' }).getByRole('button', { name: 'Primary' }),
+  ).toHaveCount(0);
+  await expect(
+    panel.getByRole('region', { name: 'The Salt Box' }).getByRole('button', { name: 'Add an annotation' }),
+  ).toHaveCount(0);
+  await expect(
+    panel.getByRole('region', { name: 'Goiter and the State' }).getByRole('button', { name: 'Add an annotation' }),
+  ).toBeVisible();
 
   const out = await copy(page);
   expect(out.text).toMatch(
@@ -195,7 +212,7 @@ test('an empty project points to Add source; a read-only tab can’t change the 
   await other.goto(page.url());
   await expect(other.locator('[data-entry]')).toHaveCount(2);
   await expect(other.getByLabel('Annotated (NHD)')).toBeDisabled();
-  await expect(other.getByRole('group', { name: 'Style' }).getByRole('button').first()).toBeDisabled();
+  await expect(styleMenu(other)).toBeDisabled();
 });
 
 test('Export saves the list as a web page, RTF and text, and every source as CSL-JSON and RIS', async ({ page }) => {
@@ -526,10 +543,7 @@ test('an APA project copies a quote and its citation, leaves a personal intervie
   expect(
     await b.evaluate(() => (window as unknown as { quotato: { summary(): Promise<unknown> } }).quotato.summary()),
   ).toEqual(before);
-  await expect(b.getByRole('group', { name: 'Style' }).getByRole('button', { name: 'APA 7' })).toHaveAttribute(
-    'aria-pressed',
-    'true',
-  );
+  await expect(styleMenu(b)).toHaveAccessibleName('Style: APA 7');
   expect(await copy(b)).toEqual(list);
   await fresh.close();
 });

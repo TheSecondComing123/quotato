@@ -179,13 +179,13 @@ test('suggestions wait for Check my bibliography or an export, and a fix or Igno
   const aside = page.getByRole('complementary');
   const q005 = aside.locator('[data-finding=Q005]');
   await expect(page.locator('[data-entry]')).toContainText('NEVER LET ME GO');
-  await expect(aside.getByRole('heading', { name: 'Nothing to fix' })).toBeVisible();
+  await expect(aside.getByText('Every citation checks out.')).toBeVisible();
   await expect(q005).toHaveCount(0);
 
   await aside.getByRole('button', { name: 'Check my bibliography' }).click();
   await expect(aside.getByText('1 suggestion')).toBeVisible();
   await expect(q005).toHaveText(/This title is in all capitals\./);
-  await expect(aside.getByRole('heading', { name: 'Nothing to fix' })).toBeVisible();
+  await expect(aside.getByText('Every citation checks out.')).toBeVisible(); // a suggestion is not a fix
   await q005.getByRole('button', { name: 'Change to title case' }).click();
   await expect(page.locator('[data-entry]')).toContainText('Never Let Me Go');
   await expect(aside.getByText('No suggestions')).toBeVisible();
@@ -232,7 +232,7 @@ test('an NHD project asks each source for primary or secondary, once, with the b
   await bibliography(page, `doc.getMap('meta').set('nhd', { requiredTerms: [] }); ${NEVER}`);
   const aside = page.getByRole('complementary');
   // Split is on for NHD; the role row stands for Q010, counted once.
-  await expect(aside.getByRole('heading', { name: '2 left to fix' })).toBeVisible(); // the role and the annotation
+  await expect(aside.getByRole('button', { name: '1 citation needs a fix' })).toBeVisible(); // the role and the annotation, one source
   await expect(aside.getByText('Not marked primary or secondary')).toHaveCount(1);
   await page.getByLabel('Split primary and secondary').uncheck();
   await expect(aside.getByText('Not marked primary or secondary')).toHaveCount(1);

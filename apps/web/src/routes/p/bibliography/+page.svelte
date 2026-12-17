@@ -22,7 +22,7 @@ import PageBar from '#lib/PageBar.svelte';
 import { purify } from '#lib/purify.ts';
 import { reveal } from '#lib/reveal.ts';
 import SafeCitationHtml from '#lib/SafeCitationHtml.svelte';
-import { fold, TINY, tierOf } from '#lib/scale.ts';
+import { fold, tierOf } from '#lib/scale.ts';
 import { useSession } from '#lib/session.ts';
 import { heading, shortName } from '#lib/sourceRow.ts';
 import { sourceList } from '#lib/sources.svelte.ts';
@@ -210,8 +210,9 @@ const clear = () => {
   selected = {};
 };
 
-// Grouped by letter, a long list is a stack of short groups that fold, the first few open (as many entries as a short
-// list would show whole); shorter, it is one list to scroll.
+// Grouped by letter, a long list is a stack of short groups that fold, the first few open (until this many entries
+// are showing); shorter, it is one list to scroll.
+const OPEN_FIRST = 8;
 let chosen = $state<'letter' | 'none'>();
 const grouping = $derived(chosen ?? (tier === 'large' ? 'letter' : 'none'));
 let opened = $state<Record<string, number>>({});
@@ -245,19 +246,21 @@ const letters = $derived.by(() => {
   );
 });
 const runKeys = $derived(blocks.flatMap((b) => b.runs.map((r) => r.key)));
-// Searching or filtering opens the groups that have an answer, so none hides a match.
-$effect(() => {
-  if (narrowed && grouping === 'letter') {
-    const keys = runKeys;
-    untrack(() => setOpen('bibliography', keys, true));
-  }
-});
+// A jump, a search or a filter opens the groups it lands in, for now: the student didn't choose to leave them open.
+// Only a click on a group, or Fold all, is remembered.
+let forced = $state<Record<string, boolean>>({});
+const runOpen = (run: { key: string; before: number }) =>
+  forced[run.key] ?? (narrowed || isOpen('bibliography', run.key, run.before < OPEN_FIRST));
+function toggle(keys: string[], open: boolean) {
+  for (const k of keys) forced[k] = open;
+  setOpen('bibliography', keys, open);
+}
 const drawn = (run: { key: string; rows: Row[] }) =>
   tier === 'large' ? fold(run.rows.length, opened[run.key]) : { shown: run.rows.length, left: 0 };
 
 const grab = (key: string, value: string) => document.querySelector(`[${key}="${CSS.escape(value)}"]`);
 async function jump(l: { letter: string; key: string; id: string }) {
-  if (grouping === 'letter') setOpen('bibliography', [l.key], true);
+  if (grouping === 'letter') forced[l.key] = true;
   await tick();
   reveal(grab('data-run', l.key) ?? grab('data-entry', l.id), 'start');
 }
@@ -271,7 +274,7 @@ async function showEntry(id: ID) {
     for (const run of b.runs) {
       const at = run.rows.findIndex((r) => r.e.id === id);
       if (at < 0) continue;
-      if (grouping === 'letter') setOpen('bibliography', [run.key], true);
+      if (grouping === 'letter') forced[run.key] = true;
       if (tier === 'large')
         while (fold(run.rows.length, opened[run.key]).shown <= at) opened[run.key] = (opened[run.key] ?? 0) + 1;
     }
@@ -296,7 +299,7 @@ async function fixIt(id: ID) {
 async function filterTo(key: string) {
   selected = { show: [key === 'fix' ? 'fix' : 'uncited'] };
   await tick();
-  reveal(document.querySelector('.paper'), 'start');
+  reveal(document.querySelector('.q-doc'), 'start');
 }
 
 const setOption = (key: 'annotated' | 'split', on: boolean) =>
@@ -419,7 +422,7 @@ const side = $derived(tier !== 'tiny' || toFix.length > 0 || asked);
       }))}
     >
       {#snippet trigger(props)}
-        <Button {...props} variant="ghost" icon="book-bookmark" disabled={!writer} aria-label={strings.styleMenu(strings.styleNames[list.style])}>{strings.styleNames[list.style]}</Button>
+        <Button {...props} variant="ghost" icon="book-bookmark" disabled={!writer}>{strings.styleMenu(strings.styleNames[list.style])}</Button>
       {/snippet}
     </Menu>
     <Menu
@@ -470,7 +473,7 @@ const side = $derived(tier !== 'tiny' || toFix.length > 0 || asked);
             value: grouping,
             onpick: (v) => (chosen = v),
           }}
-          onfold={grouping === 'letter' ? (open) => setOpen('bibliography', runKeys, open) : undefined}
+          onfold={grouping === 'letter' ? (open) => toggle(runKeys, open) : undefined}
         />
       </div>
     </div>
@@ -545,8 +548,8 @@ const side = $derived(tier !== 'tiny' || toFix.length > 0 || asked);
   {/snippet}
 
   <div class={['q-split', !side && 'q-split--solo']}>
-    <div class="desk">
-      <article class="paper" aria-label={listTitle(list.style, options.annotated)}>
+    <div class="q-desk">
+      <article class="q-doc" aria-label={listTitle(list.style, options.annotated)}>
         <h2 class="title">{listTitle(list.style, options.annotated)}</h2>
         {#if narrowed && !matching}
           <div class="none">
@@ -559,7 +562,7 @@ const side = $derived(tier !== 'tiny' || toFix.length > 0 || asked);
           {#each block.runs as run (run.key)}
             {#if grouping === 'letter'}
               <div class="run" data-run={run.key}>
-                <Group label={run.letter} count={run.rows.length} open={isOpen('bibliography', run.key, run.before < TINY)} ontoggle={(o) => setOpen('bibliography', [run.key], o)}>
+                <Group label={run.letter} count={run.rows.length} open={runOpen(run)} ontoggle={(o) => toggle([run.key], o)}>
                   {@render entryList(run)}
                 </Group>
               </div>
@@ -622,16 +625,12 @@ const side = $derived(tier !== 'tiny' || toFix.length > 0 || asked);
   .by-hand__entry { padding-left: var(--space-8); text-indent: calc(-1 * var(--space-8)); }
   .by-hand__note { padding-left: var(--space-8); }
 
-  /* The sheet is the document, so it is the one raised thing: paper on a sunken desk, the panel beside it flat. */
-  .desk { min-width: 0; padding: var(--space-6); border-radius: var(--radius-md); background: var(--surface-sunken); }
-  .paper { max-width: calc(var(--measure) + 2 * var(--space-8)); margin-inline: auto; padding: var(--space-8); border-radius: var(--radius-sm); background: var(--surface-raised); box-shadow: var(--panel); }
-  @media (forced-colors: active) { .paper, .annotate textarea { outline: 1px solid CanvasText; outline-offset: -1px; } }
+  @media (forced-colors: active) { .annotate textarea { outline: 1px solid CanvasText; outline-offset: -1px; } }
   .title { margin: 0 0 var(--space-6); text-align: center; font: var(--text-headline); color: var(--ink-1); }
   .section { margin: var(--space-6) 0 var(--space-3); font: var(--text-headline); color: var(--ink-1); }
   .none { display: flex; align-items: center; gap: var(--space-3); color: var(--ink-2); }
   .none p { margin: 0; }
   .run { scroll-margin-top: var(--stick); }
-  .paper :global(.q-group__head) { background: var(--surface-raised); }
   .entries { list-style: none; margin: 0; padding: 0 0 var(--space-2); display: grid; gap: var(--pad-card); }
   .entry { display: grid; gap: var(--space-1); margin: calc(-1 * var(--space-2)); padding: var(--space-2); border-radius: var(--radius-sm); transition: background-color var(--dur-sheet) var(--ease-out); scroll-margin-top: calc(var(--stick) + var(--group-h) + var(--space-4)); }
   .entry:global([data-hit]) { background: var(--finding-bg); transition-duration: var(--dur-press); }
