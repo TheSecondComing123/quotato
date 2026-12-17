@@ -262,6 +262,63 @@ test('a highlight takes its primary question’s colour, and grey while unsorted
   expect(await fill()).toBe('rgb(207, 230, 247)');
 });
 
+test('all eight questions have a pen, a key in the selection menu, and a group in the rail', async ({ page }) => {
+  await openInReader(page, JOULE);
+  await page.evaluate(() => {
+    type Doc = unknown;
+    const h = (
+      window as unknown as {
+        quotato: { session: { write(fn: (doc: Doc) => void): void }; createQuestion(doc: Doc, text: string): string };
+      }
+    ).quotato;
+    h.session.write((doc) => {
+      for (let i = 1; i <= 8; i++) h.createQuestion(doc, `Question ${i}`);
+    });
+  });
+  const colourOf = (id: string) =>
+    page.evaluate((note) => {
+      const q = (
+        window as unknown as {
+          quotato: {
+            session: { doc: unknown };
+            listNotes(doc: unknown, source: string): { id: string; primaryQuestionId?: string }[];
+            listQuestions(doc: unknown): { id: string; colour: number }[];
+          };
+        }
+      ).quotato;
+      const source = new URL(location.href).searchParams.get('source') as string;
+      const n = q.listNotes(q.session.doc, source).find((x) => x.id === note);
+      return q.listQuestions(q.session.doc).find((x) => x.id === n?.primaryQuestionId)?.colour;
+    }, id);
+
+  // The pen menu: Ask each time, the eight questions, Unsorted.
+  await page.getByRole('button', { name: /^Highlight into/ }).click();
+  await expect(page.locator('.q-menu__item--chip')).toHaveCount(8);
+  await page.keyboard.press('Escape');
+
+  // The selection menu lays out all eight, and the number keys reach the last ones.
+  expect(await selectQuote(frameOf(page), 1, QUOTE)).toBe(true);
+  const before = new Set((await notes(page)).map((n) => n.id));
+  const menu = await openMenu(page);
+  await expect(menu.getByRole('menuitem', { name: /^Q\d$/ })).toHaveCount(8);
+  await page.keyboard.press('6');
+  let added: Awaited<ReturnType<typeof notes>> = [];
+  await expect
+    .poll(async () => {
+      added = (await notes(page)).filter((n) => !before.has(n.id));
+      return added.length;
+    })
+    .toBe(1);
+  const note = added[0] as (typeof added)[number];
+  expect(await colourOf(note.id)).toBe(6);
+  await expect(readerFrame(page).locator(`.hl[data-note="${note.id}"]`).first()).toHaveAttribute('data-tone', 'q6');
+
+  // The rail's second tab groups the file's notes by question.
+  const side = page.getByRole('complementary', { name: 'Highlights' });
+  await side.getByRole('tab', { name: /^All in this file/ }).click();
+  await expect(side.getByRole('button', { name: /Q6/ })).toBeVisible();
+});
+
 test('a file removed and attached again gets its page text back for the backup', async ({ page }) => {
   await openInReader(page, JOULE);
   type W = { quotato: { session: { doc: { getMap(n: string): { toJSON(): Record<string, { blobs: object }> } } } } };
