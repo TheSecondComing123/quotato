@@ -150,6 +150,23 @@ describe('records', () => {
     expect([...burst].sort()).toEqual(burst);
   });
 
+  it('lists one source\u2019s notes as the project\u2019s notes narrowed to it, as filed, deleted ones left out', () => {
+    const doc = new Y.Doc();
+    const [a, b] = [createSource(doc, { csl: book }), createSource(doc, { csl: book })] as [string, string];
+    const q1 = createQuestion(doc, 'Why?');
+    const q2 = createQuestion(doc, 'How?');
+    const made = [a, b, a, b, a].map((sourceId) => createNote(doc, { sourceId }));
+    fileNote(doc, made[0] as string, q1);
+    fileNote(doc, made[0] as string, q2);
+    fileNote(doc, made[2] as string, q2);
+    tombstone(doc, 'note', made[4] as string);
+    deleteQuestion(doc, q2);
+    expect(listNotes(doc).map((n) => n.id)).toEqual(made.slice(0, 4));
+    for (const id of [a, b]) expect(listNotes(doc, id)).toEqual(listNotes(doc).filter((n) => n.sourceId === id));
+    expect(Object.keys(listNotes(doc, a)[0]?.questions ?? {}).sort()).toEqual([q1, q2].sort());
+    expect(filedUnder(doc, listNotes(doc, a)[0] as never)).toEqual([q1]);
+  });
+
   it('reads records that match the JSON Schema', () => {
     const ajv = new Ajv({ allErrors: true });
     const doc = new Y.Doc();

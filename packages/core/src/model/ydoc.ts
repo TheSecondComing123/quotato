@@ -246,13 +246,13 @@ export function readSource(doc: Y.Doc, id: ID): Source | undefined {
 
 // `primaryQuestionId` reads as the effective primary (design, Invariants): the stored one while the note is filed
 // under it and it's live, else the earliest-filed live question, by (filedAt, id).
-export function readNote(doc: Y.Doc, id: ID): Note | undefined {
+export function readNote(doc: Y.Doc, id: ID, live: Map<ID, number> = colours(doc)): Note | undefined {
   const m = notes(doc).get(id);
   if (!m) return undefined;
   const { thinkingText, thinking, primaryQuestionId, ...j } = m.toJSON();
   const note = { order: id, questions: {}, ...j } as Note;
   if (thinking) note.thinking = { ...thinking, text: thinkingText ?? '' };
-  const filed = Object.entries(note.questions).filter(([q]) => isLive(doc, q));
+  const filed = Object.entries(note.questions).filter(([q]) => live.has(q));
   const primary = filed.some(([q]) => q === primaryQuestionId)
     ? primaryQuestionId
     : filed.sort(([x, a], [y, b]) =>
@@ -322,12 +322,15 @@ export function withCollections(list: Source[]): Source[] {
   });
 }
 
-// Every live note, or one source's.
-export const listNotes = (doc: Y.Doc, sourceId?: ID): Note[] =>
-  [...notes(doc).keys()]
-    .map((id) => readNote(doc, id) as Note)
-    .filter((n) => (sourceId === undefined || n.sourceId === sourceId) && !n.deletedAt)
+// Every live note, or one source's. The question slots are worked out once, and a source's notes are the only ones read:
+// a screen asks for each source's notes in turn.
+export function listNotes(doc: Y.Doc, sourceId?: ID): Note[] {
+  const live = colours(doc);
+  return [...notes(doc)]
+    .filter(([, m]) => (sourceId === undefined || m.get('sourceId') === sourceId) && !m.get('deletedAt'))
+    .map(([id]) => readNote(doc, id, live) as Note)
     .sort(byOrder);
+}
 
 // Live questions with a colour. One past the eighth, which only two devices adding at once can make, shows once a
 // slot frees.
