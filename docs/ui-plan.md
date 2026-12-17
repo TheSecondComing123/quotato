@@ -15,7 +15,7 @@ The PoC screens are throwaway (PRD, "Keep vs throwaway"). This plan says what v1
 - Home is "what to do next" and the questions, not a dashboard. No stat tiles, charts or activity feed.
 - Read shows real PDF pages in the sandboxed frame. The app draws the selection menu, toolbar and "On this page" rail around it; the reader only draws pages, tints and margin markers. The protocol gains nine changes. Pages go dark in dark mode, except scans.
 - Most sources aren't PDFs. Websites and videos get an "Add a quote" sheet: paste the words, pick the question, and add a locator that fits (paragraph, section or time). No model change is needed.
-- Highlighters are a light tint plus a 2 px underline in the question's ink: yellow, blue, rose, grey for Unsorted. Every ink clears 4.5:1 on white and stays ΔE ≥ 35 apart under all three colour-vision simulations.
+- Highlighters are a light tint plus a 2 px underline in the question's ink: yellow, blue, rose, then green, violet, orange, cyan, plum for questions four to eight, grey for Unsorted. Every ink clears 4.5:1 on white. The first three stay ΔE ≥ 35 apart under all three colour-vision simulations; eight cannot (decision 0024), so the chip's number is the cue and colour the second.
 - Two bundled OFL fonts, 145 kB in all: Literata for what a source said, Hanken Grotesk for everything else.
 - Build after M6 in ten steps, tokens and shell first, Read in the middle. Core, workers, storage, cite and copy code carry over; the PoC routes and markup don't.
 
