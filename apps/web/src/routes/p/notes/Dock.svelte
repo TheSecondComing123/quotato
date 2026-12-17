@@ -6,6 +6,7 @@ import type { Notes } from './ctx.svelte.ts';
 // While a card is dragged: a row of places to drop it, one for each question and Unsorted, hanging under the toolbar
 // so the page below does not move. The one under the pointer lifts and takes the question's tint. Keyboard and
 // screen reader users file with Move to, so this is out of their way.
+// A place takes a drop only if its dragenter is cancelled as well as its dragover: WebKit drops nothing otherwise.
 let { ctx }: { ctx: Notes } = $props();
 let over = $state<ID | 'unsorted'>();
 type ID = string;
@@ -18,6 +19,7 @@ const key = (id: ID | null) => id ?? 'unsorted';
     <div
       class={['q-dock__to', over === key(to) && 'is-over', q && `q-dock__to--q${q.colour}`]}
       role="presentation"
+      ondragenter={(e) => e.preventDefault()}
       ondragover={(e) => {
         e.preventDefault();
         over = key(to);
