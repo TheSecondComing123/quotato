@@ -409,7 +409,6 @@ const keyIn = (doc: Y.Doc, questionId: ID | null) => (n: Note) =>
 
 const inOrder = (doc: Y.Doc, questionId: ID | null, notes: Note[]): Note[] => {
   const keyOf = keyIn(doc, questionId);
-  const live = colours(doc);
   return notes
     .map((n) => ({ n, key: keyOf(n) }))
     .sort((a, b) => (a.key < b.key ? -1 : a.key > b.key ? 1 : a.n.id < b.n.id ? -1 : a.n.id > b.n.id ? 1 : 0))
@@ -417,6 +416,7 @@ const inOrder = (doc: Y.Doc, questionId: ID | null, notes: Note[]): Note[] => {
 };
 
 export function column(doc: Y.Doc, questionId: ID | null): Note[] {
+  const live = colours(doc);
   return inOrder(
     doc,
     questionId,
