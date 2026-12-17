@@ -296,9 +296,9 @@ const since = (ms: number) =>
       {#if quota.exceeded}<p class="q-hint" role="alert">{strings.quotaExceeded}</p>{/if}
       {#each opened as line}<p class="q-hint" role="status">{line}</p>{/each}
 
-      <section class="panel" aria-labelledby="your-projects">
+      <section class="panel">
         <div class="panel__head">
-          <h1 id="your-projects" class="heading">{strings.yourProjects}</h1>
+          <h1 class="heading">{strings.yourProjects}</h1>
           {#if projects && total}
             <span class="n">{total}</span>
             <div class="tools">
