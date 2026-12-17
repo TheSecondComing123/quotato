@@ -5,7 +5,7 @@ const passwords = new Map<string, string>();
 
 <script lang="ts">
 import { type SpeakerForm, speakerForm, speakerFromForm } from '@quotato/core/model/forms';
-import { type BlobRef, type ID, type Note, parenthetical, type Question, type Selector } from '@quotato/core/model/types';
+import { type BlobRef, type ID, MAX_QUESTIONS, type Note, parenthetical, type Question, type Selector } from '@quotato/core/model/types';
 import {
   addBlobRef,
   confirmPages,
@@ -34,17 +34,18 @@ import { type Reader, startReader } from '#lib/reader.ts';
 import { useSession } from '#lib/session.ts';
 import SpeakerFields from '#lib/SpeakerFields.svelte';
 import { heading, meta } from '#lib/sourceRow.ts';
+import { named } from '#lib/scale.ts';
 import { sourceList } from '#lib/sources.svelte.ts';
 import { attachBlob, getBytes, getPageText, putBlob, putPageText, sha256 } from '#lib/storage/files.ts';
 import { strings } from '#lib/strings.ts';
 import Button from '#lib/ui/Button.svelte';
 import Chip from '#lib/ui/Chip.svelte';
-import Dot from '#lib/ui/Dot.svelte';
 import Field from '#lib/ui/Field.svelte';
 import Icon from '#lib/ui/Icon.svelte';
-import Menu from '#lib/ui/Menu.svelte';
+import Menu, { type MenuItem } from '#lib/ui/Menu.svelte';
 import { tooltip } from '#lib/ui/tooltip.ts';
 import { page } from '$app/state';
+import Highlights, { type Part } from './Highlights.svelte';
 
 // Read (ui-plan.md, Read): the sandboxed reader in a well, a toolbar above it and "On this page" beside it.
 // R7: a note is captured only from text that matches what was stored for the file.
@@ -95,7 +96,9 @@ const ZOOMS = [50, 75, 90, 100, 110, 125, 150, 200];
 let zoom = $state(100);
 let white = $state(localStorage.getItem('quotato.pageColours') === 'white');
 
-let pen: ID | 'ask' = $state('ask');
+let pen: ID | 'ask' | 'unsorted' = $state('ask');
+let tab: 'page' | 'file' = $state('page'); // the rail's
+let longQuotes: Record<ID, boolean> = $state({}); // cards showing a long quote in full
 let pending: Selection | undefined = $state(); // the selection as the reader last sent it, checked
 let menu: { s: Selection; x: number; y: number; below: boolean } | undefined = $state();
 let menuEl: HTMLElement | undefined = $state();
@@ -125,6 +128,30 @@ const questions = $derived<Question[]>(session.version >= 0 ? listQuestions(sess
 const questionById = $derived(new Map(questions.map((q) => [q.id, q])));
 const pens = $derived([...questions].sort((a, b) => a.colour - b.colour));
 const questionLabel = (q: Question) => `Q${q.colour}`;
+// A pen whose question was deleted, in another tab, goes back to asking.
+const penQuestion = $derived(questionById.get(pen));
+$effect(() => {
+  if (pen !== 'ask' && pen !== 'unsorted' && questions.length && !penQuestion) pen = 'ask';
+});
+const penName = $derived(
+  pen === 'unsorted' ? strings.unsorted : penQuestion ? questionLabel(penQuestion) : strings.askEachTime,
+);
+// Ask each time, every question with its number key, and Unsorted. Changing it only affects what is highlighted after.
+const penItems = $derived<(MenuItem | 'separator')[]>([
+  { label: strings.askEachTime, title: strings.askEachTimeTip, checked: pen === 'ask', onselect: () => (pen = 'ask') },
+  'separator',
+  ...pens.map((q) => ({
+    label: q.text,
+    chip: { text: questionLabel(q), colour: q.colour },
+    title: q.text,
+    kbd: String(q.colour),
+    checked: pen === q.id,
+    onselect: () => (pen = q.id),
+  })),
+  ...(pens.length ? (['separator'] as const) : []),
+  { label: strings.unsorted, icon: 'tray', title: strings.unsortedPenTip, checked: pen === 'unsorted', onselect: () => (pen = 'unsorted') },
+]);
+const penTarget = () => (pen === 'unsorted' ? undefined : pen);
 
 const hashOf = (p: string[]) => sha256(new TextEncoder().encode(JSON.stringify(p)).buffer as ArrayBuffer);
 
@@ -284,6 +311,11 @@ function zoomBy(dir: number) {
   reader?.zoom((z / 100) * 1.25);
 }
 
+function zoomTo(z: number) {
+  zoom = z;
+  reader?.zoom((z / 100) * 1.25);
+}
+
 function setWhite(w: boolean) {
   white = w;
   localStorage.setItem('quotato.pageColours', w ? 'white' : 'match');
@@ -335,7 +367,7 @@ function onSelection(live: Selection) {
   }
   // A keyboard selection waits for Enter; a double-clicked word is often a lookup.
   if (!s.point || s.word) return;
-  if (pen !== 'ask' && canSave) save(s, pen, true);
+  if (pen !== 'ask' && canSave) save(s, penTarget(), true);
   else openMenu(s);
 }
 
@@ -351,6 +383,15 @@ function openMenu(s: Selection) {
     ? clamp(frame.top + s.rect.y + s.rect.h + 8, frame.top + 8, frame.bottom - 48)
     : clamp(frame.top + s.rect.y - 8, frame.top + 48, frame.bottom - 8);
   menu = { s, x, y, below };
+  tick().then(fitMenu);
+}
+
+// Its width is known once it is drawn (a menu with eight questions is wider than one with three): kept in the frame.
+function fitMenu() {
+  const frame = reader?.frame.getBoundingClientRect();
+  if (!menu || !menuEl || !frame) return;
+  const half = menuEl.offsetWidth / 2 + 8;
+  menu.x = Math.min(Math.max(menu.x, frame.left + half), frame.right - half);
 }
 
 function closeMenu() {
@@ -526,7 +567,7 @@ function save(s: Selection, questionId: ID | undefined, fromPen = false) {
   pending = undefined;
   active = id;
   if (fromPen) {
-    const q = pens.find((p) => p.id === questionId);
+    const q = questionId ? questionById.get(questionId) : undefined;
     clearTimeout(savedTimer);
     saved = { id, label: q ? questionLabel(q) : strings.unsorted };
     savedTimer = setTimeout(() => (saved = undefined), 6000);
@@ -556,7 +597,7 @@ function onKey(key: string) {
   if (key === 'Enter') {
     if (!pending) return;
     if (refinding) return refind(refinding, pending);
-    if (pen !== 'ask' && canSave) return save(pending, pen, true);
+    if (pen !== 'ask' && canSave) return save(pending, penTarget(), true);
     openMenu(pending);
     tick().then(() => menuEl?.querySelector<HTMLElement>('button')?.focus());
   } else if (key === 'Escape') {
@@ -690,7 +731,43 @@ $effect(() => {
   };
 });
 
-const unsortedOnPage = $derived(onPage.filter((p) => toneOf(p.note) === 'unsorted').length);
+const questionOf = (n: Note) => (n.primaryQuestionId ? questionById.get(n.primaryQuestionId) : undefined);
+
+// A card names its own question, so this line is only for a busy page: the biggest few, the rest counted.
+const onPageParts = $derived(
+  named(
+    [...pens, undefined].map((q) => ({
+      key: q?.id ?? 'unsorted',
+      label: q ? questionLabel(q) : strings.unsorted,
+      colour: q?.colour,
+      count: onPage.filter((p) => questionOf(p.note) === q).length,
+    })),
+    4,
+  ),
+);
+
+// The file's highlights by question, Unsorted first as in the sidebar; only built while the rail shows them.
+const fileParts = $derived.by<Part[]>(() => {
+  if (tab !== 'file') return [];
+  const by = new Map<string, typeof inFile>();
+  for (const e of inFile) {
+    const key = questionOf(e.note)?.id ?? 'unsorted';
+    by.set(key, [...(by.get(key) ?? []), e]);
+  }
+  const unsorted = by.get('unsorted');
+  return [
+    ...(unsorted ? [{ key: 'unsorted', colour: undefined, label: strings.unsorted, entries: unsorted }] : []),
+    ...pens.flatMap((q) => {
+      const entries = by.get(q.id);
+      return entries ? [{ key: q.id, colour: q.colour, label: q.text, entries }] : [];
+    }),
+  ];
+});
+
+const printed = $derived(printedOf(view));
+// The field shows the book's own page when the file has numbering; the file's own count goes beside it.
+const numbered = $derived(printed !== String(view));
+const pageTip = $derived(numbered ? strings.pageTipBoth(printed, view) : strings.pageTipFile(view, total));
 
 // The board's line under the title: who, what kind, when, and the file.
 const byline = $derived(source ? (ref ? strings.readByline(meta(source), ref.name) : meta(source)) : '');
@@ -710,48 +787,53 @@ const byline = $derived(source ? (ref ? strings.readByline(meta(source), ref.nam
     {#if total}
       <div class="pg" role="group" aria-label={strings.pageGroup}>
         <Button size="sm" variant="ghost" icon="caret-up" label={strings.previousPage} disabled={view <= 1} onclick={() => step(-1)} />
-        <span class="cap">p.</span>
-        <input
-          aria-label={strings.pageField}
-          bind:value={pageField}
-          onfocus={() => (editingPage = true)}
-          onblur={() => {
-            editingPage = false;
-            pageField = printedOf(view);
-          }}
-          onkeydown={(e) => {
-            if (e.key === 'Enter') {
-              e.preventDefault();
-              gotoTyped();
-              (e.currentTarget as HTMLInputElement).select();
-            }
-          }}
-        />
-        <span class="cap">{strings.pdfPageOf(view, total)}</span>
+        <span class="pg-at" {@attach tooltip(pageTip)}>
+          <input
+            aria-label={strings.pageField}
+            bind:value={pageField}
+            onfocus={() => (editingPage = true)}
+            onblur={() => {
+              editingPage = false;
+              pageField = printedOf(view);
+            }}
+            onkeydown={(e) => {
+              if (e.key === 'Enter') {
+                e.preventDefault();
+                gotoTyped();
+                (e.currentTarget as HTMLInputElement).select();
+              }
+            }}
+          />
+          <span class="cap">{numbered ? strings.pdfPageOf(view, total) : strings.ofTotal(total)}</span>
+        </span>
         <Button size="sm" variant="ghost" icon="caret-down" label={strings.nextPage} disabled={view >= total} onclick={() => step(1)} />
       </div>
-      <div class="zoom" role="group" aria-label={strings.zoomGroup}>
-        <Button variant="ghost" icon="minus" label={strings.zoomOut} disabled={zoom <= (ZOOMS[0] ?? 0)} onclick={() => zoomBy(-1)} />
-        <span class="cap" aria-live="polite">{zoom}%</span>
-        <Button variant="ghost" icon="plus" label={strings.zoomIn} disabled={zoom >= (ZOOMS.at(-1) ?? 0)} onclick={() => zoomBy(1)} />
-      </div>
+      <Menu
+        label={strings.zoomLevel(zoom)}
+        align="end"
+        items={[
+          { label: strings.zoomIn, icon: 'plus', disabled: zoom >= (ZOOMS.at(-1) ?? 0), onselect: () => zoomBy(1) },
+          { label: strings.zoomOut, icon: 'minus', disabled: zoom <= (ZOOMS[0] ?? 0), onselect: () => zoomBy(-1) },
+          'separator',
+          { label: strings.actualSize, checked: zoom === 100, onselect: () => zoomTo(100) },
+        ]}
+      >
+        {#snippet trigger(props)}
+          <button {...props} type="button" class="q-btn q-btn--ghost q-btn--sm zoom" aria-label={strings.zoomLevel(zoom)}>
+            <span aria-live="polite">{zoom}%</span><Icon name="caret-down" />
+          </button>
+        {/snippet}
+      </Menu>
     {/if}
-    <span class="cap into"><Icon name="highlighter" />{strings.highlightInto}</span>
-    <div class="q-seg pens" role="group" aria-label={strings.highlightInto}>
-      <button type="button" aria-pressed={pen === 'ask'} title={strings.pickEachTimeTip} onclick={() => (pen = 'ask')}>
-        {strings.pickEachTime}
-      </button>
-      {#each pens as q (q.id)}
-        <button
-          type="button"
-          aria-pressed={pen === q.id}
-          title={strings.penTip(questionLabel(q), q.colour)}
-          onclick={() => (pen = q.id)}
-        >
-          <Dot colour={q.colour} />{questionLabel(q)}
+    <Menu label={strings.highlightInto(penName)} align="end" items={penItems}>
+      {#snippet trigger(props)}
+        <button {...props} type="button" class="q-btn q-btn--secondary pen" aria-label={strings.highlightInto(penName)} {@attach penQuestion ? tooltip(penQuestion.text) : null}>
+          <Icon name="highlighter" />
+          {#if penQuestion}<Chip colour={penQuestion.colour}>{questionLabel(penQuestion)}</Chip>{:else}<span>{penName}</span>{/if}
+          <Icon name="caret-down" />
         </button>
-      {/each}
-    </div>
+      {/snippet}
+    </Menu>
     <Menu
       label={strings.pageColours}
       align="end"
@@ -850,31 +932,51 @@ const byline = $derived(source ? (ref ? strings.readByline(meta(source), ref.nam
             </div>
           </div>
         {/if}
-        {#if notice}<p class="notice" role="status">{notice}</p>{/if}
+        <div class="notes">
+          {#if notice}<p class="notice q-enter" role="status">{notice}</p>{/if}
+          {#if saved}
+            <p class="toast q-enter" role="status">
+              {strings.savedTo(saved.label)}
+              <Button size="sm" variant="ghost" onclick={() => saved && undo(saved.id)}>{strings.undo}</Button>
+            </p>
+          {/if}
+        </div>
       </div>
     </div>
 
-    <aside class="side" aria-label={strings.onThisPage} bind:this={panelEl}>
+    <aside class="side" aria-label={strings.readRail} bind:this={panelEl}>
       <div class="side-head">
-        <h2>{strings.onThisPage}</h2>
-        <Button variant="ghost" icon="caret-up" label={strings.previousHighlight} disabled={!inFile.length} onclick={() => stepHighlight(-1)} />
-        <Button variant="ghost" icon="caret-down" label={strings.nextHighlight} disabled={!inFile.length} onclick={() => stepHighlight(1)} />
-      </div>
-      {#if onPage.length}
-        <div class="counts">
-          {#each pens as q (q.id)}
-            {@const n = onPage.filter((p) => p.note.primaryQuestionId === q.id).length}
-            {#if n}<Chip colour={q.colour}>{strings.chipCount(questionLabel(q), n)}</Chip>{/if}
+        <div class="tabs" role="tablist" aria-label={strings.readRail}>
+          {#each [['page', strings.onThisPage, onPage.length], ['file', strings.inFileTab, inFile.length]] as const as [id, name, n] (id)}
+            <button
+              type="button"
+              role="tab"
+              id="rail-tab-{id}"
+              aria-selected={tab === id}
+              aria-controls="rail-panel"
+              tabindex={tab === id ? 0 : -1}
+              onclick={() => (tab = id)}
+              onkeydown={(e) => {
+                if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+                  e.preventDefault();
+                  tab = id === 'page' ? 'file' : 'page';
+                  tick().then(() => document.getElementById(`rail-tab-${tab}`)?.focus());
+                }
+              }}
+            >
+              {name}{#if n}<span class="n">{n}</span>{/if}
+            </button>
           {/each}
-          {#if unsortedOnPage}<Chip>{strings.chipCount(strings.unsorted, unsortedOnPage)}</Chip>{/if}
         </div>
-      {/if}
-      <div class="side-list">
+        <Button size="sm" variant="ghost" icon="caret-up" label={strings.previousHighlight} disabled={!inFile.length} onclick={() => stepHighlight(-1)} />
+        <Button size="sm" variant="ghost" icon="caret-down" label={strings.nextHighlight} disabled={!inFile.length} onclick={() => stepHighlight(1)} />
+      </div>
+      <div class="side-list" id="rail-panel" role="tabpanel" aria-labelledby="rail-tab-{tab}">
         {#if lost.length}
           <section class="lost" aria-label={strings.notesLost(lost.length)}>
             <span class="cap">{strings.notesLost(lost.length)}</span>
             {#each lost as l (l.id)}
-              <blockquote>“{l.quote.length > 140 ? `${l.quote.slice(0, 140)}…` : l.quote}”{#if l.page}{' '}<span class="cap">p. {l.page}</span>{/if}</blockquote>
+              <blockquote>“{l.quote.length > 140 ? `${l.quote.slice(0, 140)}…` : l.quote}”{#if l.page}{' '}<span class="cap">{strings.pageLabel(l.page)}</span>{/if}</blockquote>
               {#if refinding === l.id}
                 <div class="row">
                   <span class="cap grow" role="status">{strings.findAgainHelp}</span>
@@ -928,69 +1030,92 @@ const byline = $derived(source ? (ref ? strings.readByline(meta(source), ref.nam
             {/if}
           </div>
         {/if}
-        {#each onPage as { note: n, page: p } (n.id)}
-          {@const q = n.primaryQuestionId ? questionById.get(n.primaryQuestionId) : undefined}
-          <article class="hcard" data-note={n.id} aria-current={active === n.id}>
-            <div class="top">
-              <Chip colour={q?.colour}>{q ? `Q${q.colour}` : strings.unsorted}</Chip>
-              <span class="cap grow">{q?.text ?? ''}</span>
-              {#if saved?.id === n.id}
-                <span class="cap" role="status">{strings.savedTo(saved.label)}</span>
-                <Button size="sm" variant="ghost" onclick={() => undo(n.id)}>{strings.undo}</Button>
-              {/if}
-              <Menu
-                label={strings.noteActions}
-                align="end"
-                items={[
-                  ...[undefined, ...pens].map((t) => ({
-                    label: strings.moveTo(t ? `${questionLabel(t)}: ${t.text}` : strings.unsorted),
-                    disabled: !canSave || (t ? filedUnder(session.doc, n).length === 1 && n.primaryQuestionId === t.id : !filedUnder(session.doc, n).length),
-                    onselect: () => moveTo(n, t?.id),
-                  })),
-                  'separator' as const,
-                  { label: strings.whoSaidIt, disabled: !canSave, onselect: () => (who = { id: n.id, form: speakerForm(n.speaker) }) },
-                  // Chicago offers both notes on every copy (V6); MLA and APA have one citation.
-                  ...(parenthetical(list.style) ? [undefined] : [true, false]).map((full) => ({
-                    label: full === undefined ? strings.copyWithCitation : full ? strings.copyFullNote : strings.copyShortNote,
-                    icon: 'copy' as const,
-                    onselect: () =>
-                      list.copyNote(sourceId, n.id, n.evidence?.quote ?? '', { full }),
-                  })),
-                  { label: strings.deleteNote, icon: 'trash' as const, disabled: !canSave, onselect: () => undo(n.id) },
-                ]}
-              >
-                {#snippet trigger(props)}
-                  <Button {...props} size="sm" variant="ghost" icon="dots-three" label={strings.noteActions} />
-                {/snippet}
-              </Menu>
-            </div>
-            {#if n.evidence?.clip}
-              <ClipImage projectId={projectId} sha={n.evidence.clip.image.sha256} alt={strings.clipAlt(n.evidence.locator?.value ?? String(p))} />
-            {/if}
-            <button type="button" class="quote" title={strings.showOnPage} onclick={() => showNote(n, p)}>
-              “{n.evidence?.quote}”
-            </button>
-            {#if who?.id === n.id}
-              <form class="q-form" onsubmit={saveWho}>
-                <SpeakerFields bind:value={who.form} />
-                <div class="q-form__actions">
-                  <Button size="sm" variant="ghost" onclick={() => (who = undefined)}>{strings.cancel}</Button>
-                  <Button size="sm" variant="primary" type="submit">{strings.save}</Button>
-                </div>
-              </form>
-            {:else if n.speaker}
-              <p class="cap">{strings.saidByName(unescapeText(n.speaker.name))}</p>
-            {/if}
-            {#if n.thinking?.text}<p class="q-mini-note__thought">{n.thinking.text}</p>{/if}
-          </article>
+        {#if tab === 'file'}
+          {#if inFile.length}
+            <Highlights parts={fileParts} {active} printed={printedOf} onshow={(e) => showNote(e.note, e.page)} />
+          {:else if pages}
+            <p class="cap empty">{strings.noneInFile}</p>
+          {/if}
         {:else}
-          {#if pages}<p class="cap empty">{strings.noneOnPage}</p>{/if}
-        {/each}
+          {#if onPage.length > 3 && onPageParts.named.length > 1}
+            <div class="counts">
+              {#each onPageParts.named as part (part.key)}
+                <Chip colour={part.colour}>{strings.chipCount(part.label, part.count)}</Chip>
+              {/each}
+              {#if onPageParts.more}<span class="cap">{strings.moreParts(onPageParts.more)}</span>{/if}
+            </div>
+          {/if}
+          {#each onPage as { note: n, page: p } (n.id)}
+            {@const q = questionOf(n)}
+            {@const long = (n.evidence?.quote.length ?? 0) > 200}
+            <article class="hcard" data-note={n.id} aria-current={active === n.id}>
+              <div class="top">
+                <span class="who" {@attach q ? tooltip(q.text) : null}><Chip colour={q?.colour}>{q ? questionLabel(q) : strings.unsorted}</Chip></span>
+                <Menu
+                  label={strings.noteActions}
+                  align="end"
+                  items={[
+                    ...[undefined, ...pens].map((t) => ({
+                      label: strings.moveTo(t ? `${questionLabel(t)}: ${t.text}` : strings.unsorted),
+                      disabled: !canSave || (t ? filedUnder(session.doc, n).length === 1 && n.primaryQuestionId === t.id : !filedUnder(session.doc, n).length),
+                      onselect: () => moveTo(n, t?.id),
+                    })),
+                    'separator' as const,
+                    { label: strings.whoSaidIt, disabled: !canSave, onselect: () => (who = { id: n.id, form: speakerForm(n.speaker) }) },
+                    // Chicago offers both notes on every copy (V6); MLA and APA have one citation.
+                    ...(parenthetical(list.style) ? [undefined] : [true, false]).map((full) => ({
+                      label: full === undefined ? strings.copyWithCitation : full ? strings.copyFullNote : strings.copyShortNote,
+                      icon: 'copy' as const,
+                      onselect: () =>
+                        list.copyNote(sourceId, n.id, n.evidence?.quote ?? '', { full }),
+                    })),
+                    { label: strings.deleteNote, icon: 'trash' as const, disabled: !canSave, onselect: () => undo(n.id) },
+                  ]}
+                >
+                  {#snippet trigger(props)}
+                    <Button {...props} size="sm" variant="ghost" icon="dots-three" label={strings.noteActions} />
+                  {/snippet}
+                </Menu>
+              </div>
+              {#if n.evidence?.clip}
+                <ClipImage projectId={projectId} sha={n.evidence.clip.image.sha256} alt={strings.clipAlt(n.evidence.locator?.value ?? String(p))} />
+              {/if}
+              <button type="button" class={['quote', long && !longQuotes[n.id] && 'clamped']} title={strings.showOnPage} onclick={() => showNote(n, p)}>
+                “{n.evidence?.quote}”
+              </button>
+              {#if long}
+                <Button size="sm" variant="ghost" flush aria-expanded={!!longQuotes[n.id]} onclick={() => (longQuotes[n.id] = !longQuotes[n.id])}>
+                  {longQuotes[n.id] ? strings.showLess : strings.showMoreQuote}
+                </Button>
+              {/if}
+              {#if who?.id === n.id}
+                <form class="q-form" onsubmit={saveWho}>
+                  <SpeakerFields bind:value={who.form} />
+                  <div class="q-form__actions">
+                    <Button size="sm" variant="ghost" onclick={() => (who = undefined)}>{strings.cancel}</Button>
+                    <Button size="sm" variant="primary" type="submit">{strings.save}</Button>
+                  </div>
+                </form>
+              {:else if n.speaker}
+                <p class="cap">{strings.saidByName(unescapeText(n.speaker.name))}</p>
+              {/if}
+              {#if n.thinking?.text}<p class="q-mini-note__thought">{n.thinking.text}</p>{/if}
+            </article>
+          {:else}
+            {#if pages}
+              <div class="quiet">
+                <p class="cap">{strings.noneOnPage}</p>
+                {#if inFile.length}
+                  <Button size="sm" variant="ghost" flush icon="caret-right" onclick={() => (tab = 'file')}>{strings.inThisFile(inFile.length)}</Button>
+                {/if}
+              </div>
+            {/if}
+          {/each}
+        {/if}
       </div>
-      {#if inFile.length > onPage.length}
+      {#if tab === 'file' && inFile.length}
         <div class="side-foot">
-          <span class="cap">{strings.moreInFile(inFile.length - onPage.length)}</span>
-          <a class="q-btn q-btn--ghost q-btn--sm" href={`/p/notes/?id=${projectId}`}>{strings.showAll}</a>
+          <a class="q-btn q-btn--ghost q-btn--sm" href={`/p/notes/?id=${projectId}&by=source&source=${sourceId}`}>{strings.openInNotes}</a>
         </div>
       {/if}
     </aside>
@@ -1016,56 +1141,60 @@ const byline = $derived(source ? (ref ? strings.readByline(meta(source), ref.nam
       } else if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
         e.preventDefault();
         all[(i + (e.key === 'ArrowRight' ? 1 : -1) + all.length) % all.length]?.focus();
-      } else if (['1', '2', '3'].includes(e.key)) onKey(e.key);
+      } else if (/^[1-8]$/.test(e.key) && Number(e.key) <= MAX_QUESTIONS) onKey(e.key);
     }}
   >
     <button type="button" role="menuitem" disabled={!canSave} onclick={() => menu && save(menu.s, undefined)}>
       <Icon name="tray" />{strings.unsorted}
     </button>
-    {#if pens.length}<span class="q-selmenu__sep"></span>{/if}
-    {#each pens as q (q.id)}
-      <button
-        type="button"
-        role="menuitem"
-        title={strings.saveUnder(questionLabel(q), q.colour)}
-        disabled={!canSave}
-        onclick={() => menu && save(menu.s, q.id)}
-      >
-        <Chip colour={q.colour}>{questionLabel(q)}</Chip>
-      </button>
-    {/each}
+    {#if pens.length}
+      <span class="q-selmenu__sep"></span>
+      <div class="q-selmenu__qs">
+        {#each pens as q (q.id)}
+          <button
+            type="button"
+            role="menuitem"
+            title={strings.saveUnder(`${questionLabel(q)}: ${q.text}`, q.colour)}
+            disabled={!canSave}
+            onclick={() => menu && save(menu.s, q.id)}
+          >
+            <Chip colour={q.colour}>{questionLabel(q)}</Chip>
+          </button>
+        {/each}
+      </div>
+    {/if}
     <span class="q-selmenu__sep"></span>
-    {#each parenthetical(list.style) ? [undefined] : [true, false] as full (String(full))}
-      <button
-        type="button"
-        role="menuitem"
-        onclick={() => {
-          if (!menu) return;
-          list.copyNote(sourceId, 'selection', menu.s.exact, { locator: { label: 'page', value: printedOf(menu.s.page) }, full });
-          backToReader();
-        }}
-      >
-        <Icon name="copy" />{full === undefined ? strings.copy : full ? strings.copyFullNote : strings.copyShortNote}
-      </button>
-    {/each}
+    <div class="q-selmenu__copy">
+      {#each parenthetical(list.style) ? [undefined] : [true, false] as full (String(full))}
+        <button
+          type="button"
+          role="menuitem"
+          onclick={() => {
+            if (!menu) return;
+            list.copyNote(sourceId, 'selection', menu.s.exact, { locator: { label: 'page', value: printedOf(menu.s.page) }, full });
+            backToReader();
+          }}
+        >
+          <Icon name="copy" />{full === undefined ? strings.copy : full ? strings.copyFullNote : strings.copyShortNote}
+        </button>
+      {/each}
+    </div>
   </div>
 {/if}
 
 <style>
   .rd { flex: 1; display: flex; flex-direction: column; min-height: 0; }
-  .tb { display: flex; align-items: center; gap: var(--space-3); height: var(--bar-h); padding: 0 var(--space-3) 0 var(--space-4); border-bottom: 1px solid var(--separator); flex: none; }
+  .tb { display: flex; align-items: center; gap: var(--space-3); height: var(--toolbar-h); padding: 0 var(--space-3) 0 var(--space-4); border-bottom: 1px solid var(--separator); flex: none; }
   .tb-title { flex: 1; min-width: 0; }
-  .tb-title h1 { margin: 0; font: var(--text-headline); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .tb-title h1 { margin: 0; font: var(--text-heading); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .tb-title span { display: block; font: var(--text-caption); color: var(--ink-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .cap { font: var(--text-caption); color: var(--ink-2); }
-  .pg { display: flex; align-items: center; gap: 2px; height: 32px; padding: 0 var(--space-1); border-radius: var(--radius-sm); box-shadow: inset 0 0 0 1px var(--separator); }
+  .pg { display: flex; align-items: center; gap: 2px; height: var(--control-h); padding: 0 var(--space-1); border-radius: var(--radius-sm); box-shadow: inset 0 0 0 1px var(--separator); }
+  .pg-at { display: inline-flex; align-items: center; gap: var(--space-2); padding: 0 var(--space-1); white-space: nowrap; }
   .pg input { all: unset; width: 40px; height: 24px; text-align: center; border-radius: var(--radius-xs); background: var(--field); box-shadow: inset 0 0 0 1px var(--border-control); font: var(--text-label); }
   .pg input:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
-  .pg .cap { padding: 0 2px; white-space: nowrap; }
-  .zoom { display: flex; align-items: center; gap: 2px; }
-  .zoom .cap { width: 44px; text-align: center; }
-  .into { display: inline-flex; align-items: center; gap: var(--space-1); white-space: nowrap; }
-  .pens :global(.q-dot) { width: 8px; height: 8px; }
+  .zoom { gap: 2px; }
+  .pen { gap: var(--space-2); }
   .body { flex: 1; display: flex; min-height: 0; }
   .well { flex: 1; min-width: 0; display: flex; flex-direction: column; background: var(--surface-sunken); border-bottom-left-radius: var(--radius-md); overflow: hidden; }
   .banner { margin: 0; padding: var(--space-2) var(--space-4); font: var(--text-body); background: var(--finding-bg); color: var(--finding); border-bottom: 1px solid var(--separator); }
@@ -1083,31 +1212,44 @@ const byline = $derived(source ? (ref ? strings.readByline(meta(source), ref.nam
   .msg b { font: var(--text-headline); color: var(--ink-1); }
   .msg p { margin: 0; font: var(--text-small); color: var(--ink-2); }
   .msg > :global(.q-icon) { color: var(--ink-2); }
-  .notice { position: absolute; left: 50%; bottom: var(--space-4); transform: translateX(-50%); margin: 0; padding: var(--space-2) var(--space-3); background: var(--ink-1); color: var(--surface); font: var(--text-label); border-radius: var(--radius-sm); white-space: nowrap; box-shadow: var(--popover); pointer-events: none; }
-  .lost { background: var(--surface-raised); border-radius: var(--radius-md); box-shadow: var(--ring); padding: var(--space-3); display: grid; gap: var(--space-2); }
-  .lost blockquote { margin: 0; padding: var(--space-2) var(--space-3); border-radius: var(--radius-sm); background: var(--unsorted); font: var(--text-quote-compact); color: var(--ink-1); }
+  .notes { position: absolute; left: 50%; bottom: var(--space-4); transform: translateX(-50%); display: grid; justify-items: center; gap: var(--space-2); pointer-events: none; }
+  .notice, .toast { margin: 0; padding: var(--space-2) var(--space-3); background: var(--ink-1); color: var(--surface); font: var(--text-label); border-radius: var(--radius-sm); white-space: nowrap; box-shadow: var(--popover); }
+  .toast { display: flex; align-items: center; gap: var(--space-2); padding-inline-end: var(--space-1); pointer-events: auto; }
+  .toast :global(.q-btn) { color: inherit; text-decoration: underline; text-underline-offset: 3px; }
+  .toast :global(.q-btn:hover) { background: none; }
+  .lost, .confirm { background: var(--surface-sunken); border-radius: var(--radius-md); padding: var(--space-3); display: grid; gap: var(--space-2); }
+  .lost blockquote { margin: 0; padding: var(--space-2) var(--space-3); border-radius: var(--radius-sm); background: var(--surface); font: var(--text-quote-compact); color: var(--ink-1); }
   .reader-host :global(.reader-frame) { display: block; width: 100%; height: 100%; border: 0; background: transparent; color-scheme: normal; }
-  .side { flex: none; width: 320px; border-left: 1px solid var(--separator); display: flex; flex-direction: column; min-height: 0; }
-  .side-head { display: flex; align-items: center; gap: var(--space-2); padding: var(--space-3) var(--space-4) var(--space-2); }
-  .side-head h2 { margin: 0; flex: 1; font: var(--text-headline); }
-  .counts { display: flex; gap: 6px; padding: 0 var(--space-4) var(--space-3); flex-wrap: wrap; }
-  .side-list { flex: 1; overflow-y: auto; padding: 0 var(--space-4) var(--space-3); display: flex; flex-direction: column; gap: var(--space-2); }
-  .empty { margin: 0; }
-  .hcard { background: var(--surface-raised); border-radius: var(--radius-md); box-shadow: var(--ring); padding: var(--space-3); display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-2); }
-  @media (forced-colors: active) { .pg, .pg input, .msg, .lost, .hcard, .typed { outline: 1px solid CanvasText; outline-offset: -1px; } }
-  .hcard[aria-current='true'] { box-shadow: 0 0 0 2px var(--primary); }
-  .hcard .top { display: flex; align-items: center; gap: var(--space-2); min-height: 28px; }
+  .side { --stick: 0; flex: none; width: var(--panel-w); border-left: 1px solid var(--separator); display: flex; flex-direction: column; min-height: 0; }
+  .side-head { display: flex; align-items: center; gap: var(--space-1); flex: none; padding: 0 var(--space-2) 0 var(--space-4); border-bottom: 1px solid var(--separator); }
+  .tabs { display: flex; gap: var(--space-4); flex: 1; min-width: 0; }
+  .tabs button { all: unset; box-sizing: border-box; position: relative; display: inline-flex; align-items: center; gap: var(--space-1); height: var(--hit); font: var(--text-label); color: var(--ink-2); white-space: nowrap; cursor: pointer; }
+  .tabs button:hover { color: var(--ink-1); }
+  .tabs button[aria-selected='true'] { color: var(--ink-1); }
+  .tabs button[aria-selected='true']::after { content: ''; position: absolute; inset: auto 0 -1px; height: 2px; background: var(--primary); }
+  .tabs button:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; border-radius: var(--radius-xs); }
+  .tabs .n { font: var(--text-locator); color: var(--ink-3); }
+  .counts { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .side-list { --gap-group: 0; flex: 1; overflow-y: auto; padding: var(--space-3) var(--space-4) var(--space-4); display: flex; flex-direction: column; gap: var(--space-2); }
+  .empty, .quiet .cap { margin: 0; text-wrap: pretty; }
+  .quiet { display: grid; justify-items: start; gap: var(--space-2); }
+  .hcard { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-2); padding: var(--space-3); margin: 0 calc(-1 * var(--space-3)); border-top: 1px solid var(--separator); }
+  .hcard:first-of-type { border-top-color: transparent; }
+  @media (forced-colors: active) { .pg, .pg input, .msg, .typed, .lost, .confirm { outline: 1px solid CanvasText; outline-offset: -1px; } }
+  .hcard[aria-current='true'], .hcard[aria-current='true'] + .hcard { border-top-color: transparent; }
+  .hcard[aria-current='true'] { border-radius: var(--radius-md); box-shadow: 0 0 0 2px var(--primary); background: var(--surface-raised); }
+  .who { flex: 1; min-width: 0; }
+  .hcard > :global(.q-btn) { justify-self: start; }
+  .hcard .top { display: flex; align-items: center; gap: var(--space-2); min-height: var(--control-h-sm); }
   .grow { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .quote { all: unset; cursor: pointer; font: var(--text-quote-compact); text-wrap: pretty; color: var(--ink-1); }
+  .quote { all: unset; cursor: pointer; font: var(--text-quote-compact); text-wrap: pretty; color: var(--ink-1); overflow-wrap: anywhere; }
+  .quote.clamped { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 5; line-clamp: 5; overflow: hidden; }
   .quote:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: var(--radius-xs); }
-  .confirm { background: var(--surface-sunken); border-radius: var(--radius-md); padding: var(--space-3); display: grid; gap: var(--space-2); }
   .confirm b { font: var(--text-label); }
   .confirm .row { display: flex; gap: var(--space-2); align-items: center; }
   .typed { all: unset; width: 56px; height: 28px; padding: 0 var(--space-2); border-radius: var(--radius-xs); background: var(--field); box-shadow: inset 0 0 0 1px var(--border-control); font: var(--text-label); }
   .typed:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
-  .side-foot { border-top: 1px solid var(--separator); padding: var(--space-2) var(--space-4); display: flex; align-items: center; gap: var(--space-2); }
-  .side-foot .cap { flex: 1; }
-  .side-foot .q-btn { margin-inline-end: calc(-1 * var(--space-2)); }
+  .side-foot { border-top: 1px solid var(--separator); padding: var(--space-2) var(--space-3); display: flex; justify-content: flex-end; flex: none; }
   .selmenu { position: fixed; z-index: 10; transform: translate(-50%, -100%); animation: menu-in var(--dur-menu) var(--ease-out); }
   .selmenu.below { transform: translate(-50%, 0); }
   .selmenu :global(.q-chip) { height: 22px; }
