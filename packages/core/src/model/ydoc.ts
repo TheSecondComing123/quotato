@@ -246,6 +246,8 @@ export function readSource(doc: Y.Doc, id: ID): Source | undefined {
 
 // `primaryQuestionId` reads as the effective primary (design, Invariants): the stored one while the note is filed
 // under it and it's live, else the earliest-filed live question, by (filedAt, id).
+// `live` is the questions' slots, which a list reads once for all its notes: asking for them per note works out every
+// colour again each time.
 export function readNote(doc: Y.Doc, id: ID, live: Map<ID, number> = colours(doc)): Note | undefined {
   const m = notes(doc).get(id);
   if (!m) return undefined;
