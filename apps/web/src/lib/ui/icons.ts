@@ -52,7 +52,7 @@ import warning from '@phosphor-icons/core/assets/duotone/warning-duotone.svg?raw
 import x from '@phosphor-icons/core/assets/duotone/x-duotone.svg?raw';
 
 // The duotone fill of these is a square and reads as a checkbox (design system, Iconography).
-const NO_FILL = new Set(['plus', 'minus', 'x', 'dots-three']);
+const NO_FILL = new Set(['plus', 'minus', 'x', 'dots-three', 'check']);
 
 const raw = {
   plus,
