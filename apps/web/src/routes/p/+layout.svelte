@@ -44,12 +44,14 @@ import { attachBlob } from '#lib/storage/files.ts';
 import { chromeOS, ProjectSession, readSummary } from '#lib/storage/project.svelte.ts';
 import { quota, watchQuota } from '#lib/storage/quota.svelte.ts';
 import { strings } from '#lib/strings.ts';
+import { themeItems } from '#lib/ui/appearance.ts';
 import Button from '#lib/ui/Button.svelte';
-import Dot from '#lib/ui/Dot.svelte';
+import Chip from '#lib/ui/Chip.svelte';
 import Finding from '#lib/ui/Finding.svelte';
 import Icon from '#lib/ui/Icon.svelte';
 import type { IconName } from '#lib/ui/icons.ts';
 import Menu from '#lib/ui/Menu.svelte';
+import { isOpen, setOpen } from '#lib/ui/prefs.svelte.ts';
 import { tooltip } from '#lib/ui/tooltip.ts';
 import { hold } from '#lib/update.svelte.ts';
 import { goto } from '$app/navigation';
@@ -64,6 +66,7 @@ let projects: { id: string; title: string }[] = $state([]);
 let adding = $state(false);
 let settings = $state(false);
 let questionsHeading: HTMLElement | undefined = $state();
+const asking = $derived(isOpen('sidebar', 'questions'));
 let pinned = $state(false);
 const narrow = new MediaQuery('width < 1440px');
 // Read is the one screen that wants the width (ui-plan.md, The sidebar).
@@ -225,6 +228,8 @@ const here = (route: string, q?: string) =>
             items={[
               ...projects.map((p) => ({ label: p.title, onselect: () => goto(`/p/?id=${p.id}`) })),
               'separator' as const,
+              ...themeItems(),
+              'separator' as const,
               { label: strings.projectSettings, icon: 'gear' as const, onselect: () => (settings = true) },
               ...(session?.mode === 'writer'
                 ? [{ label: strings.downloadCopy, icon: 'download-simple' as const, onselect: () => session && downloadCopy(session) }]
@@ -263,25 +268,32 @@ const here = (route: string, q?: string) =>
           {/each}
         </ul>
 
-        <h2 class="group" tabindex="-1" bind:this={questionsHeading}>{strings.questions}</h2>
-        <ul class="nav">
-          {#each counts?.questions ?? [] as q (q.id)}
+        <h2 class="group">
+          <button type="button" aria-expanded={asking} aria-controls="questions-list" bind:this={questionsHeading} onclick={() => setOpen('sidebar', ['questions'], !asking)}>
+            <Icon name="caret-right" />{strings.questions}
+            <span class="count">{counts?.questions.length ?? ''}</span>
+          </button>
+        </h2>
+        {#if asking}
+          <ul class="nav" id="questions-list">
             <li>
-              <a class="item item--q" href={href('/p/notes/', `&q=${q.id}`)} aria-current={here('/p/notes', q.id)}>
-                <Dot colour={q.colour} />
-                <span class="label">{q.text}</span>
-                <span class="count">{q.count}</span>
+              <a class="item" href={href('/p/notes/', '&q=unsorted')} aria-current={here('/p/notes', 'unsorted')}>
+                <Icon name="tray" />
+                <span class="label">{strings.unsorted}</span>
+                <span class={['count', counts?.unsorted && 'count--due']}>{counts?.unsorted ?? ''}</span>
               </a>
             </li>
-          {/each}
-          <li>
-            <a class="item" href={href('/p/notes/', '&q=unsorted')} aria-current={here('/p/notes', 'unsorted')}>
-              <Dot />
-              <span class="label">{strings.unsorted}</span>
-              <span class="count">{counts?.unsorted ?? ''}</span>
-            </a>
-          </li>
-        </ul>
+            {#each counts?.questions ?? [] as q (q.id)}
+              <li>
+                <a class="item item--q" href={href('/p/notes/', `&q=${q.id}`)} aria-current={here('/p/notes', q.id)} {@attach tooltip(q.text, 'right')}>
+                  <Chip colour={q.colour}>Q{q.colour}</Chip>
+                  <span class="label">{q.text}</span>
+                  <span class="count">{q.count}</span>
+                </a>
+              </li>
+            {/each}
+          </ul>
+        {/if}
         {#if (counts?.questions.length ?? 0) < MAX_QUESTIONS}
           <Button
             variant="ghost"
@@ -394,20 +406,27 @@ const here = (route: string, q?: string) =>
     font: var(--text-small); color: var(--ink-1); text-decoration: none;
   }
   .item :global(.q-icon) { color: var(--ink-2); }
-  /* A dot takes an icon's 16 px slot, so every label starts on one edge. */
-  .item :global(.q-dot) { margin-inline: calc((var(--space-4) - 10px) / 2); }
   .shell--rail .item { width: var(--hit); height: var(--hit); padding: 0; justify-content: center; }
   .item:hover { background: var(--control-hover); }
   .item[aria-current='page'] { background: var(--surface-raised); box-shadow: var(--ring); font: var(--text-label); }
   .item[aria-current='page'] :global(.q-icon) { color: var(--primary); }
   .item--sub { padding-left: var(--space-8); }
   .label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  /* A question keeps two lines: its first words are often alike ("Why did…"). */
-  .item--q { height: auto; min-height: var(--control-h-sm); padding-block: var(--space-1); align-items: start; }
-  .item--q .label { white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; }
-  .item--q :global(.q-dot) { margin-top: var(--space-1); }
+  /* A question is one line, its number leading: its first words are often alike, so the full words show on hover. */
+  .item--q :global(.q-chip) { flex: none; }
   .count { font: var(--text-locator); color: var(--ink-3); }
-  .group { margin: var(--space-4) 0 var(--space-1); padding: 0 var(--space-2); font: var(--text-locator); color: var(--ink-2); }
+  /* Notes waiting to be filed are the one count that asks for something. */
+  .count--due { color: var(--ink-1); }
+  .group { margin: var(--space-4) 0 var(--space-1); font: inherit; }
+  .group button {
+    all: unset; box-sizing: border-box; display: flex; align-items: center; gap: var(--space-1);
+    width: 100%; height: var(--control-h-sm); padding: 0 var(--space-2); border-radius: var(--radius-sm);
+    font: var(--text-locator); color: var(--ink-2); cursor: pointer;
+  }
+  .group button:hover { background: var(--control-hover); }
+  .group button :global(.q-icon) { width: 12px; height: 12px; transition: transform var(--dur-hover) var(--ease-out); }
+  .group button[aria-expanded='true'] :global(.q-icon) { transform: rotate(90deg); }
+  .group .count { margin-inline-start: auto; }
   .rail-save :global(p[role='alert']) { margin: 0; padding: var(--space-2) var(--space-6); border-bottom: 1px solid var(--separator); font: var(--text-small); color: var(--finding); }
   .foot { margin-top: auto; padding-top: var(--space-4); display: grid; gap: var(--space-2); font: var(--text-caption); color: var(--ink-2); }
   .foot > :global(p) { margin: 0; padding-inline: var(--space-2); }
