@@ -62,7 +62,7 @@ test('select text, save notes with their printed page, and the highlight comes b
   await expect(page.getByRole('menu', { name: 'Save the selected text' })).toHaveCount(0);
 
   // Asked once per file, beside the newest note: its printed page. The note takes the confirmed number.
-  const side = page.getByRole('complementary', { name: 'On this page' });
+  const side = page.getByRole('complementary', { name: 'Highlights' });
   await side.getByRole('button', { name: 'Change' }).click();
   await side.getByLabel('Printed page number').fill('0101');
   await side.getByLabel('Printed page number').press('Enter');
@@ -299,7 +299,7 @@ test('changing the page numbering fixes the citation of a note captured before',
   expect(await selectQuote(frame, 2, PAGE_2)).toBe(true);
   const second = await saveSelection(page);
   // Confirmed from the newest note: the one taken before follows.
-  const side = page.getByRole('complementary', { name: 'On this page' });
+  const side = page.getByRole('complementary', { name: 'Highlights' });
   await side.getByRole('button', { name: 'Change' }).click();
   await side.getByLabel('Printed page number').fill('12');
   await side.getByRole('button', { name: 'Save' }).click();
@@ -368,7 +368,7 @@ test('the page confirm suggests the PDF’s own printed label', async ({ page })
   expect(await selectQuote(frameOf(page), 2, 'The second page carries on the same chapter')).toBe(true);
   const first = await saveSelection(page);
   expect(first.locator).toBe('48'); // the PDF's own label, until confirmed
-  const side = page.getByRole('complementary', { name: 'On this page' });
+  const side = page.getByRole('complementary', { name: 'Highlights' });
   await side.getByRole('button', { name: 'Yes, p. 48' }).click();
   await expect(side.getByRole('button', { name: 'Change' })).toHaveCount(0);
   expect((await notes(page)).find((n) => n.id === first.id)?.locator).toBe('48');
@@ -737,17 +737,18 @@ test('a file opens fitted to the reading column’s width, and never past 100%',
     return { page: p.getBoundingClientRect().right, frame: document.documentElement.clientWidth };
   });
   expect(fit.page).toBeLessThanOrEqual(fit.frame);
-  const zoom = page.getByRole('group', { name: 'Zoom' });
-  const shown = Number((await zoom.locator('.cap').textContent())?.replace('%', ''));
+  const zoom = zoomButton(page);
+  const shown = Number((await zoom.textContent())?.replace('%', ''));
   expect(shown).toBeLessThan(100);
   // From a fitted zoom, the steps go to the next ones on the scale.
-  await zoom.getByRole('button', { name: 'Zoom in' }).click();
-  await expect(zoom.locator('.cap')).toHaveText(`${[50, 75, 90, 100].find((z) => z > shown)}%`);
+  await zoom.click();
+  await page.getByRole('menuitem', { name: 'Zoom in' }).click();
+  await expect(zoom).toHaveText(`${[50, 75, 90, 100].find((z) => z > shown)}%`);
 
   await page.setViewportSize({ width: 1800, height: 900 });
   await page.reload();
   await readerReady(page);
-  await expect(zoom.locator('.cap')).toHaveText('100%');
+  await expect(zoom).toHaveText('100%');
 });
 
 test('a page wider than the reading column fits it, below 50% when it must', async ({ page }) => {
@@ -761,12 +762,19 @@ test('a page wider than the reading column fits it, below 50% when it must', asy
   expect(fit.right).toBeLessThanOrEqual(fit.frame);
 });
 
+// The zoom control in Read's toolbar: it shows the level and opens a menu to change it.
+const zoomButton = (page: Page) => page.getByRole('button', { name: /^Zoom, \d+%$/ });
+
 // Out to the last step, once the frame has drawn it: the button turns off before the pages resize. At 50% a page
 // of this file is shorter than half the 1,400 px view.
 async function zoomOutFully(page: Page) {
-  const zoom = page.getByRole('group', { name: 'Zoom' });
-  while (await zoom.getByRole('button', { name: 'Zoom out' }).isEnabled())
-    await zoom.getByRole('button', { name: 'Zoom out' }).click();
+  const out = page.getByRole('menuitem', { name: 'Zoom out' });
+  for (;;) {
+    await zoomButton(page).click();
+    if (await out.isDisabled()) break;
+    await out.click();
+  }
+  await page.keyboard.press('Escape');
   await expect
     .poll(() =>
       frameOf(page).evaluate(
@@ -808,7 +816,7 @@ test('a highlight can be someone the source quotes: its card says who, its copy 
   expect(await openInReader(page, JOULE)).toEqual({ pages: 6 });
   expect(await selectQuote(frameOf(page), 1, QUOTE)).toBe(true);
   const note = await saveSelection(page);
-  const card = page.getByRole('complementary', { name: 'On this page' }).locator(`[data-note="${note.id}"]`);
+  const card = page.getByRole('complementary', { name: 'Highlights' }).locator(`[data-note="${note.id}"]`);
   const who = async () => {
     await card.getByRole('button', { name: 'Note actions' }).click();
     await page.getByRole('menuitem', { name: 'Said by someone else…' }).click();

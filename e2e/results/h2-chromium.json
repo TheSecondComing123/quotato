@@ -1,6 +1,6 @@
 {
   "browser": "chromium",
-  "total": "120/120",
+  "total": "119/120",
   "pageText": {
     "arxiv-2410.24217-joule-expansion-quantum-gas.pdf": "2f164c0eed3394635efa86241a6065f1e4112d9276ca6bfbef5bd5e286dfffdd",
     "arxiv-2412.20407-egyptian-kings-eclipse.pdf": "c054ea0031d050e60a36f84183608a7916387c8f29e40e514c885620a99a4821",
@@ -14,10 +14,19 @@
     "arxiv-2412.20407-egyptian-kings-eclipse.pdf": "20/20",
     "arxiv-2501.15884-galileo-satellite-navigation.pdf": "20/20",
     "crisis-1920-10.pdf": "20/20",
-    "souls-of-black-folk-1903.pdf": "20/20",
+    "souls-of-black-folk-1903.pdf": "19/20",
     "us-reports-347-483-brown-v-board.pdf": "20/20"
   },
   "minCover": 1,
-  "maxExcess": 0,
-  "misses": []
+  "maxExcess": 0.07572946533985495,
+  "misses": [
+    {
+      "id": "a083",
+      "pdf": "souls-of-black-folk-1903.pdf",
+      "hit": false,
+      "cover": 1,
+      "excess": 0.15456238361266295,
+      "reason": "overlay too wide"
+    }
+  ]
 }

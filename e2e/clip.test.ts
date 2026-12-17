@@ -167,7 +167,7 @@ test('a clipped region of a scan, with its transcription, shows in Notes and on 
     }
 
   // On Read, the card under the page carries the picture and the transcription.
-  const side = page.getByRole('complementary', { name: 'On this page' });
+  const side = page.getByRole('complementary', { name: 'Highlights' });
   await expect(side.getByRole('img', { name: 'Clip from page 2' })).toBeVisible();
   await expect(side).toContainText(SAYS);
 
