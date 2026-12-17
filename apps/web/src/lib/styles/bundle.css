@@ -626,7 +626,7 @@ a.q-btn { text-decoration: none; }
 .q-group__toggle .q-icon { color: var(--ink-3); transition: transform var(--dur-hover) var(--ease-out); }
 .q-group__toggle[aria-expanded="true"] .q-icon { transform: rotate(90deg); }
 .q-group__label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.q-group__count { font: var(--text-locator); color: var(--ink-3); }
+.q-group__count { flex: none; font: var(--text-locator); color: var(--ink-3); }
 .q-group__body { padding-top: var(--space-2); }
 .q-more { padding: var(--space-1) 0; }
 
