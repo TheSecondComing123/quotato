@@ -15,6 +15,7 @@ let {
   needs = [],
   parts = [],
   partsLabel = '',
+  also,
   onneed,
   onpart,
 }: {
@@ -24,6 +25,8 @@ let {
   parts?: Part[];
   /** What the bar divides by, for its text alternative: "Notes by question". Needed with `parts`. */
   partsLabel?: string;
+  /** Said after the figure and its noun: "from 115 sources". */
+  also?: string;
   onneed?: (key: string) => void;
   onpart?: (key: string) => void;
 } = $props();
@@ -35,7 +38,7 @@ const sum = $derived(parts.reduce((n, p) => n + p.count, 0));
 
 {#if total > 0}
   <section class="q-summary" data-tier={tier} aria-label={strings.scopeAll(total, noun)}>
-    <p class="q-summary__total"><b>{total}</b> {total === 1 ? noun[0] : noun[1]}</p>
+    <p class="q-summary__total"><b>{total}</b> {total === 1 ? noun[0] : noun[1]}{#if also}{' '}{also}{/if}</p>
     {#if shownNeeds.length}
       <ul class="q-summary__needs">
         {#each shownNeeds as n (n.key)}
