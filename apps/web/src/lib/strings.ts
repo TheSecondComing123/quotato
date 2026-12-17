@@ -1,11 +1,12 @@
 // A project's counts in plain words, leaving out what is zero.
-const projectCounts = (sources: number, notes: number) =>
+const projectCounts = (sources: number, notes: number, questions = 0) =>
   [
     sources && `${sources} ${sources === 1 ? 'source' : 'sources'}`,
     notes && `${notes} ${notes === 1 ? 'note' : 'notes'}`,
+    questions && `${questions} ${questions === 1 ? 'question' : 'questions'}`,
   ]
     .filter(Boolean)
-    .join(', ') || 'Nothing added yet';
+    .join(', ') || 'No sources yet';
 
 // Every UI string lives here (no i18n framework yet).
 export const strings = {
@@ -669,7 +670,6 @@ export const strings = {
   unreadableProject: 'A project this browser can’t read',
   projectNotStored: 'The browser refused to store the new project, so your citations are still here. Try again?',
   projectCounts,
-  projectMeta: (sources: number, notes: number, opened: string) => `${projectCounts(sources, notes)}, opened ${opened}`,
   inYourFolder: 'In your folder',
   yourFolder: 'Your folder',
   folderIs: (name: string) => `Projects are saved in ${name}.`,
@@ -799,4 +799,30 @@ export const strings = {
     `${shown} of ${total} ${total === 1 ? noun[0] : noun[1]}`,
   showMore: (n: number) => `Show ${n} more`,
   moreParts: (n: number) => `${n} more`,
+  // Start, the project shell and Project home (redesign).
+  startMenu: 'Settings',
+  searchProjects: 'Search projects',
+  noProjectsWhy: 'A project keeps the sources, notes and questions for one paper.',
+  recent: 'Recent',
+  name: 'Name',
+  noProjectsMatch: 'No project has that in its name.',
+  openedWhen: (days: number, date: string) =>
+    days <= 0
+      ? 'Opened today'
+      : days === 1
+        ? 'Opened yesterday'
+        : days < 7
+          ? `Opened ${days} days ago`
+          : `Opened ${date}`,
+  homeSummary: 'Project summary',
+  fromSources: (n: number) => `from ${n} ${n === 1 ? 'source' : 'sources'}`,
+  notesByQuestion: 'Notes by question',
+  needsNotesFiled: (n: number) => (n === 1 ? 'note isn’t under a question' : 'notes aren’t under a question'),
+  needsCitationFix: (n: number) => (n === 1 ? 'citation needs a fix' : 'citations need a fix'),
+  needsFile: (n: number) => (n === 1 ? 'source has no file' : 'sources have no file'),
+  noNotesYetShort: 'No notes yet',
+  questionBar: (n: number, most: number) => `${n} of the ${most} notes under the biggest question`,
+  showMoreText: 'Show more',
+  showLessText: 'Show less',
+  sheetsLabel: 'Sheets',
 } as const;

@@ -3,6 +3,7 @@ import { emptyForm, type FormFields, isFormKind, saveForm, sourceToForm } from '
 import { uuidv7 } from '@quotato/core/model/id';
 import { type ID, parenthetical, type Source, type StyleId } from '@quotato/core/model/types';
 import { listSources, setProjectStyle, tombstone } from '@quotato/core/model/ydoc';
+import type { Snippet } from 'svelte';
 import { openBackup } from '#lib/backup.ts';
 import Findings from '#lib/Findings.svelte';
 import {
@@ -30,12 +31,16 @@ import { sourceList } from '#lib/sources.svelte.ts';
 import { ProjectSession } from '#lib/storage/project.svelte.ts';
 import { quota, watchQuota } from '#lib/storage/quota.svelte.ts';
 import { strings } from '#lib/strings.ts';
+import { themeItems } from '#lib/ui/appearance.ts';
 import Badge from '#lib/ui/Badge.svelte';
 import Button from '#lib/ui/Button.svelte';
+import Empty from '#lib/ui/Empty.svelte';
 import Field from '#lib/ui/Field.svelte';
 import Icon from '#lib/ui/Icon.svelte';
+import Menu from '#lib/ui/Menu.svelte';
 import Seg from '#lib/ui/Seg.svelte';
 import Sheet from '#lib/ui/Sheet.svelte';
+import ViewMenu from '#lib/ui/ViewMenu.svelte';
 import { hold } from '#lib/update.svelte.ts';
 import { goto } from '$app/navigation';
 
@@ -236,30 +241,155 @@ async function openFolderProject(id: string) {
 }
 
 const styles = Object.entries(strings.styleNames).map(([value, label]) => ({ value: value as StyleId, label }));
-const day = (ms: number) => new Date(ms).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+
+// The list: a search past 6 projects, a sort past 12 (never groups). Projects in the folder that this browser doesn't have
+// yet are listed after the ones here, and found the same way.
+const SEARCH_AT = 6;
+const SORT_AT = 12;
+let find = $state('');
+let order: 'recent' | 'name' = $state('recent');
+const total = $derived((projects?.length ?? 0) + inFolder.length);
+const matching = (title: string) => !find.trim() || title.toLowerCase().includes(find.trim().toLowerCase());
+const byName = <T extends { title: string }>(xs: T[]) =>
+  order === 'name' ? [...xs].sort((a, b) => a.title.localeCompare(b.title)) : xs;
+const here = $derived(byName((projects ?? []).filter((p) => matching(p.title))));
+const there = $derived(byName(inFolder.filter((p) => matching(p.title))));
+
+const midnight = (ms: number) => new Date(new Date(ms).toDateString()).getTime();
+const since = (ms: number) =>
+  strings.openedWhen(
+    Math.round((midnight(Date.now()) - midnight(ms)) / 864e5),
+    new Date(ms).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }),
+  );
 </script>
 
 <svelte:head><title>{strings.appName}</title></svelte:head>
 
-<div>
+{#snippet row(title: string, counts: string, aside: Snippet)}
+  <span class="prow__main">
+    <span class="prow__title">{title}</span>
+    {#if counts}<span class="prow__meta">{counts}</span>{/if}
+  </span>
+  <span class="prow__end">{@render aside()}</span>
+{/snippet}
+
+<div class="start">
   <header class="top">
     <span class="q-mark" aria-hidden="true">Q</span>
     <span class="word">{strings.appName}</span>
     <div class="q-caption"><SaveStatus {session} /></div>
-    <Button size="sm" variant="ghost" icon="upload-simple" disabled={opening} onclick={() => picker?.click()}>
+    <Button size="sm" variant="secondary" icon="upload-simple" disabled={opening} onclick={() => picker?.click()}>
       {opening ? strings.opening : strings.openBackup}
     </Button>
     <!-- No accept filter: Safari saves a second download of the same name as "x.quotato-2", which
          it would grey out. The importer checks every file. -->
     <input type="file" hidden bind:this={picker} onchange={open} />
+    <Menu label={strings.startMenu} align="end" items={themeItems()}>
+      {#snippet trigger(props)}
+        <Button {...props} size="sm" icon="gear" label={strings.startMenu} />
+      {/snippet}
+    </Menu>
   </header>
 
   <div class="body">
-    <main class="cite">
+    <main class="projects">
       {#if quota.exceeded}<p class="q-hint" role="alert">{strings.quotaExceeded}</p>{/if}
-      {#if !quickId}<p class="q-hint" role="alert">{strings.quickCiteNoSpace}</p>{/if}
       {#each opened as line}<p class="q-hint" role="status">{line}</p>{/each}
-      <h1 class="title">{strings.citeASource}</h1>
+
+      <section class="panel" aria-labelledby="your-projects">
+        {#if projects && total}
+          <div class="panel__head">
+            <h1 id="your-projects" class="heading">{strings.yourProjects}</h1>
+            <span class="n">{total}</span>
+            <div class="tools">
+              {#if total > SEARCH_AT}
+                <Field class="find" label={strings.searchProjects} hideLabel icon="magnifying-glass" placeholder={strings.searchProjects} bind:value={find} />
+              {/if}
+              {#if total > SORT_AT}
+                <ViewMenu
+                  sort={{
+                    options: [
+                      { value: 'recent', label: strings.recent },
+                      { value: 'name', label: strings.name },
+                    ],
+                    value: order,
+                    onpick: (v) => (order = v),
+                  }}
+                />
+              {/if}
+              <Button variant="primary" icon="plus" onclick={() => projectSheet(false)}>{strings.newProject}</Button>
+            </div>
+          </div>
+          {#if here.length || there.length}
+            <ul class="plist">
+              {#each here as p (p.id)}
+                <li>
+                  <a class="prow" href="/p/?id={p.id}">
+                    {#snippet aside()}
+                      {@const level = levelOf(p.id)}
+                      {#if !p.unreadable && level !== 'browser'}
+                        <span data-badge={level}>
+                          <Badge tone={badgeTone(level)} icon={badgeIcon(level)}>{strings.storage[level]}</Badge>
+                        </span>
+                      {/if}
+                      <span class="when">{since(p.opened)}</span>
+                    {/snippet}
+                    {@render row(p.title, p.unreadable ? '' : strings.projectCounts(p.sources, p.notes, p.questions), aside)}
+                  </a>
+                </li>
+              {/each}
+              {#each there as p (p.id)}
+                <li>
+                  <button class="prow" disabled={opening} onclick={() => openFolderProject(p.id)}>
+                    {#snippet aside()}
+                      <Badge icon="folder-open">{strings.inYourFolder}</Badge>
+                    {/snippet}
+                    {@render row(p.title, strings.projectCounts(p.sources, p.notes, p.questions), aside)}
+                  </button>
+                </li>
+              {/each}
+            </ul>
+          {:else}
+            <p class="none">{strings.noProjectsMatch}</p>
+          {/if}
+        {:else if projects}
+          <div class="first">
+            <Empty icon="books" text={strings.noProjects} />
+            <p class="q-caption">{strings.noProjectsWhy}</p>
+            <Button variant="primary" icon="plus" onclick={() => projectSheet(false)}>{strings.newProject}</Button>
+          </div>
+        {/if}
+        <div class="foot">
+          <Button variant="ghost" size="sm" icon="book-open-text" flush disabled={sampling || !projects} onclick={exploreSample}>{strings.exploreSample}</Button>
+          {#if canUseFolder()}
+            <div class="folder" aria-label={strings.yourFolder} role="group">
+              {#if folder.state === 'ready'}
+                <p class="q-caption keep"><Icon name="folder-open" />{strings.folderIs(folder.name)}</p>
+                <Button size="sm" variant="ghost" onclick={folderAction(connectFolder)}>{strings.chooseFolder}</Button>
+              {:else if folder.state === 'reconnect'}
+                <p class="q-caption keep"><Icon name="folder-open" />{strings.folderNeedsOk(folder.name)}</p>
+                <Button size="sm" onclick={folderAction(reconnect)}>{strings.reconnect}</Button>
+              {:else}
+                <p class="q-caption keep"><Icon name="folder-open" />{strings.folderOffer}</p>
+                <Button size="sm" onclick={folderAction(connectFolder)}>{strings.connectFolder}</Button>
+              {/if}
+              {#if folder.why}<p class="q-hint" role="alert">{folder.why}</p>{/if}
+              {#if folder.unreadable.length}<p class="q-hint">{strings.unreadableFiles(folder.unreadable)}</p>{/if}
+              {#if install.prompt && folder.state !== 'none'}
+                <p class="q-caption">{strings.installWhy}</p>
+                <Button size="sm" variant="ghost" onclick={installApp}>{strings.installApp}</Button>
+              {/if}
+            </div>
+          {:else}
+            <p class="q-caption keep"><Icon name="hard-drives" />{strings.savedHere}</p>
+          {/if}
+        </div>
+      </section>
+    </main>
+
+    <aside class="cite" aria-label={strings.quickCite}>
+      {#if !quickId}<p class="q-hint" role="alert">{strings.quickCiteNoSpace}</p>{/if}
+      <h2 class="heading">{strings.citeASource}</h2>
       <p class="lede">{strings.citeLede}</p>
 
       {#if session.mode === 'reader'}
@@ -309,8 +439,10 @@ const day = (ms: number) => new Date(ms).toLocaleDateString('en-US', { month: 's
                 <b>{strings.keepTogether}</b>
                 <span class="q-caption">{strings.keepTogetherWhy(count)}</span>
               </div>
-              <Button variant="ghost" size="sm" onclick={dismissOffer}>{strings.notNow}</Button>
-              <Button size="sm" disabled={!writer} onclick={() => projectSheet(true)}>{strings.saveAsProject}</Button>
+              <div class="acts">
+                <Button variant="ghost" size="sm" onclick={dismissOffer}>{strings.notNow}</Button>
+                <Button size="sm" disabled={!writer} onclick={() => projectSheet(true)}>{strings.saveAsProject}</Button>
+              </div>
             </section>
           {/if}
           <ul>
@@ -379,69 +511,6 @@ const day = (ms: number) => new Date(ms).toLocaleDateString('en-US', { month: 's
           </ul>
         </div>
       {/if}
-    </main>
-
-    <aside class="side" aria-label={strings.yourProjects}>
-      <h2 class="heading">{strings.yourProjects}</h2>
-      {#if projects?.length === 0 && !inFolder.length}
-        <p class="q-caption">{strings.noProjects}</p>
-      {:else if projects}
-        <ul class="q-card projects">
-          {#each projects as p (p.id)}
-            <li>
-              <a class="q-row" href="/p/?id={p.id}">
-                <span class="q-mark" aria-hidden="true">{p.title.trim().charAt(0).toUpperCase()}</span>
-                <span class="q-row__main">
-                  <span class="q-row__title">{p.title}</span>
-                  <span class="q-row__meta">{p.unreadable ? day(p.opened) : strings.projectMeta(p.sources, p.notes, day(p.opened))}</span>
-                  {#if !p.unreadable}
-                    {@const level = levelOf(p.id)}
-                    <span data-badge={level}>
-                      <Badge tone={badgeTone(level)} icon={badgeIcon(level)}>{strings.storage[level]}</Badge>
-                    </span>
-                  {/if}
-                </span>
-              </a>
-            </li>
-          {/each}
-          {#each inFolder as p (p.id)}
-            <li>
-              <button class="q-row" disabled={opening} onclick={() => openFolderProject(p.id)}>
-                <span class="q-mark" aria-hidden="true">{p.title.trim().charAt(0).toUpperCase()}</span>
-                <span class="q-row__main">
-                  <span class="q-row__title">{p.title}</span>
-                  <span class="q-row__meta">{strings.projectCounts(p.sources, p.notes)}</span>
-                  <Badge icon="folder-open">{strings.inYourFolder}</Badge>
-                </span>
-              </button>
-            </li>
-          {/each}
-        </ul>
-      {/if}
-      <Button icon="plus" onclick={() => projectSheet(false)}>{strings.newProject}</Button>
-      <Button variant="ghost" icon="book-open-text" disabled={sampling || !projects} onclick={exploreSample}>{strings.exploreSample}</Button>
-      {#if canUseFolder()}
-        <div class="folder" aria-label={strings.yourFolder} role="group">
-          {#if folder.state === 'ready'}
-            <p class="q-caption keep"><Icon name="folder-open" />{strings.folderIs(folder.name)}</p>
-            <Button size="sm" variant="ghost" onclick={folderAction(connectFolder)}>{strings.chooseFolder}</Button>
-          {:else if folder.state === 'reconnect'}
-            <p class="q-caption keep"><Icon name="folder-open" />{strings.folderNeedsOk(folder.name)}</p>
-            <Button size="sm" onclick={folderAction(reconnect)}>{strings.reconnect}</Button>
-          {:else}
-            <p class="q-caption keep"><Icon name="folder-open" />{strings.folderOffer}</p>
-            <Button size="sm" onclick={folderAction(connectFolder)}>{strings.connectFolder}</Button>
-          {/if}
-          {#if folder.why}<p class="q-hint" role="alert">{folder.why}</p>{/if}
-          {#if folder.unreadable.length}<p class="q-hint">{strings.unreadableFiles(folder.unreadable)}</p>{/if}
-          {#if install.prompt && folder.state !== 'none'}
-            <p class="q-caption">{strings.installWhy}</p>
-            <Button size="sm" variant="ghost" onclick={installApp}>{strings.installApp}</Button>
-          {/if}
-        </div>
-      {:else}
-        <p class="q-caption keep"><Icon name="hard-drives" />{strings.savedHere}</p>
-      {/if}
     </aside>
   </div>
 </div>
@@ -472,42 +541,66 @@ const day = (ms: number) => new Date(ms).toLocaleDateString('en-US', { month: 's
 </Sheet>
 
 <style>
+  .top, .body { max-width: 1120px; margin-inline: auto; }
   .top { display: flex; align-items: center; gap: var(--space-2); height: 56px; padding: 0 var(--space-6); }
   .word { flex: 1; font: var(--text-headline); color: var(--ink-1); }
   .top :global(p) { margin: 0; }
-  .body {
-    display: grid; grid-template-columns: minmax(0, 680px) 320px; gap: var(--space-12); justify-content: center;
-    padding: var(--space-8) var(--space-6) var(--space-12);
+  .body { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: var(--space-8); align-items: start; padding: var(--space-4) var(--space-6) var(--space-12); }
+  @media (max-width: 1000px) { .body { grid-template-columns: minmax(0, 1fr); } }
+  .heading { margin: 0; font: var(--text-heading); color: var(--ink-1); }
+
+  /* Your projects is the page; it sits on the white panel, as the project screens do. */
+  .projects { display: grid; gap: var(--space-3); min-width: 0; }
+  .projects > :global(p) { margin: 0; }
+  .panel { background: var(--surface); border-radius: var(--radius-md); box-shadow: var(--panel); }
+  .panel__head { display: flex; align-items: center; gap: var(--space-2); padding: var(--space-4) var(--space-6) var(--space-2); }
+  .panel__head .heading { font: var(--text-title); letter-spacing: var(--tracking-title); }
+  .n { font: var(--text-locator); color: var(--ink-3); }
+  .tools { display: flex; align-items: center; gap: var(--space-2); margin-inline-start: auto; }
+  .tools :global(.find) { width: 200px; }
+  .plist { list-style: none; margin: 0; padding: var(--space-1) var(--space-4) var(--space-2); }
+  /* A project is one row, all of it the link. */
+  .prow {
+    all: unset; box-sizing: border-box; width: 100%; display: flex; align-items: center; gap: var(--space-4);
+    min-height: var(--row-2); padding: var(--space-2) var(--space-2); border-radius: var(--radius-md-inner);
+    color: var(--ink-1); cursor: pointer;
   }
-  @media (max-width: 1100px) { .body { grid-template-columns: minmax(0, 680px); } }
-  .cite { display: grid; gap: var(--space-4); align-content: start; }
-  .title { margin: 0; font: var(--text-display); letter-spacing: var(--tracking-display); }
-  .lede { margin: calc(-1 * var(--space-2)) 0 var(--space-2); font: var(--text-note); color: var(--ink-2); max-width: var(--measure); }
-  .nope { margin-top: calc(-1 * var(--space-2)); display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); font: var(--text-small); color: var(--ink-2); }
-  /* Start sits on --bg, where the Seg's --control track alone doesn't show. */
-  .nope :global(.q-seg) { margin-left: auto; box-shadow: var(--ring); }
-  /* The list is its own group: further from the paste controls than they sit from each other. */
+  .prow:hover { background: var(--row-hover); }
+  .prow:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
+  .prow[disabled] { opacity: .45; cursor: default; }
+  .prow__main { flex: 1; min-width: 0; display: grid; gap: 2px; }
+  .prow__title { font: var(--text-headline); overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow-wrap: anywhere; }
+  .prow__meta { font: var(--text-caption); color: var(--ink-2); }
+  .prow__end { flex: none; display: flex; align-items: center; gap: var(--space-3); }
+  .when { font: var(--text-caption); color: var(--ink-3); white-space: nowrap; }
+  .none { margin: 0; padding: var(--space-4) var(--space-6) var(--space-6); color: var(--ink-2); }
+  .first { display: grid; justify-items: start; gap: var(--space-3); padding: var(--space-6); }
+  .first :global(.q-empty) { padding: 0; }
+  .first p { margin: 0; max-width: var(--measure); }
+  .foot { display: grid; gap: var(--space-2); justify-items: start; padding: var(--space-3) var(--space-6) var(--space-4); border-top: 1px solid var(--separator); }
+  .folder { display: grid; gap: var(--space-2); justify-items: start; }
+  .keep { display: flex; gap: var(--space-2); }
+  .keep :global(.q-icon) { flex: none; margin-top: 2px; color: var(--ink-3); }
+
+  /* Quick cite is the side panel: flat on the page, its results the only raised thing. */
+  .cite { display: grid; gap: var(--space-3); align-content: start; min-width: 0; padding-top: 20px; }
+  .cite > :global(p) { margin: 0; }
+  .lede { margin: calc(-1 * var(--space-2)) 0 0; font: var(--text-small); color: var(--ink-2); text-wrap: pretty; }
+  .nope { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); font: var(--text-small); color: var(--ink-2); }
+  /* The page is --bg, where the Seg's --control track alone doesn't show. */
+  .nope :global(.q-seg) { box-shadow: var(--ring); }
   .results { margin-top: var(--space-2); padding: 0; }
   .results ul { list-style: none; margin: 0; padding: 0; }
-  .offer { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-4); border-bottom: 1px solid var(--separator); }
+  .offer { display: grid; gap: var(--space-3); padding: var(--space-4); border-bottom: 1px solid var(--separator); }
   .offer b { display: block; font: var(--text-headline); color: var(--ink-1); }
   .grow { flex: 1; min-width: 0; display: grid; gap: 2px; }
   .result { display: grid; gap: var(--space-3); padding: var(--space-4); }
   .result + .result { border-top: 1px solid var(--separator); }
   .src { display: flex; align-items: center; gap: var(--space-3); }
   .here { margin-left: auto; color: var(--ink-1); }
-  .pid { font: var(--text-body-medium); color: var(--ink-1); }
-  .cite-text { margin: 0; font: var(--text-note); }
+  .pid { font: var(--text-body-medium); color: var(--ink-1); overflow-wrap: anywhere; }
+  .cite-text { margin: 0; font: var(--text-note); overflow-wrap: anywhere; }
   .acts { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
   .page { display: inline-flex; align-items: center; gap: var(--space-2); margin-left: auto; }
   .page .q-field { width: 72px; }
-  .side { display: grid; gap: var(--space-3); align-content: start; justify-items: start; }
-  .heading { margin: 0; font: var(--text-headline); }
-  .projects { list-style: none; margin: 0; padding: var(--space-1); width: 100%; }
-  .projects .q-row { align-items: start; color: var(--ink-1); text-decoration: none; }
-  .projects .q-row__main { display: grid; justify-items: start; gap: var(--space-1); }
-  .projects button.q-row { width: 100%; border: 0; background: none; font: inherit; color: inherit; text-align: start; }
-  .folder { display: grid; gap: var(--space-2); justify-items: start; }
-  .keep { display: flex; gap: var(--space-2); margin-top: var(--space-3); }
-  .keep :global(.q-icon) { flex: none; margin-top: 2px; color: var(--ink-3); }
 </style>

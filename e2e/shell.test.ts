@@ -197,7 +197,8 @@ test('the storage badge: where the project is, Open a backup, and the same state
   await page.goto('/');
   const rows = page.getByRole('link', { name: /Badge/ });
   await expect(rows).toHaveCount(2);
-  await expect(rows.filter({ hasText: words })).toHaveCount(2);
+  // A project that is just in this browser says nothing on its row; one that may be deleted says so.
+  await expect(rows.filter({ hasText: words })).toHaveCount(browserName === 'webkit' ? 2 : 0);
   // Only Chromium can keep a folder; elsewhere Start says the projects are in this browser.
   await expect(page.getByRole('group', { name: 'Your folder' })).toHaveCount(browserName === 'chromium' ? 1 : 0);
   if (browserName !== 'chromium') await expect(page.getByText('use Download a copy from its menu')).toBeVisible();
