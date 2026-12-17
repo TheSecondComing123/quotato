@@ -1,7 +1,9 @@
 import { expect, type Page, test } from '@playwright/test';
 
-// V5 Notes (ui-plan.md, Notes): the board. Unsorted first, a column a question; a note files by drag or by its menu
-// in two clicks, lands where it was dropped and stays there; New note takes a typed quote or the student's own words.
+// V5 Notes (ui-plan.md, Notes), at every size. Up to twelve notes one page shows them all, a group a question, Unsorted
+// first; past that it opens on a map of the questions, a question's notes group by source, and Sources is its own axis.
+// A note files by dropping it on the dock that hangs under the toolbar while it is dragged, by its menu in two clicks,
+// or ticked with others; it stays where it was put. New note takes a typed quote or the student's own words.
 // In all three engines.
 
 type Doc = unknown;
@@ -18,7 +20,7 @@ const Q1 = 'Why did Michigan act before any federal rule?';
 const Q2 = 'How did doctors convince ordinary families?';
 
 // A project with Hale's book and Okafor's article, two questions, the unsorted quotes `loose` and Q1's `filed`;
-// `gone` are filed in Q1 first, from a third source then deleted.
+// `gone` are filed in Q1 first, from a third source then deleted. Past twelve notes it opens on the map.
 async function board(page: Page, loose: string[], filed: string[] = [], gone: string[] = []) {
   await page.goto('/');
   await page.getByRole('button', { name: 'New project' }).click();
@@ -65,28 +67,51 @@ async function board(page: Page, loose: string[], filed: string[] = [], gone: st
   await expect(page).toHaveURL(/\/p\/notes\//);
 }
 
-const column = (page: Page, name: string) => page.getByRole('region', { name, exact: true });
-const cards = (page: Page, name: string) => column(page, name).locator('article[data-note]');
+const group = (page: Page, name: string) =>
+  page.locator('section.q-group').filter({ has: page.locator('.q-group__label', { hasText: name }) });
+const cards = (page: Page, name: string) => group(page, name).locator('article[data-note]');
 const card = (page: Page, quote: string) => page.locator('article[data-note]', { hasText: quote });
+const sidebar = (page: Page) => page.getByRole('navigation');
+const openQuestion = (page: Page, n: number) =>
+  sidebar(page)
+    .getByRole('link', { name: new RegExp(`^Q${n} `) })
+    .click();
+const by = (page: Page, axis: 'Questions' | 'Sources') =>
+  page.getByRole('group', { name: 'Notes by' }).getByRole('button', { name: axis });
 
-test('a note dragged onto a question is filed there where it was dropped, and stays after a reload', async ({
-  page,
-}) => {
+// A card dragged onto a place in the dock: the dock only exists once the drag has started, so move first, then look.
+async function dragToDock(page: Page, quote: string, to: string) {
+  const from = card(page, quote);
+  await from.hover();
+  await page.mouse.down();
+  const at = (await from.boundingBox()) as { x: number; y: number };
+  await page.mouse.move(at.x + 60, at.y + 24, { steps: 6 });
+  const place = page.locator('.q-dock__to', { hasText: to });
+  await expect(place).toBeVisible();
+  const b = (await place.boundingBox()) as { x: number; y: number; width: number; height: number };
+  await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2, { steps: 8 });
+  await page.mouse.up();
+  await expect(page.locator('.q-dock')).toHaveCount(0);
+}
+
+test('a note dragged onto a question in the dock is filed there, and stays after a reload', async ({ page }) => {
   await board(page, ['Alpha quote.', 'Bravo quote.', 'Charlie quote.'], ['Delta quote.', 'Echo quote.']);
-  await expect(page.locator('section[data-col]').first()).toHaveAttribute('data-col', 'unsorted');
-  // Onto the top half of Echo: before it.
-  await card(page, 'Alpha quote.').dragTo(card(page, 'Echo quote.'), { targetPosition: { x: 40, y: 4 } });
+  await expect(page.locator('section.q-group').first()).toContainText('Unsorted');
+  await expect(page.locator('.q-dock')).toHaveCount(0);
+  await dragToDock(page, 'Alpha quote.', 'Q1');
   const after = async () => {
-    await expect(cards(page, `Q1: ${Q1}`)).toHaveText([/Delta/, /Alpha/, /Echo/]);
+    await expect(cards(page, Q1)).toHaveText([/Delta/, /Echo/, /Alpha/]);
     await expect(cards(page, 'Unsorted')).toHaveText([/Bravo/, /Charlie/]);
   };
   await after();
-  // Within a column too: Echo to the top.
-  await card(page, 'Echo quote.').dragTo(card(page, 'Delta quote.'), { targetPosition: { x: 40, y: 4 } });
-  await expect(cards(page, `Q1: ${Q1}`)).toHaveText([/Echo/, /Delta/, /Alpha/]);
+  // And back to Unsorted from the question it is in.
+  await dragToDock(page, 'Echo quote.', 'Unsorted');
+  await expect(cards(page, Q1)).toHaveText([/Delta/, /Alpha/]);
+  await expect(cards(page, 'Unsorted')).toHaveText([/Bravo/, /Charlie/, /Echo/]);
+  await expect(page.getByText('Saved', { exact: true })).toBeVisible();
   await page.reload();
-  await expect(cards(page, `Q1: ${Q1}`)).toHaveText([/Echo/, /Delta/, /Alpha/]);
-  await expect(cards(page, 'Unsorted')).toHaveText([/Bravo/, /Charlie/]);
+  await expect(cards(page, Q1)).toHaveText([/Delta/, /Alpha/]);
+  await expect(cards(page, 'Unsorted')).toHaveText([/Bravo/, /Charlie/, /Echo/]);
 });
 
 test('a note’s menu moves it in two clicks, and back to Unsorted', async ({ page }) => {
@@ -97,7 +122,7 @@ test('a note’s menu moves it in two clicks, and back to Unsorted', async ({ pa
   };
   await expect(card(page, 'Bravo quote.')).toContainText('Hale 2019, p. 47');
   await moveTo('Bravo quote.', `Q2: ${Q2}`);
-  await expect(cards(page, `Q2: ${Q2}`)).toHaveText([/Bravo/]);
+  await expect(cards(page, Q2)).toHaveText([/Bravo/]);
   await expect(cards(page, 'Unsorted')).toHaveText([/Alpha/]);
   // Where it is already is off.
   await card(page, 'Bravo quote.').getByRole('button', { name: 'Note actions' }).click();
@@ -105,33 +130,99 @@ test('a note’s menu moves it in two clicks, and back to Unsorted', async ({ pa
   await page.keyboard.press('Escape');
   await moveTo('Bravo quote.', 'Unsorted');
   await expect(cards(page, 'Unsorted')).toHaveText([/Alpha/, /Bravo/]);
-  await expect(column(page, `Q2: ${Q2}`)).toContainText('Drag notes here, or use Move to on a note.');
+  await expect(group(page, Q2)).toHaveCount(0);
 });
 
-test('a column past six notes shows the rest on “N more”', async ({ page }) => {
+test('a note that is Unsorted has Move to on its card', async ({ page }) => {
+  await board(page, ['Alpha quote.'], ['Delta quote.']);
+  await expect(card(page, 'Delta quote.').getByRole('button', { name: 'Move to', exact: true })).toHaveCount(0);
+  await card(page, 'Alpha quote.').getByRole('button', { name: 'Move to', exact: true }).click();
+  await expect(page.getByRole('menuitem', { name: 'Move to Unsorted' })).toHaveCount(0);
+  await page.getByRole('menuitem', { name: `Move to Q2: ${Q2}` }).click();
+  await expect(cards(page, Q2)).toHaveText([/Alpha/]);
+});
+
+test('ticked notes move together, and Shift ticks a run', async ({ page }) => {
+  await board(page, ['Alpha quote.', 'Bravo quote.', 'Charlie quote.', 'Delta quote.']);
+  const tick = (quote: string, shift = false) =>
+    card(page, quote)
+      .getByRole('checkbox', { name: 'Select this note' })
+      .click({ modifiers: shift ? ['Shift'] : [] });
+  await tick('Alpha quote.');
+  await expect(page.getByRole('status').filter({ hasText: '1 selected' })).toBeVisible();
+  await tick('Charlie quote.', true);
+  await expect(page.getByRole('status').filter({ hasText: '3 selected' })).toBeVisible();
+  const bar = page.locator('.q-toolbar');
+  await bar.getByRole('button', { name: 'Move to', exact: true }).click();
+  await page.getByRole('menuitem', { name: `Move to Q2: ${Q2}` }).click();
+  await expect(cards(page, Q2)).toHaveText([/Alpha/, /Bravo/, /Charlie/]);
+  await expect(cards(page, 'Unsorted')).toHaveText([/Delta/]);
+  await expect(page.getByRole('status').filter({ hasText: 'selected' })).toHaveCount(0);
+  // Escape lets go of a pick.
+  await tick('Delta quote.');
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('status').filter({ hasText: 'selected' })).toHaveCount(0);
+});
+
+test('past twelve notes it opens on a map of the questions, and a tile opens one question’s notes', async ({
+  page,
+}) => {
   await board(
     page,
-    Array.from({ length: 8 }, (_, i) => `Quote number ${i + 1}.`),
+    Array.from({ length: 8 }, (_, i) => `Loose ${i + 1}.`),
+    Array.from({ length: 6 }, (_, i) => `Filed ${i + 1}.`),
   );
-  await expect(cards(page, 'Unsorted')).toHaveCount(6);
-  await column(page, 'Unsorted').getByRole('button', { name: '2 more' }).click();
-  await expect(cards(page, 'Unsorted')).toHaveCount(8);
-  await column(page, 'Unsorted').getByRole('button', { name: 'Show fewer' }).click();
-  await expect(cards(page, 'Unsorted')).toHaveCount(6);
+  await expect(page.locator('[data-tile]')).toHaveCount(3);
+  await expect(page.locator('[data-tile="unsorted"]')).toContainText('8');
+  await expect(page.locator('.q-tile', { hasText: Q1 })).toContainText('6 notes from 1 source');
+  await expect(page.locator('.q-tile', { hasText: Q2 })).toContainText('No notes yet');
+  await page.locator('.q-tile', { hasText: Q1 }).click();
+  await expect(page).toHaveURL(/[?&]q=/);
+  await expect(page.getByRole('heading', { level: 2, name: Q1 })).toBeVisible();
+  await expect(page.locator('article[data-note]')).toHaveCount(6);
+  await page.getByRole('link', { name: 'All questions' }).click();
+  await expect(page.locator('[data-tile]')).toHaveCount(3);
+  // Unsorted is a plain run of cards to file from.
+  await page.locator('[data-tile="unsorted"]').click();
+  await expect(page.getByRole('heading', { level: 2, name: 'Unsorted' })).toBeVisible();
+  await expect(page.locator('article[data-note]')).toHaveCount(8);
+  await expect(page.locator('section.q-group')).toHaveCount(0);
 });
 
-test('New note takes a typed quote with its page or the student’s own words, and a column’s Add a note files it there', async ({
+test('a question of many notes draws its first twenty-five and the rest on “Show more”', async ({ page }) => {
+  await board(
+    page,
+    [],
+    Array.from({ length: 40 }, (_, i) => `Quote ${i + 1}.`),
+  );
+  await openQuestion(page, 1);
+  await expect(page.locator('article[data-note]')).toHaveCount(25);
+  await page.getByRole('button', { name: 'Show 15 more' }).click();
+  await expect(page.locator('article[data-note]')).toHaveCount(40);
+  await expect(page.getByRole('button', { name: /^Show \d+ more$/ })).toHaveCount(0);
+  // Search narrows to the matches, and says how many.
+  await page.getByRole('textbox', { name: 'Search these notes' }).fill('3');
+  await expect(page.locator('article[data-note]')).toHaveCount(13); // 3, 13, 23 and 30 to 39
+  await expect(page.getByText('13 of 40 notes')).toBeVisible();
+});
+
+test('New note takes a typed quote with its page or the student’s own words, and from a question it is filed there', async ({
   page,
 }) => {
   await board(page, []);
-  await expect(column(page, 'Unsorted')).toContainText('Highlights you make while reading land here.');
-  await column(page, `Q1: ${Q1}`).getByRole('button', { name: 'Add a note' }).click();
+  await expect(page.getByText('No notes yet. Highlight while you read, or type one with New note.')).toBeVisible();
+  await openQuestion(page, 1);
+  await expect(page.getByText('Drag notes here, or use Move to on a note.')).toBeVisible();
+  await page.getByRole('button', { name: 'New note' }).click();
   const sheet = page.getByRole('dialog', { name: 'New note' });
   await sheet.getByLabel('Quote', { exact: true }).fill('The board did not order anything.');
   await sheet.getByLabel('Page of the quote').fill('52');
   await sheet.getByRole('button', { name: 'Add note' }).click();
-  await expect(cards(page, `Q1: ${Q1}`)).toHaveText([/The board did not order anything\.[\s\S]*Hale 2019, p\. 52/]);
+  await expect(page.locator('article[data-note]')).toHaveText([
+    /The board did not order anything\.[\s\S]*Hale 2019, p\. 52/,
+  ]);
   // The student's own words, from Okafor: a paraphrase, unsorted.
+  await page.getByRole('link', { name: 'All questions' }).click();
   await page.getByRole('button', { name: 'New note' }).click();
   await sheet.getByLabel('Source').selectOption({ label: 'Goiter and the State' });
   await sheet.getByLabel('Your thinking').fill('Rates fell fast in cities, slower on farms.');
@@ -139,35 +230,43 @@ test('New note takes a typed quote with its page or the student’s own words, a
   await expect(cards(page, 'Unsorted')).toHaveText([/Paraphrase[\s\S]*Rates fell fast[\s\S]*Okafor/]);
 });
 
-test('By source gives each source its own column', async ({ page }) => {
+test('Sources is its own axis: one row for each source that has notes, and a source’s notes group by question', async ({
+  page,
+}) => {
   await board(page, ['Alpha quote.'], ['Delta quote.']);
-  await page.getByRole('group', { name: 'Group by' }).getByRole('button', { name: 'By source' }).click();
-  await expect(cards(page, 'The Salt Box')).toHaveText([/Alpha|Delta/, /Alpha|Delta/]);
-  await expect(cards(page, 'Goiter and the State')).toHaveCount(0);
-  await expect(column(page, 'Unsorted')).toHaveCount(0);
+  await by(page, 'Sources').click();
+  await expect(by(page, 'Sources')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page).toHaveURL(/by=source/);
+  const rows = page.locator('[data-source-row]');
+  await expect(rows).toHaveCount(1); // Okafor has no notes yet
+  await expect(rows.first()).toContainText('The Salt Box');
+  await expect(rows.first()).toContainText('Hale 2019, Book');
+  await expect(rows.first()).toContainText('2 notes');
+  await expect(page.getByText('has no notes yet')).toBeVisible();
+  await rows.first().click();
+  await expect(page.getByRole('heading', { level: 2, name: 'The Salt Box' })).toBeVisible();
+  await expect(cards(page, 'Unsorted')).toHaveText([/Alpha/]);
+  await expect(cards(page, Q1)).toHaveText([/Delta/]);
+  await page.getByRole('link', { name: 'All sources' }).click();
+  await expect(rows).toHaveCount(1);
+  await by(page, 'Questions').click();
+  await expect(page).not.toHaveURL(/by=source/);
+  await expect(cards(page, 'Unsorted')).toHaveText([/Alpha/]);
 });
 
-test('a read-only tab shows the board without drag or edits', async ({ page, context }) => {
+test('a read-only tab shows the notes without drag or edits', async ({ page, context }) => {
   await board(page, ['Alpha quote.']);
   const b = await context.newPage();
   await b.goto(page.url());
   await expect(b.getByRole('status').filter({ hasText: 'This project is open in another tab.' })).toBeVisible();
   await expect(card(b, 'Alpha quote.')).toHaveAttribute('draggable', 'false');
+  await expect(card(b, 'Alpha quote.').getByRole('checkbox')).toHaveCount(0);
   await expect(b.getByRole('button', { name: 'New note' })).toBeDisabled();
   await card(b, 'Alpha quote.').getByRole('button', { name: 'Note actions' }).click();
   await expect(b.getByRole('menuitem', { name: `Move to Q1: ${Q1}` })).toBeDisabled();
 });
 
-test('a drop lands before the card it was dropped on when a deleted source’s note is hidden in the column', async ({
-  page,
-}) => {
-  await board(page, ['Alpha quote.'], ['Delta quote.', 'Echo quote.'], ['Hidden quote.']);
-  await expect(cards(page, `Q1: ${Q1}`)).toHaveText([/Delta/, /Echo/]);
-  await card(page, 'Alpha quote.').dragTo(card(page, 'Echo quote.'), { targetPosition: { x: 40, y: 4 } });
-  await expect(cards(page, `Q1: ${Q1}`)).toHaveText([/Delta/, /Alpha/, /Echo/]);
-});
-
-test('a note moves up and down its column from its menu, without a drag', async ({ page }) => {
+test('a note moves up and down its question from its menu, without a drag', async ({ page }) => {
   await board(page, [], ['Delta quote.', 'Echo quote.', 'Foxtrot quote.'], ['Hidden quote.']);
   const menu = async (quote: string, item: string) => {
     await card(page, quote).getByRole('button', { name: 'Note actions' }).click();
@@ -175,41 +274,38 @@ test('a note moves up and down its column from its menu, without a drag', async 
     await expect(page.getByRole('menu')).toHaveCount(0); // gone, not still fading out
   };
   await menu('Foxtrot quote.', 'Move up');
-  await expect(cards(page, `Q1: ${Q1}`)).toHaveText([/Delta/, /Foxtrot/, /Echo/]);
+  await expect(cards(page, Q1)).toHaveText([/Delta/, /Foxtrot/, /Echo/]);
   await menu('Delta quote.', 'Move down');
-  await expect(cards(page, `Q1: ${Q1}`)).toHaveText([/Foxtrot/, /Delta/, /Echo/]);
+  await expect(cards(page, Q1)).toHaveText([/Foxtrot/, /Delta/, /Echo/]);
   await card(page, 'Foxtrot quote.').getByRole('button', { name: 'Note actions' }).click();
   await expect(page.getByRole('menuitem', { name: 'Move up' })).toBeDisabled();
 });
 
-test('picking a question in the sidebar while grouped by source goes back to questions, the same one again too', async ({
+test('picking a question in the sidebar from the Sources axis goes back to questions, the same one again too', async ({
   page,
 }) => {
   await board(page, ['Alpha quote.']);
-  const groupBy = page.getByRole('group', { name: 'Group by' });
-  const pick = () =>
-    page
-      .getByRole('navigation')
-      .getByRole('link', { name: new RegExp(`^Q\\d ${Q2.replace('?', '\\?')}`) })
-      .click();
   for (let i = 0; i < 2; i++) {
-    await groupBy.getByRole('button', { name: 'By source' }).click();
-    await expect(column(page, `Q2: ${Q2}`)).toHaveCount(0);
-    await pick();
-    await expect(column(page, `Q2: ${Q2}`)).toBeVisible();
-    await expect(groupBy.getByRole('button', { name: 'By question' })).toHaveAttribute('aria-pressed', 'true');
+    await by(page, 'Sources').click();
+    await expect(page).toHaveURL(/by=source/);
+    await openQuestion(page, 2);
+    await expect(page.getByRole('heading', { level: 2, name: Q2 })).toBeVisible();
+    await expect(page).not.toHaveURL(/by=source/);
+    await expect(by(page, 'Questions')).toHaveAttribute('aria-pressed', 'true');
   }
 });
 
 test('Move down on the last card shown keeps it in view, with focus on its menu', async ({ page }) => {
-  const quotes = ['One.', 'Two.', 'Three.', 'Four.', 'Five.', 'Six.', 'Seven.'];
+  const quotes = Array.from({ length: 31 }, (_, i) => `Quote ${i + 1}.`);
   await board(page, [], quotes);
-  await expect(cards(page, `Q1: ${Q1}`)).toHaveCount(6);
-  const actions = card(page, 'Six.').getByRole('button', { name: 'Note actions' });
+  await openQuestion(page, 1);
+  await expect(cards(page, 'Hale 2019')).toHaveCount(25);
+  const actions = card(page, 'Quote 25.').getByRole('button', { name: 'Note actions' });
   await actions.focus(); // from the keyboard: Safari doesn't focus a clicked button
   await page.keyboard.press('Enter');
   await page.getByRole('menuitem', { name: 'Move down' }).click();
-  await expect(cards(page, `Q1: ${Q1}`)).toHaveText([/One/, /Two/, /Three/, /Four/, /Five/, /Seven/, /Six/]);
+  await expect(cards(page, 'Hale 2019')).toHaveCount(31);
+  await expect(cards(page, 'Hale 2019').nth(25)).toContainText('Quote 25.');
   await expect(actions).toBeFocused();
 });
 
