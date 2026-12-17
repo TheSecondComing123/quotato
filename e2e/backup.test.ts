@@ -351,8 +351,12 @@ test('a backup of a project that is here merges in after a preview and a backup 
   const sheet = page.getByRole('dialog', { name: 'A backup of this project' });
   await sheet.getByRole('button', { name: 'Merge into this project' }).click();
   await expect(sheet.getByRole('region', { name: 'Merging adds' }).getByRole('listitem')).toHaveText([
-    '1 source: From the other browser',
-    `1 file: ${JOULE}`,
+    'From the other browser',
+    JOULE,
+  ]);
+  await expect(sheet.getByRole('region', { name: 'Merging adds' }).getByRole('heading', { level: 4 })).toHaveText([
+    'Sources 1',
+    'Files 1',
   ]);
   await expect(
     sheet.getByRole('region', { name: 'It removes what the backup deleted' }).getByRole('listitem'),

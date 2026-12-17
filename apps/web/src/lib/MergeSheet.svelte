@@ -3,9 +3,12 @@ import { goto } from '$app/navigation';
 import { commitMerge, fileName, type Prepared, prepareMerge, restore } from './backup.ts';
 import { handoff } from './handoff.svelte.ts';
 import { backing } from './StorageBadge.svelte';
+import { fold } from './scale.ts';
 import { type ProjectSession, readSummary } from './storage/project.svelte.ts';
 import { strings } from './strings.ts';
 import Button from './ui/Button.svelte';
+import Group from './ui/Group.svelte';
+import More from './ui/More.svelte';
 import Sheet from './ui/Sheet.svelte';
 import { hold } from './update.svelte.ts';
 
@@ -34,6 +37,17 @@ $effect(() => {
     handoff.merge = undefined;
   }
 });
+
+// What a merge adds or removes: the names of sources, questions and files as lists that fold past a screenful, and
+// notes and edits as counts.
+type Changes = { sources: string[]; notes: number; questions: string[]; files: string[] };
+const kinds = (c: Changes) => [
+  { key: 'sources', label: strings.sources, names: c.sources.map((t) => t || strings.untitledSource) },
+  { key: 'questions', label: strings.questions, names: c.questions },
+  { key: 'files', label: strings.files, names: c.files },
+];
+let opened = $state<Record<string, number>>({});
+let folded = $state<Record<string, boolean>>({});
 
 const failed = (code: string) => strings.backupFailed(code, strings.backupErrors[code] ?? '');
 
@@ -115,14 +129,21 @@ async function copy() {
     {:else}
       {#each [[strings.mergeAdds, adds], [strings.mergeRemoves, removes]] as const as [label, c]}
         {#if c.sources.length || c.notes || c.questions.length || c.files.length}
-          <section aria-label={label}>
+          <section aria-label={label} class="changes">
             <h3 class="q-label">{label}</h3>
-            <ul>
-              {#if c.sources.length}<li>{strings.mergeSources(c.sources.map((t) => t || strings.untitledSource))}</li>{/if}
-              {#if c.notes}<li>{strings.mergeNotes(c.notes)}</li>{/if}
-              {#if c.questions.length}<li>{strings.mergeQuestions(c.questions)}</li>{/if}
-              {#if c.files.length}<li>{strings.mergeFiles(c.files)}</li>{/if}
-            </ul>
+            {#each kinds(c) as k (k.key)}
+              {#if k.names.length}
+                {@const id = `${label}-${k.key}`}
+                {@const shown = fold(k.names.length, opened[id] ?? 0).shown}
+                <Group level={4} label={k.label} count={k.names.length} open={!folded[id]} ontoggle={(o) => (folded[id] = !o)}>
+                  <ul>
+                    {#each k.names.slice(0, shown) as name, i (i)}<li>{name}</li>{/each}
+                  </ul>
+                  {#if shown < k.names.length}<More left={k.names.length - shown} onmore={() => (opened[id] = (opened[id] ?? 0) + 1)} />{/if}
+                </Group>
+              {/if}
+            {/each}
+            {#if c.notes}<ul><li>{strings.mergeNotes(c.notes)}</li></ul>{/if}
           </section>
         {/if}
       {/each}
@@ -141,5 +162,6 @@ async function copy() {
 
 <style>
   ul { margin: 0; padding-left: var(--space-4); }
+  .changes { display: grid; gap: var(--space-2); }
   p { margin: 0; }
 </style>
