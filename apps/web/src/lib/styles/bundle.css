@@ -361,7 +361,7 @@
 
 /* Selection menu: drawn by the app over the reader frame, above the mouse-up point --- */
 .q-selmenu { display: inline-flex; align-items: center; gap: 2px; padding: 4px; background: var(--surface-raised); border-radius: var(--radius-md); box-shadow: var(--popover); }
-.q-selmenu button { all: unset; display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 var(--space-2); border-radius: var(--radius-sm); font: var(--text-label); color: var(--ink-1); cursor: pointer; white-space: nowrap; }
+.q-selmenu button { all: unset; display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 var(--space-2); border-radius: var(--radius-md-inner); font: var(--text-label); color: var(--ink-1); cursor: pointer; white-space: nowrap; }
 .q-selmenu button:hover { background: var(--control-hover); }
 .q-selmenu button:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
 .q-selmenu__sep { width: 1px; height: 20px; background: var(--separator); margin: 0 2px; }
@@ -472,10 +472,10 @@ a.q-btn { text-decoration: none; }
 .q-next__text small { display: block; font: var(--text-caption); color: var(--ink-2); }
 
 /* Squircle corners, where the engine has them (CSS Borders 4; decision 0023). The curve reads tighter than a circular
-   corner of the same radius, so the two large radii grow. Borders, rings, outlines and clipping follow the shape; an
+   corner of the same radius, so the large radii grow (and the inner radius of a radius-md surface with it: 14 - 4). Borders, rings, outlines and clipping follow the shape; an
    engine without it keeps the plain radius above. No 50% radius is used in the app, so nothing round turns square. */
 @supports (corner-shape: squircle) {
-  :root { --radius-md: 14px; --radius-lg: 20px; }
+  :root { --radius-md: 14px; --radius-md-inner: 10px; --radius-lg: 20px; }
   * { corner-shape: squircle; }
 }
 

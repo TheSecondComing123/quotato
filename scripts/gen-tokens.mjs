@@ -13,6 +13,7 @@ const ref = (v) => v.replace(/^\{(.+)\}$/, 'var(--$1)');
 const colours = (theme) => tokens.color.tokens.map((t) => [t.name, ref(t.value[theme])]);
 const shadows = (theme) => tokens.shadow.tokens.map((t) => [t.name, t.value[theme]]);
 const flat = (group) => tokens[group].tokens.map((t) => [t.name, t.value]);
+const density = (mode) => tokens.density.tokens.map((t) => [t.name, t[mode]]);
 
 const faces = tokens.type.fonts.map(
   (f) => `@font-face {
@@ -59,8 +60,14 @@ ${fallbacks.join('\n')}
 ${vars(flat('spacing'))}
 ${vars(flat('radius'))}
 ${vars(flat('size'))}
+${vars(density('comfortable'))}
 ${vars(colours('light'))}
 ${vars(shadows('light'))}
+}
+
+/* Compact density is the student's choice (lib/ui/prefs.svelte.ts), set on <html>. */
+:root[data-density="compact"] {
+${vars(density('compact'))}
 }
 
 /* Paper is white whatever the screen's theme, so print keeps the light values. */

@@ -57,16 +57,23 @@
   --radius-xs: 4px;
   --radius-sm: 6px;
   --radius-md: 10px;
+  --radius-md-inner: 6px;
   --radius-lg: 14px;
   --control-h: 32px;
   --control-h-sm: 28px;
-  --row-h: 36px;
   --hit: 40px;
   --sidebar-w: 232px;
   --bar-h: 44px;
   --measure: 66ch;
   --rail-w: 56px;
   --panel-w: 320px;
+  --toolbar-h: 48px;
+  --group-h: 32px;
+  --detail-w: 360px;
+  --row-h: 36px;
+  --row-2: 56px;
+  --pad-card: 16px;
+  --gap-group: 24px;
   --bg: #eaf0f0;
   --surface: #ffffff;
   --surface-raised: #ffffff;
@@ -115,6 +122,14 @@
   --ring: 0 0 0 1px rgba(8, 40, 42, 0.08), 0 1px 2px rgba(8, 40, 42, 0.06), 0 4px 10px -2px rgba(8, 40, 42, 0.09);
   --panel: 0 0 0 1px rgba(8, 40, 42, 0.07), 0 2px 8px rgba(8, 40, 42, 0.06), 0 18px 40px -8px rgba(8, 40, 42, 0.16);
   --popover: 0 0 0 1px rgba(8, 40, 42, 0.08), 0 2px 4px rgba(8, 40, 42, 0.04), 0 8px 16px -2px rgba(8, 40, 42, 0.08), 0 24px 48px -8px rgba(8, 40, 42, 0.14);
+}
+
+/* Compact density is the student's choice (lib/ui/prefs.svelte.ts), set on <html>. */
+:root[data-density="compact"] {
+  --row-h: 28px;
+  --row-2: 44px;
+  --pad-card: 12px;
+  --gap-group: 16px;
 }
 
 /* Paper is white whatever the screen's theme, so print keeps the light values. */

@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import stylelint from 'stylelint';
 import { describe, expect, it } from 'vitest';
 import config from '../../../../../stylelint.config.mjs';
@@ -65,6 +66,19 @@ describe('token contrast', () => {
     for (const theme of THEMES)
       expect(luminance(colour('selection', theme))).not.toBe(luminance(colour('unsorted', theme)));
     expect(luminance(colour('selection', 'light'))).toBeLessThan(luminance(colour('unsorted', 'light')));
+  });
+});
+
+// Concentric corners: a control inset 4px in a radius-md surface rounds at the outer radius minus the inset.
+describe('radius', () => {
+  const px = (name: string, css = tokensCss) => Number(new RegExp(`--${name}: (\\d+)px`).exec(css)?.[1]);
+  const tokensCss = readFileSync(new URL('./tokens.css', import.meta.url), 'utf8');
+  const squircle = /@supports \(corner-shape: squircle\) \{\s*:root \{([^}]*)\}/.exec(
+    readFileSync(new URL('./bundle.css', import.meta.url), 'utf8'),
+  )?.[1] as string;
+  it('radius-md-inner is radius-md minus 4px, with and without squircle corners', () => {
+    expect(px('radius-md-inner')).toBe(px('radius-md') - 4);
+    expect(px('radius-md-inner', squircle)).toBe(px('radius-md', squircle) - 4);
   });
 });
 
