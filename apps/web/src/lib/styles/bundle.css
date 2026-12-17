@@ -370,6 +370,93 @@
 .q-selmenu button:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
 .q-selmenu__sep { width: 1px; height: 20px; background: var(--separator); margin: 0 2px; }
 
+/* Notes: the map of questions, a question's cards, the drop dock and the sources list -------------------- */
+/* One stacking context, so a group's sticky header and a card never paint over the toolbar or the dock under it. */
+.q-notes { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-4); align-content: start; min-width: 0; container-type: inline-size; isolation: isolate; }
+.q-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: var(--space-4); }
+.q-tile {
+  display: grid; align-content: start; justify-items: start; gap: var(--space-3); min-height: 144px; padding: var(--pad-card);
+  border-radius: var(--radius-md); background: var(--surface-raised); box-shadow: var(--ring);
+  color: var(--ink-1); text-decoration: none;
+  transition: box-shadow var(--dur-hover) var(--ease-out), transform var(--dur-hover) var(--ease-out);
+}
+.q-tile:hover { box-shadow: var(--panel); transform: translateY(-1px); }
+.q-tile:active { transform: none; }
+.q-tile--unsorted { background: var(--surface-sunken); }
+.q-tile__n { font: var(--text-display); letter-spacing: var(--tracking-display); }
+.q-tile__text { font: var(--text-body); text-wrap: pretty; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; }
+.q-tile--unsorted .q-tile__text { color: var(--ink-2); }
+.q-tile__meta { align-self: end; font: var(--text-caption); color: var(--ink-2); }
+
+/* One question's, or one source's, header: back, the title, the figure line */
+.q-qhead { display: grid; justify-items: start; gap: var(--space-3); min-width: 0; }
+.q-back { display: inline-flex; align-items: center; gap: var(--space-1); margin-inline-start: calc(-1 * var(--space-1)); font: var(--text-small); color: var(--ink-2); text-decoration: none; }
+.q-back:hover { color: var(--ink-1); }
+.q-qhead__title { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: baseline; gap: var(--space-3); min-width: 0; }
+.q-qhead__title > :only-child { grid-column: 1 / -1; }
+.q-qhead__text { margin: 0; max-width: var(--measure); font: var(--text-large-title); letter-spacing: var(--tracking-large-title); color: var(--ink-1); overflow-wrap: anywhere; }
+.q-qhead__text.is-clamped { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 6; overflow: hidden; }
+.q-qhead__text--source.is-clamped { -webkit-line-clamp: 3; }
+.q-qhead__line { margin: 0; font: var(--text-body); color: var(--ink-2); }
+.q-qhead__links { display: flex; gap: var(--space-2); }
+
+/* A note card: the words, what you thought, where from, and its menu; ticks at its corner to be moved with others */
+.q-cards { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-3); }
+@container (min-width: 900px) { .q-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.q-ncard { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; justify-items: stretch; gap: var(--space-2); min-width: 0; padding: var(--pad-card); border-radius: var(--radius-md); background: var(--surface-raised); box-shadow: var(--ring); }
+.q-ncard[draggable="true"] { cursor: grab; }
+.q-ncard.is-picked { box-shadow: 0 0 0 2px var(--primary), var(--ring); }
+.q-ncard.is-dragging { opacity: 0.4; }
+.q-ncard__quote { margin: 0; font: var(--text-quote-compact); color: var(--ink-1); text-wrap: pretty; overflow-wrap: anywhere; }
+.q-ncard__quote.is-clamped { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; overflow: hidden; }
+.q-ncard__kind { margin: 0; font: var(--text-locator); color: var(--ink-2); }
+.q-ncard__thought { margin: 0; font: var(--text-small); color: var(--ink-2); text-wrap: pretty; overflow-wrap: anywhere; }
+.q-ncard__thought.is-clamped { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
+.q-ncard__more { all: unset; justify-self: start; font: var(--text-caption); color: var(--ink-2); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.q-ncard__more:hover { color: var(--ink-1); }
+.q-ncard__foot { display: flex; align-items: center; gap: var(--space-2); min-height: var(--control-h-sm); }
+.q-ncard__cite { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: var(--text-caption); color: var(--ink-2); }
+.q-ncard__foot > .q-btn--ghost:last-child { margin-inline-end: calc(-1 * var(--space-2)); }
+.q-ncard__pick { position: absolute; inset-block-start: var(--space-2); inset-inline-start: calc(-1 * var(--space-2)); width: 20px; height: 20px; margin: 0; opacity: 0; cursor: pointer; transition: opacity var(--dur-hover) var(--ease-out); }
+.q-ncard:is(:hover, :focus-within, .is-picked) .q-ncard__pick, .q-notes:has(.q-ncard.is-picked) .q-ncard__pick { opacity: 1; }
+@media (hover: none) { .q-ncard__pick { opacity: 1; } }
+/* Folded groups stack as one list of headers: the gap is for a group that has a body. */
+.q-notes .q-group:not(:has(> .q-group__body)) + .q-group:not(:has(> .q-group__body)) { margin-top: 0; }
+.q-group__sub { min-width: 0; max-width: 40%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: var(--text-caption); color: var(--ink-3); }
+.q-toolbar__picked { font: var(--text-label); color: var(--ink-1); }
+
+/* The dock: where a dragged card can be dropped, under the toolbar */
+.q-dock {
+  position: absolute; inset-inline: var(--space-6); inset-block-start: 100%; z-index: 2;
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); gap: var(--space-2); padding: var(--space-2);
+  border-radius: var(--radius-md); background: var(--surface-raised); box-shadow: var(--popover);
+}
+.q-dock__to { display: grid; align-content: start; justify-items: start; gap: var(--space-1); min-height: 56px; padding: var(--space-2); border-radius: var(--radius-md-inner); --tint: var(--control-hover); background: var(--surface-sunken); color: var(--ink-1); transition: background-color var(--dur-hover) var(--ease-out), transform var(--dur-hover) var(--ease-out); }
+.q-dock__to.is-over { background: var(--tint); color: var(--on-highlight); transform: translateY(-2px); }
+.q-dock__text { font: var(--text-caption); overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.q-dock__to--q1 { --tint: var(--q1); } .q-dock__to--q2 { --tint: var(--q2); } .q-dock__to--q3 { --tint: var(--q3); } .q-dock__to--q4 { --tint: var(--q4); }
+.q-dock__to--q5 { --tint: var(--q5); } .q-dock__to--q6 { --tint: var(--q6); } .q-dock__to--q7 { --tint: var(--q7); } .q-dock__to--q8 { --tint: var(--q8); }
+
+/* The sources axis: one light row for each source that has notes */
+.q-nsrcs { list-style: none; margin: 0 calc(-1 * var(--space-3)); padding: 0; }
+.q-nsrc {
+  display: grid; grid-template-columns: 28px minmax(0, 1fr) 144px 72px; align-items: center; gap: var(--space-3);
+  min-height: var(--row-2); padding: var(--space-1) var(--space-3); border-radius: var(--radius-sm);
+  color: var(--ink-1); text-decoration: none; content-visibility: auto; contain-intrinsic-size: auto var(--row-2);
+}
+.q-nsrc:hover { background: var(--row-hover); }
+.q-nsrc__main { display: grid; min-width: 0; }
+.q-nsrc__title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: var(--text-label); }
+.q-nsrc__caption { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: var(--text-caption); color: var(--ink-2); }
+.q-nsrc__qs { display: flex; align-items: center; justify-content: flex-end; gap: var(--space-1); }
+.q-nsrc__more { font: var(--text-locator); color: var(--ink-3); }
+.q-nsrc__n { font: var(--text-label); text-align: end; }
+@media (prefers-reduced-motion: reduce) {
+  .q-tile, .q-dock__to, .q-ncard__pick { transition: none; }
+  .q-tile:hover, .q-dock__to.is-over { transform: none; }
+}
+@media (forced-colors: active) { .q-tile, .q-ncard, .q-dock { outline: 1px solid CanvasText; outline-offset: -1px; } }
+
 /* Panels: side rails ------------------------------------------------- */
 /* Holds a small button's height, so the head doesn't jump when its button goes. */
 .q-panel__head { display: flex; align-items: center; gap: var(--space-2); min-height: var(--control-h-sm); }
