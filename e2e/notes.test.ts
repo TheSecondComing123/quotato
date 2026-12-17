@@ -90,6 +90,7 @@ async function dragToDock(page: Page, quote: string, to: string) {
   await expect(place).toBeVisible();
   const b = (await place.boundingBox()) as { x: number; y: number; width: number; height: number };
   await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2, { steps: 8 });
+  await expect(place).toHaveClass(/is-over/); // the pointer is over it, so a drop is taken
   await page.mouse.up();
   await expect(page.locator('.q-dock')).toHaveCount(0);
 }
