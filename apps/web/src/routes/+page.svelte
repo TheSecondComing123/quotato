@@ -297,9 +297,9 @@ const since = (ms: number) =>
       {#each opened as line}<p class="q-hint" role="status">{line}</p>{/each}
 
       <section class="panel" aria-labelledby="your-projects">
-        {#if projects && total}
-          <div class="panel__head">
-            <h1 id="your-projects" class="heading">{strings.yourProjects}</h1>
+        <div class="panel__head">
+          <h1 id="your-projects" class="heading">{strings.yourProjects}</h1>
+          {#if projects && total}
             <span class="n">{total}</span>
             <div class="tools">
               {#if total > SEARCH_AT}
@@ -319,7 +319,9 @@ const since = (ms: number) =>
               {/if}
               <Button variant="primary" icon="plus" onclick={() => projectSheet(false)}>{strings.newProject}</Button>
             </div>
-          </div>
+          {/if}
+        </div>
+        {#if projects && total}
           {#if here.length || there.length}
             <ul class="plist">
               {#each here as p (p.id)}
