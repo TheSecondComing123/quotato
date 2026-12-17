@@ -63,6 +63,11 @@ const groups = $derived(
 const filters = $derived(
   Object.entries(selected).flatMap(([key, values]) => values.map((v) => ({ key: `${key}:${v}`, label: v }))),
 );
+let claim = $state(
+  'The Niagara Movement, founded in 1905, rejected the gradualism of Booker T. Washington and demanded full civil liberties, and its argument and membership were the direct inheritance of the NAACP in 1909, even though the organisation was small, divided and short of money. '.repeat(
+    3,
+  ),
+);
 </script>
 
 {#if import.meta.env.DEV}
@@ -117,5 +122,6 @@ const filters = $derived(
       </Group>
     {/each}
   </div>
+  <Field label="A long field (rows 3)" rows={3} bind:value={claim} />
 </main>
 {/if}

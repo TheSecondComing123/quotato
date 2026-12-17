@@ -107,9 +107,13 @@
 .q-field input { all: unset; flex: 1; font: var(--text-body); color: var(--ink-1); min-width: 0; }
 .q-field--lg input { font: var(--text-note); }
 .q-field input::placeholder { color: var(--ink-3); }
+/* A multi-line field is the same box that grows: from its rows up to eight lines, then it scrolls (field-sizing where the browser has it, rows where it does not). */
+.q-field--area { height: auto; align-items: flex-start; padding: var(--space-2) var(--space-3); }
+.q-field textarea { all: unset; display: block; box-sizing: border-box; flex: 1; min-width: 0; min-height: calc(var(--rows) * 1lh); max-height: 8lh; overflow-y: auto; field-sizing: content; white-space: pre-wrap; overflow-wrap: anywhere; font: var(--text-body); color: var(--ink-1); }
+.q-field textarea::placeholder { color: var(--ink-3); }
 .q-field:focus-within { outline: 2px solid var(--focus); outline-offset: 2px; }
 /* The field draws the ring, so its input doesn't draw a second one inside it. */
-.q-root .q-field input:focus-visible { outline: none; }
+.q-root .q-field :is(input, textarea):focus-visible { outline: none; }
 .q-field .q-icon { color: var(--ink-3); }
 .q-label { display: block; font: var(--text-label); color: var(--ink-2); margin: 0 0 var(--space-1); padding: 0; }
 .q-hint { font: var(--text-caption); color: var(--ink-2); margin: var(--space-1) 0 0; }
