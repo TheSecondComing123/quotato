@@ -47,7 +47,7 @@ test('a group header already says kind or role, so the byline leaves it out', ()
 
 test('a source needs a fix first, then a file, then notes, else it is ready', () => {
   const bare = source({});
-  const filed = source({}, { blobs: { a: {} } as Source['blobs'] });
+  const filed = source({}, { blobs: { a: { sha256: 'a', mime: 'application/pdf', bytes: 1, name: 'a.pdf' } } });
   expect(needOf(bare, 0, false)).toBe('file');
   expect(needOf(filed, 0, false)).toBe('notes');
   expect(needOf(bare, 3, false)).toBe('ready');
