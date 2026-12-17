@@ -105,6 +105,7 @@ $effect(() => {
 });
 const file = $derived(Object.values(source.blobs)[0]);
 const SHOWN = 3;
+let allNotes = $state(false);
 
 const byQuestion = $derived.by(() => {
   const counts = new Map<number | undefined, number>();
@@ -267,7 +268,7 @@ const byQuestion = $derived.by(() => {
       {/each}
     </div>
     <ul class="notes">
-      {#each notes.slice(0, SHOWN) as n (n.id)}
+      {#each allNotes ? notes : notes.slice(0, SHOWN) as n (n.id)}
         {@const long = (n.evidence?.quote.length ?? 0) > 200}
         <li class="q-mini-note" data-note={n.id}>
           {#if n.evidence}<q class={['q-mini-note__quote', long && !fullQuotes.has(n.id) && 'is-clamped']}>{readingText(n.evidence.quote)}</q>{/if}
@@ -299,7 +300,10 @@ const byQuestion = $derived.by(() => {
       {/each}
     </ul>
     {#if notes.length > SHOWN}
-      <a class="q-btn q-btn--ghost q-btn--sm q-btn--flush" href="/p/notes/?id={session.projectId}&by=source&source={source.id}">{strings.showAllNotes(notes.length)}</a>
+      <div class="q-details__actions">
+        <Button size="sm" variant="ghost" flush onclick={() => (allNotes = !allNotes)}>{allNotes ? strings.showFewerNotes : strings.showAllNotes(notes.length)}</Button>
+        <a class="q-btn q-btn--ghost q-btn--sm" href="/p/notes/?id={session.projectId}&by=source&source={source.id}">{strings.openInNotes}</a>
+      </div>
     {/if}
   </section>
 </aside>
