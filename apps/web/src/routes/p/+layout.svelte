@@ -397,12 +397,13 @@ const here = (route: string, q?: string) =>
   .sidebar > :global(.q-btn) { align-self: start; gap: var(--space-2); }
   .shell--rail :global(.q-icon) { width: 18px; height: 18px; }
   .project { display: flex; align-items: center; gap: var(--space-1); margin-bottom: var(--space-2); }
-  .project :global(.q-btn--ghost) { flex: 1; min-width: 0; padding: 0 var(--space-2); color: var(--ink-1); }
-  .project-title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; text-align: start; font: var(--text-headline); }
+  /* A project's name is long and says which project this is: two lines, not one cut short. */
+  .project :global(.q-btn--ghost) { flex: 1; min-width: 0; height: auto; min-height: var(--control-h); padding: var(--space-1) var(--space-2); color: var(--ink-1); white-space: normal; }
+  .project-title { flex: 1; min-width: 0; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow-wrap: anywhere; text-align: start; font: var(--text-headline); }
   .nav { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 2px; }
   .item {
     display: flex; align-items: center; gap: var(--space-2);
-    height: var(--control-h-sm); padding: 0 var(--space-2); border-radius: var(--radius-sm);
+    min-height: var(--row-h); padding: 0 var(--space-2); border-radius: var(--radius-sm);
     font: var(--text-small); color: var(--ink-1); text-decoration: none;
   }
   .item :global(.q-icon) { color: var(--ink-2); }
@@ -416,7 +417,7 @@ const here = (route: string, q?: string) =>
   .item--q :global(.q-chip) { flex: none; }
   .count { font: var(--text-locator); color: var(--ink-3); }
   /* Notes waiting to be filed are the one count that asks for something. */
-  .count--due { color: var(--ink-1); }
+  .count--due { color: var(--ink-1); font-weight: 600; }
   .group { margin: var(--space-4) 0 var(--space-1); font: inherit; }
   .group button {
     all: unset; box-sizing: border-box; display: flex; align-items: center; gap: var(--space-1);
